@@ -49,6 +49,7 @@ git remote -v
 - [业务流程需求具体化](skills/swe-gov/references/business-requirements-discovery.md)：只有 SOP/口述/现有表格时，还原流程、角色、数据、规则与 AC；含首次使用与旧约束甄别。
 - [后端设计轨](skills/swe-gov/references/backend-design.md)：边界/数据模型、API 契约、鉴权/租户、异步任务、缓存/性能、迁移与测试。
 - [用户中心设计与可用性验证](skills/frontend-design/references/user-centered-design.md)：需求链、全局原型优先、目标用户约束、AI 稿任务化评估、3–5 人可用性测试。
+- [问题优先的功能与交互设计](skills/frontend-design/references/problem-first-design.md)：用户问题→可执行动作矩阵、备用动作、二次失败、缺口判定与验收；不只画顺利路径。
 - [设计规格](skills/frontend-design/references/design-spec.md)：页面清单、主体区、关键交互链路、组件映射、状态矩阵与验收模板。
 - [Tailwind 设计系统](skills/frontend-design/references/tailwind-design-system.md)：Tailwind v4 令牌桥接、组件变体、目录边界与可维护性门禁。
 - [产品度量与埋点](skills/swe-gov/references/product-measurement.md)：指标树、事件口径、隐私、上线后复盘。
