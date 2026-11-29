@@ -125,6 +125,6 @@ PREFIX="${PREFIX:-$HOME/.local/bin}"
 
 - **换行符**：`*.sh` 必须是 LF，否则在 Linux 上报 `/bin/bash^M: bad interpreter`。仓库根目录的 `.gitattributes` 写 `*.sh text eol=lf` 一劳永逸。
 - **编码**：Windows 控制台默认 GBK。脚本开头设置 `PYTHONUTF8=1`，或在 PowerShell 里 `[Console]::OutputEncoding = [Text.UTF8Encoding]::new()`。
-- **权限位**：Git 默认不保留可执行位，需要 `git update-index --chmod=+x scripts/install.sh`。
+- **权限位**：Git 默认不保留可执行位；需要直接执行的脚本用 `git update-index --chmod=+x <路径>` 记录，再用 `git ls-files -s <路径>` 复核为 `100755`。仅通过 `python <路径>`／`node <路径>`／`bash <路径>` 调用的脚本不加 shebang。
 - **临时目录**：不要写死 `/tmp`，用 `tempfile`/`$env:TEMP`。
 - **进程终止**：Windows 上杀进程树要用 `taskkill /T`，`kill` 一个父进程不会带走子进程。
