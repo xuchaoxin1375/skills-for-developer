@@ -3,7 +3,7 @@ name: project-docs
 description: >
   为程序与仓库规划并编写配套文档：按读者任务与项目规模确定最小文档集，分层写 README、--help、配置与接口参考、
   CHANGELOG、ADR、部署与 Runbook，并用读者视角验收；也用于审查现有项目的文档缺口、重复与过时。
-  写 README 开头、文档首页或官网首屏的项目介绍时，先确定“是什么、给谁、能干什么、亮点说到什么程度”；页面视觉与组件仍按 frontend-design。
+  写 README 开头、文档首页、官网首屏或应用商店页的项目介绍时，先确定“是什么、给谁、能干什么、亮点说到什么程度”；商店页按决策页处理，页面视觉与组件仍按 frontend-design。
   当用户要求写 README、补文档、判断项目该配哪些文档、交付前检查文档，或新建程序、新增功能后需要同步文档时使用。
   主动澄清业务术语或维护 ADR 内容走 domain-modeling；排版走 markdown-style，注释走 code-comments，已有文档改写合并走 doc-rewrite-review；README 的仓库治理要求按 repo-gov，文档生命周期与一致性门禁按 swe-gov。
 ---
@@ -14,7 +14,7 @@ description: >
 
 ## 适用与边界
 
-本 skill 只决定这些事：**配哪些文档、每份写到什么程度、按什么顺序写、怎么验证够用**；项目介绍和首屏文案的内容组织另按[项目介绍与首屏文案](references/project-introduction.md)，不扩展到页面视觉。
+本 skill 只决定这些事：**配哪些文档、每份写到什么程度、按什么顺序写、怎么验证够用**；项目介绍、首屏文案和商店式速览块的内容组织另按[项目介绍与首屏文案](references/project-introduction.md)，不扩展到页面视觉。
 
 - 排版、标题层级与图示形式：`markdown-style`。
 - 通用技术文档写作底线（读者、结构、操作入口、证据等）：[技术文档写作基线](../doc-rewrite-review/references/technical-doc-baseline.md)；项目文档集合与生命周期仍按本 skill。
