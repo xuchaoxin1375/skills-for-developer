@@ -16,6 +16,17 @@
 
 同一项目在不同场景可以换措辞，但“解决什么问题、是什么、给谁、能干什么”不能互相矛盾。官网可以更短、更有主张；文档和 README 要更具体、更可核对。
 
+### 介绍与白皮书的边界
+
+介绍文档和白皮书解决不同阶段的问题，不能互相替代：
+
+| 文档 | 读者状态 | 主要任务 | 写法 |
+| --- | --- | --- | --- |
+| 介绍（README／首屏／文档首页） | 第一次接触，判断是否相关 | 十秒内说清是什么、给谁、能做什么、下一步 | 短；一到两个差异点；证据点到为止 |
+| 白皮书 | 已进入评估，需要向他人解释 | 证明问题真实、方案可信、能落地、风险可控 | 长；证据、限制、替代、实施；按[产品与技术白皮书](whitepaper-guide.md) |
+
+介绍负责“值得继续看”，白皮书负责“值得进入下一轮”。不要把白皮书压缩成 README，也不要把 README 写成白皮书摘要；介绍里只放一个指向白皮书的入口。
+
 ### 商店页与速览块
 
 应用商店页是**决策页**，不是介绍页：读者通常已经有安装意图，页面要回答“是不是这个、谁发布的、评分／安全、能不能装”，而不是从头教育一个新品类。它可以作为 README 或产品页顶部的“速览块”，但不能替代下面的问题—方案—证据。
@@ -92,12 +103,15 @@ README 或产品页顶部可以用一个短小的速览块，把商店页最有�
 
 ### 例子与句式
 
-以下句子来自公开 README 或官网，只取结构，不照抄措辞。优先用前两种；后几种依赖读者背景或证据。
+以下句子来自公开 README、官网或文档首页，只取结构，不照抄措辞。优先用前两种；后几种依赖读者背景或证据。
 
 - **`X 是 [类别]，用于 [任务]。`**
   - Kubernetes：“Kubernetes, also known as K8s, is an open source system for managing containerized applications across multiple hosts.”
   - Tailwind CSS README：“A utility-first CSS framework for rapidly building custom user interfaces.”
   - 适合：类别清楚、读者知道自己的任务。最稳，优先用。
+- **`X 是 [类别]，由 [组成部分] 组成，运行在 [平台]。`**
+  - PowerShell：“PowerShell is a cross-platform task automation solution made up of a command-line shell, a scripting language, and a configuration management framework. PowerShell runs on Windows, Linux, and macOS.”
+  - 适合：产品由几个可分开理解的部分组成；先给总定义，再按部分展开。定义句里的平台、版本和支持关系要逐项核对；机器翻译可能把 “runs on Windows, Linux, and macOS” 译成“在 Linux 和 macOS 上运行 Windows”。
 - **`X 是 [类别]，它 [动词短语]。`**
   - Django：“Django is a high-level Python web framework that encourages rapid development and clean, pragmatic design.”
   - Vite：“Vite ... is a build tool that aims to provide a faster and leaner development experience for modern web projects.”
@@ -125,6 +139,7 @@ README 或产品页顶部可以用一个短小的速览块，把商店页最有�
 
 - **Stripe 文档**：“Explore our guides and examples to integrate Stripe.” 下面直接列“Accept payments online”“Collect payments with invoices”等任务入口。
 - **Supabase 文档**：“Learn how to get up and running with Supabase through tutorials, APIs and platform resources.” 下面用“What do you want to do?”按目标分组。
+- **PowerShell 概览**：标题“什么是 PowerShell？”；一句定义后按“命令行 Shell、脚本语言、自动化平台”分节，每节给具体能力和深入链接，末尾用“后续步骤”送到安装与入门。它适合已经知道品类的读者，不替代“给谁用、什么时候不该用”。
 
 正反例：
 
@@ -144,6 +159,8 @@ README 或产品页顶部可以用一个短小的速览块，把商店页最有�
 - [ ] 首屏是否超过两个亮点？每个亮点是否落到结果？
 - [ ] 是否出现无法证明的形容词或口号？
 - [ ] 文档首页是否给了任务入口，而不是重复官网？
+- [ ] 介绍与白皮书的分工是否清楚，没有把两者互相替代？
+- [ ] 定义句中的平台、版本、支持与不支持关系是否逐项核对，未被机器翻译改写？
 - [ ] 商店式速览块是否只放决策事实，没有替代问题—方案—证据？
 - [ ] 截图和证明是否自己可见，更新时间／版本／平台可核对？
 - [ ] 是否只有一个主操作？
