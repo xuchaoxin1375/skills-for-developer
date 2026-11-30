@@ -22,6 +22,12 @@
 5. 后续请求继续使用相同 browser/context、代理、locale、timezone 和 User-Agent（需要时由 `useragent`/`referer` 选项统一指定，会话内不要中途更换身份）。`SiteSessionManager` 先执行不带求解等待的轻量子页面导航；若返回内容出现挑战特征，再暂停新任务、重新预热并以 `solve_cloudflare=True` 重试该页。
 6. 任务完成后再关闭整个会话，不要为每个 URL 创建并销毁浏览器。并发数应小于等于 `max_pages`，并按站点容量设置较小上限。
 
+### 挑战站发现源与页面型等待
+
+- **XML sitemap 与 HTML listing 分别验证。** 同一个已放行会话里，XML sitemap 仍可能单独返回 403／挑战，而 HTML 索引或分类列表 200；sitemap 失败只把该入口标为 blocked，改用 HTML listing，不判站点不可采。挑战站让入口或 listing 承担首个冷启动，sitemap 后置；不要在没有预热的情况下把 `/sitemap.xml` 当第一个请求。
+- **等待条件按页面型设置。** 同一会话同时抓列表和详情时，商品页的 `wait_selector` 只作用于商品页；把它设成全局等待会让 listing／入口页等不到选择器而超时，耗尽验证预算。规则层用按页面型的覆盖，脚本层按 URL 类型选等待条件。
+- **冷启动预算按实测设置。** 挑战求解冷启动波动很大（实测同一站点 51–309 秒）；单请求或单页超时不要直接用 240 秒一类默认值截断 300 秒以上的冷启动。先记录一次实测冷启动，再把请求超时、验证预算和任务时长留出余量；同 profile 的后续页面才按热路径估算。
+
 ### 探针与对照页
 
 同一站点的主目标、对照页、公开接口端点（如 `.json`/`.rss`）和状态探针也属于多 URL 任务，合并进一个已预热会话即可，不要为每个探针启动新浏览器：
@@ -129,3 +135,5 @@ async def fetch_batch(home_url: str, urls: list[str], proxy: str) -> list[str]:
 ## GreenTradingXXL 示例
 
 运行 `scripts/example_greentradingxxl_batch.py`。脚本先访问首页，允许在可见窗口完成人工验证，然后复用同一 context 抓取三个指定商品页，将渲染后 HTML 和 `summary.json` 写入输出目录。默认使用全新临时 profile 和宽松检查；只有明确需要业务断言时添加 `--strict`。默认按本机登记文件中的候选探测本地代理，代理不可用时不会静默直连。
+
+2026-11-30 的同站复核补充：XML `product-sitemap*.xml` 在已预热的 stealth 会话里仍可能 403，而 `/growshop/?sort=latest` 和 `/growshop/page/2/?sort=latest` 两个 HTML listing 页 200；规则改用 listing 后发现 20 个德国 `/produkt/` 候选，20/20 有效、0 失败。首页冷启动约 51 秒、产品页冷启动一次约 309 秒、同 profile 次页约 12 秒；商品页就绪选择器只作用于 `product` 页型。证据在项目仓库外的 `workbench/greentradingxxl-20261130/`。这些数字只作该站该时点的冷启动参考，不是长期通过率。

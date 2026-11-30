@@ -59,6 +59,7 @@
 
 - sitemap 可能是 `urlset`、`sitemapindex`、命名子图，也可能是 `.xml.gz` 压缩文件；先看状态、`content-type` 和文件头，再决定解析方式。
 - 解析失败不等于“没有 sitemap”：可能是 403 的 HTML、挑战页、编码问题或 gzip 未解压。先记录状态、内容类型、字节数和首字节。
+- **XML sitemap 与 HTML listing 分别验证**：同一个已放行会话里，XML sitemap 仍可能单独 403／挑战，而 HTML 索引或分类列表 200；sitemap 失败只把该入口标为 blocked，改用 HTML listing，不判站点不可采。挑战站让入口／listing 承担首个冷启动，sitemap 后置；不要把 sitemap 当新会话的首个请求。
 - sitemap index 可能有上百个子图；只取前几个时必须标“部分枚举”，不能把子图计数当全站总量。
 - **多门店／多市场 index**：子图常按门店或市场分片（如 `fooddepot15ftvalley_1_sitemap.xml`），商品 URL 带门店前缀；先枚举子图并记录已覆盖门店，不要只取第一个。跨店合并前先验证身份键：URL UUID、slug、catalogue ID 可能是门店级或分组级，优先 UPC／EAN／GTIN／MPN；门店作为价格与可售状态的上下文。
 - 命名子图本身是发现地图：按名称识别 `product.entity`、`category.product-list`、`variant`、`review`、`qna` 等类型，优先取商品实体图，不盲目抓全部。

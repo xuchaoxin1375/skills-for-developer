@@ -182,6 +182,19 @@ final_status = page.evaluate(
 
 配套命令与产物核对见 [module-api.md](module-api.md) 与 `SKILL.md` 的“工作流”第六步；本案例只解释“为什么结论要靠复测，而不是靠一次成功”。
 
+### Cloudflare 的本地化标题与 cf-mitigated
+
+Cloudflare 挑战页会按浏览器或站点语言本地化标题，不能只匹配英文 `Just a moment`。同一站点的真实案例：浏览器语言为德语时标题是 `Nur einen Moment…`，中文环境是 `请稍候…`；按英文标题判断会把它当成普通 403，跳过挑战等待并记录成 `ACCESS_DENIED`。
+
+判定顺序：
+
+- 先看响应头：`403`／`429`／`503` 且 `cf-mitigated: challenge` 时按挑战处理，即使标题尚未加载。
+- 再看标题：除英文标记外，覆盖 `Nur einen Moment`、`Sicherheitsüberprüfung`、`Un instant`、`Un momento`、`Een moment`、`请稍候`、`しばらくお待ちください`、`Подождите` 等常见本地化；命中后继续等待真实内容。
+- 最后看正文：Ray ID、`Cloudflare` 挑战容器、`Sicherheitsüberprüfung` 等也可作为挑战证据；不要仅凭 `200` 或空标题判成功。
+- 挑战通过后以真实标题、主内容容器或期望文本为准；首个响应状态与本地化标题只用于判断“是否还在挑战”，不用于判最终成功。
+
+本 skill 的 CLI 与模块 API 在内容校验时使用同一组标题标记；自建采集器也应把 `cf-mitigated` 和本地化标题一起纳入 challenge 判定，而不是只复制英文文案。
+
 ### Akamai：挑战页与边缘封禁要分开判
 
 Akamai 不是 Cloudflare，`solve_cloudflare` 对它无效。本 skill 的 `--solve-akamai`（层 1/2/3 与 `chrome-late` 可选）只处理**挑战页**，不处理**边缘封禁**；两者页面上很像，处置却相反。

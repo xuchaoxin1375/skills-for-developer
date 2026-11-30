@@ -202,6 +202,10 @@ python <skill-dir>/scripts/example_greentradingxxl_batch.py \
 
 目标页面多于一个或需要访问 sitemap 时，必须读取 [references/batch-workflows.md](references/batch-workflows.md)，并按依赖分层选会话：静态正文用 `static_session.StaticBatchSession`（层 0，零依赖）；需要渲染但不需要挑战求解、或本机只有层 1 时用 `browser_session.BrowserBatchSession`（单 browser/context 多 tab，只要 playwright/patchright）；需要挑战求解用 `site_session.SiteSessionManager`。三者都先在一个会话中单路访问站点首页，完成验证并确认正常内容后，再放开多 tab 并发；前两者命中挑战页即抛 `PageRejectedError` 供升档。访问 sitemap 时使用“首页预热 → sitemap index/子 sitemap → 详情页”的顺序，不要让 sitemap 成为新会话的首个验证页面。构建期在某个 profile 上预热成功不会自动继承到主机验证或运行期的新任务会话；规则/任务需要把入口页或 listing 放在第一个发现请求，sitemap 后置。
 
+- **XML sitemap 与 HTML listing 分别验证**：挑战站即使预热成功，XML sitemap 仍可能单独 403／挑战，而 HTML 索引或分类 listing 200；sitemap 失败只把该入口标 blocked，改用 HTML listing，不判站点不可采。
+- **等待条件按页面型设置**：商品页的 `wait_selector` 只作用于商品页；设成全局会让 listing／入口页等不到选择器而超时，耗尽验证预算。
+- **挑战识别与冷启动**：同时检查 `cf-mitigated: challenge` 和本地化标题（如 `Nur einen Moment`、`请稍候`），不要只认英文；冷启动实测可能明显高于 240 秒默认单请求超时，按实测给请求和验证预算留余量。细节见 [检测层与引擎选择](references/detection-layers.md) 的“Cloudflare 的本地化标题与 cf-mitigated”。
+
 连续批量任务优先复用同一运行中的窗口、context 和临时 profile；多个 tab 对应受限并发，任务结束后再关闭整个浏览器。预热后的子页面先轻量导航并验证内容，检测到新挑战时才暂停队列、重新预热并启用求解重试。不要为每个 URL 或 worker 反复创建、销毁浏览器。单批 tab 控制在 3–5 个，不要一次开几十个：标签越多，内存/句柄消耗和站点限流风险越高，摊薄启动成本不值得。就绪以真实标题 + 目标数据（如 Product JSON-LD、价格、主内容容器）出现为准，出现即读，不等图片、广告或 networkidle；挑战页仍需等站点放行。
 
 同一站点的对照页、接口端点（如 `.json`/`.rss`）和探针也属于多 URL 任务：合并进同一个已预热会话，按主目标 → 对照页 → 端点的顺序导航；不要为每个探针新开浏览器。遇到 404/410 先判定为资源级结论，再决定是否继续。
