@@ -5,6 +5,7 @@
 ## Blocking (MUST, CI)
 
 - [ ] No unintended h-overflow at supported widths, affected breakpoint boundaries and regression widths; record the selected matrix. [L]
+- [ ] New/changed routes or app shell: page-container padding/max-width matches sibling pages at 1280/390; full-bleed rules hit only intended routes; horizontal-overflow checks alone are not enough. [G-11]
 - [ ] Reflow 320-equiv single column, no 2D scroll. [L-07]
 - [ ] axe checks pass on applicable routes/states; record scope and resolve relevant incomplete/manual items. [A]
 - [ ] Text incl. placeholder/read-only >=4.5:1 (large >=3:1); required UI cues/icons >=3:1 against adjacent colors. Product enhancements separately marked. [A-01]
