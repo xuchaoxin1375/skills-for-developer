@@ -65,6 +65,7 @@
 - **OpenCode V2**：`disable-model-invocation: true` 或 `metadata.opencode/autoinvoke: false` 可从模型可选列表隐藏；两者同时存在时后者优先。隐藏不等于权限隔离，仍可按 ID 显式加载。用户入口与实际支持的命令形式按 [V2 skills 文档](https://opencode.ai/v2/docs/skills)核验，不从 Claude 的 `/name` 形式推断。
 - **Claude Code**：用户调用用 `disable-model-invocation: true`；方法默认省略。
 - **Codex**：用户调用用 `agents/openai.yaml` 的 `policy.allow_implicit_invocation: false`；方法默认省略该 policy。跨 harness 的同一技能保持意图一致，不只改某一家的开关。
+- **WorkBuddy**：frontmatter 的 `disable-model-invocation` 与 `user-invocable` 会被读取，另有 `disable` 可整体停用；但每个 skill 的调用开关还会被 WorkBuddy 另存到自身配置（`disableModelInvocation` / `userInvocable`），**本机配置优先于 frontmatter**，改真源后本机可能仍按旧开关走——「写了不生效」先查该配置，再看分发是否已重建链接。
 - **安装来源独立于调用方式**：上游保持其触发与调用元数据，不为中文检索或本地编排改写；本地自有 skill 才按本规范调整。安装前核对同名覆盖与依赖，不能同名重复安装。只写“手动优先”不是配置成仅用户调用；未核实支持的 harness 明说未验证，不声称开关已生效。
 
 ## 写作复核

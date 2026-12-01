@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # 将本仓库 skills/ 下的每个 skill 通过 symlink 链接到选中的 agent harness skills 目录。
-# 默认 agents；用 --harness 选择，all 为五套目录。Linux/macOS 用；Windows 用 scripts/link-skills.ps1。
+# 默认 agents；用 --harness 选择，all 为六套目录。Linux/macOS 用；Windows 用 scripts/link-skills.ps1。
 #
 # 唯一真源: <repo>/skills/<name>/（内含 SKILL.md）。
 # Harness 侧只放 symlink，不存实体：
@@ -10,9 +10,11 @@
 #   - Codex    : $HOME/.codex/skills
 #   - Claude   : $HOME/.claude/skills
 #   - DeepSeek Harness (dsh): ${DSH_HOME:-$HOME/.dsh}/skills
+#   - WorkBuddy: ${WORKBUDDY_CONFIG_DIR:-$HOME/.workbuddy-ai}/skills（国际版 .workbuddy-ai，
+#     国内版 .workbuddy；只扫自身配置目录，不读 ~/.agents）
 #
 # 默认只处理 Agents 通用目录；用 --harness 选择一个或多个 harness，或用
-# --harness all 恢复五套目录全量链接。未选择的目录不会创建、修正或清理链接。
+# --harness all 恢复六套目录全量链接。未选择的目录不会创建、修正或清理链接。
 #
 # 幂等，可反复执行。只管理仓库中存在的 skill 名，并顺手清理指向本仓库
 # 但目标已不存在的悬空链接（重命名/删除 skill 的残留）；
@@ -21,7 +23,7 @@
 # 用法：
 #   scripts/link-skills.sh --harness agents    # 默认：只链接到 ~/.agents/skills
 #   scripts/link-skills.sh --harness opencode,codex
-#   scripts/link-skills.sh --harness all       # 五套目录全量链接
+#   scripts/link-skills.sh --harness all       # 六套目录全量链接
 #   scripts/link-skills.sh --plan              # 只打印部署计划，不修改
 #   scripts/link-skills.sh --verify-only       # 只检查选中的 harness，不修改
 #   scripts/link-skills.sh --unlink            # 移除选中 harness 中本仓库创建的链接与命令
@@ -75,8 +77,22 @@ harness_dir() {
   claude) printf '%s\n' "$HOME/.claude/skills" ;;
   agents) printf '%s\n' "${DSH_AGENTS_HOME:-$HOME/.agents}/skills" ;;
   dsh) printf '%s\n' "${DSH_HOME:-$HOME/.dsh}/skills" ;;
+  workbuddy) printf '%s\n' "$(workbuddy_home)/skills" ;;
   *) return 1 ;;
   esac
+}
+
+workbuddy_home() {
+  # WorkBuddy 只扫描自身配置目录下的 skills；国际版 .workbuddy-ai、国内版 .workbuddy。
+  if [[ -n "${WORKBUDDY_CONFIG_DIR:-}" ]]; then
+    printf '%s\n' "$WORKBUDDY_CONFIG_DIR"
+  elif [[ -d "$HOME/.workbuddy-ai" ]]; then
+    printf '%s\n' "$HOME/.workbuddy-ai"
+  elif [[ -d "$HOME/.workbuddy" ]]; then
+    printf '%s\n' "$HOME/.workbuddy"
+  else
+    printf '%s\n' "$HOME/.workbuddy-ai"
+  fi
 }
 
 parse_harnesses() {
@@ -93,9 +109,9 @@ parse_harnesses() {
     count=$((count + 1))
     case "$item" in
     all) has_all=1 ;;
-    opencode | codex | claude | agents | dsh) ;;
+    opencode | codex | claude | agents | dsh | workbuddy) ;;
     *)
-      echo "未知 harness: ${item}（可选: opencode, codex, claude, agents, dsh, all）" >&2
+      echo "未知 harness: ${item}（可选: opencode, codex, claude, agents, dsh, workbuddy, all）" >&2
       exit 2
       ;;
     esac
@@ -105,7 +121,7 @@ parse_harnesses() {
     exit 2
   fi
   if [[ $has_all -eq 1 ]]; then
-    selected=(opencode codex claude agents dsh)
+    selected=(opencode codex claude agents dsh workbuddy)
   else
     for item in "${requested[@]}"; do
       [[ -z "$item" ]] && continue

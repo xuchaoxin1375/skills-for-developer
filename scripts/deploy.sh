@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
-# 一键部署：子模块检查、选中 harness 的 skill 链接；选中 OpenCode 时再处理插件与全局 AGENTS.md。
+# 一键部署：子模块检查、选中 harness 的 skill 链接；选中 OpenCode 时再处理插件，选中 OpenCode/WorkBuddy 时处理全局规则。
 # 串联子模块检查、link-skills.sh、link-plugins.sh 与 AGENTS.md 同步，避免漏步；
 # 结束时打印各阶段耗时与效率复盘提示，便于发现部署流程劣化。
 #
 # 用法（仓库根）：
 #   scripts/deploy.sh                      # 默认：只链 Agents 通用目录（~/.agents/skills）
 #   scripts/deploy.sh --harness opencode    # 只处理 OpenCode（含插件与全局 AGENTS.md）
+#   scripts/deploy.sh --harness workbuddy   # 只处理 WorkBuddy（含全局规则 CODEBUDDY.md）
 #   scripts/deploy.sh --harness opencode,codex
-#   scripts/deploy.sh --harness all         # 五套目录全量
+#   scripts/deploy.sh --harness all         # 六套目录全量
 #   scripts/deploy.sh --plan               # 只预览，不修改
 #   scripts/deploy.sh --verify-only        # 只校验选中的 harness，不修改
 #   scripts/deploy.sh --quiet              # 隐藏逐项成功/进度行，保留警告与汇总
@@ -17,14 +18,14 @@
 #   scripts/deploy.sh --skip-dep-check     # 跳过依赖套餐检查
 #   scripts/deploy.sh --skip-submodules    # 跳过 git submodule 初始化/检查
 #
-# 未选择 opencode 时，插件、全局 AGENTS.md 与 cli.json 自动跳过；需要时选 opencode 或 all。
+# 未选择 opencode 时，插件与 cli.json 自动跳过；未选择 opencode/workbuddy 时全局规则同步跳过。
 #
 # 以下开关原样转给 link-skills.sh：
 #   --apply-recommended-cli / --skip-recommended-cli
 #   --apply-recommended-skills / --skip-recommended-skills
 #   --apply-third-party-skills / --skip-third-party-skills / --sync-third-party-skills
 #
-# OpenCode 的 AGENTS.md 缺失时复制；内容不一致只警告。
+# OpenCode 的 AGENTS.md、WorkBuddy 的 CODEBUDDY.md 缺失时复制；内容不一致只警告。
 # ZCode 仅在 ~/.zcode 存在时尝试 symlink 到 OpenCode 副本；无符号链接权限时跳过，不复制、不计失败。
 set -euo pipefail
 
@@ -160,6 +161,29 @@ opencode_selected() {
   return 1
 }
 
+workbuddy_home() {
+  # WorkBuddy 只扫描自身配置目录：国际版 .workbuddy-ai、国内版 .workbuddy。
+  if [[ -n "${WORKBUDDY_CONFIG_DIR:-}" ]]; then
+    printf '%s\n' "$WORKBUDDY_CONFIG_DIR"
+  elif [[ -d "$HOME/.workbuddy-ai" ]]; then
+    printf '%s\n' "$HOME/.workbuddy-ai"
+  elif [[ -d "$HOME/.workbuddy" ]]; then
+    printf '%s\n' "$HOME/.workbuddy"
+  else
+    printf '%s\n' "$HOME/.workbuddy-ai"
+  fi
+}
+
+workbuddy_selected() {
+  # 本次 --harness 是否包含 workbuddy；all 覆盖全部 harness。
+  local spec
+  spec="$(printf '%s' "$HARNESS_SPEC" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+  case ",$spec," in
+  *,all,* | *,workbuddy,*) return 0 ;;
+  esac
+  return 1
+}
+
 uninitialized_submodules() {
   command -v git >/dev/null 2>&1 || return 0
   git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
@@ -245,9 +269,9 @@ fi
 
 # 3. 全局 AGENTS.md
 if [[ $SKIP_AGENTS -eq 0 ]]; then
-  if ! opencode_selected; then
-    say "跳过全局 AGENTS.md：本次 --harness ${HARNESS_SPEC} 未选择 opencode（需要时加 --harness opencode 或 all）"
-  else
+  if ! opencode_selected && ! workbuddy_selected; then
+    say "跳过全局 AGENTS.md：本次 --harness ${HARNESS_SPEC} 未选择 opencode/workbuddy（需要时加 --harness opencode 或 all）"
+  elif opencode_selected; then
     start=$SECONDS
     src="$REPO_ROOT/config/global-AGENTS.md"
   if [[ ! -f "$src" ]]; then
@@ -335,6 +359,41 @@ if [[ $SKIP_AGENTS -eq 0 ]]; then
     fi
   fi
     timings+=("全局 AGENTS.md:$((SECONDS - start))")
+  elif workbuddy_selected; then
+    # WorkBuddy 的用户级指令文件是 <配置目录>/CODEBUDDY.md，不是 AGENTS.md。
+    start=$SECONDS
+    src="$REPO_ROOT/config/global-AGENTS.md"
+    if [[ ! -f "$src" ]]; then
+      echo "WARN: 缺少 config/global-AGENTS.md，跳过全局规则同步（WorkBuddy）" >&2
+      failures=$((failures + 1))
+    else
+      wb_home="$(workbuddy_home)"
+      wb_target="$wb_home/CODEBUDDY.md"
+      if [[ -f "$wb_target" ]]; then
+        if cmp -s "$src" "$wb_target"; then
+          say "全局规则(WorkBuddy) 已与真源一致"
+        else
+          diff_out="$(diff "$src" "$wb_target" || true)"
+          truth_only="$(printf '%s\n' "$diff_out" | grep -c '^<' || true)"
+          local_only="$(printf '%s\n' "$diff_out" | grep -c '^>' || true)"
+          echo "WARN: 全局规则(WorkBuddy) 与真源不同（真源独有 ${truth_only} 行，本机独有 ${local_only} 行）；保留本机文件，按真源对齐通用条目，本机定制留在末尾「个性化规则补充」" >&2
+        fi
+      elif [[ $PLAN -eq 1 ]]; then
+        say "全局规则(WorkBuddy) 计划复制 -> $wb_target"
+      elif [[ $VERIFY_ONLY -eq 1 ]]; then
+        if [[ -d "$wb_home" ]]; then
+          echo "WARN: 全局规则(WorkBuddy) 缺失: $wb_target" >&2
+          failures=$((failures + 1))
+        else
+          say "全局规则(WorkBuddy): 未检测到 WorkBuddy 配置目录，跳过"
+        fi
+      else
+        mkdir -p "$wb_home"
+        cp "$src" "$wb_target"
+        echo "全局规则(WorkBuddy) 已恢复 -> $wb_target"
+      fi
+    fi
+    timings+=("全局规则(WorkBuddy):$((SECONDS - start))")
   fi
 fi
 

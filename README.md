@@ -32,6 +32,7 @@ git remote -v
 | 模块接口难用、薄包装太多、修改扩散 | 上游 `codebase-design` | 本地调用方不因此扩成全仓治理 |
 | 从零规划 Web 应用，纠结技术选型/前后端分离/项目骨架 | [swe-gov](skills/swe-gov/SKILL.md) | 不同时启动全套治理；需求访谈、模块设计、仓库配置、测试与交付按需协作；轻量工具转 lightweight-app-builder |
 | 新建或改版用户界面，纠结布局、状态、交互链路、视觉与可访问性 | [frontend-design](skills/frontend-design/SKILL.md) | 先接需求链与用户任务，定信息架构（对象、分类、标签、查找路径）与页面清单，写设计规格与关键交互链路；新建／整体改版先做全局壳、导航和跨页流程；给旧系统加功能先区分用户任务与旧载体约束；存量 UI 缺陷转 frontend-qa；响应式、动效、后台控制台按需协作；不要等接口定完再画页面 |
+| 页面要加代码查看/编辑、diff 或在线运行，纠结选 Monaco 还是 CodeMirror | [web-code-editor-selection](skills/web-code-editor-selection/SKILL.md) | 先分读/写/跑三层再选组件，只读展示不上编辑器；有移动端就排除 Monaco；体积与集成红线在本 skill，只读排版与配色仍归 frontend-design 的 code-display；不要为"以后可能要 IDE"预留能力 |
 | 设计后端数据模型、API、鉴权、异步任务或缓存 | [swe-gov](skills/swe-gov/SKILL.md) 的 [backend-design](skills/swe-gov/references/backend-design.md) | 先定边界/数据模型/契约；测试、CI 与运维按需协作；不要从数据库表直接生成接口 |
 | 明确要求测试驱动实现 | 上游 `tdd` | 不因引用而安装整套上游流程 |
 | 需要测试覆盖、真实集成与回归 | [web-app-testing](skills/web-app-testing/SKILL.md) | 不另建验收等级或重复计划 |
@@ -93,6 +94,7 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 | `skills/markdown-style` | 通用排版正本：纯排版只改形式，写作/改写可复用规则而不套内容零改动门槛；行内代码按位置处理管道符（正文不转义、表格优先数字实体），并优先英文、保留原样引用，教材编号按出版与交叉引用需要例外保留；区分可复制命令与终端记录，图示按需选用与验证，不公开空候选清单；skill指令内容按仓库写作规范 | 排版、风格迁移、格式复用、加粗、标题、教材编号、交叉引用、列表、表格、代码块、行内代码、管道符处理、HTML 实体、表格单元格、复制命令、终端记录、Mermaid、图示选择、状态表、状态快照、本地链接 |
 | `skills/lightweight-app-builder`     | 模糊小工具需求落成轻量跨平台可交付程序：分诊代决策、用户任务链与功能取舍、形态判定、Python/TS 默认选型、复杂度预算与 AI 接手效率、打包签名分发，六步流程；编译型按单文件/性能等硬约束例外，安装入口优先跨平台方式，与 repo-gov/swe-gov/ai-verified-delivery 分层组合，已有脚本的编写与重构规范转 scripting-best-practices | 做个工具、写脚本、小软件、CLI、桌面应用、用户任务、操作链、功能取舍、撤销、恢复、优先级、技术选型、复杂度预算、AI 接手效率、跨平台选型、Python/TS 优先、Vue 3、安装入口按需、打包分发、轻量应用构建 |
 | `skills/frontend-design`             | Web/桌面小工具界面设计：设计规格、交互链路、信息架构（IA）、对象模型、分类与标签、导航与查找路径、页面结构、令牌、通用交互、国际化、用户中心与整体交付；涉及认证、权限、数据流或跨页面机制时补 Mermaid 机制图；React/Vue + Tailwind v4 的令牌桥接、组件变体与可维护性；轻量表单优先页内弹窗以减少不必要跳转；共用对比度与截图协议，局部验收优先特写；线框接入 adaptive-responsive-guide，动效设计查 motion.md、技术查 web-animation-guide，存量深查转 frontend-qa；页面代码/配置片段的高亮、行号与复制查 code-display.md | 信息架构、IA、对象模型、分类体系、导航结构、标签、查找路径、卡片分类、树测试、可查找性、设计规格、设计稿、交互链路、入口出口、状态矩阵、界面丑、布局乱、美化、适配手机、加载动画、文字/图标难辨、对比度、页面可读性、新建改版、交付验收、可用性、可用性测试、用户研究、用户群体、UX、国际化、i18n、本地化、RTL、locale、代码高亮、行号、源码片段、favicon、页面图标、React、Vue、Tailwind、设计系统、组件变体、可维护性、页内弹窗、减少页面跳转、新建批次弹窗、机制图、时序图、流程图、状态图 |
+| `skills/web-code-editor-selection` | Web 端代码阅读与编辑组件选型：先分「读/写/跑」三层判断该用静态高亮还是编辑器，在 Monaco／CodeMirror 6／Ace／Shiki／Prism 之间给唯一主选与回退，覆盖体积预算、移动端可用性、LSP 接入、diff 审阅、沙箱执行与懒加载集成；只读排版与配色归 frontend-design 的 code-display，整体技术栈归 swe-gov | 代码编辑器选型、webui 代码查看、代码编辑、代码高亮、Monaco、CodeMirror、Ace、Shiki、Prism、体积预算、首屏过大、移动端编辑器、LSP、diff、在线运行、沙箱、懒加载、按需加载 |
 | `skills/frontend-qa`              | 存量前端 UI 缺陷诊断与视觉验收：Playwright 用户流程、关键态视觉判断、对比度与可读性、溢出/CLS 及 DoD CI 门禁；截图工具和浏览器操作复用 browser-automation，测试用例与回归体系转 web-app-testing | 布局溢出、弹窗关闭、焦点回归、对比度、页面可读性、UI 截图验收、Agent 视觉理解、Playwright 流程验收、axe、DoD、CI 拦截 |
 | `skills/browser-automation` | 本地浏览器与工具预检、路径定位、浏览器操作方案及测试运行器决策；指导交互、等待、下载与会话所有权，区分新建实例、接管已登录会话与托管浏览器，给出只读发现和含总期限/进程树回收的托管截图，保留旧 QA 截图 CLI 委托 | Chrome/Edge/Chromium、浏览器在哪、安装路径、Scoop、便携浏览器、普通浏览器与 Playwright、Puppeteer、Selenium、MCP、工具/框架选型、浏览器自动化、CDP、远程浏览器、接管已登录会话、扩展 relay、真实浏览器扩展、浏览器归属、shot-quick、shot_scroll、截图卡住、进程残留、资源回收 |
 | `skills/web-app-testing` | Web 测试覆盖、断言、真实 API/存储与浏览器回归、隔离和 CI 维护；可用的 tdd 管开发循环，code-review 管差异评审，ai-verified-delivery 管最终证据；共用计划不叠加流程 | 测什么、何时写测试、单元/组件/集成/E2E、Playwright、真实集成、Mock 边界、测试隔离、不稳定测试、测试提速、串行与并行对照、CI |
@@ -150,6 +152,7 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 - [第三方 skill 推荐名单](config/third-party-skills.txt)：上游仓库、固定版本、升级保留文件；实体不入本仓库，部署时询问，按需同步。
 - [独立 clone 的上游 skill](docs/upstream-skills.md)：Matt 方法/入口与 Scrapling 采集库 skill 的原样管理、精选链接、新机恢复与更新；不与 CLI 或旧安装器重复接管。
 - [插件制品（OpenCode 插件）](docs/plugins.md)：插件真源布局、链接分发、装载规则（入口文件/发现路径/静默失败/全局键占用/location 路由）、通用验证清单与 skill 分工。
+- [WorkBuddy 适配](docs/workbuddy.md)：能共用与不能共用的公共位置、国际版/国内版配置目录、部署与验收、元数据与调用差异、已知限制。
 - [Skill 内容与语言规范](docs/skill-content-guidelines.md)：约束强度、正文与参考落点、指令措辞、术语、例子和写作复核。
 - 变更历史：直接看 `git log`；本仓库不维护独立 CHANGELOG，提交信息按 Conventional Commits 记录目的与影响。
 - [Skill 编写、提炼与维护协作](docs/skill-authoring-workflow.md)：`reference-to-skill`、社区版 `skill-creator`、`skill-patcher` 与 `skill-authoring-sync` 的职责、引用方式和维护取舍，含社区版/系统版区分与验证边界。
@@ -170,7 +173,9 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 
 ## Harness 映射（Win / Linux 路径同构，只是家目录写法不同）
 
-默认只部署到 **Agents 通用** 目录（`~/.agents/skills`），它是 Agent Skills 开放目录约定，Codex、OpenCode、Pi、Gemini 等多类工具可读。用 `--harness` / `-Harness` 选择一个或多个 harness，`all` 表示五套目录全量；未选择的目录不会创建、修正或清理。未选择 `opencode` 时，`deploy` 自动跳过 OpenCode 插件、全局 `AGENTS.md` 与 `cli.json`。
+默认只部署到 **Agents 通用** 目录（`~/.agents/skills`），它是 Agent Skills 开放目录约定，Codex、OpenCode、Pi、Gemini 等多类工具可读。用 `--harness` / `-Harness` 选择一个或多个 harness，`all` 表示六套目录全量；未选择的目录不会创建、修正或清理。未选择 `opencode` 时，`deploy` 自动跳过 OpenCode 插件、全局 `AGENTS.md` 与 `cli.json`。
+
+WorkBuddy 不读 `~/.agents/skills`，只扫自身配置目录下的 `skills/`，因此要显式 `--harness workbuddy`；版本差异与验收见 [WorkBuddy 适配](docs/workbuddy.md)。
 
 | Harness          | Windows skills 目录                                                   | Linux skills 目录                        | 说明                                                             |
 | ---------------- | --------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- |
@@ -179,6 +184,7 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 | Codex            | `%USERPROFILE%/.codex/skills`                                       | `~/.codex/skills`                      | `--harness codex` 时链接；自带的`.system/`、`AGENTS.md` 等原样保留 |
 | Claude           | `%USERPROFILE%/.claude/skills`                                      | `~/.claude/skills`                     | `--harness claude` 时链接                                         |
 | DeepSeek Harness | `%DSH_HOME%/skills`（默认 `%USERPROFILE%/.dsh/skills`）           | `${DSH_HOME:-~/.dsh}/skills`           | `--harness dsh` 时链接；dsh 原生用户级（rank 高于通用位置）       |
+| WorkBuddy        | `%WORKBUDDY_CONFIG_DIR%/skills`（国际版默认 `%USERPROFILE%/.workbuddy-ai/skills`，国内版 `%USERPROFILE%/.workbuddy/skills`） | `${WORKBUDDY_CONFIG_DIR:-~/.workbuddy-ai}/skills` | `--harness workbuddy` 时链接；只扫自身配置目录，**不读 `~/.agents`**；`deploy -Harness workbuddy` 同时把全局规则投放为 `<配置目录>/CODEBUDDY.md`；改完需重开会话生效，见 [WorkBuddy 适配](docs/workbuddy.md) |
 | ZCode            | `%USERPROFILE%/.zcode/skills`（优先），回退 `%USERPROFILE%/.agents/skills` | `~/.zcode/skills`（优先），回退 `~/.agents/skills` | 只读取不建链，复用 Agents 通用行的链接；个别 skill 只想在 ZCode 内覆盖时放 `~/.zcode/skills`；全局 AGENTS.md 优先 symlink 到 OpenCode 副本，无 symlink 权限时跳过、不保留副本（见「全局 AGENTS.md 同步与合并」） |
 
 ## 链接方式：Junction（Win）/ symlink（Linux）
@@ -197,7 +203,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
 # 指定 harness（OpenCode 会同时处理插件、AGENTS.md 与 cli.json）
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness opencode
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness opencode,codex
-# 五套目录全量
+# 六套目录全量
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness all
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Plan
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -VerifyOnly
@@ -205,7 +211,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -SkipSubmodules
 
 # 默认只链 Agents 通用目录（幂等）
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1
-# 五套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
+# 六套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness all
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness opencode,codex
 
@@ -245,7 +251,7 @@ Linux：
 # 指定 harness（OpenCode 会同时处理插件、AGENTS.md 与 cli.json）
 ./scripts/deploy.sh --harness opencode
 ./scripts/deploy.sh --harness opencode,codex
-# 五套目录全量
+# 六套目录全量
 ./scripts/deploy.sh --harness all
 ./scripts/deploy.sh --plan
 ./scripts/deploy.sh --verify-only
@@ -261,7 +267,7 @@ git submodule update --init --depth 1
 
 # 默认只链 Agents 通用目录（幂等）
 ./scripts/link-skills.sh
-# 五套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
+# 六套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
 ./scripts/link-skills.sh --harness all
 ./scripts/link-skills.sh --harness opencode,codex
 
@@ -324,11 +330,11 @@ git submodule update --init --depth 1
 
 ## 部署清单（新机 / 首次 / 代理执行）
 
-部署 = 子模块检查 + 推荐基线依赖 + 选中 harness 的 skill 链接 + （选中 OpenCode 时）插件与全局 AGENTS.md + 两级校验。默认只链 Agents 通用目录；`-Harness` / `--harness` 选 `opencode`、`codex`、`claude`、`agents`、`dsh` 或 `all`。按下列顺序一次跑完，避免来回补步；各步细则见对应小节，此处只给顺序与开关。
+部署 = 子模块检查 + 推荐基线依赖 + 选中 harness 的 skill 链接 + （选中 OpenCode 时）插件与全局 AGENTS.md + 两级校验。默认只链 Agents 通用目录；`-Harness` / `--harness` 选 `opencode`、`codex`、`claude`、`agents`、`dsh`、`workbuddy` 或 `all`。按下列顺序一次跑完，避免来回补步；各步细则见对应小节，此处只给顺序与开关。
 
 先跑 `--plan` / `-Plan` 可预览链接新建与替换数量、cli.json、推荐 skill 和第三方状态，不修改任何文件。交互模式只对未就绪项提问：cli.json 缺失默认应用、已存在差异默认保留；推荐依赖默认安装；第三方 skill 默认不装。完成后会打印已处理与未处理的摘要。
 
-优先用一键脚本 `scripts/deploy.ps1`（Windows）/ `scripts/deploy.sh`（Linux）串起下面各步（子模块检查、skill 链接、插件链接、全局 AGENTS.md、依赖检查），并在末尾打印各阶段耗时与效率复盘；分步命令只在排障或只做单步时使用。一键脚本同样支持 `-Plan` / `--plan`、`-VerifyOnly` / `--verify-only`、`-Quiet` / `--quiet`、`-SkipSubmodules` / `--skip-submodules` 与 `-Harness` / `--harness`。未选择 `opencode` 时，插件、全局 AGENTS.md 与 cli.json 自动跳过并提示。
+优先用一键脚本 `scripts/deploy.ps1`（Windows）/ `scripts/deploy.sh`（Linux）串起下面各步（子模块检查、skill 链接、插件链接、全局 AGENTS.md、依赖检查），并在末尾打印各阶段耗时与效率复盘；分步命令只在排障或只做单步时使用。一键脚本同样支持 `-Plan` / `--plan`、`-VerifyOnly` / `--verify-only`、`-Quiet` / `--quiet`、`-SkipSubmodules` / `--skip-submodules` 与 `-Harness` / `--harness`。未选择 `opencode` 时插件与 cli.json 自动跳过；未选择 `opencode`/`workbuddy` 时全局规则同步跳过。
 
 `codex-model-config` 是 git submodule：一键脚本默认检测并初始化（失败只警告，不阻塞其他 skill）；zip/部分包不含子模块内容时该 skill 会被跳过。只要 skill 链接、不处理 OpenCode 专属步骤的轻量环境（如 arena 沙箱）可用：
 
@@ -360,7 +366,7 @@ git submodule update --init --depth 1
    第三方 skill（`config/third-party-skills.txt`，当前为 anysearch）交互询问**默认 No**；
    非交互用 `--apply-third-party-skills` 安装，或用 `--sync-third-party-skills` 同步名单版本；实体共享，链接只建到选中的 harness。
    插件（`plugins/`）只在选中 `opencode` 时由一键脚本处理；分步执行时跑 `scripts/link-plugins.sh`（Windows `scripts\link-plugins.ps1`），链到 `~/.config/opencode/plugins/`；只对 OpenCode 生效，不进 skills 目录。
-3. **全局 AGENTS.md 恢复/合并（选中 OpenCode 时）**：见「全局 AGENTS.md 同步与合并」——OpenCode 副本缺才复制，不一致只提示；未检测到 OpenCode（命令不在 PATH 且无现有配置）时只提示，不计失败；ZCode 仅在 `~/.zcode` 存在时尝试 symlink 到 OpenCode 副本，失败跳过（不复制）。`cli.json`、插件链接或 AGENTS.md 被环境重置/误删时，按 [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md) 处理；恢复时必须带 `--harness opencode`，并显式带 `--apply-recommended-cli` / `-ApplyRecommendedCli`。
+3. **全局规则恢复/合并（选中 OpenCode / WorkBuddy 时）**：见「全局 AGENTS.md 同步与合并」——OpenCode 的 `AGENTS.md`、WorkBuddy 的 `CODEBUDDY.md` 缺才复制，不一致只提示；未检测到 OpenCode（命令不在 PATH 且无现有配置）时只提示，不计失败；ZCode 仅在 `~/.zcode` 存在时尝试 symlink 到 OpenCode 副本，失败跳过（不复制）。`cli.json`、插件链接或 AGENTS.md 被环境重置/误删时，按 [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md) 处理；恢复时必须带 `--harness opencode`，并显式带 `--apply-recommended-cli` / `-ApplyRecommendedCli`。
 4. **结构校验**：`python3 scripts/check-skills.py --harness <选中名单>`，frontmatter、README 索引、红线路径、第三方名单与选中 harness 的安装数全过；默认只查 `agents`，全量用 `--harness all`，只看仓库侧用 `--no-harness`。见「结构校验」。
 5. **链接校验**：`./scripts/link-skills.sh --verify-only --harness <选中名单>`（Windows `-VerifyOnly -Harness ...`），须回显「全部链接正常」；该命令只校验选中 harness 的链接与推荐/第三方 skill，不校验全局 AGENTS.md（选中 `opencode` 时由 `deploy.sh --verify-only` / `deploy.ps1 -VerifyOnly` 负责）。插件另跑 `scripts/link-plugins.sh --verify-only`（Windows `scripts\link-plugins.ps1 -VerifyOnly`），仅在选中 `opencode` 时需要。
 6. **服务端计数对照（选中 OpenCode 时）**：`opencode reload` 后拉 `skill.list` 落盘计数，真源须全部在列，片段见「结构校验」末尾。
@@ -404,7 +410,7 @@ powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness openco
 改 skill 后跑一遍零依赖的 `scripts/check-skills.py`（Windows/Linux 通用）：
 
 ```powershell
-# 默认检查 agents；其他 harness 用 --harness，五套全量用 all
+# 默认检查 agents；其他 harness 用 --harness，六套全量用 all
 python3 scripts/check-skills.py
 python3 scripts/check-skills.py --harness opencode
 python3 scripts/check-skills.py --harness all
@@ -449,7 +455,7 @@ python3 -c "import json,sys,os;ids={s['id'] for s in json.load(open(sys.argv[1])
 
 > 重点任务,部署此仓库既包括普通skill部署安装,也包括全局agents.md的合并.
 
-真源：`config/global-AGENTS.md`（以它为基准；OpenCode 副本按真源维护，内容不一致只警告，不自动覆盖）。OpenCode 落 `~/.config/opencode/AGENTS.md`。ZCode 的用户级指令文件只认 `~/.zcode/AGENTS.md`，不回退 `~/.agents`，因此优先把该路径做成指向 OpenCode 副本的 symlink，不再保存第二份副本：`~/.zcode` 不存在时跳过（未安装/未使用）；symlink 创建失败（常见于 Windows 权限）时也跳过 ZCode 全局规则同步，不落回副本、不计失败。已有普通文件与 OpenCode 副本一致时，部署脚本会替换为 symlink；内容不同则保留本机文件并跳过，由人决定是否合并。链接脚本不碰各 harness 的 `AGENTS.md`，其 `-VerifyOnly`/`--verify-only` 也不再校验；一键部署脚本在选中 `opencode` 时负责 OpenCode 副本与 ZCode 链接。`deploy.ps1 -VerifyOnly -Harness opencode` / `deploy.sh --verify-only --harness opencode` 在检测到 OpenCode 时对副本缺失计异常，未检测到 OpenCode 时只提示；内容不一致警告并给差异方向（**真源独有 N 行**表示本机副本缺内容，**仅本机独有 M 行**属允许的本机定制）；ZCode 链接只提示、不阻断。ZCode 后续若支持公共 `AGENTS.md`，改为直接共享并移除专用链接。
+真源：`config/global-AGENTS.md`（以它为基准；各 harness 副本按真源维护，内容不一致只警告，不自动覆盖）。OpenCode 落 `~/.config/opencode/AGENTS.md`；WorkBuddy 落 `<WorkBuddy 配置目录>/CODEBUDDY.md`（用户级指令文件基名是 `CODEBUDDY`，不是 `AGENTS.md`，详见 [WorkBuddy 适配](docs/workbuddy.md)），选中 `workbuddy` 时由部署脚本复制。ZCode 的用户级指令文件只认 `~/.zcode/AGENTS.md`，不回退 `~/.agents`，因此优先把该路径做成指向 OpenCode 副本的 symlink，不再保存第二份副本：`~/.zcode` 不存在时跳过（未安装/未使用）；symlink 创建失败（常见于 Windows 权限）时也跳过 ZCode 全局规则同步，不落回副本、不计失败。已有普通文件与 OpenCode 副本一致时，部署脚本会替换为 symlink；内容不同则保留本机文件并跳过，由人决定是否合并。链接脚本不碰各 harness 的 `AGENTS.md`，其 `-VerifyOnly`/`--verify-only` 也不再校验；一键部署脚本在选中 `opencode` 时负责 OpenCode 副本与 ZCode 链接。`deploy.ps1 -VerifyOnly -Harness opencode` / `deploy.sh --verify-only --harness opencode` 在检测到 OpenCode 时对副本缺失计异常，未检测到 OpenCode 时只提示；内容不一致警告并给差异方向（**真源独有 N 行**表示本机副本缺内容，**仅本机独有 M 行**属允许的本机定制）；ZCode 链接只提示、不阻断。ZCode 后续若支持公共 `AGENTS.md`，改为直接共享并移除专用链接。
 
 Windows（PowerShell）：
 

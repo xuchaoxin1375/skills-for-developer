@@ -9,7 +9,7 @@
      且该行有说明与关键词列（过短时给警告）。
   3. 红线路径：skill 正文/引用/示例/配套脚本不得出现仓库外真实路径。
   4. 选中 harness 安装数：每个真源 skill 在 `--harness` 选中的目录里都是指向真源的链接
-     （默认 agents；all 覆盖五套）。
+     （默认 agents；all 覆盖六套）。
   5. 推荐部署名单：config/recommended-skills.txt 的名字须有对应真源目录；
      含 package.json（需依赖安装）却不在名单中的给出提醒。
   6. 第三方推荐名单：config/third-party-skills.txt 的格式、重名与真源冲突。
@@ -484,12 +484,20 @@ def harness_targets(spec: str = "agents"):
         os.environ.get("DSH_AGENTS_HOME") or (home / ".agents")
     )
     dsh = Path(os.environ.get("DSH_HOME") or (home / ".dsh"))
+    # WorkBuddy 只扫自身配置目录：国际版 .workbuddy-ai、国内版 .workbuddy。
+    wb_intl = home / ".workbuddy-ai"
+    wb_domestic = home / ".workbuddy"
+    workbuddy = Path(
+        os.environ.get("WORKBUDDY_CONFIG_DIR")
+        or (wb_intl if wb_intl.is_dir() or not wb_domestic.is_dir() else wb_domestic)
+    )
     all_targets = [
         ("opencode", home / ".config" / "opencode" / "skills"),
         ("codex", home / ".codex" / "skills"),
         ("claude", home / ".claude" / "skills"),
         ("agents", agents / "skills"),
         ("dsh", dsh / "skills"),
+        ("workbuddy", workbuddy / "skills"),
     ]
     items = [item.strip().lower() for item in (spec or "agents").split(",") if item.strip()]
     if not items:

@@ -6,8 +6,10 @@
 .DESCRIPTION
   串联 git submodule 检查、link-skills.ps1、link-plugins.ps1 与全局 AGENTS.md 同步，避免分开执行时漏步。
   未初始化的子模块默认自动拉取，失败只警告，不阻塞其他 skill。
-  默认只链 Agents 通用目录；未选择 opencode 时自动跳过插件、全局 AGENTS.md 与 cli.json。
-  选中 OpenCode 时，AGENTS.md 缺失才复制，内容不一致只警告；ZCode 仅在 ~/.zcode 存在时尝试
+  默认只链 Agents 通用目录；未选择 opencode 时自动跳过插件与 cli.json。
+  全局规则在选中 opencode 时同步到 ~/.config/opencode/AGENTS.md，在选中 workbuddy 时同步到
+  <WorkBuddy 配置目录>/CODEBUDDY.md（WorkBuddy 的用户级指令文件不是 AGENTS.md）；
+  两者都是缺失才复制，内容不一致只警告。ZCode 仅在 ~/.zcode 存在时尝试
   symlink 到 OpenCode 副本，无符号链接权限时跳过（不复制、不计失败）。
   结束时打印各阶段耗时与效率复盘提示，便于发现部署流程劣化。
 
@@ -15,8 +17,9 @@
   仓库根目录，默认自动推导为脚本所在目录的上级。
 
 .PARAMETER Harness
-  目标 harness 列表，逗号分隔: opencode/codex/claude/agents/dsh/all。
-  默认 agents，只链 Agents 通用目录；未选择 opencode 时自动跳过插件、全局 AGENTS.md 与 cli.json。
+  目标 harness 列表，逗号分隔: opencode/codex/claude/agents/dsh/workbuddy/all。
+  默认 agents，只链 Agents 通用目录；未选择 opencode 时自动跳过插件与 cli.json，
+  未选择 opencode/workbuddy 时跳过全局规则同步。
 
 .PARAMETER Plan
   只预览，不修改任何文件。
@@ -310,6 +313,52 @@ function Sync-GlobalAgents {
   Sync-ZCodeAgentsLink $opencodeAgents
 }
 
+function Resolve-WorkbuddyHome {
+  if (-not [string]::IsNullOrWhiteSpace($env:WORKBUDDY_CONFIG_DIR)) { return $env:WORKBUDDY_CONFIG_DIR }
+  $intl = Join-Path $env:USERPROFILE '.workbuddy-ai'
+  $domestic = Join-Path $env:USERPROFILE '.workbuddy'
+  if (Test-Path -LiteralPath $intl -PathType Container) { return $intl }
+  if (Test-Path -LiteralPath $domestic -PathType Container) { return $domestic }
+  return $intl
+}
+
+function Sync-WorkbuddyAgents {
+  # WorkBuddy 的用户级指令文件是 <配置目录>/CODEBUDDY.md，不是 AGENTS.md：
+  # agent runtime 以 MEMORY_FILENAME（默认 CODEBUDDY.md）注入 userMemory。
+  $src = Join-Path $RepoRoot 'config\global-AGENTS.md'
+  if (-not (Test-Path -LiteralPath $src -PathType Leaf)) {
+    Write-Warning '缺少 config/global-AGENTS.md，跳过 WorkBuddy 全局规则同步'
+    $script:Failures++
+    return
+  }
+  $wbHome = Resolve-WorkbuddyHome
+  $target = Join-Path $wbHome 'CODEBUDDY.md'
+  $wbPresent = Test-Path -LiteralPath $wbHome -PathType Container
+  if (Test-Path -LiteralPath $target -PathType Leaf) {
+    if (Test-FileEqual $src $target) {
+      Write-Step '全局规则(WorkBuddy) 已与真源一致'
+    } else {
+      $cmp = @(Compare-Object -ReferenceObject @(Get-Content -LiteralPath $src -Encoding UTF8) -DifferenceObject @(Get-Content -LiteralPath $target -Encoding UTF8))
+      $truthOnly = @($cmp | Where-Object { $_.SideIndicator -eq '<=' }).Count
+      $localOnly = @($cmp | Where-Object { $_.SideIndicator -eq '=>' }).Count
+      Write-Warning "全局规则(WorkBuddy) 与真源不同（真源独有 $truthOnly 行，本机独有 $localOnly 行）；保留本机文件，按真源对齐通用条目，本机定制留在末尾「个性化规则补充」"
+    }
+  } elseif ($Plan) {
+    Write-Step "全局规则(WorkBuddy) 计划复制 -> $target"
+  } elseif ($VerifyOnly) {
+    if ($wbPresent) {
+      Write-Warning "全局规则(WorkBuddy) 缺失: $target"
+      $script:Failures++
+    } else {
+      Write-Step '全局规则(WorkBuddy): 未检测到 WorkBuddy 配置目录，跳过'
+    }
+  } elseif ($PSCmdlet.ShouldProcess($target, '复制全局规则')) {
+    New-Item -ItemType Directory -Force -Path $wbHome | Out-Null
+    Copy-Item -LiteralPath $src -Destination $target
+    Write-Host "全局规则(WorkBuddy) 已恢复 -> $target"
+  }
+}
+
 function Invoke-DepCheck {
   $py = Get-Command python -ErrorAction SilentlyContinue
   if (-not $py) {
@@ -361,10 +410,15 @@ if (-not $SkipPlugins) {
 
 # 3. 全局 AGENTS.md
 if (-not $SkipGlobalAgents) {
-  if (-not (Test-HarnessSelected 'opencode')) {
-    Write-Step "跳过全局 AGENTS.md：本次 -Harness $Harness 未选择 opencode（需要时加 -Harness opencode 或 all）"
+  $wantOpencode = Test-HarnessSelected 'opencode'
+  $wantWorkbuddy = Test-HarnessSelected 'workbuddy'
+  if (-not $wantOpencode -and -not $wantWorkbuddy) {
+    Write-Step "跳过全局 AGENTS.md：本次 -Harness $Harness 未选择 opencode/workbuddy（需要时加 -Harness opencode 或 all）"
   } else {
-    Invoke-Phase '全局 AGENTS.md' { Sync-GlobalAgents }
+    Invoke-Phase '全局 AGENTS.md' {
+      if ($wantOpencode) { Sync-GlobalAgents }
+      if ($wantWorkbuddy) { Sync-WorkbuddyAgents }
+    }
   }
 }
 

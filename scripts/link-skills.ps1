@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
   [Windows 专用] 将本仓库 skills/ 下的每个 skill 通过 Junction 链接到选中的 harness skills 目录。
-  默认 agents；用 -Harness 选择，all 为五套目录。Linux/macOS 请用 scripts/link-skills.sh（symlink）。
+  默认 agents；用 -Harness 选择，all 为六套目录。Linux/macOS 请用 scripts/link-skills.sh（symlink）。
 
 .DESCRIPTION
   唯一真源: <repo>/skills/<name>/ (内含 SKILL.md)。
@@ -12,6 +12,8 @@
     - Claude   : $env:USERPROFILE\.claude\skills
     - Agents 通用: $env:DSH_AGENTS_HOME\skills (默认 $env:USERPROFILE\.agents\skills)
     - DeepSeek Harness (dsh): $env:DSH_HOME\skills (默认 $env:USERPROFILE\.dsh\skills)
+    - WorkBuddy: $env:WORKBUDDY_CONFIG_DIR\skills (默认国际版 $env:USERPROFILE\.workbuddy-ai\skills,
+      国内版 $env:USERPROFILE\.workbuddy\skills; 只认自身配置目录, 不读 ~/.agents)
 
   第三方 skill 登记在 config/third-party-skills.txt, 实体不入本仓库,
   由 scripts/third-party-skills.py 安装到 $env:THIRD_PARTY_SKILLS_HOME
@@ -29,9 +31,9 @@
   只处理指定的 skill 名 (默认处理 skills/ 下全部含 SKILL.md 的目录)。
 
 .PARAMETER Harness
-  目标 harness 列表, 逗号分隔: opencode/codex/claude/agents/dsh/all。
+  目标 harness 列表, 逗号分隔: opencode/codex/claude/agents/dsh/workbuddy/all。
   默认 agents, 只链接到 $env:DSH_AGENTS_HOME\skills (默认 $env:USERPROFILE\.agents\skills);
-  all 恢复五套目录全量链接。
+  all 恢复六套目录全量链接。
 
 .PARAMETER Unlink
   移除本仓库创建的 Junction (仅移除指向本仓库的链接, 实体目录不动)。
@@ -122,13 +124,13 @@ if ($Include) {
   $Include = @($Include | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
 
-# 默认只链接 Agents 通用目录；-Harness all 恢复五套目录全量链接。
+# 默认只链接 Agents 通用目录；-Harness all 恢复六套目录全量链接。
 if (-not $Harness -or $Harness.Count -eq 0) { $Harness = @('agents') }
 $Harness = @($Harness | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
-$validHarnesses = @('opencode', 'codex', 'claude', 'agents', 'dsh')
+$validHarnesses = @('opencode', 'codex', 'claude', 'agents', 'dsh', 'workbuddy')
 $unknownHarnesses = @($Harness | Where-Object { $validHarnesses -notcontains $_ -and $_ -ne 'all' })
 if ($unknownHarnesses.Count -gt 0) {
-  Write-Error "未知 harness: $($unknownHarnesses -join ', ')（可选: opencode, codex, claude, agents, dsh, all）" -ErrorAction Continue
+  Write-Error "未知 harness: $($unknownHarnesses -join ', ')（可选: opencode, codex, claude, agents, dsh, workbuddy, all）" -ErrorAction Continue
   exit 2
 }
 if ($Harness -contains 'all') {
@@ -179,6 +181,16 @@ if ($gitCommand) {
 
 $dshHome = if (-not [string]::IsNullOrWhiteSpace($env:DSH_HOME)) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
 $agentsHome = if (-not [string]::IsNullOrWhiteSpace($env:DSH_AGENTS_HOME)) { $env:DSH_AGENTS_HOME } else { Join-Path $env:USERPROFILE '.agents' }
+# WorkBuddy 只扫描自身配置目录下的 skills：国际版 .workbuddy-ai、国内版 .workbuddy，可用 WORKBUDDY_CONFIG_DIR 覆盖。
+$workbuddyHome = if (-not [string]::IsNullOrWhiteSpace($env:WORKBUDDY_CONFIG_DIR)) {
+  $env:WORKBUDDY_CONFIG_DIR
+} elseif (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.workbuddy-ai') -PathType Container) {
+  Join-Path $env:USERPROFILE '.workbuddy-ai'
+} elseif (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.workbuddy') -PathType Container) {
+  Join-Path $env:USERPROFILE '.workbuddy'
+} else {
+  Join-Path $env:USERPROFILE '.workbuddy-ai'
+}
 
 $harnessDirs = @{
   opencode = (Join-Path $env:USERPROFILE '.config\opencode\skills')
@@ -186,6 +198,7 @@ $harnessDirs = @{
   claude = (Join-Path $env:USERPROFILE '.claude\skills')
   agents = (Join-Path $agentsHome 'skills')
   dsh = (Join-Path $dshHome 'skills')
+  workbuddy = (Join-Path $workbuddyHome 'skills')
 }
 $targets = @()
 $targetHarness = @{}
