@@ -8,7 +8,7 @@
 #   scripts/deploy.sh                      # 默认：只链 Agents 通用目录（~/.agents/skills）
 #   scripts/deploy.sh --harness opencode    # 只处理 OpenCode（含插件与全局 AGENTS.md）
 #   scripts/deploy.sh --harness opencode,codex
-#   scripts/deploy.sh --harness all         # 五套目录全量
+#   scripts/deploy.sh --harness all         # 六套目录全量
 #   scripts/deploy.sh --plan               # 只预览，不修改
 #   scripts/deploy.sh --verify-only        # 只校验选中的 harness，不修改
 #   scripts/deploy.sh --quiet              # 隐藏逐项成功/进度行，保留警告与汇总

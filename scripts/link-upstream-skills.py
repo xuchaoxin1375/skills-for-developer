@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--harness",
         default=None,
-        help="Target harnesses: opencode/codex/claude/agents/dsh/all; "
+        help="Target harnesses: opencode/codex/claude/agents/dsh/workbuddy/all; "
         "default agents, unlink defaults to all",
     )
     mode = parser.add_mutually_exclusive_group()

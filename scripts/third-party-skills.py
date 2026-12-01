@@ -3,7 +3,7 @@
 
 实体不入本仓库：首次安装放到第三方共享根目录
 （$THIRD_PARTY_SKILLS_HOME 或 ~/.local/share/skills-for-developer/third-party），
-链接只建到 --harness 选中的目录（默认 agents；all 为五套），避免同一 skill 多份副本。
+链接只建到 --harness 选中的目录（默认 agents；all 为六套），避免同一 skill 多份副本。
 
 日常命令：
   python -X utf8 scripts/third-party-skills.py list
@@ -97,6 +97,24 @@ def dsh_home() -> Path:
     return Path(os.environ.get("DSH_HOME") or (home_dir() / ".dsh"))
 
 
+def workbuddy_home() -> Path:
+    """WorkBuddy 配置目录：优先 WORKBUDDY_CONFIG_DIR，其次按已存在目录判定版本。
+
+    国际版（WorkBuddy AI）用 ~/.workbuddy-ai，国内版用 ~/.workbuddy；
+    WorkBuddy 只扫描自身配置目录下的 skills，不读 ~/.agents。
+    """
+    override = os.environ.get("WORKBUDDY_CONFIG_DIR")
+    if override:
+        return Path(override)
+    international = home_dir() / ".workbuddy-ai"
+    domestic = home_dir() / ".workbuddy"
+    if international.is_dir():
+        return international
+    if domestic.is_dir():
+        return domestic
+    return international
+
+
 def third_party_home() -> Path:
     return Path(
         os.environ.get("THIRD_PARTY_SKILLS_HOME")
@@ -108,9 +126,9 @@ HARNESS_SPEC = "agents"
 
 
 def set_harness_selection(spec: str | None) -> None:
-    """设置本次要处理的 harness；默认 agents，all 表示五套目录。"""
+    """设置本次要处理的 harness；默认 agents，all 表示六套目录。"""
     global HARNESS_SPEC
-    valid = ["opencode", "codex", "claude", "agents", "dsh"]
+    valid = ["opencode", "codex", "claude", "agents", "dsh", "workbuddy"]
     items = [item.strip().lower() for item in (spec or "agents").split(",") if item.strip()]
     if not items:
         items = ["agents"]
@@ -131,6 +149,7 @@ def harness_targets() -> list[tuple[str, Path]]:
         ("claude", home_dir() / ".claude" / "skills"),
         ("agents", agents_home() / "skills"),
         ("dsh", dsh_home() / "skills"),
+        ("workbuddy", workbuddy_home() / "skills"),
     ]
     if HARNESS_SPEC == "all":
         return all_targets
@@ -676,7 +695,7 @@ def add_common(sub, *, require_selection: bool = False) -> None:
     sub.add_argument(
         "--harness",
         default=None,
-        help="目标 harness，逗号分隔: opencode/codex/claude/agents/dsh/all；"
+        help="目标 harness，逗号分隔: opencode/codex/claude/agents/dsh/workbuddy/all；"
         "默认 agents，uninstall 默认 all",
     )
     if require_selection:

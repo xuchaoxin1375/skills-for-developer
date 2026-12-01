@@ -150,6 +150,7 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 - [第三方 skill 推荐名单](config/third-party-skills.txt)：上游仓库、固定版本、升级保留文件；实体不入本仓库，部署时询问，按需同步。
 - [独立 clone 的上游 skill](docs/upstream-skills.md)：Matt 方法/入口与 Scrapling 采集库 skill 的原样管理、精选链接、新机恢复与更新；不与 CLI 或旧安装器重复接管。
 - [插件制品（OpenCode 插件）](docs/plugins.md)：插件真源布局、链接分发、装载规则（入口文件/发现路径/静默失败/全局键占用/location 路由）、通用验证清单与 skill 分工。
+- [WorkBuddy 适配](docs/workbuddy.md)：能共用与不能共用的公共位置、国际版/国内版配置目录、部署与验收、元数据与调用差异、已知限制。
 - [Skill 内容与语言规范](docs/skill-content-guidelines.md)：约束强度、正文与参考落点、指令措辞、术语、例子和写作复核。
 - 变更历史：直接看 `git log`；本仓库不维护独立 CHANGELOG，提交信息按 Conventional Commits 记录目的与影响。
 - [Skill 编写、提炼与维护协作](docs/skill-authoring-workflow.md)：`reference-to-skill`、社区版 `skill-creator`、`skill-patcher` 与 `skill-authoring-sync` 的职责、引用方式和维护取舍，含社区版/系统版区分与验证边界。
@@ -170,7 +171,9 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 
 ## Harness 映射（Win / Linux 路径同构，只是家目录写法不同）
 
-默认只部署到 **Agents 通用** 目录（`~/.agents/skills`），它是 Agent Skills 开放目录约定，Codex、OpenCode、Pi、Gemini 等多类工具可读。用 `--harness` / `-Harness` 选择一个或多个 harness，`all` 表示五套目录全量；未选择的目录不会创建、修正或清理。未选择 `opencode` 时，`deploy` 自动跳过 OpenCode 插件、全局 `AGENTS.md` 与 `cli.json`。
+默认只部署到 **Agents 通用** 目录（`~/.agents/skills`），它是 Agent Skills 开放目录约定，Codex、OpenCode、Pi、Gemini 等多类工具可读。用 `--harness` / `-Harness` 选择一个或多个 harness，`all` 表示六套目录全量；未选择的目录不会创建、修正或清理。未选择 `opencode` 时，`deploy` 自动跳过 OpenCode 插件、全局 `AGENTS.md` 与 `cli.json`。
+
+WorkBuddy 不读 `~/.agents/skills`，只扫自身配置目录下的 `skills/`，因此要显式 `--harness workbuddy`；版本差异与验收见 [WorkBuddy 适配](docs/workbuddy.md)。
 
 | Harness          | Windows skills 目录                                                   | Linux skills 目录                        | 说明                                                             |
 | ---------------- | --------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- |
@@ -179,6 +182,7 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 | Codex            | `%USERPROFILE%/.codex/skills`                                       | `~/.codex/skills`                      | `--harness codex` 时链接；自带的`.system/`、`AGENTS.md` 等原样保留 |
 | Claude           | `%USERPROFILE%/.claude/skills`                                      | `~/.claude/skills`                     | `--harness claude` 时链接                                         |
 | DeepSeek Harness | `%DSH_HOME%/skills`（默认 `%USERPROFILE%/.dsh/skills`）           | `${DSH_HOME:-~/.dsh}/skills`           | `--harness dsh` 时链接；dsh 原生用户级（rank 高于通用位置）       |
+| WorkBuddy        | `%WORKBUDDY_CONFIG_DIR%/skills`（国际版默认 `%USERPROFILE%/.workbuddy-ai/skills`，国内版 `%USERPROFILE%/.workbuddy/skills`） | `${WORKBUDDY_CONFIG_DIR:-~/.workbuddy-ai}/skills` | `--harness workbuddy` 时链接；只扫自身配置目录，**不读 `~/.agents`**；改完需重开会话生效，见 [WorkBuddy 适配](docs/workbuddy.md) |
 | ZCode            | `%USERPROFILE%/.zcode/skills`（优先），回退 `%USERPROFILE%/.agents/skills` | `~/.zcode/skills`（优先），回退 `~/.agents/skills` | 只读取不建链，复用 Agents 通用行的链接；个别 skill 只想在 ZCode 内覆盖时放 `~/.zcode/skills`；全局 AGENTS.md 优先 symlink 到 OpenCode 副本，无 symlink 权限时跳过、不保留副本（见「全局 AGENTS.md 同步与合并」） |
 
 ## 链接方式：Junction（Win）/ symlink（Linux）
@@ -197,7 +201,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
 # 指定 harness（OpenCode 会同时处理插件、AGENTS.md 与 cli.json）
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness opencode
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness opencode,codex
-# 五套目录全量
+# 六套目录全量
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness all
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Plan
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -VerifyOnly
@@ -205,7 +209,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -SkipSubmodules
 
 # 默认只链 Agents 通用目录（幂等）
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1
-# 五套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
+# 六套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness all
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness opencode,codex
 
@@ -245,7 +249,7 @@ Linux：
 # 指定 harness（OpenCode 会同时处理插件、AGENTS.md 与 cli.json）
 ./scripts/deploy.sh --harness opencode
 ./scripts/deploy.sh --harness opencode,codex
-# 五套目录全量
+# 六套目录全量
 ./scripts/deploy.sh --harness all
 ./scripts/deploy.sh --plan
 ./scripts/deploy.sh --verify-only
@@ -261,7 +265,7 @@ git submodule update --init --depth 1
 
 # 默认只链 Agents 通用目录（幂等）
 ./scripts/link-skills.sh
-# 五套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
+# 六套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
 ./scripts/link-skills.sh --harness all
 ./scripts/link-skills.sh --harness opencode,codex
 
@@ -404,7 +408,7 @@ powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness openco
 改 skill 后跑一遍零依赖的 `scripts/check-skills.py`（Windows/Linux 通用）：
 
 ```powershell
-# 默认检查 agents；其他 harness 用 --harness，五套全量用 all
+# 默认检查 agents；其他 harness 用 --harness，六套全量用 all
 python3 scripts/check-skills.py
 python3 scripts/check-skills.py --harness opencode
 python3 scripts/check-skills.py --harness all
