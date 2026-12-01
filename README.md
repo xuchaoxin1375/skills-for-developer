@@ -182,7 +182,7 @@ WorkBuddy 不读 `~/.agents/skills`，只扫自身配置目录下的 `skills/`�
 | Codex            | `%USERPROFILE%/.codex/skills`                                       | `~/.codex/skills`                      | `--harness codex` 时链接；自带的`.system/`、`AGENTS.md` 等原样保留 |
 | Claude           | `%USERPROFILE%/.claude/skills`                                      | `~/.claude/skills`                     | `--harness claude` 时链接                                         |
 | DeepSeek Harness | `%DSH_HOME%/skills`（默认 `%USERPROFILE%/.dsh/skills`）           | `${DSH_HOME:-~/.dsh}/skills`           | `--harness dsh` 时链接；dsh 原生用户级（rank 高于通用位置）       |
-| WorkBuddy        | `%WORKBUDDY_CONFIG_DIR%/skills`（国际版默认 `%USERPROFILE%/.workbuddy-ai/skills`，国内版 `%USERPROFILE%/.workbuddy/skills`） | `${WORKBUDDY_CONFIG_DIR:-~/.workbuddy-ai}/skills` | `--harness workbuddy` 时链接；只扫自身配置目录，**不读 `~/.agents`**；改完需重开会话生效，见 [WorkBuddy 适配](docs/workbuddy.md) |
+| WorkBuddy        | `%WORKBUDDY_CONFIG_DIR%/skills`（国际版默认 `%USERPROFILE%/.workbuddy-ai/skills`，国内版 `%USERPROFILE%/.workbuddy/skills`） | `${WORKBUDDY_CONFIG_DIR:-~/.workbuddy-ai}/skills` | `--harness workbuddy` 时链接；只扫自身配置目录，**不读 `~/.agents`**；`deploy -Harness workbuddy` 同时把全局规则投放为 `<配置目录>/CODEBUDDY.md`；改完需重开会话生效，见 [WorkBuddy 适配](docs/workbuddy.md) |
 | ZCode            | `%USERPROFILE%/.zcode/skills`（优先），回退 `%USERPROFILE%/.agents/skills` | `~/.zcode/skills`（优先），回退 `~/.agents/skills` | 只读取不建链，复用 Agents 通用行的链接；个别 skill 只想在 ZCode 内覆盖时放 `~/.zcode/skills`；全局 AGENTS.md 优先 symlink 到 OpenCode 副本，无 symlink 权限时跳过、不保留副本（见「全局 AGENTS.md 同步与合并」） |
 
 ## 链接方式：Junction（Win）/ symlink（Linux）
@@ -328,11 +328,11 @@ git submodule update --init --depth 1
 
 ## 部署清单（新机 / 首次 / 代理执行）
 
-部署 = 子模块检查 + 推荐基线依赖 + 选中 harness 的 skill 链接 + （选中 OpenCode 时）插件与全局 AGENTS.md + 两级校验。默认只链 Agents 通用目录；`-Harness` / `--harness` 选 `opencode`、`codex`、`claude`、`agents`、`dsh` 或 `all`。按下列顺序一次跑完，避免来回补步；各步细则见对应小节，此处只给顺序与开关。
+部署 = 子模块检查 + 推荐基线依赖 + 选中 harness 的 skill 链接 + （选中 OpenCode 时）插件与全局 AGENTS.md + 两级校验。默认只链 Agents 通用目录；`-Harness` / `--harness` 选 `opencode`、`codex`、`claude`、`agents`、`dsh`、`workbuddy` 或 `all`。按下列顺序一次跑完，避免来回补步；各步细则见对应小节，此处只给顺序与开关。
 
 先跑 `--plan` / `-Plan` 可预览链接新建与替换数量、cli.json、推荐 skill 和第三方状态，不修改任何文件。交互模式只对未就绪项提问：cli.json 缺失默认应用、已存在差异默认保留；推荐依赖默认安装；第三方 skill 默认不装。完成后会打印已处理与未处理的摘要。
 
-优先用一键脚本 `scripts/deploy.ps1`（Windows）/ `scripts/deploy.sh`（Linux）串起下面各步（子模块检查、skill 链接、插件链接、全局 AGENTS.md、依赖检查），并在末尾打印各阶段耗时与效率复盘；分步命令只在排障或只做单步时使用。一键脚本同样支持 `-Plan` / `--plan`、`-VerifyOnly` / `--verify-only`、`-Quiet` / `--quiet`、`-SkipSubmodules` / `--skip-submodules` 与 `-Harness` / `--harness`。未选择 `opencode` 时，插件、全局 AGENTS.md 与 cli.json 自动跳过并提示。
+优先用一键脚本 `scripts/deploy.ps1`（Windows）/ `scripts/deploy.sh`（Linux）串起下面各步（子模块检查、skill 链接、插件链接、全局 AGENTS.md、依赖检查），并在末尾打印各阶段耗时与效率复盘；分步命令只在排障或只做单步时使用。一键脚本同样支持 `-Plan` / `--plan`、`-VerifyOnly` / `--verify-only`、`-Quiet` / `--quiet`、`-SkipSubmodules` / `--skip-submodules` 与 `-Harness` / `--harness`。未选择 `opencode` 时插件与 cli.json 自动跳过；未选择 `opencode`/`workbuddy` 时全局规则同步跳过。
 
 `codex-model-config` 是 git submodule：一键脚本默认检测并初始化（失败只警告，不阻塞其他 skill）；zip/部分包不含子模块内容时该 skill 会被跳过。只要 skill 链接、不处理 OpenCode 专属步骤的轻量环境（如 arena 沙箱）可用：
 
@@ -364,7 +364,7 @@ git submodule update --init --depth 1
    第三方 skill（`config/third-party-skills.txt`，当前为 anysearch）交互询问**默认 No**；
    非交互用 `--apply-third-party-skills` 安装，或用 `--sync-third-party-skills` 同步名单版本；实体共享，链接只建到选中的 harness。
    插件（`plugins/`）只在选中 `opencode` 时由一键脚本处理；分步执行时跑 `scripts/link-plugins.sh`（Windows `scripts\link-plugins.ps1`），链到 `~/.config/opencode/plugins/`；只对 OpenCode 生效，不进 skills 目录。
-3. **全局 AGENTS.md 恢复/合并（选中 OpenCode 时）**：见「全局 AGENTS.md 同步与合并」——OpenCode 副本缺才复制，不一致只提示；未检测到 OpenCode（命令不在 PATH 且无现有配置）时只提示，不计失败；ZCode 仅在 `~/.zcode` 存在时尝试 symlink 到 OpenCode 副本，失败跳过（不复制）。`cli.json`、插件链接或 AGENTS.md 被环境重置/误删时，按 [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md) 处理；恢复时必须带 `--harness opencode`，并显式带 `--apply-recommended-cli` / `-ApplyRecommendedCli`。
+3. **全局规则恢复/合并（选中 OpenCode / WorkBuddy 时）**：见「全局 AGENTS.md 同步与合并」——OpenCode 的 `AGENTS.md`、WorkBuddy 的 `CODEBUDDY.md` 缺才复制，不一致只提示；未检测到 OpenCode（命令不在 PATH 且无现有配置）时只提示，不计失败；ZCode 仅在 `~/.zcode` 存在时尝试 symlink 到 OpenCode 副本，失败跳过（不复制）。`cli.json`、插件链接或 AGENTS.md 被环境重置/误删时，按 [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md) 处理；恢复时必须带 `--harness opencode`，并显式带 `--apply-recommended-cli` / `-ApplyRecommendedCli`。
 4. **结构校验**：`python3 scripts/check-skills.py --harness <选中名单>`，frontmatter、README 索引、红线路径、第三方名单与选中 harness 的安装数全过；默认只查 `agents`，全量用 `--harness all`，只看仓库侧用 `--no-harness`。见「结构校验」。
 5. **链接校验**：`./scripts/link-skills.sh --verify-only --harness <选中名单>`（Windows `-VerifyOnly -Harness ...`），须回显「全部链接正常」；该命令只校验选中 harness 的链接与推荐/第三方 skill，不校验全局 AGENTS.md（选中 `opencode` 时由 `deploy.sh --verify-only` / `deploy.ps1 -VerifyOnly` 负责）。插件另跑 `scripts/link-plugins.sh --verify-only`（Windows `scripts\link-plugins.ps1 -VerifyOnly`），仅在选中 `opencode` 时需要。
 6. **服务端计数对照（选中 OpenCode 时）**：`opencode reload` 后拉 `skill.list` 落盘计数，真源须全部在列，片段见「结构校验」末尾。
@@ -453,7 +453,7 @@ python3 -c "import json,sys,os;ids={s['id'] for s in json.load(open(sys.argv[1])
 
 > 重点任务,部署此仓库既包括普通skill部署安装,也包括全局agents.md的合并.
 
-真源：`config/global-AGENTS.md`（以它为基准；OpenCode 副本按真源维护，内容不一致只警告，不自动覆盖）。OpenCode 落 `~/.config/opencode/AGENTS.md`。ZCode 的用户级指令文件只认 `~/.zcode/AGENTS.md`，不回退 `~/.agents`，因此优先把该路径做成指向 OpenCode 副本的 symlink，不再保存第二份副本：`~/.zcode` 不存在时跳过（未安装/未使用）；symlink 创建失败（常见于 Windows 权限）时也跳过 ZCode 全局规则同步，不落回副本、不计失败。已有普通文件与 OpenCode 副本一致时，部署脚本会替换为 symlink；内容不同则保留本机文件并跳过，由人决定是否合并。链接脚本不碰各 harness 的 `AGENTS.md`，其 `-VerifyOnly`/`--verify-only` 也不再校验；一键部署脚本在选中 `opencode` 时负责 OpenCode 副本与 ZCode 链接。`deploy.ps1 -VerifyOnly -Harness opencode` / `deploy.sh --verify-only --harness opencode` 在检测到 OpenCode 时对副本缺失计异常，未检测到 OpenCode 时只提示；内容不一致警告并给差异方向（**真源独有 N 行**表示本机副本缺内容，**仅本机独有 M 行**属允许的本机定制）；ZCode 链接只提示、不阻断。ZCode 后续若支持公共 `AGENTS.md`，改为直接共享并移除专用链接。
+真源：`config/global-AGENTS.md`（以它为基准；各 harness 副本按真源维护，内容不一致只警告，不自动覆盖）。OpenCode 落 `~/.config/opencode/AGENTS.md`；WorkBuddy 落 `<WorkBuddy 配置目录>/CODEBUDDY.md`（用户级指令文件基名是 `CODEBUDDY`，不是 `AGENTS.md`，详见 [WorkBuddy 适配](docs/workbuddy.md)），选中 `workbuddy` 时由部署脚本复制。ZCode 的用户级指令文件只认 `~/.zcode/AGENTS.md`，不回退 `~/.agents`，因此优先把该路径做成指向 OpenCode 副本的 symlink，不再保存第二份副本：`~/.zcode` 不存在时跳过（未安装/未使用）；symlink 创建失败（常见于 Windows 权限）时也跳过 ZCode 全局规则同步，不落回副本、不计失败。已有普通文件与 OpenCode 副本一致时，部署脚本会替换为 symlink；内容不同则保留本机文件并跳过，由人决定是否合并。链接脚本不碰各 harness 的 `AGENTS.md`，其 `-VerifyOnly`/`--verify-only` 也不再校验；一键部署脚本在选中 `opencode` 时负责 OpenCode 副本与 ZCode 链接。`deploy.ps1 -VerifyOnly -Harness opencode` / `deploy.sh --verify-only --harness opencode` 在检测到 OpenCode 时对副本缺失计异常，未检测到 OpenCode 时只提示；内容不一致警告并给差异方向（**真源独有 N 行**表示本机副本缺内容，**仅本机独有 M 行**属允许的本机定制）；ZCode 链接只提示、不阻断。ZCode 后续若支持公共 `AGENTS.md`，改为直接共享并移除专用链接。
 
 Windows（PowerShell）：
 

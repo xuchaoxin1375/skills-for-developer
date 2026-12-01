@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 项目级 `AGENTS.md` | 能 | 项目上下文按 `CODEBUDDY.md` → `.codebuddy/CODEBUDDY.md` → `AGENTS.md` 顺序取，仓库根的 `AGENTS.md` 直接生效，无需适配 |
 | 用户级 skill 目录（`~/.agents/skills`） | 不能 | 用户级 skill 根只有 `<配置目录>/skills`，另有 `<配置目录>/connectors/skills` 与安装包内置目录；没有 `~/.agents` 根 |
-| 用户级全局 `AGENTS.md` | 不能 | 全局记忆走 `<配置目录>/memory/<uid>_memory.md`，个人档案走 `<配置目录>/<uid>-personal/`（`SOUL.md`、`IDENTITY.md`、`USER.md`）；没有公共 `AGENTS.md` 入口 |
+| 用户级全局规则 | 不能共用同名文件，可部署到 `CODEBUDDY.md` | 用户级指令文件是 `<配置目录>/CODEBUDDY.md`（`MEMORY_FILENAME`，注入为 `userMemory`），不是 `AGENTS.md`；另有记忆索引 `<配置目录>/memory/<uid>_memory.md` 与个人档案 `<配置目录>/<uid>-personal/` |
 | 第三方 skill 实体 | 实体可共用，链接需单独建 | 实体在 `~/.local/share/skills-for-developer/third-party`，与 harness 无关 |
 
 因此 WorkBuddy **必须按自身目录适配**，「只链 `~/.agents/skills`」不足以覆盖。
@@ -45,6 +45,29 @@ powershell -ExecutionPolicy Bypass -File scripts\link-skills.ps1 -Harness workbu
 - 结构校验：`python -X utf8 scripts/check-skills.py --harness workbuddy`。
 - 只链不改：WorkBuddy 的 `skills/` 下除链接外还有自身的迁移标记文件（`.disable_to_model_invocation_migration.json` 等），链接脚本不动它们。
 
+## 全局规则（`config/global-AGENTS.md`）
+
+WorkBuddy 的用户级指令文件是 `<配置目录>/CODEBUDDY.md`，**不是** `AGENTS.md`：
+
+- agent runtime 用 `MEMORY_FILENAME`（基名默认 `CODEBUDDY`，产品配置可覆盖）拼出 `<配置目录>/CODEBUDDY.md`，作为 `userMemory` 注入 system-reminder；项目级同名文件走 `projectMemory`。
+- 项目上下文（首轮注入）另走 `CODEBUDDY.md` → `.codebuddy/CODEBUDDY.md` → `AGENTS.md` 兼容顺序，所以仓库根的 `AGENTS.md` 仍然有效。
+- 用户级 `AGENTS.md` 不在读取路径上；把它改名成 `CODEBUDDY.md` 才生效，不要两个文件同时维护。
+
+部署（与 OpenCode 同一套「缺失才复制、不一致只警告」策略）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Harness workbuddy
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Harness workbuddy -VerifyOnly
+```
+
+```bash
+./scripts/deploy.sh --harness workbuddy
+./scripts/deploy.sh --harness workbuddy --verify-only
+```
+
+- 目标文件已存在且与真源不同时**保留本机文件**并告警（真源独有/本机独有行数），按真源对齐通用条目、本机定制留在末尾「个性化规则补充」。
+- 只在本机验证了「文件就位 + 与真源一致」；注入效果需新开会话确认（本机 2026-12-01 首次投放，尚未走完一轮新会话验收）。
+
 ## 生效与验收
 
 1. skill 清单在**会话启动时**扫描；新增、删除或改名后要重开会话才反映。改已有 `SKILL.md` 的正文通常不必重启（正文按需读取），但描述变化要等下一次会话。
@@ -60,6 +83,5 @@ powershell -ExecutionPolicy Bypass -File scripts\link-skills.ps1 -Harness workbu
 
 ## 已知限制
 
-- 用户级全局规则没有公共入口：`config/global-AGENTS.md` 目前只分发到 OpenCode / ZCode。WorkBuddy 侧能否用 `<配置目录>/AGENTS.md` 共享全局规则**未验证**，不要假定可用。
 - 全量链接会把 50+ 个 skill 的名称与描述带进每次会话；只需要一部分时用 `--include` 收敛。
 - 国内版目录名按代码默认值 `.workbuddy` 推断；本机只实测了国际版（`WorkBuddy AI` 5.11.7，`dataFolderName = .workbuddy-ai`）。
