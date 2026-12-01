@@ -58,8 +58,8 @@ const highlighter = await createHighlighterCore({
 
 - 前端编辑内容一律不可信：服务端重新校验语法、路径与注入。
 - 路径参数只接受白名单内的相对路径，拒绝 `..`、绝对路径、符号链接逃逸。
-- 执行代码放 `<iframe sandbox="allow-scripts">`，**不要**同时给 `allow-same-origin`，否则沙箱失效。
-- CSP 需放行 `worker-src blob:` 给编辑器 worker；`unsafe-eval` 只在确认语言服务需要时单独评估。
+- 只读或编辑配置不需要引入执行环境。若在浏览器执行示例，使用 `<iframe sandbox="allow-scripts">`，**不要**同时给 `allow-same-origin`；生产脚本执行应另行设计受控的服务端隔离，不能以浏览器 iframe 代替。
+- 按实际使用的 worker 设置 CSP：同源 worker 使用 `worker-src 'self'`，只有使用 Blob URL 时才考虑放行 `blob:`；`unsafe-eval` 只在确认语言服务需要时单独评估。
 
 ### 大文件与保存冲突
 
