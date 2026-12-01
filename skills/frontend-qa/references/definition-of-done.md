@@ -35,6 +35,7 @@
 ## States & fixtures
 
 - [ ] loading/empty/error/forbidden/offline/partial/success-stale; empty has next action; error has retry; refresh keeps data. [S]
+- [ ] 模型/术语迁移：所有受影响表面不再出现已废弃术语/动作，或明确标记 `legacy`；实际加载的构建制品与当前构建一致；负向断言覆盖被移除的概念。 [S,G]
 - [ ] Minimal/Typical/Maximal/Pathological per component. [C]
 
 ## Manual
