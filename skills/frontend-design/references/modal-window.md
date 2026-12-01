@@ -24,6 +24,7 @@
 ```
 
 - 容器限高并 `overflow: hidden`；正文 `flex: 1` + `min-height: 0` + `overflow-y: auto`。缺 `min-height: 0` 时正文不收缩，头尾仍会被顶走。
+- 不要用 `height: 100%` 撑满自动高度的弹窗：父级高度不确定时百分比会退化成内容高度，尾部被挤出并被 `overflow: hidden` 裁掉；正文只用 `flex: 1` + `min-height: 0`。
 - 高度用 `dvh`/`svh`，不用 `vh`；移动端地址栏与软键盘会改变可见高度。
 - 头尾只要在滚动容器之外，`position: static` 也不会随正文滚动；不要把 `header`/`footer` 放进 `overflow-y: auto` 的那一层。
 - 示例中的 `92dvh` 与 `900px` 只示意写法，实际上限写入项目令牌，并按横屏、缩放与软键盘复核。
