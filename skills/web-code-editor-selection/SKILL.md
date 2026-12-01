@@ -3,7 +3,8 @@ name: web-code-editor-selection
 description: >
   为 Web 界面选代码阅读与编辑组件：先分「读/写/跑」三层判断该用静态高亮还是编辑器，
   再在 Monaco、CodeMirror 6、Ace、Shiki、Prism 之间给唯一推荐与取舍，
-  覆盖体积预算、移动端可用性、LSP 接入、diff 审阅、沙箱执行与懒加载集成。
+  覆盖体积预算、移动端可用性、LSP 接入、diff 审阅、沙箱执行与懒加载集成，
+  以及判断 LiveCodes、Sandpack、WebContainers 这类 playground 该不该嵌进页面。
   当用户要给自己的 webui 加代码查看/编辑/在线运行、纠结选哪个编辑器、页面看代码卡、
   想要 VS Code 那样的补全或 diff 时使用。
   只读展示的排版与高亮样式细节走 frontend-design 的 code-display；
@@ -20,6 +21,7 @@ description: >
 
 - 给自有 webui 增加代码查看、编辑、diff 或在线运行能力，纠结选型。
 - 已用某个编辑器，判断是否过度设计、是否该换。
+- 判断 playground（LiveCodes / Sandpack / WebContainers）该不该嵌进页面，或已嵌了但用错场景。
 - 页面看代码慢、首屏过大、手机上打不开，怀疑编辑器选错。
 
 不适用：
@@ -57,6 +59,8 @@ description: >
 | 误判 | 后果 | 改法 |
 |---|---|---|
 | 只读展示上编辑器 | 首屏多出 MB 级资源，移动端不可用 | 静态高亮 + 按需加载 |
+| 拿 playground 当文件编辑器 | 为改 20 行配置拉整套 playground，改完还存不回自己的后端 | 配置与脚本编辑用 CodeMirror 6；playground 只负责"跑" |
+| 用浏览器沙箱跑生产脚本 | WASM 环境不等于真实环境，跑通不代表能上线 | 真跑放服务端一次性容器；只有演示才用 playground |
 | 把"IDE 感"当卖点 | 单文件场景收益抵不过体积与 worker 配置成本 | 先确认是否真需要多文件导航与补全 |
 | 用旧文章的体积数字定方案 | 版本已变，结论可能反向 | 现测当前版本，注明方法与日期 |
 | 为"以后可能要"预留 IDE 能力 | 长期维护成本，实际没人用 | 按当前场景选，留升级路径而不是预留代码 |

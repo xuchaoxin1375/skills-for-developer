@@ -76,9 +76,36 @@ Monaco 需额外 `--loader:.css=css --loader:.ttf=file`，worker 单独打包测
 | 多文件工作台（文件树、跳转、终端） | 工程级导航 | Monaco + LSP，或直接嵌 code-server | 用 CodeMirror 手搓文件树 |
 | TS/JS 类型级补全与报错 | 语言服务 | Monaco（内置 ts worker） | CodeMirror（除非接 tsserver） |
 | AI 补全、幽灵文本、inline diff | 流式插入与接受/拒绝 | 两者皆可：CM6 用 Decoration + autocomplete，Monaco 有 inline completions API | — |
-| 在线试跑、实时预览 | 沙箱执行 | Sandpack 或 WebContainers，编辑器用 CM6 即可 | 把运行能力塞进编辑器 |
+| 在线试跑、实时预览 | 沙箱执行 | LiveCodes（多语言、教学示例）、Sandpack（React 预览）、WebContainers（真 Node） | 把运行能力塞进编辑器 |
+| 配置文件 / 脚本文件管理（改 nginx、yaml、.env、sh） | 存回自己的后端、校验、审计 | CodeMirror 6 + 服务端校验 | playground 一律不进，见下节 |
 | 移动端、嵌第三方 WebView、低带宽 | 体积与触摸 | CodeMirror 6 | Monaco |
 | 多人实时协作 | CRDT | CM6 + Yjs | 自研 OT |
+
+### playground 方案（"跑"这一层）
+
+LiveCodes 这类产品不是编辑器，是"编辑器 + 编译器 + 沙箱结果页"的整块应用，嵌进页面的是 iframe。选它等于把"跑"整层外包。
+
+| | LiveCodes | Sandpack | WebContainers |
+|---|---|---|---|
+| 定位 | 多语言 playground | React 系沙箱组件（CodeSandbox 打包器） | 浏览器内 Node 运行时 |
+| 语言 | 90+，含 Python、Go、PHP、Ruby（WASM 编译） | JS/TS 与前端框架 | 任意 Node 生态，可真 `npm install` |
+| 宿主页要求 | 无特殊响应头 | 无 | 必须跨源隔离（`COEP: require-corp` + `COOP: same-origin`）+ HTTPS，全局单实例 |
+| 嵌入形态 | iframe + postMessage，有 React/Vue/Svelte/Solid/Web Components SDK | React 组件 | JS API，UI 自建 |
+| 自托管 | 静态文件即可，发布包 60 MB 量级（含全部编译器与编辑器资源） | 从 CDN 拉依赖 | 无服务端 |
+
+LiveCodes 的三种模式正好对应三层：`readonly`（只读，但仍编译并显示结果）、`mode: "lite"`（CodeJar 轻编辑）、默认（桌面 Monaco / 移动 CodeMirror 6）。SDK 加载器只有 5 KB gzip 量级，重的是 iframe 里的应用本身。
+
+值得引入的判据：
+
+- 页面需要"改完立刻看到效果"，且语言或框架多到自研不划算 → LiveCodes。
+- 只要 React 预览、且 UI 要长在自己页面里 → Sandpack。
+- 需要真 `npm install`、构建工具、终端 → WebContainers，先确认能接受跨源隔离对页面上第三方资源的影响。
+
+多数 webui 不该引入的理由：
+
+- 配置与脚本没有"结果面板"可看，playground 的核心价值为零，只剩体积与 iframe 隔离的代价。
+- 嵌入模式下浏览器存储类功能不可用，代码存不回你的后端，得用 SDK 自己桥接。
+- iframe 内的 UI 不受你的设计系统控制，只能调主题与配置。
 
 ### 决策树
 
@@ -87,8 +114,9 @@ Monaco 需额外 `--loader:.css=css --loader:.ttf=file`，worker 单独打包测
 1. 只需要看，不需要改 → Shiki（构建期）；极致小 → Prism / highlight.js。不引入编辑器。
 2. 要在手机上用，或嵌在别人的页面 / WebView 里 → CodeMirror 6，排除 Monaco。
 3. 需要类型级补全、多文件跳转、断点调试 → Monaco + LSP，或直接嵌 code-server（省下自研文件树与终端的工期）。
-4. 单文件改一改、要 diff 审阅 → CodeMirror 6 + `@codemirror/merge`。
-5. 要在线跑起来 → 编辑器用 CodeMirror 6，运行交给 Sandpack / WebContainers，两者解耦。
-6. 存量在用 Ace → 新功能别加在 Ace 上，迁移成本低于预期，但存量代码不必急着重写。
+4. 改配置文件、脚本或项目文件，不需要跑 → CodeMirror 6 + 服务端校验；playground 不参与。
+5. 单文件改一改、要 diff 审阅 → CodeMirror 6 + `@codemirror/merge`。
+6. 要在线跑起来 → 编辑器仍用 CodeMirror 6，运行按语言交给 LiveCodes（多语言）或 WebContainers（真 Node），两者解耦。
+7. 存量在用 Ace → 新功能别加在 Ace 上，迁移成本低于预期，但存量代码不必急着重写。
 
 多数"带代码能力的 webui"落在这一组合：读用 Shiki、写用 CodeMirror 6、diff 用 `@codemirror/merge`、补全起步用 autocomplete、需要真语义再接 LSP、运行独立沙箱。
