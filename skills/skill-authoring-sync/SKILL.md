@@ -32,7 +32,7 @@ description: >
 
 Windows 与 WSL/Linux 各用自己的克隆：WSL 内用 `~/repos/...`，不要把 `/mnt/c/...` 下的 Windows 克隆当作 Linux 真源，链接类型随宿主平台选择（Windows Junction / Linux symlink）。
 
-**适用范围**：各 agent harness（OpenCode / Codex / Claude / Agents 通用 / dsh）的自定义 skill，
+**适用范围**：各 agent harness（OpenCode / Codex / Claude / Agents 通用 / dsh / WorkBuddy）的自定义 skill，
 以及 harness 侧配置偏好（如 OpenCode TUI `cli.json`、全局 `AGENTS.md`）的真源同步。
 本仓库的 OpenCode 插件（`plugins/`）同样走真源唯一与链接分发，细则见[插件制品](../../docs/plugins.md)。
 分发与校验统一走仓库 `scripts/` 下的链接脚本，不手写零散命令。
@@ -74,7 +74,10 @@ skills-for-developer/
 - 材料保留按[内容与语言规范](references/skill-content-guidelines.md#正文与参考的组织)处理；从本地资料或项目提取时，不默认复制原材料或保存来源与指纹。执行确需的外部资源按实际依赖及许可要求决定归档或引用。
 
 各 harness 的 skill 发现差异（如 dsh 的 rank、单层扫描、kebab 严格校验）见
-`references/dsh-skills.md`，写 skill 时遵守即可。
+`references/dsh-skills.md`，写 skill 时遵守即可。WorkBuddy 只扫自身配置目录下的 `skills/`
+（不读 `~/.agents`），用户级全局规则文件名是 `CODEBUDDY.md`，版本目录差异与部署验收见
+[WorkBuddy 适配](../../docs/workbuddy.md)；调用开关差异见
+[harness 调用差异](references/writing-for-agents.md#harness-调用差异)。
 
 ## 工作流程
 
