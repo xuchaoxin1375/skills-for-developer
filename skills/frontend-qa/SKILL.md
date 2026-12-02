@@ -16,6 +16,7 @@ description: >
 ## 何时读什么（渐进加载）
 
 - 单独浏览器选型、截图、安装位置或截图进程回收任务转 `browser-automation`，不启动 UI catalog、DoD 或完整测试流程；询问安装/下载则转 `network-access` 的安装参考。
+- 构建报 chunk 超限、首屏 JS 过大，或要决定懒加载/拆包/gzip/阈值：转 `frontend-build-performance`；本 skill 只保留 CWV 门禁与 UI 验收，不重复构建诊断。
 - 诊断页面缺陷时先读 `references/catalog.md` 的对应类别节，不要通读全文：
   布局→`L`；假数据极值→`C`；缺状态→`S`；跳动卡顿→`V`；对比度焦点语义→`A`；表单→`F`；URL后退→`N`；动效toast→`I`；间距色彩深色→`D`；Win/Mac/iOS/微信→`P`；约束agent→`G`；欺骗性模式→`H`。
 - 用户说“抖动／跳动／闪烁／晃一下／整页抖”，或截图看不出差异但用户坚持存在：先读 `references/anomaly-intake.md`，对齐移动表面、参照物和范围，再按 `V` 类检查；不要从最先想到的组件推定根因。
