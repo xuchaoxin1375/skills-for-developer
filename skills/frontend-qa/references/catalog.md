@@ -246,11 +246,12 @@ new PerformanceObserver((list) => {
 | 编号 | 缺陷 | 验收 |
 |---|---|---|
 | `V-08` | 长任务阻塞 | 单任务 ≤50ms，重算进 Worker，`scheduler.yield()` 让出 |
-| `V-09` | 长列表未虚拟化 | ~100~200 密集项即虚拟滚动（如 TanStack Virtual） |
+| `V-09` | 长列表未虚拟化 | ~100~200 密集项即虚拟滚动（如 TanStack Virtual）；虚拟化表格还要保证行高／列宽轨道稳定、表头与表体横滚同步，不能只虚拟化行。 |
 | `V-10` | 输入即重算 | 防抖 ~300ms，`startTransition` 降级非紧急更新 |
 | `V-11` | scroll 做重活 | `IntersectionObserver`，或 `passive:true+rAF` 节流，避强制同步布局 |
 | `V-12` | 昂贵特效 | 限毛玻璃面积/阴影模糊半径，`will-change` 慎用即时移除，低端 Android 重点测 |
 | `V-13` | 无即时反馈 | 点击 100ms 内必有视觉反馈（按下态/loading），再跑耗时逻辑；悬停/聚焦不改变占位尺寸（用 transform/outline/透明边框预留） |
+| `V-14` | 虚拟化表格列错位 | 非虚拟化行用 `<button>`／grid 时未显式 `w-full`／`min-width`，行按内容收缩，尾列与分隔线随内容错位；验收：表头与每行同一列 x 对齐，横滚后表头跟随，行宽一致。 |
 
 反馈时延预算：<100ms 直接变（不加指示）；100~300ms 过渡掩盖；300ms~1s 延迟约 300ms 后局部指示；1~10s 骨架/进度+可取消；>10s 百分比+预计时间+可离开后通知。
 
@@ -268,7 +269,7 @@ WebAIM Million 2025（100 万首页自动化检测）：50,960,288 错误，均�
 | `A-04` | 空链接 | 45.4% | 必有可访问名，图标加隐藏文本/`aria-label` |
 | `A-05` | 空按钮 | 29.6% | 同上；`×`字符需 `aria-label="关闭"` 且字符 `aria-hidden` |
 | `A-06` | 缺文档语言 | 15.8% | `<html lang="zh-CN">`，异语段落局部 `lang` |
-| `A-07` | ARIA 滥用 | 用量与错误正相关 | No ARIA 优于 Bad ARIA；原生优先，对照 APG。自定义 div 表格给 `role=table/row` 时补齐 `columnheader/cell`，只给外层/行会触发 `aria-required-children` |
+| `A-07` | ARIA 滥用 | 用量与错误正相关 | No ARIA 优于 Bad ARIA；原生优先，对照 APG。自定义 div 表格给 `role=table/row` 时补齐 `rowgroup`、`columnheader/cell`、`aria-rowindex/colindex` 和可访问名称；表头/表体分滚时同步横移，只给外层/行会触发 `aria-required-children` |
 | `A-08` | 焦点不可见 | — | `:focus-visible` 可见、不被完全遮挡，作者定义的必要焦点线索对相邻色≥3:1；2px周长等效面积与同一像素聚焦前后≥3:1采用为产品增强（2.4.13 AAA，非AA必需）；禁裸 `outline:none` |
 | `A-09` | 非语义交互 | — | 禁 `<div onClick>` 当控件，一律 button/a |
 | `A-10` | 键盘陷阱/焦点管理 | — | 浮层移入焦点+Tab 循环+Esc+关闭返回触发元 |
