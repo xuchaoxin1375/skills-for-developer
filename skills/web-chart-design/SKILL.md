@@ -118,3 +118,4 @@ description: >
 - [时间轴与采样](references/time-series.md)：窗口/采样/点数模型、标签格式、实时暂停、反模式与验收算例。
 - [ECharts 实现](references/echarts.md)：setOption、resize、多轴、dataZoom、标签、性能与常见 bug。
 - [图表验收](references/validation.md)：验收矩阵、视口与性能证据、常见假通过。
+- [完整示例（ECharts 监控图）](references/echarts-chart-reference.html)：当前案例的完整可运行 HTML 副本，保留业务文案与 Tailwind/ECharts CDN；仅作参考实现，规则以本 skill 为准，无网络时只能读代码。

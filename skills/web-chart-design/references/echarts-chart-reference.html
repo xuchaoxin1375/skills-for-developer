@@ -1,0 +1,2562 @@
+<!--
+═══════════════════════════════════════════════════════════════════════════════
+  综合趋势图表 · 设计要点总结
+═══════════════════════════════════════════════════════════════════════════════
+
+【坐标轴设计】
+  · 每个指标一条独立 Y 轴(yAxisIndex 0~5),轴色与曲线色一致;
+    右侧轴不显示文字标注,靠"颜色 ↔ 图例/开关"建立对应关系
+  · 数值刻度:与所在轴同色 + 加粗(fontWeight:600),紧贴轴线(margin:6),
+    相邻轴间距桌面 44px / 手机 36px,既紧凑又不重叠
+  · 曲线关闭 → 对应轴隐藏(轴名/刻度/轴线全清;首轴除外,见下条),其余轴自动向左紧凑重排;
+    右侧留白随可见轴数量动态收缩,隐藏轴不占任何空间
+  · 首个轴(左侧)始终显示:即使对应曲线关闭也保留轴线与网格线(刻度随曲线隐藏),
+    左侧留白固定(桌面 50px / 手机 36px),保证横坐标首刻度标签完整可见不被裁切
+
+【两种视图 · 合图/分图】
+  · 分图:每个指标一张独立小表(共享时间轴),宽扁比例;默认即分图显示(所有端一致),
+    可手动切回合图(多轴综合在一张图,支持鼠标框选放大)
+  · 「分图」开关位于设置面板首行(默认开启),带淡入淡出 + 交错入场动画
+  · 曲线开关就是分图数量开关:分图模式下每条启用曲线对应一张小表;
+    仅 1 条曲线(或全部关闭)时开关停用,并在旁边提示"不生效、当前视图保持不变",
+    重新开启第二条曲线后恢复可切换(空数据场景也给出对应说明)
+  · 只剩一张可见小表时跨满两列并加高,单图场景不留下半屏空白
+  · 分图滑条独立成一张"只含滑条"的图,不属于任何子图,拖动时全部图表同步
+  · 分图X轴开关:统一控制所有分图的横坐标刻度(默认关闭,全部不显示;开启后每个分图
+    各自显示;桌面双列与手机单列行为一致,就地更新轴不重建);手机端标签竖排,
+    保证 5 秒/点这类密集刻度逐个显示而不被自动抽稀
+  · 曲线开关独立为常驻胶囊区:即使全部关闭也能随时找回;手机端胶囊更紧凑
+
+【时间推进机制】
+  · 两种窗口模式(combobox 可下拉可自定义):全览=左端锚定持续增长;
+    最近N天=固定 N 天窗口自动滑动(左端随窗口前移)
+  · 采集模式(产品数据采集):按「采集频率」的采样间隔推进时间轴并真实等待,
+    窗口时长不变、点数随间隔换算(如 60 秒窗口 + 5 秒/点 ≈ 12 点);
+    窗口控件随秒/分钟单位切换,可下拉或手填;默认仅显示「请求数/秒」指标
+  · 人工操作优先:拖动滑条/调整日期即暂停推进并弹醒目提示;
+    恢复推进必须手动点击「继续推进」,绝不自动恢复;
+    鼠标滚轮缩放只同步窗口、不阻断推进(事件带 batch 区分于滑条拖动)
+  · 最近N天滚轮双向可调(捕获阶段接管,不滚动页面):向上滚窗口天数按比例逐级收窄
+    查看细粒度(如 14天 → 11 → 9…),向下滚按同比例放大、不设上限(可突破手动基准);
+    采集模式「最近N秒/分钟」同样双向调节(上限 3600),输入框同步显示;
+    「滚轮调节窗口」独立成组(开关+步进,置于设置面板末尾,不与其他设置混杂),
+    关闭开关即彻底拦截滚轮对图表的影响(事件不达 ECharts,页面可正常滚动),步进条置灰;
+    全览模式保持普通滚轮缩放;
+    「重置视角」一键恢复手动基准;框选放大同样换算窗口(天/秒·分钟);手填天数不限 365
+  · 全览/采集模式:缩放窗口两端在推进中均保留(不再强制重置 0-100),
+    左缘滚轮放大不会被下一拍抹掉;滚轮/框选/滑条拖动手势互不干扰
+  · 滚轮/手动调整过的缩放起点在刷新中保留(左端锚定,右端跟随最新)
+  · 曲线入场动画:从天而降(先顶部平线,再 900ms 缓动落下),而非从左到右绘制
+
+【采集频率】
+  · 「采集频率」表示每个采样点之间的时间间隔,同时决定横轴步长与真实新增节奏:
+    如 5 秒/点 → 横轴每 5 秒一个点,每 5 真实秒新增一个点;60 秒窗口约 12 点
+  · 可下拉 0.1/0.5/1/5/30 秒与 1 分钟/1 天,也可手填 0.1 秒~24 小时;
+    仅在极端值处限制(0.1 秒/点避免高频刷新拖慢页面,24 小时/点避免定时器溢出)
+  · 窗口时长保持不变,点数 = 窗口时长 ÷ 采样间隔(四舍五入,至少 1 点);
+    间隔大于窗口时仅 1 点并提示增大窗口或减小间隔;非整分钟间隔(如 90 秒)横轴显示到秒
+  · 未自定义时跟随窗口单位默认:秒档=1 秒/点,分钟档=1 分钟/点;
+    自定义后各模式沿用同一间隔,持久化保存;仅产品采集模式显示,商业营收按天推进不受影响
+  · 采集频率持久化;切换数据源、调整窗口、滚轮调窗、框选缩放后按窗口时长重新换算点数
+
+【数据模拟】
+  · 商业营收:按天推进,随机波动幅度 base ±40%(系数=1),偶发大幅跳变(约一成概率放大 2.5~4 倍)
+  · 产品采集:指标内随机游走(幅度 ×1.2 基础),偶发跳变模拟负载突发,均夹在指标范围内
+  · 每条曲线可独立调节波动幅度系数(0.1~5 倍),作用于后续模拟数据,按指标名持久化
+
+【交互细节】
+  · 图线样式:折线/曲线可切换;线宽滑块(1~5)可调;节点(圈点)可开关,默认显示
+  · 节点/线宽/分图/分图X轴/采集频率(仅采集模式)/每曲线波动幅度收纳在可折叠「设置」面板:
+    桌面默认展开、手机默认收起,避免手机端工具行拥挤;
+    面板内波动行随数据源切换重建(桌面两列、手机单列)
+  · 手机端紧凑化:主图图例缩小(字号/间距/图标),分图胶囊缩小,减少拥挤;
+    顶部留白按图例实际占位动态计算(优先取图例视图包围盒,兜底按文字测量估算换行),
+    图例与图表之间始终留足边距、绝不重叠
+  · 所有用户设置持久化到 localStorage,刷新自动恢复不重置:数据源/粒度/分图开关/分图X轴/
+    曲线样式/线宽/节点/各曲线波动/采集频率/滚轮调窗开关与步进/窗口模式与天数/
+    采集窗口秒分钟数/设置面板与使用说明折叠状态
+  · 页面底部「使用说明」可折叠卡片:曲线开关与分图数量/数据源与时间轴/缩放、推进与采样/
+    视图与图例/样式与数据模拟 五组速览(图标+彩色圆点要点),首组跨两列强调核心联动;
+    桌面两列宽卡片留白充足不拥挤,原生 details 折叠,箭头随展开旋转,不占用默认布局空间
+  · 日期控件:起/止彩色角标区分边界,点击整块区域即可打开日历(showPicker)
+  · 滑条两端日期常驻显示于图表下方,随缩放实时更新
+  · 底部留白充足:网格底部与滑条之间保留约 20px 空隙,横坐标标签完整可见不贴滑条;
+    左侧留白固定为首刻度标签留位(首轴常显),长数值(如 09:30:50)不会被裁切
+  · 桌面端鼠标拖拽框选可放大查看细节(合图主图与每个分图小表通用);
+    滚轮缩放保留、拖拽平移关闭(避免冲突);分图小表拖拽让位给框选缩放
+  · 自动推进数据上限 200 点(商业)/采集点数=窗口时长÷采样间隔,日期序列保持单调递增
+  · 分图双列网格断点为 1024px:窗口收窄到 1024 以下及早切回单列,
+    避免第二列图表被遮挡(单列时小表高度自动调整 110px)
+═══════════════════════════════════════════════════════════════════════════════
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>综合趋势图表分析</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Apache ECharts CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        /* 针对多轴重叠与提示样式的定制 */
+        .chart-container {
+            height: clamp(440px, 58vh, 620px);
+            min-height: 480px;
+        }
+
+        /* 手机端:按屏宽协调图表长高比,略偏横向,避免接近正方形 */
+        @media (max-width: 768px) {
+            .chart-container {
+                height: calc(100vw * 0.68);
+                min-height: 240px;
+            }
+        }
+
+        /* 分图/合图切换动画 */
+        @keyframes layout-in {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes layout-out {
+            from {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            to {
+                opacity: 0;
+                transform: scale(0.98);
+            }
+        }
+
+        .layout-enter {
+            animation: layout-in 0.35s ease both;
+        }
+
+        .layout-out {
+            animation: layout-out 0.28s ease both;
+        }
+
+        /* 自定义下拉菜单(窗口 / 采集频率共用) */
+        #windowMenu button,
+        #collectMenu button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 7px 12px;
+            font-size: 12px;
+            color: #475569;
+        }
+
+        #windowMenu button:hover,
+        #collectMenu button:hover {
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+
+        #collectMenu button.is-active {
+            background: #eef2ff;
+            color: #4f46e5;
+            font-weight: 600;
+        }
+
+        /* 暂停提示浮层滑入动画 */
+        @keyframes hint-in {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #pauseHint {
+            animation: hint-in 0.25s ease;
+        }
+
+        /* 手机端:单指标小表 */
+        .mini-switches {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .mini-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 9999px;
+            padding: 4px 12px 4px 8px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            transition: opacity 0.15s;
+        }
+
+        .mini-switch .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .mini-switch.off {
+            opacity: 0.35;
+            text-decoration: line-through;
+        }
+
+        .mini-row {
+            margin: 0;
+            min-width: 0;
+        }
+
+        .mini-chart {
+            position: relative;
+            /* 框选遮罩定位基准 */
+            width: 100%;
+            min-width: 0;
+            height: 84px;
+        }
+
+        .mini-chart.last {
+            height: 104px;
+        }
+
+        /* 分图模式网格布局:手机单列;中等宽度单列加高;≥1024px 才双列,避免收窄时第二列被遮挡 */
+        #mobileCharts {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        @media (min-width: 769px) {
+            #mobileCharts {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .mini-chart,
+            .mini-chart.last {
+                height: 110px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            #mobileCharts {
+                grid-template-columns: 1fr 1fr;
+                gap: 14px 18px;
+            }
+
+            .mini-chart,
+            .mini-chart.last {
+                height: 150px;
+            }
+        }
+
+        /* 分图只剩一张小表时跨满两列并适当加高,避免半屏空白 */
+        #mobileCharts>.mini-row.single-visible {
+            grid-column: 1 / -1;
+        }
+
+        #mobileCharts>.mini-row.single-visible .mini-chart,
+        #mobileCharts>.mini-row.single-visible .mini-chart.last {
+            height: clamp(180px, 30vh, 260px);
+        }
+
+        /* 手机端紧凑化:图例胶囊与容器更小,减少拥挤 */
+        @media (max-width: 768px) {
+            .mini-switches {
+                gap: 4px;
+            }
+
+            .mini-switch {
+                font-size: 11px;
+                gap: 4px;
+                padding: 2px 8px 2px 5px;
+            }
+
+            .mini-switch .dot {
+                width: 7px;
+                height: 7px;
+            }
+        }
+
+        /* 折叠动画:grid-template-rows 0fr→1fr 平滑展开/收起(设置面板与使用说明共用) */
+        #settingsPanel,
+        #usageBody {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 0.35s ease, opacity 0.3s ease;
+        }
+
+        #settingsPanel.open,
+        #usageCard.open #usageBody {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+
+        #settingsPanel>.collapse-inner,
+        #usageBody>.collapse-inner {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* 使用说明卡片展开时箭头旋转 */
+        #usageCard.open #usageCaret {
+            transform: rotate(180deg);
+        }
+
+        /* 单曲线:分图/合图没有切换意义,开关停用并在旁边给出说明 */
+        #chkSplit:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        #chkSplit:disabled+span {
+            color: #94a3b8;
+        }
+
+        #splitToggleLabel.is-locked {
+            cursor: not-allowed;
+        }
+
+        #splitHint:not(.hidden) {
+            animation: hint-in 0.25s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans p-4 sm:p-6">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+
+        <!-- 头部控制栏：整合时间筛选与快捷按钮 -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v16h16M7 15l4-4 3 3 5-6"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">综合趋势曲线</h2>
+                    <p class="text-xs text-slate-500">关键指标对比与历史数据下钻分析</p>
+                </div>
+            </div>
+
+            <!-- 控制组：日期范围与重置 -->
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <!-- 数据源模式:商业营收 / 产品数据采集 -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+                    <button onclick="switchDataSource('business')" id="srcBusiness"
+                        class="px-3 py-1 text-xs font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600">商业营收</button>
+                    <button onclick="switchDataSource('telemetry')" id="srcTelemetry"
+                        class="px-3 py-1 text-xs font-medium rounded-md transition-all text-slate-600">产品采集</button>
+                </div>
+
+                <!-- 窗口选择:商业=全览持续增长 /「最近 N天」滚动;采集=「最近 N秒/分钟」滚动(单位随粒度) -->
+                <div id="wndGroup" class="flex items-center gap-2">
+                    <button onclick="selectWindow(0)" id="wndFull"
+                        class="px-3 py-1.5 bg-white text-indigo-600 text-xs font-medium rounded-lg border border-slate-300 shadow-sm">全览</button>
+                    <!-- 自定义下拉(替代原生 datalist,避免双箭头):可下拉选择,也可直接输入数值 -->
+                    <div
+                        class="relative flex items-center gap-1 bg-white px-3 py-1.5 rounded-lg border border-slate-300 shadow-sm">
+                        <span class="text-xs text-slate-500 whitespace-nowrap">最近</span>
+                        <input id="windowInput" value="" placeholder="如 7 天" onfocus="this.select()"
+                            class="bg-transparent text-xs outline-none text-slate-700 w-20 pr-6">
+                        <button id="windowArrow" type="button" aria-label="选择窗口"
+                            class="absolute right-1 flex items-center justify-center w-5 h-5 text-slate-400 hover:text-indigo-600">
+                            <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="windowMenu"
+                            class="hidden absolute top-full left-0 right-0 mt-1 z-20 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 精确日期选择器:起/止分列两侧,中间竖线+箭头圆徽分隔,边界一目了然;
+                     手机端整行居中展示,各元素等高对齐 -->
+                <div id="dateGroup"
+                    class="flex flex-wrap items-center justify-center sm:justify-start gap-1 sm:gap-0 bg-slate-50 pl-3 pr-3 py-2 rounded-lg border border-slate-200">
+                    <div class="flex items-center gap-1.5 sm:pr-2.5">
+                        <span
+                            class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 select-none">起</span>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="date" id="startDate" value="2026-08-01" onclick="openDatePicker(this)"
+                                class="bg-transparent text-xs outline-none text-slate-700 h-7 w-24 sm:w-32 rounded">
+                        </label>
+                    </div>
+                    <!-- 分隔设计:竖线 + 箭头圆徽(与输入框等高 h-7) -->
+                    <div class="relative shrink-0 flex items-center justify-center w-5 h-7">
+                        <span class="absolute left-1/2 -translate-x-1/2 top-1 bottom-1 w-px bg-indigo-200"></span>
+                        <span
+                            class="relative w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] leading-none shadow-sm select-none">→</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 sm:pl-2.5">
+                        <span
+                            class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 select-none">止</span>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="date" id="endDate" value="2026-08-13" onclick="openDatePicker(this)"
+                                class="bg-transparent text-xs outline-none text-slate-700 h-7 w-24 sm:w-32 rounded">
+                        </label>
+                    </div>
+                    <span id="rangeDisplay" class="hidden sm:inline text-xs font-medium text-indigo-600 sm:ml-3"></span>
+                </div>
+
+                <button onclick="resetChart()"
+                    class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg transition-colors border border-slate-200">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                        </path>
+                    </svg>
+                    重置视角
+                </button>
+                <button id="btnAutoPlay" onclick="toggleAutoPlay()"
+                    class="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 text-indigo-600 text-xs rounded-lg transition-colors border border-slate-200">暂停推进</button>
+                <!-- 采集粒度(仅产品采集模式):按秒 / 按分钟 -->
+                <div id="simGroup" class="flex items-center gap-1.5" style="display:none">
+                    <span class="text-xs text-slate-500 whitespace-nowrap">窗口</span>
+                    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                        <button onclick="setSimFrequency(true)" id="freqSec"
+                            class="px-2 py-1 text-xs font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600">秒</button>
+                        <button onclick="setSimFrequency(false)" id="freqMin"
+                            class="px-2 py-1 text-xs font-medium rounded-md transition-all text-slate-600">分钟</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批量选择与提示 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-4 mb-2 text-xs text-slate-500">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium text-slate-600">图例控制：</span>
+                <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                    <input type="checkbox" id="chkAll" class="w-4 h-4 accent-indigo-600" checked>
+                    <span class="text-slate-600">全部</span>
+                </label>
+                <button onclick="invertSeries()"
+                    class="px-2.5 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded transition-colors">反选</button>
+                <!-- 图线样式:折线 / 曲线 -->
+                <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                    <button onclick="setLineStyle(false)" id="styleLine"
+                        class="px-2 py-0.5 text-xs font-medium rounded-md transition-all text-slate-600">折线</button>
+                    <button onclick="setLineStyle(true)" id="styleSmooth"
+                        class="px-2 py-0.5 text-xs font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600">曲线</button>
+                </div>
+                <!-- 下拉展开式设置按钮:图标+文字随状态切换,箭头旋转(新样式) -->
+                <button onclick="toggleSettingsPanel()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-100 rounded-lg transition active:scale-95">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4">
+                        </path>
+                    </svg>
+                    <span id="btnSettingsText">高级参数设置</span>
+                    <svg id="btnSettingsArrow" class="w-3.5 h-3.5 transition-transform duration-300" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="hidden md:flex items-center gap-1 text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>提示：桌面拖拽框选可放大细节；曲线随时间自动推进(可「暂停推进」)；滑条两端日期常驻显示。</span>
+            </div>
+        </div>
+
+        <!-- 显示与波动设置面板:平滑展开/收起动画(桌面默认展开,手机默认收起) -->
+        <div id="settingsPanel" class="w-full mt-1 mb-1 overflow-hidden">
+            <div class="collapse-inner">
+                <div class="border border-slate-200 rounded-lg bg-slate-50/70 p-2.5 flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                        <label id="splitToggleLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
+                            title="分图模式:每个指标一张独立小表(默认开启)">
+                            <input type="checkbox" id="chkSplit" class="w-4 h-4 accent-indigo-600"
+                                aria-describedby="splitHint">
+                            <span class="text-slate-600">分图</span>
+                        </label>
+                        <span id="splitHint" class="hidden items-center gap-1 text-[11px] text-amber-600"
+                            role="status" aria-live="polite">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span id="splitHintText"></span>
+                        </span>
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="chkSymbol" class="w-4 h-4 accent-indigo-600" checked>
+                            <span class="text-slate-600">节点</span>
+                        </label>
+                        <label class="flex items-center gap-1.5">
+                            <span class="text-slate-600">线宽</span>
+                            <input type="range" id="lineWidthRange" min="1" max="5" step="0.5" value="1"
+                                class="w-24 accent-indigo-600">
+                            <span id="lineWidthVal" class="text-slate-500 w-6">1</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none" title="开启后每个分图各自显示横坐标刻度">
+                            <input type="checkbox" id="chkMiniX" class="w-4 h-4 accent-indigo-600">
+                            <span class="text-slate-600">分图X轴</span>
+                        </label>
+                    </div>
+                    <!-- 采集频率:控制采样点间隔(横轴步长与新增节奏),仅产品采集模式 -->
+                    <div id="collectGroup" class="flex flex-col gap-2 border-t border-slate-200 pt-2">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <span class="text-xs font-semibold text-slate-700">采集频率</span>
+                            <span id="collectIntervalHint" class="text-[11px] text-slate-500">每 1 秒采集 1 点</span>
+                            <span class="text-[11px] text-slate-400 basis-full sm:basis-auto sm:ml-auto">同时决定横轴步长与新增节奏(窗口时长不变)</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div
+                                class="relative flex items-center bg-white px-2 py-1 rounded-lg border border-slate-300 shadow-sm">
+                                <input id="collectIntervalInput" type="text" inputmode="decimal" value="1"
+                                    placeholder="如 1" onfocus="this.select()" aria-label="采集间隔(秒/点)"
+                                    aria-controls="collectIntervalMenu" aria-expanded="false"
+                                    title="可下拉选择,也可直接输入 0.1 秒~24 小时"
+                                    class="bg-transparent text-xs outline-none text-slate-700 w-20 pr-6">
+                                <button id="collectIntervalArrow" type="button" aria-label="选择采集间隔"
+                                    class="absolute right-1 flex items-center justify-center w-5 h-5 text-slate-400 hover:text-indigo-600">
+                                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                                <div id="collectIntervalMenu"
+                                    class="hidden absolute top-full left-0 mt-1 z-20 w-28 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
+                                    <button type="button" data-interval="0.1">0.1 秒/点</button>
+                                    <button type="button" data-interval="0.5">0.5 秒/点</button>
+                                    <button type="button" data-interval="1">1 秒/点</button>
+                                    <button type="button" data-interval="5">5 秒/点</button>
+                                    <button type="button" data-interval="30">30 秒/点</button>
+                                    <button type="button" data-interval="60">1 分钟/点</button>
+                                    <button type="button" data-interval="86400">1 天/点</button>
+                                </div>
+                            </div>
+                            <span class="text-xs text-slate-500">秒/点</span>
+                            <span class="text-[11px] text-slate-400">支持 0.1 秒~24 小时,可下拉选择或手填</span>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-400">波动幅度(每条曲线独立,0.1~5 倍):</div>
+                    <div id="volRows" class="flex flex-col gap-1 text-xs sm:grid sm:grid-cols-2 sm:gap-x-6"></div>
+                    <!-- 滚轮调节:独立成组,开关直观 -->
+                    <div class="flex flex-col gap-2 border-t border-slate-200 pt-2">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <span class="text-xs font-semibold text-slate-700">滚轮调节窗口</span>
+                            <span class="text-[11px] text-slate-400">最近N天:向上滚收窄天数,向下滚放大(无上限)</span>
+                            <label class="relative inline-flex items-center cursor-pointer ml-auto shrink-0"
+                                title="关闭后滚轮不再影响图表,页面正常滚动">
+                                <input type="checkbox" id="chkWheel" class="sr-only peer">
+                                <span
+                                    class="w-10 h-5 rounded-full bg-slate-300 peer-checked:bg-indigo-500 transition-colors relative"></span>
+                                <span
+                                    class="absolute left-0.5 top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5 pointer-events-none"></span>
+                            </label>
+                        </div>
+                        <div id="wheelStepBox" class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs text-slate-600 w-20">每格变化</span>
+                            <input type="range" id="wheelStepRange" min="0.5" max="0.95" step="0.05" value="0.8"
+                                class="w-40 sm:w-56 accent-indigo-600">
+                            <span id="wheelStepVal" class="text-xs text-slate-500 w-12">80%</span>
+                            <span class="text-[11px] text-slate-400">数值越小,每格变化越剧烈</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 手机端:曲线开关独立区域(即使全部关闭也能找回) -->
+        <div id="miniSwitches" class="mini-switches w-full mt-2" style="display:none"></div>
+
+        <!-- ECharts 挂载容器 -->
+        <div id="chartWrap" class="relative w-full mt-2">
+            <div id="chart" class="chart-container w-full"></div>
+            <!-- 分图模式/手机端:每个指标一张独立小表(共享时间轴) -->
+            <div id="mobileCharts" class="w-full" style="display:none"></div>
+            <!-- 分图模式的独立滑条:不属于任何子图 -->
+            <div id="splitSlider" class="w-full" style="display:none;height:34px;margin-top:8px"></div>
+            <!-- 手动调整滑条导致暂停时的醒目提示 -->
+            <div id="pauseHint"
+                class="hidden absolute right-2 bottom-10 z-10 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-700 text-xs shadow-md">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12l-6 4V8l6 4z"></path>
+                </svg>
+                <span>已暂停自动推进</span>
+                <button onclick="toggleAutoPlay()"
+                    class="px-2 py-0.5 bg-amber-500 hover:bg-amber-600 text-white rounded-md font-medium">继续推进</button>
+            </div>
+        </div>
+
+        <!-- 滑条两端日期常驻显示 -->
+        <div class="flex items-center justify-between w-full text-xs text-slate-500 px-0.5 mt-1 select-none">
+            <span id="zoomStartDate" class="text-indigo-600 font-medium">2026-07-31</span>
+            <span id="zoomEndDate" class="text-indigo-600 font-medium">2026-08-13</span>
+        </div>
+
+        <!-- 使用说明:可折叠卡片,收纳于页面底部,点击标题展开/收起 -->
+        <div id="usageCard"
+            class="group mt-6 border border-slate-200 rounded-xl bg-gradient-to-br from-slate-50 to-indigo-50/50 overflow-hidden">
+            <button type="button" onclick="toggleUsageCard()"
+                class="w-full text-left flex items-center gap-2.5 sm:gap-3 px-4 sm:px-5 py-3.5 cursor-pointer select-none hover:bg-indigo-50/60 transition-colors">
+                <span class="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                        </path>
+                    </svg>
+                </span>
+                <span class="font-semibold text-slate-700">使用说明</span>
+                <span class="hidden sm:inline text-xs text-slate-400">点击展开 · 功能速览与交互指南</span>
+                <span class="ml-auto flex items-center gap-1 text-xs text-indigo-500 font-medium">了解
+                    <svg id="usageCaret" class="w-4 h-4 transition-transform duration-300" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </span>
+            </button>
+            <div id="usageBody">
+                <div class="collapse-inner">
+                    <div class="px-4 sm:px-5 pb-5 pt-2 grid gap-4 sm:grid-cols-2">
+                        <!-- 核心联动说明:曲线开关就是分图数量开关 -->
+                        <div class="sm:col-span-2 bg-white rounded-xl border border-indigo-200/70 p-4 shadow-sm">
+                            <div class="flex flex-wrap items-center gap-2 mb-3">
+                                <span class="p-1.5 bg-indigo-50 text-indigo-500 rounded-lg shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 4l8 4-8 4-8-4 8-4zm8 8l-8 4-8-4m16 4l-8 4-8-4"></path>
+                                    </svg>
+                                </span>
+                                <span class="text-sm font-semibold text-slate-700">曲线开关与分图数量</span>
+                                <span
+                                    class="text-[11px] font-medium text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-full px-2 py-0.5">单曲线自动停用分图/合图</span>
+                            </div>
+                            <ul class="text-xs leading-6 text-slate-500 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>分图模式下,<strong
+                                            class="font-medium text-slate-600">每条启用的曲线对应一张独立小表</strong>;开几条曲线就有几张分图</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>顶部图例、「全部/反选」与分图常驻胶囊区都能控制曲线开关,三处状态实时同步</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>多曲线时可用「分图/合图」在「每指标一张小表」与「一张多轴综合图」之间切换</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>只保留
+                                        1 条曲线时,分图/合图开关会停用并提示,当前视图保持不变;重新开启第二条曲线后恢复可切换</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="p-1.5 bg-indigo-50 text-indigo-500 rounded-lg shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 4v16h16M7 15l4-4 3 3 5-6"></path>
+                                    </svg>
+                                </span>
+                                <span class="text-sm font-semibold text-slate-700">数据源与时间轴</span>
+                            </div>
+                            <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>商业营收按天推进;产品采集按采样间隔真实滚动</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「采集频率」决定采样间隔:横轴每 N 秒一个点,也每 N 秒新增一个点;60 秒窗口在
+                                        5 秒间隔下约 12 点</span></li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>窗口可选「全览」持续增长或「最近N天」滚动;采集模式为「最近N秒/分钟」,单位由顶部「窗口
+                                        秒/分钟」切换,支持下拉或手填</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="p-1.5 bg-indigo-50 text-indigo-500 rounded-lg shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
+                                    </svg>
+                                </span>
+                                <span class="text-sm font-semibold text-slate-700">缩放、推进与采样</span>
+                            </div>
+                            <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>合图与分图小表都支持鼠标拖拽框选、滚轮放大细节</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>拖动滑条 /
+                                        修改日期即暂停推进;滚轮双向调窗(最近N天 / 采集最近N秒·分钟,步进可调、可关闭),「重置视角」恢复</span></li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「采集频率」可下拉 0.1/0.5/1/5/30 秒与
+                                        1 分钟/1 天,也可手填 0.1 秒~24 小时;窗口时长不变,点数随间隔换算</span></li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="p-1.5 bg-indigo-50 text-indigo-500 rounded-lg shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm4 4h8m-8 4h8">
+                                        </path>
+                                    </svg>
+                                </span>
+                                <span class="text-sm font-semibold text-slate-700">视图与图例</span>
+                            </div>
+                            <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「分图」开关在设置面板首行,默认分图;仅 1 条曲线时停用并提示;胶囊区常驻曲线开关,随时找回隐藏曲线</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「全部」「反选」批量操作;「分图X轴」让每个分图显示横坐标(手机端自动竖排,避免密集刻度被抽稀)</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="p-1.5 bg-indigo-50 text-indigo-500 rounded-lg shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4">
+                                        </path>
+                                    </svg>
+                                </span>
+                                <span class="text-sm font-semibold text-slate-700">样式与数据模拟</span>
+                            </div>
+                            <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「设置」面板:分图、折线/曲线、线宽、节点、分图X轴、采集频率(采集模式)、各曲线波动、滚轮调窗</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>每条曲线独立调幅(0.1~5
+                                        倍);所有设置自动保存,刷新不丢失</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. 初始化数据与图表实例
+        const chartDom = document.getElementById('chart');
+        const myChart = echarts.init(chartDom);
+
+        // 用户设置持久化:曲线开关/样式/线宽/节点/模式/粒度/窗口等不随刷新重置
+        const SETTINGS_KEY = 'chartSettings';
+        let savedSettings = {};
+        try { savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (e) { savedSettings = {}; }
+
+        function saveSettings() {
+            let selMap = {};
+            try {
+                const o = myChart.getOption();
+                const sel = (o && o.legend && o.legend[0] && o.legend[0].selected) || {};
+                metrics.forEach(m => { selMap[m.name] = sel[m.name] !== false; });
+            } catch (e) { /* 图表尚未渲染(首次初始化前),按当前选中状态占位 */
+                metrics.forEach(m => { selMap[m.name] = true; });
+            }
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+                    dataSource: dataSource,
+                    granularity: telemetryGranularity,
+                    splitMode: splitMode,
+                    miniShowX: miniShowX,
+                    wheelAdjust: wheelAdjust,
+                    wheelStep: wheelStep,
+                    smoothMode: smoothMode,
+                    lineWidth: lineWidth,
+                    showSymbol: showSymbol,
+                    collectInterval: collectIntervalCustom ? collectInterval : null,
+                    vols: metricVols,
+                    telemetryWindow: telemetryWindow,
+                    usageOpen: usageOpen,
+                    scrollMode: scrollMode,
+                    windowDays: windowDays,
+                    selection: selMap
+                }));
+            } catch (e) { /* 存储不可用时静默 */ }
+        }
+
+        // 恢复图例选中(仅覆盖已保存过的指标,未记录的维持默认)
+        function restoreLegend(savedSel) {
+            if (!savedSel || typeof savedSel !== 'object') return;
+            metrics.forEach(m => {
+                if (m.name in savedSel) {
+                    myChart.dispatchAction({
+                        type: savedSel[m.name] ? 'legendSelect' : 'legendUnSelect',
+                        name: m.name
+                    });
+                }
+            });
+        }
+
+        // 控件 UI 与持久化值对齐
+        function syncSettingsUI() {
+            document.getElementById('lineWidthRange').value = lineWidth;
+            document.getElementById('lineWidthVal').textContent = lineWidth;
+            document.getElementById('chkSymbol').checked = showSymbol;
+            document.getElementById('chkMiniX').checked = miniShowX;
+            applyWheelUI();
+            const bL = document.getElementById('styleLine');
+            const bS = document.getElementById('styleSmooth');
+            bL.classList.toggle('bg-white', !smoothMode);
+            bL.classList.toggle('shadow-sm', !smoothMode);
+            bL.classList.toggle('text-indigo-600', !smoothMode);
+            bL.classList.toggle('text-slate-600', smoothMode);
+            bS.classList.toggle('bg-white', smoothMode);
+            bS.classList.toggle('shadow-sm', smoothMode);
+            bS.classList.toggle('text-indigo-600', smoothMode);
+            bS.classList.toggle('text-slate-600', !smoothMode);
+            const perSec = telemetryGranularity === 'second';
+            const bF = document.getElementById('freqSec');
+            const bM = document.getElementById('freqMin');
+            bF.classList.toggle('bg-white', perSec);
+            bF.classList.toggle('shadow-sm', perSec);
+            bF.classList.toggle('text-indigo-600', perSec);
+            bF.classList.toggle('text-slate-600', !perSec);
+            bM.classList.toggle('bg-white', !perSec);
+            bM.classList.toggle('shadow-sm', !perSec);
+            bM.classList.toggle('text-indigo-600', !perSec);
+            bM.classList.toggle('text-slate-600', perSec);
+            const chk = document.getElementById('chkSplit');
+            chk.checked = splitView;
+            chk.classList.toggle('opacity-100', true);
+            updateSplitAvailability();
+            syncCollectIntervalUI();
+        }
+
+        // 生成日期序列（today 随时间推进自动前移）
+        let today = new Date('2026-08-13');
+        function generateDates(days) {
+            const list = [];
+            for (let i = days - 1; i >= 0; i--) {
+                const d = new Date(today);
+                d.setUTCDate(d.getUTCDate() - i);
+                list.push(d.toISOString().split('T')[0]);
+            }
+            return list;
+        }
+
+        let dates = generateDates(14);
+
+        // 商业营收:指标配置(每个指标一条独立 Y 轴,与曲线开关一一对应)
+        const BUSINESS_METRICS = [
+            { name: '营收(USD)', axisName: '营收 ($)', key: 'revenue', type: 'line', yAxisIndex: 0, color: '#ef4444', data: [1200, 1400, 1100, 1800, 2300, 2100, 2500, 2800, 2400, 2900, 3100, 3400, 3200, 3800] },
+            { name: '转化率(%)', axisName: '转化率 (%)', key: 'conversion', type: 'line', yAxisIndex: 1, color: '#f97316', data: [2.1, 2.5, 1.9, 3.2, 3.8, 3.5, 4.1, 4.0, 3.9, 4.5, 4.8, 5.1, 4.9, 5.5] },
+            { name: '尝试次数', axisName: '尝试次数', key: 'attempts', type: 'line', yAxisIndex: 2, color: '#64748b', data: [1500, 1800, 1300, 2200, 2800, 2600, 3100, 3300, 3000, 3600, 3900, 4200, 4000, 4700] },
+            { name: '成单数量', axisName: '成单数量', key: 'orders', type: 'line', yAxisIndex: 3, color: '#10b981', data: [31, 45, 25, 70, 106, 91, 127, 132, 117, 162, 187, 214, 196, 258] },
+            { name: '访客数', axisName: '访客数', key: 'visitors', type: 'line', yAxisIndex: 4, color: '#06b6d4', data: [800, 950, 720, 1100, 1450, 1300, 1600, 1750, 1550, 1900, 2050, 2200, 2100, 2450] },
+            { name: '日活跃站点数', axisName: '站点数', key: 'sites', type: 'line', yAxisIndex: 5, color: '#a855f7', data: [12, 12, 13, 15, 18, 18, 20, 21, 21, 24, 25, 26, 26, 28] }
+        ];
+
+        // 产品数据采集:模拟遥测指标(按秒/分钟粒度)
+        const TELEMETRY_METRICS = [
+            { name: 'CPU使用率(%)', axisName: 'CPU (%)', key: 'cpu', type: 'line', yAxisIndex: 0, color: '#ef4444', min: 8, max: 98, base: 45, vol: 12 },
+            { name: '内存占用(MB)', axisName: '内存 (MB)', key: 'mem', type: 'line', yAxisIndex: 1, color: '#f97316', min: 180, max: 820, base: 500, vol: 25 },
+            { name: '请求数/秒', axisName: 'QPS', key: 'qps', type: 'line', yAxisIndex: 2, color: '#64748b', min: 10, max: 320, base: 120, vol: 40 },
+            { name: '错误率(%)', axisName: '错误率 (%)', key: 'err', type: 'line', yAxisIndex: 3, color: '#10b981', min: 0, max: 12, base: 2, vol: 1.5 },
+            { name: '平均延迟(ms)', axisName: '延迟 (ms)', key: 'lat', type: 'line', yAxisIndex: 4, color: '#06b6d4', min: 10, max: 420, base: 120, vol: 30 },
+            { name: '在线连接数', axisName: '连接数', key: 'conn', type: 'line', yAxisIndex: 5, color: '#a855f7', min: 40, max: 520, base: 200, vol: 35 }
+        ];
+
+        // 当前数据源(工作副本):'business' 商业营收 / 'telemetry' 产品采集
+        let metrics = BUSINESS_METRICS.map(m => ({ ...m, data: m.data.slice() }));
+
+        // 基准数据快照(用于快捷范围切换后重建曲线)
+        const BASE = {};
+        BUSINESS_METRICS.forEach(m => BASE[m.key] = m.data.slice());
+
+        // 数据源模式与采集粒度状态
+        let dataSource = 'business';
+        let telemetryGranularity = savedSettings.granularity === 'minute' ? 'minute' : 'second'; // 'second' 秒 / 'minute' 分钟
+        let telemetryTime = new Date();
+        let telemetryWindow = typeof savedSettings.telemetryWindow === 'number' ? savedSettings.telemetryWindow : 60; // 采集滚动窗口(最近N秒/分钟)
+        let lastTelWindow = telemetryWindow; // 手动选定的采集窗口基准,滚轮调整后「重置视角」按此恢复
+
+        // 采集频率:每个采样点之间的时间间隔(秒),同时决定横轴步长与新增节奏
+        // 未自定义时跟随窗口单位:秒=1s/点,分钟=60s/点;自定义后各模式沿用
+        function defaultCollectInterval() {
+            if (dataSource !== 'telemetry') return 2; // 商业营收固定 2s/天,不使用该值
+            return telemetryGranularity === 'second' ? 1 : 60;
+        }
+        function normalizedCollectInterval(v) {
+            const n = Number(v);
+            if (!Number.isFinite(n)) return defaultCollectInterval();
+            // 只限制会影响性能/定时器安全的极端值:最快 0.1 秒/点,最慢 24 小时/点
+            return Math.max(0.1, Math.min(86400, Math.round(n * 10) / 10));
+        }
+        function collectIntervalLabel(sec) {
+            if (sec >= 3600) return (Math.round(sec / 360) / 10) + ' 小时';
+            if (sec >= 60) return (Math.round(sec / 6) / 10) + ' 分钟';
+            return (Math.round(sec * 10) / 10) + ' 秒';
+        }
+        function telemetryUnitSeconds() {
+            return telemetryGranularity === 'minute' ? 60 : 1;
+        }
+        // 窗口时长不变:最近N秒/分钟按采样间隔换算成点,例如 60 秒 + 5 秒/点 = 12 点
+        function telemetryPointCount() {
+            const duration = telemetryWindow * telemetryUnitSeconds();
+            return Math.max(1, Math.round(duration / collectInterval));
+        }
+        let collectIntervalCustom = typeof savedSettings.collectInterval === 'number'
+            && savedSettings.collectInterval >= 0.1;
+        let collectInterval = collectIntervalCustom
+            ? normalizedCollectInterval(savedSettings.collectInterval)
+            : defaultCollectInterval();
+
+        // 采集窗口生效:按窗口时长与采样间隔重建数据,并同步全部图表与窗口控件
+        function applyTelemetryWindow(n) {
+            telemetryWindow = n;
+            genTelemetryData();
+            syncWindowUI(); // 「最近N秒/分钟」输入框同步显示
+            myChart.setOption(projectedChartData());
+            updateMiniCharts();
+            setZoomAll(0, 100);
+            updateZoomLabels();
+            syncCollectIntervalUI();
+            saveSettings();
+        }
+
+        // 遥测时间轴格式:按采样间隔决定精度;跨天窗口补充日期
+        function fmtTime(d) {
+            const p = n => String(n).padStart(2, '0');
+            const step = collectInterval;
+            const windowSec = telemetryWindow * telemetryUnitSeconds();
+            if (windowSec > 86400 || step >= 86400) {
+                return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+            }
+            const hm = p(d.getHours()) + ':' + p(d.getMinutes());
+            // 非整分钟间隔(如 90 秒)也显示秒,避免分钟标签看起来跳 1~2 分钟
+            const wholeMinutes = Math.abs(step / 60 - Math.round(step / 60)) < 1e-9;
+            if (step < 60 || !wholeMinutes) {
+                const sec = p(d.getSeconds());
+                if (step < 1 || Math.abs(step - Math.round(step)) > 1e-9) {
+                    return hm + ':' + sec + '.' + Math.floor(d.getMilliseconds() / 100);
+                }
+                return hm + ':' + sec;
+            }
+            return hm;
+        }
+
+        // 遥测数值:随机游走(含偶发跳变),并夹在指标范围内(幅度随该曲线波动系数调节)
+        function nextTelemetryVal(m, prev) {
+            let amp = m.vol * 1.2 * getVol(m.name);
+            if (Math.random() < 0.05) amp *= (2 + Math.random()); // 偶发跳变模拟负载突发
+            let v = prev + (Math.random() - 0.5) * 2 * amp;
+            v = Math.max(m.min, Math.min(m.max, v));
+            return Math.round(v * 10) / 10;
+        }
+
+        // 按窗口时长与采样间隔生成遥测数据
+        function genTelemetryData() {
+            const stepMs = Math.max(100, Math.round(collectInterval * 1000));
+            const count = telemetryPointCount();
+            const now = new Date();
+            // 小间隔对齐到采样节拍;大间隔对齐到分钟,避免 24 小时档落到 UTC 零点
+            const anchorMs = stepMs < 3600000
+                ? Math.floor(now.getTime() / stepMs) * stepMs
+                : Math.floor(now.getTime() / 60000) * 60000;
+            telemetryTime = new Date(anchorMs);
+            dates = [];
+            for (let i = count - 1; i >= 0; i--) {
+                dates.push(fmtTime(new Date(telemetryTime.getTime() - i * stepMs)));
+            }
+            metrics.forEach(m => {
+                m.data = [];
+                let v = m.base;
+                for (let i = 0; i < count; i++) {
+                    v = nextTelemetryVal(m, v);
+                    m.data.push(v);
+                }
+            });
+        }
+
+        // 时间推进:在上一值基础上按波动系数随机波动,幅度显著,
+        // 且偶发大幅跳变(模拟真实业务的大起大落)
+        function nextVal(prev, name) {
+            let amp = 0.4 * getVol(name);
+            if (Math.random() < 0.1) amp *= (2.5 + Math.random() * 1.5); // 约一成概率大幅跳变
+            const factor = Math.max(0.05, 1 + (Math.random() * 2 - 1) * amp);
+            const v = prev * factor;
+            return Math.max(1, Math.round(v * 10) / 10);
+        }
+
+        // 时间轴点数完全由「采集频率 + 窗口时长」决定,不再做显示层抽样
+        function displayIndices() {
+            return dates.map((_, i) => i);
+        }
+
+        function displayDates() {
+            return dates.slice();
+        }
+
+        // 点数较少时强制显示每个时间标签,避免 5 秒/点被 ECharts 自动抽成 15 秒
+        function axisLabelInterval() {
+            return dates.length <= 16 ? 0 : 'auto';
+        }
+
+        function displayData(m, indices) {
+            const idx = indices || displayIndices();
+            return idx.map(i => m.data[i]);
+        }
+
+        function setCollectIntervalMenu(open) {
+            const menu = document.getElementById('collectIntervalMenu');
+            const input = document.getElementById('collectIntervalInput');
+            if (!menu) return;
+            menu.classList.toggle('hidden', !open);
+            if (input) input.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        function syncCollectIntervalUI() {
+            const input = document.getElementById('collectIntervalInput');
+            const hint = document.getElementById('collectIntervalHint');
+            const menu = document.getElementById('collectIntervalMenu');
+            const group = document.getElementById('collectGroup');
+            if (group) group.style.display = dataSource === 'telemetry' ? '' : 'none';
+            if (!input) return;
+            if (document.activeElement !== input) input.value = collectInterval;
+            if (hint) {
+                const points = telemetryPointCount();
+                hint.textContent = '每 ' + collectIntervalLabel(collectInterval) + '采集 1 点 · 窗口约 ' + points + ' 点';
+                if (points <= 1) hint.textContent += ' · 请增大窗口或减小间隔';
+                if (points > 1000) hint.textContent += ' · 点数较多,可能较慢';
+                if (collectInterval < 0.5) hint.textContent += ' · 高频较耗性能';
+            }
+            if (menu) {
+                menu.querySelectorAll('[data-interval]').forEach(btn => {
+                    const active = Math.abs(parseFloat(btn.dataset.interval) - collectInterval) < 1e-9;
+                    btn.classList.toggle('is-active', active);
+                });
+            }
+        }
+
+        function setCollectInterval(sec) {
+            collectInterval = normalizedCollectInterval(sec);
+            collectIntervalCustom = true;
+            const input = document.getElementById('collectIntervalInput');
+            if (input) input.value = collectInterval;
+            if (dataSource === 'telemetry') {
+                // 窗口时长不变,按新间隔重算点数并重建横轴
+                applyTelemetryWindow(telemetryWindow);
+            } else {
+                syncCollectIntervalUI();
+            }
+            restartTimer();
+            saveSettings();
+        }
+
+        function commitCollectIntervalInput() {
+            const input = document.getElementById('collectIntervalInput');
+            if (!input) return;
+            const n = parseFloat(String(input.value).trim());
+            if (Number.isFinite(n)) {
+                setCollectInterval(n);
+            } else {
+                input.value = collectInterval;
+            }
+            setCollectIntervalMenu(false);
+        }
+
+        // 主图数据刷新:时间轴与曲线直接取完整窗口
+        function projectedChartData() {
+            return {
+                xAxis: {
+                    data: dates.slice(),
+                    axisLabel: { interval: axisLabelInterval() }
+                },
+                series: metrics.map(m => ({ name: m.name, data: m.data.slice() }))
+            };
+        }
+
+        function renderChartData() {
+            myChart.setOption(projectedChartData());
+            updateMiniCharts();
+            updateZoomLabels();
+        }
+
+        // 构建 ECharts Option
+        function getOption() {
+            const idx = displayIndices();
+            return {
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#e2e8f0',
+                    borderWidth: 1,
+                    textStyle: { color: '#334155', fontSize: 12 },
+                    extraCssText: 'box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-radius: 8px;'
+                },
+                legend: {
+                    data: metrics.map(m => m.name),
+                    top: 0,
+                    icon: 'circle',
+                    itemGap: window.innerWidth <= 768 ? 8 : 14,
+                    itemWidth: window.innerWidth <= 768 ? 8 : 10,
+                    itemHeight: window.innerWidth <= 768 ? 8 : 10,
+                    textStyle: { color: '#64748b', fontSize: window.innerWidth <= 768 ? 10 : 12 }
+                },
+                grid: {
+                    left: 50,
+                    right: '8%',
+                    bottom: 72,
+                    top: 52
+                },
+                // 每个指标一条独立 Y 轴(营收在左侧,其余在右侧;右侧轴不显示文字标注,靠颜色对应图例)
+                yAxis: metrics.map((m, i) => ({
+                    id: 'yAxis' + i, // 显式 id:跨重建/合并时按 id 精确匹配,避免内部索引错位
+                    type: 'value',
+                    name: i === 0 ? m.axisName : '',
+                    position: i === 0 ? 'left' : 'right',
+                    offset: i === 0 ? 0 : (i - 1) * 44,
+                    axisLine: { show: true, lineStyle: { color: m.color } },
+                    splitLine: i === 0 ? { lineStyle: { color: '#f1f5f9' } } : { show: false },
+                    nameTextStyle: { fontSize: 11, color: m.color, fontWeight: 600 },
+                    axisLabel: { fontSize: 11, color: m.color, fontWeight: 600, margin: 6 }
+                })),
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: idx.map(i => dates[i]),
+                    axisLine: { lineStyle: { color: '#cbd5e1' } },
+                    axisLabel: { color: '#64748b', fontSize: 11, interval: axisLabelInterval(), hideOverlap: true }
+                },
+                // 现代化底部 DataZoom 替代原生粗糙的滑块
+                dataZoom: [
+                    {
+                        type: 'slider',
+                        show: true,
+                        height: 32,
+                        bottom: '2%',
+                        showDetail: false,
+                        borderColor: 'transparent',
+                        backgroundColor: '#f8fafc',
+                        fillerColor: 'rgba(99, 102, 241, 0.15)',
+                        handleStyle: { color: '#6366f1' }
+                    },
+                    { type: 'inside', moveOnMouseMove: false }
+                ],
+                series: metrics.map(m => seriesItem(m, displayData(m, idx)))
+            };
+        }
+
+        // 完整 series 配置(下落动画各阶段都必须带全,否则样式/平滑会丢失)
+        let showSymbol = savedSettings.showSymbol !== false; // 曲线节点(圈点)显示开关,默认显示
+        let smoothMode = savedSettings.smoothMode !== false; // 图线样式:true=曲线(平滑), false=折线
+        let lineWidth = typeof savedSettings.lineWidth === 'number' ? savedSettings.lineWidth : 1;      // 线宽(滑动组件调节,默认 1)
+
+        // 每条曲线独立的波动幅度系数(0.2~3,默认 1),按指标名保存并持久化
+        let metricVols = {};
+        (function () {
+            if (savedSettings.vols && typeof savedSettings.vols === 'object') {
+                metricVols = savedSettings.vols;
+            } else if (typeof savedSettings.volatility === 'number') {
+                // 旧版全局波动 → 一次性迁移到每条曲线
+                [BUSINESS_METRICS, TELEMETRY_METRICS].forEach(list => list.forEach(m => metricVols[m.name] = savedSettings.volatility));
+            }
+        })();
+        function getVol(name) { return typeof metricVols[name] === 'number' ? metricVols[name] : 1; }
+        function seriesItem(m, data) {
+            return {
+                name: m.name,
+                type: 'line',
+                smooth: smoothMode,
+                symbol: 'circle',
+                symbolSize: 6,
+                showSymbol: showSymbol,
+                yAxisIndex: m.yAxisIndex,
+                itemStyle: { color: m.color },
+                lineStyle: { width: lineWidth },
+                data: data
+            };
+        }
+
+        // 线宽调节:同步主图与所有小表
+        function applyLineWidth() {
+            myChart.setOption({
+                series: metrics.map(m => ({ name: m.name, lineStyle: { width: lineWidth } }))
+            });
+            miniCharts.forEach(mc => mc.chart.setOption({
+                series: [{ name: mc.m.name, lineStyle: { width: lineWidth } }]
+            }));
+        }
+
+        document.getElementById('lineWidthRange').addEventListener('input', e => {
+            lineWidth = parseFloat(e.target.value);
+            document.getElementById('lineWidthVal').textContent = lineWidth;
+            applyLineWidth();
+            saveSettings();
+        });
+
+        // 采集频率组合框:下拉选择常用档位,也可直接输入 0.1 秒~24 小时
+        const collectIntervalInputEl = document.getElementById('collectIntervalInput');
+        const collectIntervalArrowEl = document.getElementById('collectIntervalArrow');
+        const collectIntervalMenuEl = document.getElementById('collectIntervalMenu');
+        collectIntervalArrowEl.addEventListener('click', e => {
+            e.stopPropagation();
+            setCollectIntervalMenu(collectIntervalMenuEl.classList.contains('hidden'));
+        });
+        collectIntervalInputEl.addEventListener('click', e => {
+            e.stopPropagation();
+            setCollectIntervalMenu(true);
+        });
+        collectIntervalInputEl.addEventListener('keydown', e => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setCollectIntervalMenu(true);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                commitCollectIntervalInput();
+                collectIntervalInputEl.blur();
+            } else if (e.key === 'Escape') {
+                setCollectIntervalMenu(false);
+                collectIntervalInputEl.value = collectInterval;
+                collectIntervalInputEl.blur();
+            }
+        });
+        collectIntervalInputEl.addEventListener('change', commitCollectIntervalInput);
+        collectIntervalInputEl.addEventListener('blur', () => {
+            setTimeout(() => {
+                setCollectIntervalMenu(false);
+                collectIntervalInputEl.value = collectInterval;
+            }, 150);
+        });
+        collectIntervalMenuEl.addEventListener('click', e => {
+            const item = e.target.closest('[data-interval]');
+            if (!item) return;
+            setCollectInterval(parseFloat(item.dataset.interval));
+            setCollectIntervalMenu(false);
+        });
+        document.addEventListener('click', e => {
+            if (!e.target.closest('#collectIntervalArrow, #collectIntervalInput, #collectIntervalMenu')) {
+                setCollectIntervalMenu(false);
+            }
+        });
+
+        // 设置面板折叠:桌面默认展开,手机默认收起(缓解手机端拥挤);
+        // 折叠/展开状态持久化,刷新后保持;未手动过时随窗口断点
+        let settingsOpen = typeof savedSettings.settingsOpen === 'boolean' ? savedSettings.settingsOpen : (window.innerWidth >= 768);
+        let settingsUserToggled = typeof savedSettings.settingsOpen === 'boolean';
+        function applySettingsPanel() {
+            document.getElementById('settingsPanel').classList.toggle('open', settingsOpen);
+            document.getElementById('btnSettingsText').textContent = settingsOpen ? '收起设置面板' : '高级参数设置';
+            document.getElementById('btnSettingsArrow').classList.toggle('rotate-180', settingsOpen);
+        }
+        function toggleSettingsPanel() {
+            settingsUserToggled = true;
+            settingsOpen = !settingsOpen;
+            applySettingsPanel();
+        }
+        window.addEventListener('resize', () => {
+            if (!settingsUserToggled) {
+                settingsOpen = window.innerWidth >= 768;
+                applySettingsPanel();
+            }
+        });
+        applySettingsPanel();
+
+        // 使用说明卡片:平滑展开/收起,状态持久化,刷新后保持
+        let usageOpen = !!savedSettings.usageOpen;
+        function applyUsageCard() {
+            document.getElementById('usageCard').classList.toggle('open', usageOpen);
+            document.getElementById('usageCaret').classList.toggle('rotate-180', usageOpen);
+        }
+        function toggleUsageCard() {
+            usageOpen = !usageOpen;
+            applyUsageCard();
+            saveSettings();
+        }
+        applyUsageCard();
+
+        // 每指标独立波动幅度调节行(随数据源切换重建;桌面两列、手机单列)
+        function buildVolRows() {
+            const box = document.getElementById('volRows');
+            box.innerHTML = '';
+            const list = dataSource === 'business' ? BUSINESS_METRICS : TELEMETRY_METRICS;
+            const frag = document.createDocumentFragment();
+            list.forEach(m => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2';
+                row.innerHTML =
+                    '<span class="w-2 h-2 rounded-full shrink-0" style="background:' + m.color + '"></span>' +
+                    '<span class="w-24 sm:w-36 truncate text-slate-600">' + m.name + '</span>' +
+                    '<input type="range" class="vol-range flex-1 min-w-0 accent-indigo-600" min="0.1" max="5" step="0.1" value="' + getVol(m.name) + '">' +
+                    '<span class="vol-val w-7 text-right text-slate-500">' + getVol(m.name) + '</span>';
+                const range = row.querySelector('.vol-range');
+                const val = row.querySelector('.vol-val');
+                range.addEventListener('input', e => {
+                    const v = parseFloat(e.target.value);
+                    val.textContent = v;
+                    metricVols[m.name] = v;
+                    saveSettings();
+                });
+                frag.appendChild(row);
+            });
+            box.appendChild(frag);
+        }
+        buildVolRows();
+
+        // 图线样式切换:折线(平滑关闭) / 曲线(平滑开启),同步主图与所有小表
+        function setLineStyle(smooth) {
+            smoothMode = smooth;
+            const bL = document.getElementById('styleLine');
+            const bS = document.getElementById('styleSmooth');
+            bL.classList.toggle('bg-white', !smooth);
+            bL.classList.toggle('shadow-sm', !smooth);
+            bL.classList.toggle('text-indigo-600', !smooth);
+            bL.classList.toggle('text-slate-600', smooth);
+            bS.classList.toggle('bg-white', smooth);
+            bS.classList.toggle('shadow-sm', smooth);
+            bS.classList.toggle('text-indigo-600', smooth);
+            bS.classList.toggle('text-slate-600', !smooth);
+            myChart.setOption({
+                series: metrics.map(m => ({ name: m.name, smooth: smooth }))
+            });
+            miniCharts.forEach(mc => mc.chart.setOption({
+                series: [{ name: mc.m.name, smooth: smooth }]
+            }));
+            saveSettings();
+        }
+
+        // 节点显示开关:同步主图与所有小表
+        function applySymbolOption() {
+            myChart.setOption({
+                series: metrics.map(m => ({
+                    name: m.name,
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    showSymbol: showSymbol
+                }))
+            });
+            miniCharts.forEach(mc => mc.chart.setOption({
+                series: [{
+                    name: mc.m.name,
+                    symbol: showSymbol ? 'circle' : 'none',
+                    symbolSize: 4,
+                    showSymbol: true
+                }]
+            }));
+        }
+
+        document.getElementById('chkSymbol').addEventListener('change', e => {
+            showSymbol = e.target.checked;
+            applySymbolOption();
+            saveSettings();
+        });
+
+        // 曲线从天而降:先以"顶部平线"瞬时渲染,再动画落回真实数值(替代从左到右绘制)
+        function raisedSeries() {
+            const idx = displayIndices();
+            return metrics.map(m => {
+                const data = displayData(m, idx);
+                const top = data.length ? Math.max(...data) : 0;
+                return seriesItem(m, data.map(() => top));
+            });
+        }
+
+        function dropIn(chart) {
+            chart.setOption({ series: raisedSeries(), animationDuration: 0 });
+            setTimeout(() => {
+                const idx = displayIndices();
+                chart.setOption({
+                    animationDurationUpdate: 900,
+                    animationEasingUpdate: 'cubicOut',
+                    series: metrics.map(m => seriesItem(m, displayData(m, idx)))
+                });
+            }, 50);
+        }
+
+        // 初始渲染:先悬于图表顶部,再从天而降
+        const firstOpt = getOption();
+        firstOpt.series = raisedSeries();
+        firstOpt.animationDuration = 0;
+        myChart.setOption(firstOpt);
+        setTimeout(() => dropIn(myChart), 50);
+
+        // 2. 交互逻辑：批量选择/反选控制
+        function toggleAllSeries(status) {
+            if (status) {
+                myChart.dispatchAction({ type: 'legendAllSelect' });
+            } else {
+                metrics.forEach(m => {
+                    myChart.dispatchAction({ type: 'legendUnSelect', name: m.name });
+                });
+            }
+            syncAxisVisibility();
+        }
+
+        function invertSeries() {
+            const currentOption = myChart.getOption();
+            const selected = (currentOption.legend && currentOption.legend[0] && currentOption.legend[0].selected) || {};
+            metrics.forEach(m => {
+                const isSelected = selected[m.name] !== false; // 默认是 true
+                myChart.dispatchAction({
+                    type: isSelected ? 'legendUnSelect' : 'legendSelect',
+                    name: m.name
+                });
+            });
+            syncAxisVisibility();
+        }
+
+        // 2.2 全部复选框(三态):全选=勾选,全不选=不勾选,部分=半选
+        function syncAllCheckbox() {
+            const o = myChart.getOption();
+            const sel = (o.legend && o.legend[0] && o.legend[0].selected) || {};
+            const allSelected = metrics.every(m => sel[m.name] !== false);
+            const anySelected = metrics.some(m => sel[m.name] !== false);
+            const chk = document.getElementById('chkAll');
+            chk.checked = allSelected;
+            chk.indeterminate = !allSelected && anySelected;
+        }
+
+        document.getElementById('chkAll').addEventListener('change', e => {
+            toggleAllSeries(e.target.checked);
+        });
+
+        // 2.4 曲线数量 = 分图数量:仅 1 条曲线(或无曲线)时,分图/合图没有切换意义,
+        //     停用开关并在设置面板首行提示;当前视图保持不变,避免拖动曲线时布局突然跳动
+        function legendSelectedMap() {
+            try {
+                const o = myChart.getOption();
+                return (o && o.legend && o.legend[0] && o.legend[0].selected) || {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function visibleSeriesCount() {
+            const sel = legendSelectedMap();
+            return metrics.reduce((count, m) => count + (sel[m.name] !== false ? 1 : 0), 0);
+        }
+
+        function updateSplitAvailability() {
+            const chk = document.getElementById('chkSplit');
+            const label = document.getElementById('splitToggleLabel');
+            const hint = document.getElementById('splitHint');
+            const hintText = document.getElementById('splitHintText');
+            if (!chk || !label || !hint || !hintText) return;
+            const count = visibleSeriesCount();
+            const locked = count <= 1;
+            chk.disabled = locked;
+            label.classList.toggle('is-locked', locked);
+            hint.classList.toggle('hidden', !locked);
+            hint.classList.toggle('flex', locked);
+            if (locked) {
+                const none = count === 0;
+                label.title = none
+                    ? '当前没有显示曲线,分图/合图暂不可用'
+                    : '仅 1 条曲线时无需分图/合图切换,开关停用,当前视图保持不变';
+                hintText.textContent = none
+                    ? '暂无显示曲线,分图/合图暂不可用'
+                    : '仅 1 条曲线,分图/合图不生效,当前视图保持不变';
+            } else {
+                label.title = '分图模式:每个指标一张独立小表';
+            }
+        }
+
+        // 2.5 联动:曲线开关与坐标轴一一对应,关闭后对应轴彻底隐藏并紧凑重排
+        function syncAxisVisibility() {
+            const currentOption = myChart.getOption();
+            const selected = (currentOption.legend && currentOption.legend[0] && currentOption.legend[0].selected) || {};
+            const isMobile = window.innerWidth <= 768;
+            const STEP = isMobile ? 36 : 44;      // 相邻右侧轴间距(彩色加粗数值需留足空间)
+            const AXIS_FONT = isMobile ? 10 : 11;
+            const axes = [];
+            let visibleRight = 0;
+            metrics.forEach((m, i) => {
+                const show = selected[m.name] !== false;
+                let offset = 0;
+                if (i > 0) offset = visibleRight * STEP;
+                if (show && i > 0) visibleRight++;
+                const axis = { id: 'yAxis' + i, yAxisIndex: i, show: true, offset: offset };
+                if (i === 0) {
+                    // 第一个轴始终显示(即使对应曲线关闭):仅保留轴线与网格线,刻度随曲线隐藏
+                    axis.name = show ? m.axisName : '';
+                    axis.nameTextStyle = { fontSize: AXIS_FONT, color: m.color, fontWeight: 600 };
+                    axis.axisLine = { show: true, lineStyle: { color: m.color } };
+                    axis.axisLabel = show ? { show: true, fontSize: AXIS_FONT, color: m.color, fontWeight: 600, margin: 6 } : { show: false };
+                    axis.splitLine = { show: true, lineStyle: { color: '#f1f5f9' } };
+                } else if (show) {
+                    axis.name = '';
+                    axis.nameTextStyle = { fontSize: AXIS_FONT, color: m.color, fontWeight: 600 };
+                    // 必须显式 show:true,否则此前隐藏时写入的 show:false 会在合并中残留
+                    axis.axisLine = { show: true, lineStyle: { color: m.color } };
+                    axis.axisLabel = { show: true, fontSize: AXIS_FONT, color: m.color, fontWeight: 600, margin: 6 };
+                    axis.splitLine = { show: false };
+                } else {
+                    axis.name = '';
+                    axis.axisLabel = { show: false };
+                    axis.axisLine = { show: false };
+                    axis.splitLine = { show: false };
+                }
+                axes.push(axis);
+            });
+
+            // 左侧留白固定(首个轴始终显示,并为首刻度标签保留空间);
+            // 右侧留白随可见轴数量收缩,隐藏轴不占任何空间
+            myChart.setOption({
+                yAxis: axes,
+                grid: {
+                    left: isMobile ? 36 : 50,
+                    right: visibleRight ? visibleRight * STEP + (isMobile ? 24 : 40) : 6
+                }
+            });
+        }
+
+        // 图例相关动作(点击/全选/全不选/反选)都会触发同步
+        ['legendselectchanged', 'legendselectall', 'legendunselected', 'legendselected', 'legendinverseselect'].forEach(evt => {
+            myChart.on(evt, () => {
+                syncAxisVisibility();
+                updateSplitAvailability();
+                updateMiniCharts();
+                syncAllCheckbox();
+                saveSettings();
+            });
+        });
+        syncAxisVisibility();
+        updateSplitAvailability();
+        syncAllCheckbox();
+
+        // 3. 窗口选择:0=全览(左端锚定增长),N=最近N天(固定窗口自动滑动)
+        function syncWindowUI() {
+            const isTel = dataSource === 'telemetry';
+            const wndFull = document.getElementById('wndFull');
+            wndFull.style.display = isTel ? 'none' : ''; // 采集模式无"全览"(始终滚动)
+            wndFull.classList.toggle('bg-white', !scrollMode);
+            wndFull.classList.toggle('shadow-sm', !scrollMode);
+            wndFull.classList.toggle('text-indigo-600', !scrollMode);
+            wndFull.classList.toggle('text-slate-600', scrollMode);
+            const wndInput = document.getElementById('windowInput');
+            if (isTel) {
+                const unit = telemetryGranularity === 'second' ? '秒' : '分钟';
+                wndInput.placeholder = '如 60 ' + unit;
+                wndInput.value = telemetryWindow + unit;
+            } else {
+                wndInput.placeholder = windowDays + '天';
+                wndInput.value = scrollMode ? windowDays + '天' : '';
+            }
+            syncCollectIntervalUI(); // 窗口变化后同步“窗口约 N 点”提示
+        }
+
+        // 窗口下拉菜单项随数据源重建:商业=天数(含全览),采集=秒/分钟
+        function buildWindowMenu() {
+            const menu = document.getElementById('windowMenu');
+            const values = dataSource === 'telemetry' ? [15, 30, 60, 120, 300] : [7, 14, 30, 60, 90];
+            const unit = dataSource === 'telemetry' ? (telemetryGranularity === 'second' ? '秒' : '分钟') : '天';
+            menu.innerHTML = values.map(v => '<button type="button" data-w="' + v + '">' + v + unit + '</button>').join('')
+                + (dataSource === 'telemetry' ? '' : '<button type="button" data-w="all">全览</button>');
+        }
+        buildWindowMenu();
+
+        // 按最近 days 天重建数据数组(从基准快照,不足时用 nextVal 补齐),并同步全部图表
+        function rebuildScrollData(days) {
+            const newDates = generateDates(days);
+            dates = newDates;
+            metrics.forEach(m => {
+                const base = BASE[m.key];
+                if (days <= base.length) {
+                    m.data = base.slice(base.length - days);
+                } else {
+                    const arr = base.slice();
+                    while (arr.length < days) arr.push(nextVal(arr[arr.length - 1], m.name));
+                    m.data = arr;
+                }
+            });
+            syncWindowUI();
+            setZoomAll(0, 100);
+            myChart.setOption(projectedChartData());
+            updateRangeDisplay(newDates);
+            updateZoomLabels();
+            updateMiniCharts();
+        }
+        function selectWindow(days) {
+            if (dataSource === 'telemetry') {
+                // 采集模式:最近 N秒/分钟 滚动窗口(时长为 N,点数由采样间隔换算)
+                telemetryWindow = Math.max(5, Math.min(3600, days || 60));
+                lastTelWindow = telemetryWindow; // 手动选定即更新恢复基准
+                applyTelemetryWindow(telemetryWindow);
+                restartTimer(); // 按新窗口继续滚动
+                setAutoPlaying(true);
+                return;
+            }
+            scrollMode = days > 0;
+            windowDays = days || 14;
+            lastWindowDays = windowDays; // 手动选定即更新基准,滚轮放大后再拉回全览按此恢复
+            syncWindowUI();
+
+            if (scrollMode) {
+                rebuildScrollData(days);
+            }
+            updateZoomLabels();
+            updateMiniCharts();
+            // 选定窗口即开始自动滑动,不暂停(仅拖动滑条两端才暂停)
+            setAutoPlaying(true);
+            saveSettings();
+        }
+
+        // 下拉选择或自定义填写(支持 "45" / "45天" / "60秒" / "30分钟" / "全览")
+        document.getElementById('windowInput').addEventListener('change', () => {
+            const raw = document.getElementById('windowInput').value.trim();
+            const num = raw.replace(/[天秒分钟]/g, '').trim();
+            if (/^\d+$/.test(num)) {
+                selectWindow(Math.max(1, parseInt(num, 10)));
+            } else if (/全览/.test(raw) && dataSource === 'business') {
+                selectWindow(0);
+            } else {
+                syncWindowUI(); // 非法输入,回退显示
+            }
+        });
+
+        // 3.5 自定义下拉菜单:点击箭头/输入框展开,选择后收起(仅一个 ▾ 箭头)
+        const wndInputEl = document.getElementById('windowInput');
+        const wndArrowEl = document.getElementById('windowArrow');
+        const wndMenuEl = document.getElementById('windowMenu');
+        function setWindowMenu(open) {
+            wndMenuEl.classList.toggle('hidden', !open);
+        }
+        wndArrowEl.addEventListener('click', e => {
+            e.stopPropagation();
+            setWindowMenu(wndMenuEl.classList.contains('hidden'));
+        });
+        wndInputEl.addEventListener('click', e => {
+            e.stopPropagation();
+            setWindowMenu(true);
+        });
+        wndInputEl.addEventListener('keydown', e => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setWindowMenu(true);
+            }
+        });
+        wndMenuEl.addEventListener('click', e => {
+            const item = e.target.closest('[data-w]');
+            if (!item) return;
+            if (item.dataset.w === 'all') {
+                selectWindow(0);
+            } else {
+                selectWindow(parseInt(item.dataset.w, 10));
+            }
+            setWindowMenu(false);
+        });
+        document.addEventListener('click', e => {
+            if (!e.target.closest('#windowArrow, #windowInput, #windowMenu')) setWindowMenu(false);
+        });
+        wndInputEl.addEventListener('blur', () => {
+            setTimeout(() => setWindowMenu(false), 150);
+        });
+
+        // 4. 重置图表视图
+        function resetChart() {
+            myChart.dispatchAction({ type: 'legendAllSelect' });
+            // 最近N天被滚轮放大调小后,重置视角即恢复手动设定的窗口天数(仅商业模式)
+            if (dataSource === 'business' && scrollMode && windowDays !== lastWindowDays) {
+                windowDays = lastWindowDays;
+                rebuildScrollData(windowDays);
+                saveSettings();
+            } else if (dataSource === 'telemetry' && telemetryWindow !== lastTelWindow) {
+                applyTelemetryWindow(lastTelWindow); // 采集:恢复手动设定的最近N秒/分钟
+            } else {
+                setZoomAll(0, 100);
+            }
+        }
+
+        // 5. 日期范围显示与自定义日期联动
+        // 点击日期输入任意位置即打开日历(无需精确点图标);不支持 showPicker 时退化为默认行为
+        function openDatePicker(el) {
+            try {
+                el.showPicker && el.showPicker();
+            } catch (e) { /* 已打开或浏览器不支持:忽略 */ }
+        }
+
+        function updateRangeDisplay(list) {
+            const start = list[0];
+            const end = list[list.length - 1];
+            document.getElementById('startDate').value = start;
+            document.getElementById('endDate').value = end;
+            document.getElementById('rangeDisplay').textContent = start + ' ~ ' + end;
+        }
+
+        function applyCustomRange() {
+            const start = document.getElementById('startDate').value;
+            const end = document.getElementById('endDate').value;
+            if (!start || !end || start > end) return;
+
+            const list = [];
+            const cur = new Date(start);
+            const last = new Date(end);
+            while (cur <= last) {
+                list.push(cur.toISOString().split('T')[0]);
+                cur.setUTCDate(cur.getUTCDate() + 1);
+            }
+
+            dates = list;
+            today = new Date(list[list.length - 1]); // 时间轴与用户所选结束日期对齐
+            windowDays = list.length;   // 自定义范围同样定义窗口宽度
+            lastWindowDays = list.length; // 手动设定,作为滚轮放大后的恢复基准
+            syncWindowUI();
+            metrics.forEach(m => {
+                const base = BASE[m.key];
+                if (list.length <= base.length) {
+                    m.data = base.slice(base.length - list.length);
+                } else {
+                    const arr = base.slice();
+                    while (arr.length < list.length) arr.push(nextVal(arr[arr.length - 1], m.name));
+                    m.data = arr;
+                }
+            });
+            myChart.setOption(projectedChartData());
+            updateMiniCharts();
+            updateRangeDisplay(list);
+            updateZoomLabels();
+            setAutoPlaying(false); // 人工调整日期后自动推进让位,左侧日期完全不冲突
+            saveSettings();
+        }
+
+        document.getElementById('startDate').addEventListener('change', applyCustomRange);
+        document.getElementById('endDate').addEventListener('change', applyCustomRange);
+        updateRangeDisplay(dates);
+
+        // 5.5 滑条两端日期常驻显示(随缩放实时更新)
+        function updateZoomLabels() {
+            const o = myChart.getOption();
+            const data = (o.xAxis && o.xAxis[0] && o.xAxis[0].data) || dates;
+            const zoom = (o.dataZoom && o.dataZoom[0]) ? o.dataZoom[0] : {};
+            const startP = typeof zoom.start === 'number' ? zoom.start : 0;
+            const endP = typeof zoom.end === 'number' ? zoom.end : 100;
+            const len = data.length;
+            const i0 = Math.max(0, Math.min(len - 1, Math.round(startP / 100 * (len - 1))));
+            const i1 = Math.max(0, Math.min(len - 1, Math.round(endP / 100 * (len - 1))));
+            document.getElementById('zoomStartDate').textContent = data[i0] || '-';
+            document.getElementById('zoomEndDate').textContent = data[i1] || '-';
+        }
+        updateZoomLabels();
+
+        // 5.6 曲线随时间自动推进(人工操作后暂停,恢复跟随由用户手动控制)
+        let autoPlaying = true;
+        let advanceTimer = null;
+        let programmaticZoom = false;
+
+        // 推进定时器:按「采集频率」每 N 秒新增 1 点;
+        // 产品采集按采样间隔真实等待;商业营收固定 2s/天
+        function restartTimer() {
+            clearInterval(advanceTimer);
+            if (!collectIntervalCustom) collectInterval = defaultCollectInterval();
+            syncCollectIntervalUI();
+            const ms = dataSource === 'telemetry'
+                ? Math.max(100, Math.round(collectInterval * 1000))
+                : 2000;
+            advanceTimer = setInterval(advanceChart, ms);
+        }
+
+        // 采集粒度切换:按秒 / 按分钟(仅产品采集模式生效)
+        function setSimFrequency(perSec) {
+            const g = perSec ? 'second' : 'minute';
+            if (dataSource !== 'telemetry') {
+                // 仅在采集模式下生效,此处仅同步高亮
+                const bS = document.getElementById('freqSec');
+                const bM = document.getElementById('freqMin');
+                bS.classList.toggle('bg-white', perSec);
+                bS.classList.toggle('shadow-sm', perSec);
+                bS.classList.toggle('text-indigo-600', perSec);
+                bS.classList.toggle('text-slate-600', !perSec);
+                bM.classList.toggle('bg-white', !perSec);
+                bM.classList.toggle('shadow-sm', !perSec);
+                bM.classList.toggle('text-indigo-600', !perSec);
+                bM.classList.toggle('text-slate-600', perSec);
+                return;
+            }
+            if (g === telemetryGranularity) return;
+            telemetryGranularity = g;
+            if (!collectIntervalCustom) collectInterval = defaultCollectInterval();
+            const bS = document.getElementById('freqSec');
+            const bM = document.getElementById('freqMin');
+            bS.classList.toggle('bg-white', perSec);
+            bS.classList.toggle('shadow-sm', perSec);
+            bS.classList.toggle('text-indigo-600', perSec);
+            bS.classList.toggle('text-slate-600', !perSec);
+            bM.classList.toggle('bg-white', !perSec);
+            bM.classList.toggle('shadow-sm', !perSec);
+            bM.classList.toggle('text-indigo-600', !perSec);
+            bM.classList.toggle('text-slate-600', perSec);
+            genTelemetryData();
+            syncWindowUI(); // 单位随粒度切换(秒/分钟)
+            buildWindowMenu();
+            rebuildAllCharts(false);
+            restartTimer();
+            setAutoPlaying(true);
+            saveSettings();
+        }
+
+        // 数据源模式切换:商业营收 <-> 产品数据采集
+        function switchDataSource(src) {
+            if (src === dataSource) return;
+            dataSource = src;
+            if (!collectIntervalCustom) collectInterval = defaultCollectInterval();
+            syncCollectIntervalUI();
+            const b = document.getElementById('srcBusiness');
+            const t = document.getElementById('srcTelemetry');
+            const act = (el, on) => {
+                el.classList.toggle('bg-white', on);
+                el.classList.toggle('shadow-sm', on);
+                el.classList.toggle('text-indigo-600', on);
+                el.classList.toggle('text-slate-600', !on);
+            };
+            act(b, src === 'business');
+            act(t, src === 'telemetry');
+            document.getElementById('wndGroup').style.display = ''; // 两种模式都提供「最近N」窗口(天/秒/分钟)
+            document.getElementById('dateGroup').style.display = src === 'business' ? '' : 'none';
+            document.getElementById('simGroup').style.display = src === 'telemetry' ? '' : 'none';
+
+            if (src === 'telemetry') {
+                metrics = TELEMETRY_METRICS.map(m => ({ ...m, data: [] }));
+                genTelemetryData();
+                syncWindowUI(); // 窗口控件切换为「最近N秒/分钟」
+                buildWindowMenu();
+            } else {
+                metrics = BUSINESS_METRICS.map(m => ({ ...m, data: BASE[m.key].slice() }));
+                today = new Date('2026-08-13');
+                dates = generateDates(14);
+                syncWindowUI();
+                buildWindowMenu();
+                updateRangeDisplay(dates);
+            }
+            // 默认图例选中:采集模式仅"请求数/秒",其余模式全选(随 rebuild 原子应用)
+            const selMap = {};
+            metrics.forEach(m => { selMap[m.name] = src === 'telemetry' ? m.key === 'qps' : true; });
+            buildVolRows(); // 波动调节行随数据源切换重建
+            rebuildAllCharts(true, selMap);
+            restartTimer();
+            setAutoPlaying(true); // 切换数据源即开始观察该模式的实时推进
+            saveSettings();
+        }
+
+        // 切换数据源/粒度后整体重建主图与小表;
+        // resetLegend=true 时用 replaceMerge 原子重建图例并应用传入的选中表(selMap),避免残留/竞态
+        function rebuildAllCharts(resetLegend, selMap) {
+            const opt = getOption();
+            opt.animationDuration = 0;
+            if (resetLegend) {
+                opt.legend = opt.legend || {};
+                opt.legend.selected = selMap || {};
+                // 原子重建图例与坐标轴,避免旧组件携带的 yAxisIndex 等残留导致后续合并错位
+                myChart.setOption(opt, { replaceMerge: ['legend', 'yAxis'] });
+            } else {
+                myChart.setOption(opt);
+            }
+            setTimeout(() => dropIn(myChart), 60);
+            syncAxisVisibility();
+            updateSplitAvailability();
+            syncAllCheckbox();
+            if (miniCharts.length) {
+                destroyMiniCharts(true);
+                buildMiniCharts();
+            }
+            setZoomAll(0, 100);
+            updateZoomLabels();
+            setTimeout(applyResponsiveGrid, 80); // 图例重排后按实际占位重算顶部留白
+        }
+
+        // 5.7 展示模式:false=全览增长(左端锚定), true=固定天数滚动窗口
+        let scrollMode = !!savedSettings.scrollMode;
+        let windowDays = typeof savedSettings.windowDays === 'number' ? savedSettings.windowDays : 14;
+        let lastWindowDays = windowDays; // 手动设定的窗口天数基准;滚轮放大调小后用于拉回全览时恢复
+
+        // 缩放窗口同步到主图与所有小表
+        function setZoomAll(start, end) {
+            programmaticZoom = true;
+            myChart.setOption({ dataZoom: [{ start: start, end: end }] });
+            miniCharts.forEach(mc => mc.chart.setOption({ dataZoom: [{ start: start, end: end }] }));
+            if (sliderChart) sliderChart.setOption({ dataZoom: [{ start: start, end: end }] });
+            programmaticZoom = false;
+            updateZoomLabels();
+        }
+
+        // 人工缩放:滑条拖动(事件带 from)才暂停推进并提示;
+        // 滚轮/手势(事件带 batch)仅同步缩放窗口,不阻断自动推进
+        // 最近N天模式 + 滚轮放大(查看细粒度):把可见跨度换算成对应的窗口天数,
+        // 就地截取该跨度继续滚动(灵活处理);「重置视角」恢复滚轮调整前的窗口天数
+        function adaptScrollWindow(start, end) {
+            const idx = displayIndices();
+            const len = idx.length;
+            if (end - start > 99.5) {
+                if (windowDays !== lastWindowDays) {
+                    windowDays = lastWindowDays;
+                    rebuildScrollData(windowDays);
+                    saveSettings();
+                } else {
+                    setZoomAll(0, 100);
+                }
+                return;
+            }
+            const di0 = Math.max(0, Math.min(len - 1, Math.round(start / 100 * (len - 1))));
+            const di1 = Math.max(0, Math.min(len - 1, Math.round(end / 100 * (len - 1))));
+            const i0 = idx[di0];
+            const i1 = idx[di1];
+            const newDays = Math.max(2, i1 - i0 + 1);
+            if (newDays >= windowDays) { setZoomAll(start, end); return; } // 未更细,维持原缩放
+            windowDays = newDays;
+            dates = dates.slice(i0, i1 + 1);
+            metrics.forEach(m => m.data = m.data.slice(i0, i1 + 1));
+            syncWindowUI();
+            updateRangeDisplay(dates);
+            updateZoomLabels();
+            updateMiniCharts();
+            myChart.setOption(projectedChartData());
+            setZoomAll(0, 100);
+            saveSettings();
+        }
+
+        // 采集框选/触屏缩放:可见跨度换算为窗口秒数(框选=有意查看细粒度)
+        function adaptTelemetryWindow(start, end) {
+            const span = (end - start) / 100;
+            const next = Math.max(5, Math.min(3600, Math.round(telemetryWindow * span)));
+            if (Math.abs(next - telemetryWindow) < 1) { setZoomAll(start, end); return; }
+            applyTelemetryWindow(next);
+        }
+
+        function onUserZoom(start, end, from) {
+            // 最近N天 + 滚轮/框选放大:窗口调整为对应的天数(滚轮调窗关闭时仅框选生效)
+            if (wheelAdjust && (from === 'box' || !from) && dataSource === 'business' && scrollMode) {
+                adaptScrollWindow(start, end);
+                return;
+            }
+            // 采集模式 + 框选放大:窗口换算为最近N秒/分钟
+            if (from === 'box' && dataSource === 'telemetry') {
+                adaptTelemetryWindow(start, end);
+                return;
+            }
+            if (from) {
+                setAutoPlaying(false);
+                showPauseHint();
+            }
+            setZoomAll(start, end);
+        }
+
+        // 滚轮双向调节(捕获阶段接管,阻止页面滚动/与 ECharts 冲突):
+        //   商业「最近N天」:向上滚窗口天数按比例逐级收窄,向下滚按同比例放大、不设上限
+        //   采集「最近N秒/分钟」:同理逐级调整窗口长度(上限 3600),输入框同步显示
+        //   全览模式交还默认滚轮缩放;步进与开关均可调,关闭后滚轮不再影响图表
+        let wheelAdjust = savedSettings.wheelAdjust !== false;
+        let wheelStep = typeof savedSettings.wheelStep === 'number' ? savedSettings.wheelStep : 0.8;
+        function watchWheelAdjust(host) {
+            host.addEventListener('wheel', e => {
+                if (!wheelAdjust) {
+                    // 已关闭:任何模式下都拦截滚轮对图表的影响(事件不达 ECharts),页面可正常滚动
+                    e.stopPropagation();
+                    return;
+                }
+                const isBiz = dataSource === 'business' && scrollMode;
+                const isTel = dataSource === 'telemetry';
+                if (!isBiz && !isTel) return; // 全览等模式:交还默认滚轮缩放
+                e.preventDefault();
+                e.stopPropagation(); // 阻止 ECharts 重复缩放,避免双向不均
+                const step = Math.max(0.5, Math.min(0.95, wheelStep));
+                if (isBiz) {
+                    if (e.deltaY > 0) {
+                        const grow = Math.round(windowDays / step);
+                        if (grow !== windowDays) {
+                            windowDays = grow;
+                            rebuildScrollData(windowDays);
+                            saveSettings();
+                        }
+                    } else {
+                        const next = Math.max(1, Math.round(windowDays * step));
+                        if (next < windowDays) {
+                            windowDays = next;
+                            rebuildScrollData(windowDays);
+                            saveSettings();
+                        }
+                    }
+                } else {
+                    if (e.deltaY > 0) {
+                        const grow = Math.min(3600, Math.round(telemetryWindow / step));
+                        if (grow !== telemetryWindow) applyTelemetryWindow(grow);
+                    } else {
+                        const next = Math.max(5, Math.round(telemetryWindow * step));
+                        if (next < telemetryWindow) applyTelemetryWindow(next);
+                    }
+                }
+            }, { capture: true, passive: false });
+        }
+        watchWheelAdjust(document.getElementById('chartWrap'));
+        document.getElementById('chkWheel').addEventListener('change', e => {
+            wheelAdjust = e.target.checked;
+            applyWheelUI();
+            saveSettings();
+        });
+        document.getElementById('wheelStepRange').addEventListener('input', e => {
+            wheelStep = parseFloat(e.target.value);
+            document.getElementById('wheelStepVal').textContent = Math.round(wheelStep * 100) + '%';
+            saveSettings();
+        });
+        // 滚轮开关联动:关闭时步进条置灰不可调
+        function applyWheelUI() {
+            document.getElementById('chkWheel').checked = wheelAdjust;
+            document.getElementById('wheelStepRange').value = wheelStep;
+            document.getElementById('wheelStepVal').textContent = Math.round(wheelStep * 100) + '%';
+            document.getElementById('wheelStepBox').classList.toggle('opacity-40', !wheelAdjust);
+            document.getElementById('wheelStepBox').classList.toggle('pointer-events-none', !wheelAdjust);
+        }
+        applyWheelUI();
+
+        myChart.on('datazoom', e => {
+            if (!programmaticZoom) {
+                const o = myChart.getOption();
+                onUserZoom(o.dataZoom[0].start, o.dataZoom[0].end, e.from);
+            }
+        });
+
+        function showPauseHint() {
+            const h = document.getElementById('pauseHint');
+            h.classList.remove('hidden');
+            h.style.animation = 'none';
+            void h.offsetWidth; // 重启动画
+            h.style.animation = '';
+        }
+
+        function hidePauseHint() {
+            document.getElementById('pauseHint').classList.add('hidden');
+        }
+
+        function setAutoPlaying(v) {
+            autoPlaying = v;
+            const btn = document.getElementById('btnAutoPlay');
+            btn.textContent = v ? '暂停推进' : '继续推进';
+            btn.classList.toggle('bg-slate-100', !v);
+            btn.classList.toggle('text-slate-700', !v);
+            btn.classList.toggle('bg-indigo-50', v);
+            btn.classList.toggle('text-indigo-600', v);
+            if (v) hidePauseHint();
+        }
+
+        function advanceChart() {
+            if (!autoPlaying) return;
+            if (dataSource === 'telemetry') {
+                // 产品采集:按采样间隔推进横轴,始终滚动由窗口时长换算出的点数
+                telemetryTime = new Date(telemetryTime.getTime() + Math.max(100, Math.round(collectInterval * 1000)));
+                dates.push(fmtTime(telemetryTime));
+                metrics.forEach(m => m.data.push(nextTelemetryVal(m, m.data[m.data.length - 1])));
+                const count = telemetryPointCount();
+                while (dates.length > count) {
+                    dates.shift();
+                    metrics.forEach(m => m.data.shift());
+                }
+                // 保留滚轮/手动调整过的缩放窗口(两端都保留),刷新只让新点汇入,
+                // 不再强制重置回 0-100,避免左缘滚轮放大被下一拍抹掉
+                const curZoom = myChart.getOption().dataZoom[0];
+                const start = typeof curZoom.start === 'number' ? curZoom.start : 0;
+                const end = typeof curZoom.end === 'number' ? curZoom.end : 100;
+                setZoomAll(start, end);
+            } else {
+                today.setUTCDate(today.getUTCDate() + 1);
+                dates.push(today.toISOString().split('T')[0]);
+                metrics.forEach(m => {
+                    m.data.push(nextVal(m.data[m.data.length - 1], m.name));
+                });
+
+                if (scrollMode) {
+                    // 滚动窗口模式:只保留最近 windowDays 天,滑条两端固定 0-100
+                    while (dates.length > windowDays) {
+                        dates.shift();
+                        metrics.forEach(m => m.data.shift());
+                    }
+                    setZoomAll(0, 100);
+                } else {
+                    // 全览增长模式:左端锚定,右端跟随最新数据;缩放窗口两端都保留
+                    if (dates.length > 200) {
+                        dates.shift();
+                        metrics.forEach(m => m.data.shift());
+                    }
+                    const curZoom = myChart.getOption().dataZoom[0];
+                    const start = typeof curZoom.start === 'number' ? curZoom.start : 0;
+                    const end = typeof curZoom.end === 'number' ? curZoom.end : 100;
+                    setZoomAll(start, end);
+                }
+            }
+
+            // 每个采样周期都刷新
+            myChart.setOption(projectedChartData());
+            updateMiniCharts();
+        }
+
+        restartTimer();
+
+        function toggleAutoPlay() {
+            setAutoPlaying(!autoPlaying);
+        }
+
+        // 6. 分图模式:单指标小表(共享时间轴,宽扁比例),每个开关对应一张表
+        let miniCharts = [];
+        let sliderChart = null; // 独立滑条图(不属于任何子图)
+        const GRID_TWO_COL_BP = 1024; // 双列网格的最小屏宽(低于此值单列,避免第二列被遮挡)
+
+        // 分图横轴标签的右侧留白:按标签实际长度取半,避免最后一个时间被画布裁切
+        function miniRightPad(showX) {
+            if (!showX || !dates.length) return 10;
+            if (window.innerWidth <= 768) return 14; // 手机端竖排标签,只需少量右侧留白
+            const chars = Math.max(8, String(dates[dates.length - 1]).length);
+            return Math.max(10, Math.ceil(chars * 2.8) + 10);
+        }
+
+        function miniOption(m, i, showX) {
+            // 小表不再挂载滑条:滑条独立于图表网格下方统一提供
+            const mobileX = window.innerWidth <= 768;
+            return {
+                grid: { left: 44, right: miniRightPad(showX), top: 8, bottom: showX ? (mobileX ? 48 : 26) : 4 },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: displayDates(),
+                    axisLine: { lineStyle: { color: '#cbd5e1' } },
+                    axisTick: { show: false },
+                    axisLabel: showX ? { color: '#64748b', fontSize: 10, interval: axisLabelInterval(), margin: 10, rotate: mobileX ? 90 : 0, hideOverlap: true } : { show: false }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { show: true, lineStyle: { color: m.color, width: 1.5 } },
+                    axisTick: { show: false },
+                    axisLabel: { fontSize: 10, color: m.color, fontWeight: 600, margin: 6 },
+                    splitLine: { lineStyle: { color: '#f1f5f9', width: 1 } }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255,255,255,0.97)',
+                    borderColor: '#e2e8f0',
+                    borderWidth: 1,
+                    textStyle: { color: '#334155', fontSize: 11 },
+                    extraCssText: 'box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);border-radius:8px;'
+                },
+                dataZoom: [{ type: 'inside', moveOnMouseMove: false }], // 拖拽让位给框选缩放,滚轮缩放保留
+                series: [{
+                    name: m.name,
+                    type: 'line',
+                    smooth: smoothMode,
+                    symbol: showSymbol ? 'circle' : 'none',
+                    symbolSize: 4,
+                    showSymbol: true,
+                    itemStyle: { color: m.color },
+                    lineStyle: { width: lineWidth },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: m.color + '40' },
+                            { offset: 1, color: m.color + '05' }
+                        ])
+                    },
+                    data: displayData(m)
+                }]
+            };
+        }
+
+        function buildMiniCharts() {
+            if (miniCharts.length) return;
+            const host = document.getElementById('mobileCharts');
+            const swHost = document.getElementById('miniSwitches');
+            host.style.display = '';
+            swHost.style.display = '';
+            host.innerHTML = '';
+            swHost.innerHTML = '';
+            metrics.forEach((m, i) => { // 独立开关区:常驻显示,不随图表隐藏
+                const sw = document.createElement('button');
+                sw.type = 'button';
+                sw.className = 'mini-switch';
+                sw.innerHTML = '<span class="dot" style="background:' + m.color + '"></span>' + m.name;
+                sw.addEventListener('click', () => toggleMini(m.key));
+                sw.style.animationDelay = (i * 45) + 'ms';
+                sw.classList.add('layout-enter');
+                swHost.appendChild(sw);
+
+                const row = document.createElement('div');
+                row.className = 'mini-row';
+                row.style.animationDelay = (i * 45) + 'ms';
+                row.classList.add('layout-enter');
+                const chartEl = document.createElement('div');
+                chartEl.className = 'mini-chart' + (i === metrics.length - 1 ? ' last' : '');
+                row.appendChild(chartEl);
+                host.appendChild(row);
+                const c = echarts.init(chartEl, null, { devicePixelRatio: 2 }); // 强制高清渲染,避免发糊
+                // 单图跨列、显隐切换都会改变容器宽度;用 ResizeObserver 兜住布局时序,避免画布停在 0 宽
+                const ro = new ResizeObserver(() => {
+                    if (row.style.display === 'none' || chartEl.clientWidth <= 0) return;
+                    // 显式传宽高,避免 grid 切换瞬间 ECharts 内部测量拿到 0
+                    c.resize({ width: chartEl.clientWidth, height: chartEl.clientHeight });
+                });
+                ro.observe(chartEl);
+                // 小表同样从天而降(配合行交错入场,错落下落);x轴标签完全由「分图X轴」开关控制
+                const baseOpt = miniOption(m, i, miniShowX);
+                const initialData = displayData(m);
+                baseOpt.series[0].data = initialData.map(() => Math.max(...initialData));
+                baseOpt.animationDuration = 0;
+                c.setOption(baseOpt);
+                setTimeout(() => {
+                    c.setOption({
+                        animationDurationUpdate: 800,
+                        animationEasingUpdate: 'cubicOut',
+                        series: [{ name: m.name, type: 'line', data: displayData(m) }]
+                    });
+                }, 60 + i * 45);
+                c.on('datazoom', e => {
+                    if (programmaticZoom) return;
+                    const o = c.getOption();
+                    onUserZoom(o.dataZoom[0].start, o.dataZoom[0].end, e.from);
+                });
+                enableBoxZoom(chartEl, c, chartEl, chartEl); // 每个小表都可划区间放大
+                watchWheelAdjust(chartEl); // 小表同样支持双向滚轮调节窗口
+                miniCharts.push({ m: m, chart: c, el: chartEl, sw: sw, row: row, ro: ro, resizeTimer: null });
+            });
+
+            // 独立滑条:单独一张"只有滑条"的图,不归属于任何子图
+            const sliderEl = document.getElementById('splitSlider');
+            sliderEl.style.display = '';
+            sliderChart = echarts.init(sliderEl, null, { devicePixelRatio: 2 });
+            sliderChart.setOption({
+                grid: { left: 44, right: 10, top: 0, bottom: 0 },
+                xAxis: { type: 'category', show: false, data: displayDates() },
+                dataZoom: [{
+                    type: 'slider',
+                    show: true,
+                    height: 26,
+                    bottom: 0,
+                    showDetail: false,
+                    xAxisIndex: 0,
+                    start: 0,
+                    end: 100,
+                    borderColor: 'transparent',
+                    backgroundColor: '#f8fafc',
+                    fillerColor: 'rgba(99, 102, 241, 0.15)',
+                    handleStyle: { color: '#6366f1' }
+                }]
+            });
+            sliderChart.on('datazoom', e => {
+                if (programmaticZoom) return;
+                const o = sliderChart.getOption();
+                onUserZoom(o.dataZoom[0].start, o.dataZoom[0].end, e.from);
+            });
+            watchWheelAdjust(sliderEl); // 滑条上方滚轮同样按窗口调节处理
+
+            updateMiniCharts();
+            setZoomAll(0, 100);
+        }
+
+        function destroyMiniCharts(immediate) {
+            miniCharts.forEach(mc => {
+                clearTimeout(mc.resizeTimer);
+                if (mc.ro) mc.ro.disconnect();
+                mc.chart.dispose();
+            });
+            miniCharts = [];
+            if (sliderChart) {
+                sliderChart.dispose();
+                sliderChart = null;
+            }
+            const sliderEl = document.getElementById('splitSlider');
+            if (immediate) sliderEl.style.display = 'none';
+            const host = document.getElementById('mobileCharts');
+            host.innerHTML = '';
+            const swHost = document.getElementById('miniSwitches');
+            swHost.innerHTML = '';
+            if (immediate) {
+                host.style.display = 'none';
+                swHost.style.display = 'none';
+            }
+        }
+
+        // 分图模式:默认分图显示(单指标小表),均可手动切换;切换带淡入淡出动画
+        let splitMode = typeof savedSettings.splitMode === 'boolean' ? savedSettings.splitMode : true;
+        let miniShowX = !!savedSettings.miniShowX; // 分图X轴开关:各分图自己显示横坐标标签
+        let splitView = false; // 初始取反,保证首次 applyLayout 按 shouldSplit() 构建
+        let lastWide = window.innerWidth > 768;
+
+        function shouldSplit() {
+            return splitMode;
+        }
+
+        // 动画辅助:重放进入动画
+        function animateEnter(el) {
+            el.classList.remove('layout-enter');
+            void el.offsetWidth;
+            el.classList.add('layout-enter');
+        }
+
+        function applyLayout() {
+            const split = shouldSplit();
+            if (split === splitView) return;
+            splitView = split;
+            if (split) {
+                // 分图:构建小表并交错淡入,主图淡出后隐藏
+                buildMiniCharts();
+                chartDom.classList.add('layout-out');
+                setTimeout(() => {
+                    chartDom.classList.add('hidden');
+                    chartDom.classList.remove('layout-out');
+                }, 280);
+            } else {
+                // 合图:主图淡入并再次从天而降,小表淡出后销毁
+                chartDom.classList.remove('hidden');
+                animateEnter(chartDom);
+                setTimeout(() => myChart.resize(), 60);
+                setTimeout(() => {
+                    applyResponsiveGrid(); // 主图可见后按图例重算顶部留白
+                    dropIn(myChart);
+                }, 200);
+                const host = document.getElementById('mobileCharts');
+                const swHost = document.getElementById('miniSwitches');
+                host.classList.add('layout-out');
+                swHost.classList.add('layout-out');
+                setTimeout(() => {
+                    destroyMiniCharts(true);
+                    host.classList.remove('layout-out');
+                    swHost.classList.remove('layout-out');
+                }, 280);
+            }
+            const chkSplit = document.getElementById('chkSplit');
+            if (chkSplit) chkSplit.checked = split;
+        }
+
+        function toggleSplitView() {
+            if (visibleSeriesCount() <= 1) {
+                updateSplitAvailability();
+                return;
+            }
+            splitMode = !splitMode;
+            applyLayout();
+            saveSettings();
+        }
+        document.getElementById('chkSplit').addEventListener('change', e => {
+            if (visibleSeriesCount() <= 1) {
+                // 禁用态下正常不会触发;兜底防止脚本或辅助技术改变开关造成布局跳动
+                e.target.checked = splitView;
+                updateSplitAvailability();
+                return;
+            }
+            splitMode = e.target.checked;
+            applyLayout();
+            saveSettings();
+        });
+
+        // 分图X轴开关:开启后每个分图各自显示横坐标刻度(桌面/手机一致生效,无需重建,就地更新轴)
+        function applyMiniShowX() {
+            if (!miniCharts.length) return;
+            const mobileX = window.innerWidth <= 768;
+            miniCharts.forEach(mc => {
+                const showX = miniShowX;
+                mc.chart.setOption({
+                    grid: { bottom: showX ? (mobileX ? 48 : 26) : 4, right: miniRightPad(showX) },
+                    xAxis: { axisLabel: showX ? { show: true, color: '#64748b', fontSize: 10, interval: axisLabelInterval(), margin: 10, rotate: mobileX ? 90 : 0, hideOverlap: true } : { show: false } }
+                });
+            });
+        }
+        document.getElementById('chkMiniX').addEventListener('change', e => {
+            miniShowX = e.target.checked;
+            applyMiniShowX();
+            saveSettings();
+        });
+
+        // 小表行的开关:隐藏/显示对应小表(状态以主图图例为准)
+        function toggleMini(key) {
+            const m = metrics.find(x => x.key === key);
+            const o = myChart.getOption();
+            const sel = (o.legend && o.legend[0] && o.legend[0].selected) || {};
+            myChart.dispatchAction({
+                type: sel[m.name] !== false ? 'legendUnSelect' : 'legendSelect',
+                name: m.name
+            });
+        }
+
+        function updateMiniCharts() {
+            if (!miniCharts.length) return;
+            const o = myChart.getOption();
+            const sel = (o.legend && o.legend[0] && o.legend[0].selected) || {};
+            const visibleCount = visibleSeriesCount();
+            const idx = displayIndices();
+            const xData = idx.map(i => dates[i]);
+            miniCharts.forEach(mc => {
+                const show = sel[mc.m.name] !== false;
+                const single = show && visibleCount === 1;
+                const wasShown = mc.row.style.display !== 'none';
+                const wasSingle = mc.row.classList.contains('single-visible');
+                mc.row.style.display = show ? '' : 'none';
+                // 只剩一张分图时跨满两列,单图场景不留下半屏空白
+                mc.row.classList.toggle('single-visible', single);
+                mc.sw.classList.toggle('off', !show);
+                const miniOpt = {
+                    xAxis: { data: xData },
+                    series: [{ name: mc.m.name, type: 'line', data: displayData(mc.m, idx) }]
+                };
+                if (miniShowX) {
+                    miniOpt.grid = { right: miniRightPad(true) };
+                    miniOpt.xAxis.axisLabel = { interval: axisLabelInterval() };
+                }
+                mc.chart.setOption(miniOpt);
+                // 显隐或跨列变化会改变画布宽度;等 grid 完成布局后再测量,避免拿到 0 宽
+                if (show !== wasShown || single !== wasSingle) {
+                    clearTimeout(mc.resizeTimer);
+                    mc.resizeTimer = setTimeout(() => {
+                        if (mc.row.style.display !== 'none' && mc.el.clientWidth > 0) {
+                            mc.chart.resize({ width: mc.el.clientWidth, height: mc.el.clientHeight });
+                        }
+                    }, 80);
+                }
+            });
+            if (sliderChart) sliderChart.setOption({ xAxis: { data: xData } });
+        }
+
+        // 7. 顶部留白动态适配:按图例实际占位(手机端常换行成两行)计算,
+        //    图例与纵轴标题/图表之间始终留足边距、绝不重叠;底部留白固定,避免横坐标标签贴滑条
+        function applyResponsiveGrid() {
+            if (splitView || chartDom.classList.contains('hidden')) return; // 主图隐藏时(分图)不适用
+            const isMobile = window.innerWidth <= 768;
+            // 图例底缘 + 边距(手机端额外留出纵轴标题的间隔,拉开距离)
+            const top = Math.max(isMobile ? 66 : 52, legendBottom() + (isMobile ? 34 : 14));
+            myChart.setOption({
+                grid: { top: top, bottom: isMobile ? 76 : 74 }
+            });
+        }
+
+        // 图例实际占位高度:按图标+文字逐项测量并模拟换行(与 ECharts 布局近似),
+        // 始终不小于基础值;不依赖内部布局 API(实测其包围盒偏小不可靠)
+        function legendBottom() {
+            try {
+                const isMobile = window.innerWidth <= 768;
+                const fontSize = isMobile ? 10 : 12;
+                const itemW = isMobile ? 8 : 10;
+                const gap = isMobile ? 8 : 14;
+                const c = document.createElement('canvas').getContext('2d');
+                c.font = 'normal ' + fontSize + 'px sans-serif';
+                const available = Math.max(100, chartDom.clientWidth - 10);
+                let rowW = 0, rows = 1;
+                metrics.forEach(m => {
+                    const w = itemW + gap / 2 + c.measureText(m.name).width;
+                    if (rowW > 0 && rowW + gap + w > available) { rows++; rowW = w; }
+                    else rowW += (rowW > 0 ? gap : 0) + w;
+                });
+                return rows * (fontSize + 9) + 4;
+            } catch (e) { return 0; }
+        }
+        applyResponsiveGrid();
+        applyLayout();
+        // 恢复数据源偏好(默认产品采集),随后恢复图例选中与控件状态
+        if (savedSettings.dataSource === 'business') {
+            restoreLegend(savedSettings.selection);
+            syncSettingsUI();
+            syncWindowUI();
+            setAutoPlaying(true);
+        } else {
+            switchDataSource('telemetry');
+            restoreLegend(savedSettings.selection);
+            syncSettingsUI();
+        }
+        updateSplitAvailability();
+        saveSettings();
+
+        // 8. 鼠标拖拽框选放大(合图主图与分图小表通用):划一段区间 → 缩放窗口
+        function enableBoxZoom(hostEl, chart, hostWrap, overlayParent) {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:absolute;display:none;pointer-events:none;z-index:5;border:1px solid #6366f1;background:rgba(99,102,241,0.15);border-radius:4px;';
+            overlayParent.appendChild(overlay);
+            let dragging = false, moved = false, startX = 0;
+
+            function gridRect() {
+                const g = chart.getModel().getComponent('grid');
+                return g && g.coordinateSystem ? g.coordinateSystem.getRect() : null;
+            }
+
+            hostEl.addEventListener('mousedown', e => {
+                if (e.button !== 0) return;
+                const gr = gridRect();
+                if (!gr) return;
+                const rect = hostWrap.getBoundingClientRect();
+                const px = e.clientX - rect.left;
+                const py = e.clientY - rect.top;
+                if (px < gr.x || px > gr.x + gr.width || py < gr.y || py > gr.y + gr.height) return;
+                dragging = true;
+                moved = false;
+                startX = px;
+
+                const onMove = ev => {
+                    if (!dragging) return;
+                    const r = hostWrap.getBoundingClientRect();
+                    const cx = Math.max(gr.x, Math.min(gr.x + gr.width, ev.clientX - r.left));
+                    if (Math.abs(cx - startX) > 5) moved = true;
+                    overlay.style.display = 'block';
+                    overlay.style.left = Math.min(startX, cx) + 'px';
+                    overlay.style.width = Math.max(1, Math.abs(cx - startX)) + 'px';
+                    overlay.style.top = gr.y + 'px';
+                    overlay.style.height = gr.height + 'px';
+                };
+                const onUp = ev => {
+                    if (dragging && moved) {
+                        const r = hostWrap.getBoundingClientRect();
+                        const cx = Math.max(gr.x, Math.min(gr.x + gr.width, ev.clientX - r.left));
+                        const pct = x => Math.max(0, Math.min(100, (x - gr.x) / gr.width * 100));
+                        const a = pct(Math.min(startX, cx));
+                        const b = pct(Math.max(startX, cx));
+                        if (b - a > 2) onUserZoom(a, b, 'box');
+                    }
+                    dragging = false;
+                    moved = false;
+                    overlay.style.display = 'none';
+                    document.removeEventListener('mousemove', onMove);
+                    document.removeEventListener('mouseup', onUp);
+                };
+                document.addEventListener('mousemove', onMove);
+                document.addEventListener('mouseup', onUp);
+            });
+        }
+
+        // 主图(合图):框选放大;分图模式下主图隐藏,由各小表各自提供框选
+        enableBoxZoom(chartDom, myChart, document.getElementById('chartWrap'), document.getElementById('chartWrap'));
+
+        // 窗口缩放自适应(跨断点时按需重建小表以适配宽/窄屏配置)
+        window.addEventListener('resize', () => {
+            const wide = window.innerWidth >= GRID_TWO_COL_BP;
+            if (wide !== lastWide) {
+                lastWide = wide;
+                if (splitView && miniCharts.length) {
+                    destroyMiniCharts(true);
+                    buildMiniCharts();
+                }
+            }
+            applyLayout();
+            if (miniCharts.length) {
+                miniCharts.forEach(mc => mc.chart.resize());
+                if (sliderChart) sliderChart.resize();
+            } else {
+                myChart.resize();
+            }
+            applyResponsiveGrid();
+        });
+    </script>
+</body>
+
+</html>
