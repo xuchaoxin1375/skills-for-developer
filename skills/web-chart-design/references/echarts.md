@@ -1,6 +1,6 @@
 # ECharts 实现
 
-面向时间序列、多系列、多轴、分图/合图的常见实现。示例只说明机制，不绑定项目。完整可运行副本见 [echarts-chart-reference.html](echarts-chart-reference.html)；它保留业务文案与 CDN 依赖，规则以本 skill 正文为准。
+面向时间序列、多系列、多轴、分图/合图的常见实现。示例只说明机制，不绑定项目。完整可运行副本见 [echarts-chart-reference.html](echarts-chart-reference.html)；它保留业务文案与 CDN 依赖，规则以本 skill 正文为准。要复用参考稿的组件和交互，先读 [参考稿组件与交互](reference-components.md)。
 
 ## 生命周期与 setOption
 

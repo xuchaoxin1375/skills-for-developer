@@ -28,6 +28,13 @@ description: >
 - 构建体积、首屏加载与拆包：`frontend-build-performance`。
 - 后端聚合、API 契约、缓存与任务编排：`swe-gov`。
 
+## 参考稿与技术栈
+
+- 有可运行参考稿、设计稿或“复用参考组件”要求时，先识别其实现技术栈、组件结构和状态模型，默认复用同一栈与组件；不要因为自绘更轻、更熟悉或项目里已有一个实现，就替换成另一套呈现方式。
+- 参考稿用 ECharts 时，优先复用 ECharts 和项目已有的懒加载运行时；只有参考稿不可用、技术栈不兼容或明确存在包体/运行环境限制时，才评估 SVG、Canvas 自绘等替代，并说明差异。
+- 必须偏离参考稿时，先列出能力与交互差异（图例、时间区间、缩放、暂停、动画、tooltip、可访问性）、依赖与体积、迁移和维护代价，交用户决定后再动手；旧选择或已写代码不构成继续沿用的授权。
+- 参考稿的具体组件拆分、状态归属和交互顺序见 [参考稿组件与交互](references/reference-components.md)。
+
 ## 先定图表要回答的问题
 
 一个主图只回答一个主问题。先写清楚：谁在什么场景看、要做什么判断、数据口径与时间范围是什么。
@@ -84,7 +91,7 @@ description: >
 
 ## ECharts 实现要点
 
-详细代码与坑位见 [ECharts 实现](references/echarts.md)。先记住几条：
+详细代码与坑位见 [ECharts 实现](references/echarts.md)。要复用完整参考稿前，先读 [参考稿组件与交互](references/reference-components.md)：它把控制栏、图例、设置面板、底部时间区间、暂停提示和状态联动拆开，避免整页复制示例业务逻辑。先记住几条：
 
 - `setOption` 默认合并，重建图例/轴时用 `replaceMerge` 清掉残留的 `yAxisIndex`、`show` 等字段。
 - 图表容器隐藏或宽度为 0 时不要测量；显示后按实际 `clientWidth/clientHeight` 显式 `resize`，并用 `ResizeObserver` 处理侧栏、分栏和跨列变化。
@@ -117,5 +124,6 @@ description: >
 
 - [时间轴与采样](references/time-series.md)：窗口/采样/点数模型、标签格式、实时暂停、反模式与验收算例。
 - [ECharts 实现](references/echarts.md)：setOption、resize、多轴、dataZoom、标签、性能与常见 bug。
+- [参考稿组件与交互](references/reference-components.md)：控制栏、图例、设置面板、底部时间区间、暂停提示的组件拆分、状态归属、交互顺序和复用边界。
 - [图表验收](references/validation.md)：验收矩阵、视口与性能证据、常见假通过。
 - [完整示例（ECharts 监控图）](references/echarts-chart-reference.html)：当前案例的完整可运行 HTML 副本，保留业务文案与 Tailwind/ECharts CDN；仅作参考实现，规则以本 skill 为准，无网络时只能读代码。
