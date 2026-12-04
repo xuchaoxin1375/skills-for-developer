@@ -24,6 +24,8 @@ from resilient_fetch import (
     discover_local_proxy,
     redact_proxy,
     response_to_result,
+    scrapling_executable,
+    scrapling_uses_env_executable,
     validate_identity_headers,
     validation_reasons,
     wait_for_proxy,
@@ -278,8 +280,12 @@ class SiteSessionManager:
             "全新临时目录" if self.profile_is_temporary else "持久目录",
         )
         try:
-            self._session_context = self._session_factory(**kwargs)
-            self._session = await self._session_context.__aenter__()
+            executable = (
+                self.options.executable_path if scrapling_uses_env_executable() else None
+            )
+            with scrapling_executable(executable):
+                self._session_context = self._session_factory(**kwargs)
+                self._session = await self._session_context.__aenter__()
         except Exception:
             self._session_context = None
             self._session = None
@@ -624,6 +630,6 @@ class SiteSessionManager:
             kwargs["real_chrome"] = True
         if self.options.hide_canvas:
             kwargs["hide_canvas"] = True
-        if self.options.executable_path is not None:
+        if self.options.executable_path is not None and not scrapling_uses_env_executable():
             kwargs["executable_path"] = str(Path(self.options.executable_path))
         return kwargs

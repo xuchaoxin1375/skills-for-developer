@@ -10,11 +10,11 @@
 
 ## Scrapling 安装行为
 
-已核对的 Scrapling 0.4.11 与 0.4.15 中，`scrapling install` 依次调用当前解释器的 `playwright install chromium`、`playwright install-deps chromium`，再更新 TLD 数据，并写入包目录下的安装标记。因此它不只是浏览器下载：Linux 上可能触及系统包与提权；Windows 的 Playwright CLI 可能调用 Media Feature Pack 安装脚本。执行前核对本地 `scrapling install --help`、`python -m playwright install-deps --dry-run chromium` 输出、系统权限及代理继承。其他版本检查本地实现，不从命令名推断行为。
+已核对 Scrapling 0.4.11／0.4.15 与 0.5.2：0.4.x 的 `scrapling install` 依次调用当前解释器的 `playwright install chromium`、`playwright install-deps chromium`；0.5.2 起改为 `patchright install chromium`、`patchright install-deps chromium`。两者都会更新 TLD 数据并写入包目录下的安装标记。因此它不只是浏览器下载：Linux 上可能触及系统包与提权；Windows 的安装器可能调用 Media Feature Pack 安装脚本。执行前核对本地 `scrapling install --help`、对应安装器的 `install-deps --dry-run chromium` 输出、系统权限及代理继承。其他版本检查本地实现，不从命令名推断行为。
 
-`scrapling install` 装的是 Playwright 锁定的 revision，而层 2 运行时用 Patchright；两者 revision 不一致时会出现 `Executable doesn't exist ... chromium-xxxx`。装完在同一解释器补跑 `python -m patchright install chromium`，并用两边 `install --dry-run chromium` 的 `Install location` 对齐；具体命令与边界见 [安装与 Agent 集成](installation.md) 的“浏览器 revision 与 install 命令”。
+0.4.x 的 `scrapling install` 装的是 Playwright 锁定的 revision，而层 2 运行时用 Patchright；revision 不一致时会出现 `Executable doesn't exist ... chromium-xxxx`，装完要补跑 `python -m patchright install chromium` 并用两边 `install --dry-run chromium` 的 `Install location` 对齐。0.5.2 起 `scrapling install` 已直接安装 Patchright，不需要再补；仍要实际启动验证。具体命令见 [安装与 Agent 集成](installation.md) 的“浏览器 revision 与 install 命令”。
 
-需要完整初始化且系统依赖步骤已确认适用于当前平台时，沿用该版本官方 `scrapling install` 入口。若系统依赖已由镜像/管理员提供、任务只需修复缺失浏览器，可在同一目标环境单独运行 `python -m playwright install chromium`，并明确系统依赖与其他初始化未由这条命令覆盖；不要给包安装或整个抓取过程一律加 `sudo`。
+需要完整初始化且系统依赖步骤已确认适用于当前平台时，沿用该版本官方 `scrapling install` 入口。若系统依赖已由镜像/管理员提供、任务只需修复缺失浏览器，可在同一目标环境按实际版本单独运行 `python -m playwright install chromium`（0.4.x）或 `python -m patchright install chromium`（0.5.2+），并明确系统依赖与其他初始化未由这条命令覆盖；不要给包安装或整个抓取过程一律加 `sudo`。
 
 出现 `The dependencies are already installed` 只表示命中安装标记，不证明当前缓存、Playwright/Patchright 版本或系统库可用。升级包、换运行用户或缓存路径后先实际启动；缺浏览器时定向补齐，确需重跑完整初始化才核对 `--force`，不默认强制重装或手工伪造标记。
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -322,6 +323,32 @@ def test_options_reject_invalid_lifecycle_limits(overrides: dict[str, Any]) -> N
     values.update(overrides)
     with pytest.raises(ValueError):
         subject.SiteSessionOptions(**values)
+
+
+@pytest.mark.asyncio
+async def test_session_kwargs_use_env_executable_for_052(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(subject, "scrapling_uses_env_executable", lambda: True)
+    monkeypatch.delenv("SCRAPLING_EXECUTABLE_PATH", raising=False)
+    home = "https://example.com/"
+    session = FakeSession({home: [normal_response(home, "Home")]}, delay=0.0)
+    configured = subject.SiteSessionOptions(
+        **{**options().__dict__, "executable_path": "C:/browser/msedge.exe"}
+    )
+
+    class EnvFactory(FakeFactory):
+        def __call__(self, **kwargs: Any) -> FakeSession:
+            self.env = os.environ.get("SCRAPLING_EXECUTABLE_PATH")
+            return super().__call__(**kwargs)
+
+    env_factory = EnvFactory(session)
+    async with subject.SiteSessionManager(configured, session_factory=env_factory) as site:
+        await site.warmup()
+
+    assert "executable_path" not in env_factory.kwargs
+    assert env_factory.env == "C:/browser/msedge.exe"
+    assert "SCRAPLING_EXECUTABLE_PATH" not in os.environ
 
 
 @pytest.mark.asyncio

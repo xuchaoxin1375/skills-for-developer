@@ -18,7 +18,7 @@
     {
       "url": "https://github.com/D4Vinci/Scrapling.git",
       "directory": "third-party/scrapling",
-      "revision": "3a4bb5b0a008233c85269a0a38a6d08edd4ce329",
+      "revision": "e00416f065f4793e2f2f01a48b2c8787560fbdda",
       "skills": {
         "scrapling-official": "agent-skill/Scrapling-Skill"
       }

@@ -21,7 +21,7 @@ select = [
     "D106",
     "D107",
 ]
-allowed-confusables = ["，", "；"]
+allowed-confusables = ["，", "；", "（", "）", "："]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
