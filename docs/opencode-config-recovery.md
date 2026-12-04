@@ -4,6 +4,10 @@
 
 `opencode.json` 的 providers、`service.json` 的密钥与 `auth.json` 的登录态不在本文范围：它们不入本仓库、不能从真源恢复，按 `opencode-provider-config` 与 [WSL 复用 Windows 侧 OpenCode 配置](wsl-opencode-reuse.md)的密钥红线处理。
 
+## 红线
+
+不要把“删除或重建整个 `~/.config/opencode`”当作恢复或排障的常规手段，也不要用会清空该目录的脚本或安装步骤间接重置。除非用户明确要求重置并确认会丢失偏好/插件，否则先备份仍存在的文件，再按缺失范围恢复；整目录重置会连 `cli.json`、`plugins/`、`AGENTS.md`、`skills/` 一起丢失，`opencode.json`、`auth.json`、`service.json` 也无法从本仓库恢复。
+
 ## 先分清真源与副本
 
 | 位置 | 角色 | 丢失后的处理 |
@@ -18,6 +22,23 @@
 
 判断原则：仓库文件有 git 历史且 `git status` 干净时，以仓库为真源。OpenCode 在配置丢失后可能重新生成最小默认 `cli.json`（例如只剩 `$schema` 和 `tabs`），这类文件不是仓库真源。
 
+## 按缺失范围恢复
+
+先只读核对 live 内容，再按最小范围处理；不要为了修一个文件重建整个目录。
+
+| 现状 | 恢复动作 |
+| --- | --- |
+| 只有 `cli.json` 缺失或只剩最小默认值 | 只应用推荐 `cli.json`；插件与 `AGENTS.md` 不动 |
+| `plugins/` 或其中链接缺失 | 只跑 `link-plugins.ps1` / `link-plugins.sh` 重建链接；`cli.json` 与 `AGENTS.md` 不动 |
+| `AGENTS.md` 缺失 | 只从 `config/global-AGENTS.md` 恢复副本；其余不动 |
+| 整个目录缺失或只剩 `service.json` | 跑下面的全量恢复命令，一次重建 `cli.json`、`plugins/`、`AGENTS.md` 与 skills 链接 |
+
+最小入口：
+
+- 只恢复 `cli.json`：`scripts\link-skills.ps1 -Harness opencode -ApplyRecommendedCli`（Linux `./scripts/link-skills.sh --harness opencode --apply-recommended-cli`）。
+- 只恢复插件：`scripts\link-plugins.ps1`（Linux `./scripts/link-plugins.sh`）。
+- 只恢复 `AGENTS.md`：仅在缺失时从 `config/global-AGENTS.md` 复制到 live；已有自定义副本不覆盖。
+
 ## 常见现象与判断
 
 | 现象 | 可能原因 | 处理 |
@@ -28,6 +49,8 @@
 | harness 侧实体 skill 目录消失，出现 `~/.skills-migration-backup/<时间戳>/...` | 链接脚本把实体替换为 Junction / symlink 时的正常备份 | 不是配置丢失；确认备份内容后再决定是否删除 |
 
 ## 恢复步骤
+
+下面的命令用于整目录丢失；单一文件或链接缺失按上表只跑对应步骤，避免重复部署。
 
 ### Windows
 
@@ -45,6 +68,8 @@ powershell -ExecutionPolicy Bypass -File scripts\link-plugins.ps1 -VerifyOnly
 ```
 
 `-Harness opencode` 与 `-ApplyRecommendedCli` 是恢复的关键：默认 `-Harness agents` 只链 Agents 通用目录，会跳过插件、全局 `AGENTS.md` 与 `cli.json`；只跑默认部署或带 `-SkipRecommendedCli` 时，`cli.json` 不会被改写。`apply_recommended_cli` 会先把现有 live 文件备份为同目录 `cli.json.bak-<时间戳>`。
+
+命令中的 `-SkipRecommendedSkills` / `-SkipThirdPartySkills` 只恢复核心配置与普通 skill；随后跑 `link-skills -VerifyOnly` 若报告推荐命令或第三方链接缺失，属于本次跳过项，不是配置恢复失败。需要时再单独补推荐或第三方 skill。
 
 ### Linux / macOS
 
@@ -103,7 +128,7 @@ readlink "$HOME/.zcode/AGENTS.md"
 - 不要把 `link-skills -VerifyOnly -Harness opencode` 的“全部链接正常”当作 AGENTS.md 或 cli.json 已恢复；该命令只校验选中 harness 的链接与推荐/第三方 skill。`AGENTS.md` 用 `deploy.ps1 -VerifyOnly -Harness opencode` / `deploy.sh --verify-only --harness opencode` 或本文的内容对比核对。
 - 不要在未确认备份前删除 `~/.skills-migration-backup/`；实体 skill 目录被替换为链接时，旧内容可能只在这里。
 - 不要用 `link-skills -Unlink` / `--unlink` 做恢复；它只移除链接，不恢复配置。
-- 不要整目录回滚 `~/.config/opencode`；`service.json` 的 `password` / `port` 属于当前服务实例，只恢复缺失的 `cli.json`、`AGENTS.md` 与插件链接。
+- 不要删除或整目录回滚 `~/.config/opencode` 再让 OpenCode 重建；这会把用户偏好、插件链接与全局规则一起清掉。`service.json` 的 `password` / `port` 属于当前服务实例，只恢复缺失的 `cli.json`、`AGENTS.md` 与插件链接。
 - 不要把 `service.json`、`auth.json` 当普通配置提交或跨机复制；密钥与登录态不在本文范围。
 
 ## 备份位置

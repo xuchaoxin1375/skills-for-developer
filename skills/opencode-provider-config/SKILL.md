@@ -141,6 +141,7 @@ opencode service set env <PROVIDER>_API_KEY <KEY>
 ## 约束
 
 - 密钥不进 `opencode.json`；`settings.apiKey` 只在用户明确要求时考虑。
+- `~/.config/opencode` 是用户资产：默认只改目标文件，不删除、移动或整体重建配置目录，也不让脚本、安装器或清理命令间接重置该目录；除非用户明确要求重置并确认会丢失偏好/插件，否则不执行重置。覆盖单个文件前先备份，保留无关 provider、MCP、插件与 TUI 设置。
 - 改配置前读全文；不覆盖无关 provider、MCP 与既有 env。
 - 同域名多 key 不合并、不覆盖；providerID 与 env 名先查占用。
 - 服务端 env 全局生效：代理变量只增合并不覆盖；`NO_PROXY` 逗号分隔、含回环，PowerShell 下含逗号的值加引号并核对落盘格式。
@@ -154,7 +155,7 @@ opencode service set env <PROVIDER>_API_KEY <KEY>
 
 - [ ] 已筛掉非对话模型；同域名多 key 已比对。
 - [ ] 参数有来源，未知项未猜填；渠道上限冲突按渠道值处理。
-- [ ] 配置只增改目标项，无关内容未被覆盖。
+- [ ] 配置只增改目标项，目标文件外内容未被覆盖；覆盖前已备份目标文件，未擅自删除或整体重建 `~/.config/opencode`。
 - [ ] `opencode models` 与 `/api/model` 已核对，或说明未核验原因。
 - [ ] `get env` 有目标变量且拼写一致；代理变量名只含 `HTTP(S)_PROXY`/`ALL_PROXY`/`NO_PROXY`。
 - [ ] 只测点名模型，单轮极简，限时 10–15 秒。

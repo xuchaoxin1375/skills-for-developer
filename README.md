@@ -148,7 +148,7 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 - [仓库维护入口](AGENTS.md)：供代理读取的短入口。
 - [全局 AGENTS.md 真源](config/global-AGENTS.md)：会话入口、跨任务协作与授权底线；个人工具默认由 `user-profile` 维护，领域细则留在对应 skill。新机恢复与本机合并见下文，链接脚本不覆盖各 harness 的 AGENTS.md。
 - [WSL 复用 Windows 侧 OpenCode 配置](docs/wsl-opencode-reuse.md)：完整配置（含模型配置）在 WSL 侧的复用范围、方式选型、密钥红线与验证（复用后默认不测活）；skill 分发仍走链接脚本。
-- [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md)：`cli.json`、`plugins/`、`AGENTS.md` 被环境重置或误删后的真源对照、备份位置、恢复命令与验证；避免把最小默认 `cli.json` 写回仓库。
+- [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md)：`cli.json`、`plugins/`、`AGENTS.md` 被环境重置或误删后的真源对照、备份位置、恢复命令与验证；按缺失范围最小恢复，禁止删除或重建整个配置目录；避免把最小默认 `cli.json` 写回仓库。
 - [Skill 仓库治理](docs/skill-governance.md)：规则归属、职责划分、变更流程与分级验证。
 - [Skill 依赖声明与部署基线](docs/skill-dependencies.md)：`dependencies.json` 格式、检查命令与新机推荐依赖。
 - [第三方 skill 推荐名单](config/third-party-skills.txt)：上游仓库、固定版本、升级保留文件；实体不入本仓库，部署时询问，按需同步。
