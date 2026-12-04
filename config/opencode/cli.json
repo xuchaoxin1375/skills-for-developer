@@ -9,7 +9,7 @@
   "session": {
     "sidebar": "hide",
     "scrollbar": true,
-    "thinking": "hide",
+    "thinking": "show",
     "permissions": "autoaccept",
     "image_preview": true,
     "verbosity": "high"
