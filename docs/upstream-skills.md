@@ -45,7 +45,7 @@ npx skills add mattpocock/skills --skill grill-me -g -a opencode claude-code cod
 ```bash
 git clone -c core.autocrlf=false -c core.symlinks=false https://github.com/mattpocock/skills.git third-party/mattpocock-skills
 git -C third-party/mattpocock-skills checkout --detach <config中的revision>
-git clone --depth 1 --branch v0.5.1 -c core.autocrlf=false -c core.symlinks=false https://github.com/D4Vinci/Scrapling.git third-party/scrapling
+git clone --depth 1 --branch v0.5.2 -c core.autocrlf=false -c core.symlinks=false https://github.com/D4Vinci/Scrapling.git third-party/scrapling
 python -X utf8 scripts/link-upstream-skills.py
 python -X utf8 scripts/link-upstream-skills.py --verify-only
 ```

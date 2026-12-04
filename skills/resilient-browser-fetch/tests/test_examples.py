@@ -33,7 +33,8 @@ def test_save_example_builds_module_options() -> None:
     assert options.wait_selector == "#list li"
     assert options.post_wait_ms == 1500
 
-    del args.wait_selector, args.post_wait_ms
+    delattr(args, "wait_selector")
+    delattr(args, "post_wait_ms")
     defaults = save_example.build_fetch_options(args)
     assert defaults.wait_selector is None
     assert defaults.post_wait_ms == 1000

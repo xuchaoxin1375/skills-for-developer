@@ -47,6 +47,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import zlib
 from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
@@ -83,6 +84,9 @@ from chrome_late import (
 )
 
 DEFAULT_TIMEOUT_MS = 300_000
+SCRAPLING_EXECUTABLE_ENV = "SCRAPLING_EXECUTABLE_PATH"
+_SCRAPLING_ENV_EXECUTABLE_SINCE = (0, 5, 2)
+_SCRAPLING_ENV_LOCK = threading.Lock()
 WALL_TIMEOUT_HELP = (
     "每个引擎的硬超时；默认 timeout + challenge wait + 90000，"
     "显式传入时不得小于 timeout 与 challenge wait 之和。"
@@ -1286,6 +1290,63 @@ def browser_executable_for_config(config: dict[str, Any]) -> str | None:
     return found
 
 
+def scrapling_version() -> str | None:
+    """Return the installed Scrapling version, or ``None`` when unavailable."""
+
+    try:
+        return importlib.metadata.version("scrapling")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def scrapling_uses_env_executable() -> bool:
+    """Report whether Scrapling reads ``SCRAPLING_EXECUTABLE_PATH``.
+
+    Scrapling 0.5.2 removed the per-session ``executable_path`` argument and
+    reads the process environment while constructing the session instead.
+    Earlier releases still take the explicit keyword.
+    """
+
+    version = scrapling_version()
+    if version is None:
+        # The caller will fail with its normal missing-package message; choosing
+        # the current API here avoids passing a keyword newer releases ignore.
+        return True
+    parts = tuple(int(part) for part in re.findall(r"\d+", version)[:3])
+    return parts >= _SCRAPLING_ENV_EXECUTABLE_SINCE
+
+
+@contextmanager
+def scrapling_executable(path: str | Path | None) -> Iterator[None]:
+    """Expose one browser binary to Scrapling while a session is constructed.
+
+    The environment variable is process-wide, so a lock covers the short
+    construct/start window and the previous value is restored afterwards.
+    """
+
+    if not path:
+        yield
+        return
+    with _SCRAPLING_ENV_LOCK:
+        previous = os.environ.get(SCRAPLING_EXECUTABLE_ENV)
+        os.environ[SCRAPLING_EXECUTABLE_ENV] = str(path)
+        try:
+            yield
+        finally:
+            if previous is None:
+                os.environ.pop(SCRAPLING_EXECUTABLE_ENV, None)
+            else:
+                os.environ[SCRAPLING_EXECUTABLE_ENV] = previous
+
+
+def scrapling_env_executable(config: dict[str, Any]) -> str | None:
+    """Resolve the browser path for the 0.5.2+ environment-variable API."""
+
+    if not scrapling_uses_env_executable():
+        return None
+    return browser_executable_for_config(config)
+
+
 def browser_channel_for_config(config: dict[str, Any], default: str = "chromium") -> str:
     """Describe which browser binary a Playwright-based engine is likely to launch."""
 
@@ -1493,10 +1554,12 @@ def scrapling_kwargs(config: dict[str, Any], *, cdp_url: str | None = None) -> d
     ):
         if config.get(source):
             kwargs[target] = config[source]
-    # 显式路径优先; 其次按品牌偏好解析出已安装的浏览器(没给偏好就不动, 保留本层默认)。
-    brand_executable = browser_executable_for_config(config)
-    if brand_executable:
-        kwargs["executable_path"] = brand_executable
+    # 0.4.x 用每会话 executable_path；0.5.2 起改为构造时读取环境变量，
+    # 不能再把这个关键字传进去，否则会被静默忽略。
+    if not scrapling_uses_env_executable():
+        brand_executable = browser_executable_for_config(config)
+        if brand_executable:
+            kwargs["executable_path"] = brand_executable
     if config.get("profile_dir"):
         kwargs["user_data_dir"] = str(Path(config["profile_dir"]) / "scrapling")
     return kwargs
@@ -1511,7 +1574,9 @@ def fetch_with_scrapling(config: dict[str, Any]) -> FetchResult:
         ) from exc
     started = time.perf_counter()
     logging.info("使用 Scrapling Python API，代理=%s", redact_proxy(config.get("proxy")))
-    response = StealthyFetcher.fetch(config["url"], **scrapling_kwargs(config))
+    kwargs = scrapling_kwargs(config)
+    with scrapling_executable(scrapling_env_executable(config)):
+        response = StealthyFetcher.fetch(config["url"], **kwargs)
     result = result_from_response("scrapling", config, response, started)
     for note in config.get("akamai_notes", []):
         if note not in result.notes:
@@ -2111,6 +2176,12 @@ def fetch_with_chrome_late(config: dict[str, Any]) -> FetchResult:
     return result
 
 
+def scrapling_cli_extract_command() -> str:
+    """Return the CLI subcommand matching the installed Scrapling release."""
+
+    return "fetch" if scrapling_uses_env_executable() else "stealthy-fetch"
+
+
 def fetch_with_scrapling_cli(config: dict[str, Any], worker_dir: Path) -> FetchResult:
     executable = shutil.which("scrapling")
     if not executable:
@@ -2120,7 +2191,7 @@ def fetch_with_scrapling_cli(config: dict[str, Any], worker_dir: Path) -> FetchR
     command = [
         executable,
         "extract",
-        "stealthy-fetch",
+        scrapling_cli_extract_command(),
         "--solve-cloudflare",
         "--timeout",
         str(config["timeout_ms"]),
@@ -2134,8 +2205,12 @@ def fetch_with_scrapling_cli(config: dict[str, Any], worker_dir: Path) -> FetchR
         command.extend(["--locale", config["locale"]])
     if config["real_chrome"]:
         command.append("--real-chrome")
+    env = os.environ.copy()
     if config.get("executable_path"):
-        command.extend(["--executable-path", config["executable_path"]])
+        if scrapling_uses_env_executable():
+            env[SCRAPLING_EXECUTABLE_ENV] = str(config["executable_path"])
+        else:
+            command.extend(["--executable-path", str(config["executable_path"])])
     command.extend([config["url"], str(output)])
     process = subprocess.run(
         command,
@@ -2145,6 +2220,7 @@ def fetch_with_scrapling_cli(config: dict[str, Any], worker_dir: Path) -> FetchR
         encoding="utf-8",
         errors="replace",
         timeout=config["timeout_ms"] / 1000 + 45,
+        env=env,
     )
     if process.returncode != 0:
         sanitized = process.stdout.replace(

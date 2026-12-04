@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import os
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -334,6 +335,55 @@ def test_curl_cffi_headers_only_override_what_callers_asked(
 
     subject.curl_cffi_get(static_config("https://example.com/"), "chrome124")
     assert captured["headers"] is None
+
+
+def test_scrapling_version_selects_env_executable_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(subject, "scrapling_version", lambda: "0.5.1")
+    assert subject.scrapling_uses_env_executable() is False
+    monkeypatch.setattr(subject, "scrapling_version", lambda: "0.5.2")
+    assert subject.scrapling_uses_env_executable() is True
+
+
+def test_scrapling_executable_context_sets_and_restores_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(subject.SCRAPLING_EXECUTABLE_ENV, raising=False)
+    with subject.scrapling_executable("C:/browser/msedge.exe"):
+        assert os.environ[subject.SCRAPLING_EXECUTABLE_ENV] == "C:/browser/msedge.exe"
+    assert subject.SCRAPLING_EXECUTABLE_ENV not in os.environ
+
+    monkeypatch.setenv(subject.SCRAPLING_EXECUTABLE_ENV, "C:/browser/chrome.exe")
+    with subject.scrapling_executable("C:/browser/msedge.exe"):
+        assert os.environ[subject.SCRAPLING_EXECUTABLE_ENV] == "C:/browser/msedge.exe"
+    assert os.environ[subject.SCRAPLING_EXECUTABLE_ENV] == "C:/browser/chrome.exe"
+
+
+def test_scrapling_kwargs_uses_env_api_for_052(monkeypatch: pytest.MonkeyPatch) -> None:
+    config = {
+        "url": "https://example.com/",
+        "timeout_ms": 60_000,
+        "retries": 1,
+        "retry_delay": 0.0,
+        "headful": False,
+        "proxy": None,
+        "hide_canvas": False,
+        "real_chrome": False,
+        "executable_path": "C:/browser/msedge.exe",
+    }
+    monkeypatch.setattr(subject, "scrapling_uses_env_executable", lambda: True)
+    assert "executable_path" not in subject.scrapling_kwargs(dict(config))
+
+    monkeypatch.setattr(subject, "scrapling_uses_env_executable", lambda: False)
+    assert (
+        subject.scrapling_kwargs(dict(config))["executable_path"] == "C:/browser/msedge.exe"
+    )
+
+
+def test_scrapling_cli_command_matches_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(subject, "scrapling_uses_env_executable", lambda: True)
+    assert subject.scrapling_cli_extract_command() == "fetch"
+    monkeypatch.setattr(subject, "scrapling_uses_env_executable", lambda: False)
+    assert subject.scrapling_cli_extract_command() == "stealthy-fetch"
 
 
 def test_scrapling_kwargs_map_user_agent_and_referer() -> None:

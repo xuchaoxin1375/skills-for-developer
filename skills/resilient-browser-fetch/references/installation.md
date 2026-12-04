@@ -162,10 +162,10 @@ Gemini 的默认发现位置是：
 `playwright install`、`patchright install`、`scrapling install` 不是同一层的命令：
 
 - `playwright install` 与 `patchright install` 各自用自己 driver 的 `browsers.json` 决定 revision，装进同一个 cache（Windows 默认 `%LOCALAPPDATA%\ms-playwright`）；不同 revision 并存，不互相覆盖。
-- `scrapling install` 只是对当前解释器的 `playwright install chromium`、`playwright install-deps chromium` 的封装，并写安装标记；它不会调用 `patchright install`。
-- Scrapling 0.5 的层 2 控制面是 Patchright；使用 Patchright 的路径（层 2/3，或层 1 显式 `--playwright-api patchright`）需要 Patchright 的 revision。如果 Playwright 与 Patchright 的 revision 不一致，安装命令成功但启动会报 `Executable doesn't exist ... chromium-xxxx`。
+- `scrapling install` 的行为随版本变化：0.4.x 对当前解释器执行 `playwright install chromium`、`playwright install-deps chromium`；0.5.2 起执行 `patchright install chromium`、`patchright install-deps chromium`。两者都会更新 TLD 数据并写安装标记，不只是浏览器下载。
+- Scrapling 0.5 的层 2 控制面是 Patchright。0.4.x 的 `scrapling install` 装的是 Playwright revision，而运行时用 Patchright；两者不一致时安装命令成功但启动会报 `Executable doesn't exist ... chromium-xxxx`。0.5.2 起已直接安装 Patchright，不需要再补装，但仍要实际启动验证。
 
-因此装层 2 时，除 `scrapling install` 外再补一次目标环境的 Patchright 安装，并对比两边的 revision：
+0.4.x 装层 2 时，除 `scrapling install` 外再补一次目标环境的 Patchright 安装，并对比两边的 revision：
 
 ```bash
 <目标环境解释器> -m patchright install chromium
@@ -173,13 +173,13 @@ Gemini 的默认发现位置是：
 <目标环境解释器> -m patchright install --dry-run chromium
 ```
 
-对比输出的 `Install location` 是否为同一个 `chromium-xxxx`；不一致就补跑 Patchright 的安装。两边都只装 `chromium`，不带参数会额外拉 Firefox/WebKit，而 Patchright 只支持 Chromium 系。`scrapling install --force` 只绕过安装标记，不会把 `--force` 传给 Playwright；要修复已存在的浏览器，用 `-m playwright install --force chromium` 或 `-m patchright install --force chromium`。不要设 `PLAYWRIGHT_BROWSERS_PATH=0`（两个包会各装各的）；也不要把 `playwright uninstall --all` 当作只清理一个包，共享 revision 会被一起删。
+对比输出的 `Install location` 是否为同一个 `chromium-xxxx`；不一致就补跑 Patchright 的安装。两边都只装 `chromium`，不带参数会额外拉 Firefox/WebKit，而 Patchright 只支持 Chromium 系。`scrapling install --force` 只绕过安装标记，不会把 `--force` 传给底层安装器；要修复已存在的浏览器，按实际版本用 `-m playwright install --force chromium`（0.4.x）或 `-m patchright install --force chromium`（0.5.2+）。不要设 `PLAYWRIGHT_BROWSERS_PATH=0`（两个包会各装各的）；也不要把 `playwright uninstall --all` 当作只清理一个包，共享 revision 会被一起删。
 
 层 0 的 `curl_cffi` 是推荐项而非必需：不装也能用 stdlib 路径抓取，只是不能走 socks 代理，也没有 `--impersonate`。装了以后用 `--impersonate chrome124`（或 `chrome136`、`safari184` 等具体目标）就能以浏览器同族的 TLS/HTTP2 指纹出网，可过部分站点的客户端指纹检查；它不解 JS 挑战，挑战仍要层 2。目标写具体版本而不是 `chrome` 这类滚动别名（别名指向的版本随 curl_cffi 升级漂移，不便复现与对照），可用 `check_environment.py` 或 `curl_cffi.requests.BrowserType` 查询。经代理的 TLS 握手偶有瞬时失败，脚本按 `retries` 重试。`requests`/`httpx` 不改变 TLS 指纹，本 Skill 不作为依赖。
 
 复验这层时用 JA4 而不是 JA3：对 `tls.peet.ws/api/all` 抓一次，`--engine static` 与 `--impersonate chrome124` 的 `ja4` 分别落在 h1 与 h2 两个不同族（本机实测 `t13d1713h1_ab0a1bf427ad_89ab6efea773` 与 `t13d1516h2_8daaf6152771_02713d6af862`，后者与真 Chrome 的 HTTP/2 段一致），而 `ja3_hash` 逐次连接都会变、不适合做对照。
 
-先选择实际运行脚本的环境，并按 [平台与依赖](platforms.md) 准备包源和浏览器下载路线；国内浏览器安装前先设置下载代理，不能用后续抓取的 `--proxy` 替代。`scrapling install` 还会执行 Playwright 系统依赖步骤，影响因平台而异，执行前核对该版本行为与权限。Conda 环境示例（Windows PowerShell）：
+先选择实际运行脚本的环境，并按 [平台与依赖](platforms.md) 准备包源和浏览器下载路线；国内浏览器安装前先设置下载代理，不能用后续抓取的 `--proxy` 替代。`scrapling install` 还会执行底层安装器（0.4.x 为 Playwright，0.5.2+ 为 Patchright）的系统依赖步骤，影响因平台而异，执行前核对该版本行为与权限。Conda 环境示例（Windows PowerShell）：
 
 ```powershell
 $Python = (conda run -n scrapling python -c "import sys; print(sys.executable)" | Select-Object -Last 1).Trim()
