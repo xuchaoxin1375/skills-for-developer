@@ -100,10 +100,15 @@ body { padding-left: var(--rail-cw); }                       /* 默认 68px 图�
 
 ### 响应式表格双策略
 
+先区分“窄屏自动卡片”和“用户可切换的 table/card 共享视图”，两种状态的测试与持久化不同；详见[表格转卡片](table-to-card.md)。
+
 | 策略 | 做法 | 取舍 |
 |---|---|---|
 | 横向滚动 | 外层 `overflow-x:auto` + `tabindex=0 role=region aria-label` | 保留语义，需左右滑 |
-| 卡片化堆叠 | 窄时行变卡片，`td::before{content:attr(data-label)}` 显示列名（用容器查询，窄栏也生效） | 小屏自然，改 display 后部分浏览器丢语义需补 ARIA |
+| 卡片化堆叠 | 窄时行变卡片，`td::before{content:attr(data-label)}` 显示列名（用容器查询，窄栏也生效） | 小屏自然，改 display 后部分浏览器丢语义需补 ARIA；不要把“所有列竖排”当卡片 |
+| 共享视图切换 | 桌面/移动共用一个 table/card 控件，状态持久化 | 用户可保留偏好；窄屏表格要能滚动/压缩，切换不能丢筛选与分页 |
+
+Cloudflare DNS records 在 390 自动变卡片；NewAPI channels 则是共享视图切换，表格模式仍保留压缩表格，卡片模式才显示单列卡片。不要把后者的行为写成“手机端自动卡片”。
 
 ```css
 .table-wrap { container-type: inline-size; }

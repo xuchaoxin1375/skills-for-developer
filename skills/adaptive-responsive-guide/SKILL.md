@@ -2,7 +2,7 @@
 name: adaptive-responsive-guide
 description: >
   Web 前端自适应与响应式适配：视口与断点、媒体/容器查询、流体排版、Flex/Grid、响应式图片、
-  窄屏操作区收纳（按钮放不下、工具栏/表格操作列/弹窗底部拥挤）、溢出与横向滚动、
+  窄屏操作区收纳（按钮放不下、工具栏/表格操作列/弹窗底部拥挤）、表格转卡片（自动响应式或共享视图切换）、溢出与横向滚动、
   触控目标，以及深色与 reduced-motion 下的布局。
   当用户要做响应式改造、定断点、处理窄屏溢出或操作区收纳，或验收极窄视口时使用，
   即使只说“手机上按钮挤/被裁/点不到”也适用。纯视觉风格发散走 distinctive-design-director，
@@ -29,7 +29,7 @@ description: >
 | 内容 | 维护位置 |
 | --- | --- |
 | 用户任务、信息层级、页面结构、视觉令牌、通用交互与无障碍基线、整体交付 | `frontend-design`；无障碍详则见[通用基线](../frontend-design/references/a11y.md) |
-| 视口/容器阈值、流体与媒体实现、操作收纳、滚动归属、浮层响应式形态、专项验证 | 本 skill 的对应参考；基线见 `responsive-core.md`，场景见 `page-patterns.md`，验收见 `acceptance.md` |
+| 视口/容器阈值、流体与媒体实现、操作收纳、滚动归属、浮层响应式形态、表格转卡片、专项验证 | 本 skill 的对应参考；基线见 `responsive-core.md`，场景见 `page-patterns.md`，表格形态见 `table-to-card.md`，验收见 `acceptance.md` |
 | 反馈目的、默认视觉稳定性与工具界面动效预算 | [动效设计规则](../frontend-design/references/motion.md) |
 | 动效技术、退出布局保持、打断清理、性能与减弱处理 | `web-animation-guide` 的对应参考 |
 | 存量缺陷编号深查与 CI 门禁、视觉方向发散 | 分别由 `frontend-qa`、`distinctive-design-director` 维护 |
@@ -63,7 +63,7 @@ description: >
 
 - A 操作区放不下 → 走 1–5，重点读 `patterns.md + container-queries.md + interaction.md`。出现横滚/越界/压扁时加读 `overflow-squeeze.md`。
 - B 通用响应式 → 跳过 1–2，直接走 3 + 4 + 5。3 必读 `responsive-core.md + fluid-grid-media.md`；
-按需加读：概念不清补 `concepts.md`，断点/打印补 `media-queries.md`，整页骨架/抽屉/表格补 `page-patterns.md`，
+按需加读：概念不清补 `concepts.md`，断点/打印补 `media-queries.md`，整页骨架/抽屉/表格补 `page-patterns.md`，表格转卡片补 `table-to-card.md`，
 随断点改行为/监听尺寸补 `js-apis.md`，选型定基线/验收补 `compat-testing.md`。
 - 两者叠加（如窄容器里操作区放不下）→ 都走：先 B 定骨架与流体，再 A 做收纳。
 - 产品实际支持 <320px 极窄容器（含 200px 侧栏、240–280 极限复用）→ 加读 `extreme-narrow.md`（P0–P3 矩阵、五级 em 阶梯、退让六序、零 Observer 与动态 Priority+ 二选一、挤压三探针）；不为基础320px点检强制实现约104px下限。

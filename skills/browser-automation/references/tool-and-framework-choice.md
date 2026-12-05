@@ -64,6 +64,8 @@ Playwright MCP 的浏览器归属由启动参数决定，不要按产品名推�
 
 OpenCode 用户的 browse 属于扩展 relay：用 `browse install -a opencode` 写入 MCP 配置，重启 OpenCode 后才会出现 browse 工具。扩展未自动配对、商店页很慢或处于 SSH/无显示环境时，运行 `browse pair` 生成一次性码（`XXXX-XXXX`，10 分钟），在扩展 **Options → advanced → Pairing code** 输入并连接；`browse pair --list` 查看已配对浏览器，`browse status` 查看 relay 与扩展状态。`browse pair` 只负责配对，不替代 CLI 下载；国内安装源与代理选路按 [network-access](../../network-access/SKILL.md) 处理，安装与依赖检查细节见项目文档的依赖套餐说明。
 
+已手动配对后可用 `browse install -a opencode --no-wait` 只补 MCP 配置，不再次等待扩展。若 browse 工具已出现但 `status` 返回 `Missing or invalid browse relay token`，而端口 19988 上仍有 `browse.exe serve`，通常是安装脚本中断留下的旧 relay：先确认该进程归属，停止旧 relay，让 MCP 用当前 token 重新启动；不要关闭用户浏览器，也不要用旧 relay 的 token 继续调用。多个浏览器同时连接时（例如 Chrome 和 Edge），`status` 会列出多个浏览器，打开标签时必须显式传 `browser`，不要假设默认浏览器就是用户当前会话。
+
 ### 测试运行器决策
 
 浏览器操作脚本可以只产出截图或数据；需要长期回归时，才把操作组织为用例、断言、夹具和报告。
