@@ -90,6 +90,10 @@ desktop.ini
 .idea/
 .vscode/settings.json
 .vscode/launch.json
+
+# AI 编码助手本地工作目录
+.workbuddy-ai/
+.commandcode/
 ```
 
 - 基座只放跨项目通用的秘密、日志、系统和编辑器条目；语言与框架产物按下面的语言块追加，不把全语言模板粘进单语言仓库。锁文件（`package-lock.json`、`pnpm-lock.yaml`、`uv.lock` 等）、迁移、测试 fixture、`.env.example` 和业务数据默认保留；不要用 `*.lock` 之类宽泛规则误伤。
@@ -98,6 +102,7 @@ desktop.ini
 - 再按所选主语言追加对应块（Node 追加 `node_modules/`、`dist/`、`coverage/`、`*.tsbuildinfo`；Python 追加 `__pycache__/`、`*.py[cod]`、`.venv/`、`.pytest_cache/`、`.mypy_cache/`、`.ruff_cache/`、`.coverage*`、`htmlcov/`、`*.egg-info/`、`dist/`；Go 追加 `bin/`（用 `go mod vendor` 则保留 `vendor/`）；Rust 追加 `target/`；Java 追加 `*.class`、`target/`）。单语言仓库不得堆砌全语言模板。
 - 构建产物与缓存（Node 侧常见 `.next/`、`.nuxt/`、`.svelte-kit/`、`.turbo/`、`.vite/`、`coverage/`、`*.tsbuildinfo`，与 `dist/` 同性质）按“隐私与安全红线”默认不入库，并须在 `.gitignore` 明文表达；隐式排除（从未 `git add` 过、规则里没有对应条目）不可审计，后来者会把它当成已有政策。
 - 模式按 `.gitignore` 所在目录解析，`/` 锚定该目录、`**` 跨目录，后面的规则覆盖前面的（`!` 放行）；项目产物与秘密写在仓库 `.gitignore`，不依赖个人全局忽略。
+- AI 编码助手等本机工具的工作目录（如 `.workbuddy-ai/`、`.commandcode/`）属于工具状态，不是项目产物：在系统级或用户级 Git 排除文件（`core.excludesFile`）中统一忽略，避免每个仓库重复配置；仓库 `.gitignore` 可保留同名条目以便审计。项目产物与秘密仍必须写在仓库 `.gitignore`，不能用个人全局忽略代替。
 - 已追踪的忽略命中先核对是否是合法 fixture 或业务资源，确需移出版本控制时仅点名对应文件（本地内容保留）：
 
 ```bash
