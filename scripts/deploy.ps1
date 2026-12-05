@@ -365,8 +365,10 @@ function Invoke-DepCheck {
     Write-Warning '未找到 Python，跳过依赖套餐检查'
     return
   }
-  Write-Step '== 依赖套餐检查（standard，推荐项，不阻断）=='
-  & python -X utf8 (Join-Path $RepoRoot 'scripts\check-skill-deps.py') --profile standard
+  $useOpenCode = (Test-HarnessSelected 'opencode') -or (Test-OpenCodePresent)
+  $profileName = if ($useOpenCode) { 'opencode' } else { 'standard' }
+  Write-Step "== 依赖套餐检查（$profileName，推荐项，不阻断）=="
+  & python -X utf8 (Join-Path $RepoRoot 'scripts\check-skill-deps.py') --profile $profileName
   if (-not $?) { Write-Warning '依赖套餐检查有缺失项（推荐项，不阻断部署）' }
 }
 

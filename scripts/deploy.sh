@@ -404,8 +404,10 @@ if [[ $SKIP_DEPS -eq 0 ]]; then
   if [[ -z "$py" ]]; then
     echo "WARN: 未找到 Python，跳过依赖套餐检查" >&2
   else
-    say "== 依赖套餐检查（standard，推荐项，不阻断）=="
-    if ! "$py" -X utf8 "$REPO_ROOT/scripts/check-skill-deps.py" --profile standard; then
+    profile_name=standard
+    if opencode_selected || opencode_present; then profile_name=opencode; fi
+    say "== 依赖套餐检查（$profile_name，推荐项，不阻断）=="
+    if ! "$py" -X utf8 "$REPO_ROOT/scripts/check-skill-deps.py" --profile "$profile_name"; then
       echo "WARN: 依赖套餐检查有缺失项（推荐项，不阻断部署）" >&2
     fi
   fi

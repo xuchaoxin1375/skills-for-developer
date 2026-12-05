@@ -84,7 +84,7 @@ python -X utf8 scripts/check-skill-deps.py --strict
 
 新机部署时先装一组，覆盖大多数带运行时的 skill。它们不是每个 skill 的硬门槛，但缺了会退化到在线回退、人工路径或能力不全；命令按本机包管理器调整，不自动执行。
 
-git、ripgrep 与 fd 是基础命令行工具的推荐项（`required: false`）：缺失只显示 `OPTIONAL`、不阻断部署，部署脚本会在结束时检测三者是否可用并提示安装命令。Playwright 属 `standard` 套餐的推荐项，Scrapling 属 `full` 套餐的推荐项，缺失同样只警告。
+git、ripgrep 与 fd 是基础命令行工具的推荐项（`required: false`）：缺失只显示 `OPTIONAL`、不阻断部署，部署脚本会在结束时检测三者是否可用并提示安装命令。Playwright 属 `standard` 套餐的推荐项，Scrapling 属 `full` 套餐的推荐项，browse 属 `opencode` 套餐的推荐项；缺失同样只警告。`opencode` 不是通用档位，只在检测到本机 OpenCode 或部署选中 opencode 时自动启用。
 
 rust/cargo、go 等通用运行时只在 `resource-inventory` 的运行时报里扫描，不进入依赖套餐，部署时既不推荐也不计为缺失。
 
@@ -95,8 +95,9 @@ rust/cargo、go 等通用运行时只在 `resource-inventory` 的运行时报里
 | `minimal` | Python、Node、浏览器、git、ripgrep、fd（git/ripgrep/fd 为推荐项，缺失只警告） | 想尽量少装，接受 npx/dlx/kroki 回退 |
 | `standard`（默认） | `minimal` + pnpm、mmdc（全局）、PowerShell 7（仅 Windows）、Playwright（推荐项） | 日常使用；mmdc 直接可用，减少回退判断 |
 | `full` | `standard` + uv、jq、Scrapling（推荐项） | 想一次装齐常用全局 CLI 与抓取能力 |
+| `opencode` | `standard` + browse（推荐项） | 检测到 OpenCode 或选中 opencode；让 agent 接管用户已登录的 Chrome/Edge |
 
-套餐只覆盖依赖层：`full` 是“完整全局”依赖档，不等于完整部署。[部署清单](../README.md)还包括 skill 链接安装、全局 AGENTS.md 合并与两级校验；只跑 `--profile full` 不会安装或链接 skill。用户只说“完整部署”时，先确认是“依赖装到 full”还是“按部署清单全流程”。检查命令本身只报告状态与安装命令，不执行安装。
+套餐只覆盖依赖层：`full` 是“完整全局”依赖档，`opencode` 是按 harness 自动选择的扩展套餐，都不等于完整部署。[部署清单](../README.md)还包括 skill 链接安装、全局 AGENTS.md 合并与两级校验；只跑 `--profile full` 不会安装或链接 skill。用户只说“完整部署”时，先确认是“依赖装到 full”还是“按部署清单全流程”。检查命令本身只报告状态与安装命令，不执行安装。
 
 ```bash
 python -X utf8 scripts/check-skill-deps.py --profile standard
@@ -123,15 +124,37 @@ python -X utf8 scripts/check-skill-deps.py --list-profiles
 | full | uv | resource-inventory、resilient-browser-fetch 的 Python 环境与引擎 | `winget install astral-sh.uv` | `brew install uv` / `curl -LsSf https://astral.sh/uv/install.sh -o uv-install.sh && sh uv-install.sh` |
 | full | jq | opencode-provider-config 的手工 JSON 过滤 | `winget install jqlang.jq` | `brew install jq` / `sudo apt install jq` |
 | full | Scrapling（推荐，命令 `scrapling`） | resilient-browser-fetch 的层 2 抓取与挑战页求解 | `uv tool install "scrapling[fetchers]"` 后用 `scrapling install` 装浏览器 | 同左（`uv tool install 'scrapling[fetchers]'`） |
+| opencode | browse（推荐，命令 `browse`） | OpenCode 的真实浏览器接管（扩展 relay） | `irm https://opencode.ai/browse/install.ps1 \| iex` | `curl -fsSL https://opencode.ai/browse/install \| bash` |
 
 安装后验证：
 
 ```bash
 python -X utf8 scripts/check-skill-deps.py      # Windows
 python3 -X utf8 scripts/check-skill-deps.py     # Linux / macOS
+python -X utf8 scripts/check-skill-deps.py --profile opencode  # OpenCode 用户
 ```
 
 期望全部 `OK`；`OPTIONAL` 只表示可选能力未装，不影响必需项。准备完整环境时再用 `--strict`。
+
+### OpenCode browse（真实浏览器接管）
+
+`browse` 是 OpenCode 的 MCP server 加 Chromium 扩展 relay，让 agent 在用户已登录的 Chrome/Edge 中打开专用标签页，复用现有登录态与扩展。它只属于 `opencode` 套餐：部署时检测到本机 OpenCode，或 `-Harness` / `--harness` 包含 `opencode`（或 `all`），会自动检查；两者都没有时不检查，也不建议安装。
+
+安装与接入：
+
+- 官方脚本：Windows `irm https://opencode.ai/browse/install.ps1 | iex`；macOS/Linux `curl -fsSL https://opencode.ai/browse/install | bash`。
+- Node 22+ 可改用 `npx -y @opencode/browse install -a opencode`；它会把 `browse` 放到 `~/.local/bin` 并写入 OpenCode 的 MCP 配置，npm 镜像可用时可作为国内网络的替代路径。
+- 安装后新开一个终端，让 `~/.local/bin` 进入 PATH；`browse install -a opencode` 可重复执行，用来补写或更新 OpenCode 的 MCP 配置，然后重启 OpenCode（或重载 MCP）让工具生效。
+- 扩展仍需在 Chrome/Edge 安装一次；Chrome Web Store 不可达时按 `network-access` 选代理。Firefox 系可用 `browse install --firefox` 直接走 WebDriver BiDi，不需要扩展（beta）。
+- 国内下载慢先按 `network-access` 选镜像、代理或 npm 源；`browse pair` 不替代 CLI 下载，只负责配对。
+
+配对：
+
+- 自动配对慢、扩展已安装但未连上，或在 SSH/无显示环境时，运行 `browse pair`；它打印 `XXXX-XXXX` 一次性码（10 分钟有效）并等待。打开扩展 **Options → advanced → Pairing code** 输入并 **Connect**。配对码不能替代扩展安装；商店页打不开时先按 `network-access` 走代理，或改用 Firefox beta。
+- `browse pair --list` 查看已配对浏览器，`browse pair --revoke <browser>` 解除配对；`browse status` 查看 relay、扩展和 agent 接入状态。
+- 配对成功后再让 agent 打开页面；已经在运行的 OpenCode 会话需要重启或重载 MCP 才会出现 browse 工具。
+
+环境检查只判断 `browse` 是否在 PATH，配对状态和 MCP 接入用 `browse status` 与 OpenCode 的工具列表确认。
 
 ### 安装失败与降低试错
 
@@ -160,6 +183,7 @@ Python 的默认路径：项目已有声明就沿用（`requirements.txt` → pi
 - git、ripgrep、fd 属推荐项：缺失不阻断部署；git 用于跨机器同步与变更检查，rg/fd 缺失时可用 grep、Select-String 与 find、Get-ChildItem 替代。
 - Scrapling 属 `full` 套餐的推荐项：缺失只警告；首次使用还要 `scrapling install` 下载浏览器，体积与耗时较大，按需装。`scrapling[fetchers]` 会带入 playwright 的 Python 包；用 `uv tool install` 时只在工具环境内，独立的 `playwright` CLI 与浏览器仍需按 `standard` 的 Playwright 项安装。
 - Playwright 属 `standard` 套餐的推荐项：缺失只警告；`playwright install chromium` 会下载浏览器，已有系统 Chrome/Edge 时也可先复用。
+- browse 属 `opencode` 套餐的推荐项：缺失只警告，不影响非 OpenCode harness；它接管用户真实浏览器，扩展未安装或未配对时退回 Playwright 或人工截图。
 - Linux 发行版的系统 Python 可能受 PEP 668 保护：`python -m pip install` 被拒时改用 venv、`uv tool install`、pipx 或发行版包管理器，不把 `--break-system-packages` 写进默认部署命令。
 - pnpm 只用于项目依赖；全局命令（如 `mmdc`）按治理用 `npm i -g`，不推荐 `pnpm add -g`（全局 bin 常不在 PATH）。
 - `standard` 与 `full` 默认全局安装 mmdc；`minimal` 不装，仍可用 `npx`/`pnpm dlx` 单次拉起。
@@ -170,6 +194,7 @@ Python 的默认路径：项目已有声明就沿用（`requirements.txt` → pi
 
 - Playwright：`standard` 已作为推荐项列出；只做静态抓取、或项目内已有 playwright 时可跳过，优先复用系统 Chrome/Edge。
 - Scrapling：`full` 已作为推荐项列出；只做静态正文抓取或已装进项目虚拟环境时无需全局安装，按 `resilient-browser-fetch` 的分层说明使用。
+- browse：只在 `opencode` 套餐检查；非 OpenCode harness、只用隔离浏览器或无人值守 CI 时不需要，按 browser-automation 的接管条件使用。
 - `mmdc`：已含在 `standard`/`full`；选 `minimal` 或临时任务时用 `pnpm dlx`/`npx` 单次拉起。
 - `aria2c`：大文件多连接下载的可选加速器；单连接被镜像限速时收益明显，未限速、小文件与包管理器下载收益有限。不放进套餐，缺失时回退单连接 `curl`。安装示例：Windows `winget install aria2.aria2`，macOS `brew install aria2`，Debian/Ubuntu `sudo apt install aria2`；会联网写入用户或系统目录。
 - `uv`/conda：`full` 含 uv；需要独立 Python 环境或引擎层时按 `resilient-browser-fetch` 的分层说明使用。

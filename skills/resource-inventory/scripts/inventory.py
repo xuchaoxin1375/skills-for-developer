@@ -64,6 +64,7 @@ TOOL_SPECS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("fd", ("fd", "--version")),
     ("scrapling", ("scrapling", "--version")),
     ("playwright", ("playwright", "--version")),
+    ("browse", ("browse", "--version")),
     ("go", ("go", "version")),
     ("rustc", ("rustc", "--version")),
     ("cargo", ("cargo", "--version")),

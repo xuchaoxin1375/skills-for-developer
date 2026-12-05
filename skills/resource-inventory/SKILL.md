@@ -1,7 +1,7 @@
 ---
 name: resource-inventory
 description: >
-  本机资源体检与复用：一次汇总系统版本与架构、CPU/GPU/内存/磁盘、运行时（Node/Python/pnpm/uv/conda/git/ripgrep/fd/scrapling/playwright 等）、
+  本机资源体检与复用：一次汇总系统版本与架构、CPU/GPU/内存/磁盘、运行时（Node/Python/pnpm/uv/conda/git/ripgrep/fd/scrapling/playwright/browse 等）、
   Python 解释器与可用引擎层、浏览器候选、代理登记与实际入口、源与镜像配置（pip/uv、npm/pnpm/yarn、conda、git、浏览器制品），
   以及项目已有的测试与包管理工具，让安装、选型或排障前先读报告，避免重复装依赖、凭猜测探测和片面误判环境。
   当任务需要知道本机有什么、准备装依赖或浏览器前先探测、怀疑环境判断不完整、换机器或新环境排查、部署前确认镜像/源配置，
@@ -41,7 +41,7 @@ python <skill>/scripts/inventory.py --probe-network  # 源站可达性探测（�
 |---|---|---|
 | 平台与硬件 | OS 名称/版本/build/release、架构、WSL/容器、CPU 型号与物理/逻辑核数、内存、Apple Silicon/CUDA、Windows 显示适配器、磁盘、低电量模式 | 选型前先看 OS 版本与加速器；Windows 显示适配器含虚拟设备，未连接会标注；内存与磁盘决定能不能上重模型；`None` 表示该平台无此项或未探测到 |
 | 会话环境 | `VIRTUAL_ENV`、`CONDA_PREFIX`、镜像与 Playwright 路径等 | 说明当前 shell 在哪个环境；与 PATH 上的工具不是一回事 |
-| 运行时 | 名称、版本、路径 | 缺失的才需要安装；版本以工具自身输出为准，不按印象判断 |
+| 运行时 | 名称、版本、路径 | 缺失的才需要安装；版本以工具自身输出为准，不按印象判断。`browse` 只表示 OpenCode 真实浏览器接管 CLI 在 PATH，是否接入 OpenCode、扩展是否配对用 `browse status` 判断 |
 | Python 环境 | `层`、引擎、已装包 | 层 ≥ 2 才有挑战求解能力；`建议` 取首个层 ≥ 1 的解释器；PATH 上的 `python` 常只有层 1 |
 | 浏览器 | `可用/不可用`、来源 | `eligible:false` 多为 shim/wrapper；Playwright 缓存里的 chromium 同样是候选；`可用` 只代表文件格式可用，人类输出会标注未启动验证 |
 | 代理 | 环境变量、登记条目、`instances` 实例分组、`verified` 上次核验日期 | 环境变量会直接影响子进程抓取；登记 ≠ 可用；`instances` 只作分组，探测清单是 `proxies[]` 加 `instances[].mixed`；人类输出会提示当前可用性未验证，只有 `--probe-proxy` 给可用性与实际出口 |

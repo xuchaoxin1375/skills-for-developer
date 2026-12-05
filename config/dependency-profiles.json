@@ -18,6 +18,12 @@
       "description": "在标准套餐上补 uv、jq 与 Scrapling（推荐项）；想一次装齐常用全局 CLI 与抓取能力时使用。",
       "extends": "standard",
       "tools": ["uv", "jq", "scrapling"]
+    },
+    "opencode": {
+      "label": "OpenCode 真实浏览器",
+      "description": "在标准套餐上补 browse（推荐项）；检测到本机 OpenCode 或部署选中 opencode harness 时自动检查，非 OpenCode 用户无需安装。",
+      "extends": "standard",
+      "tools": ["browse"]
     }
   },
   "tools": {
@@ -223,6 +229,23 @@
       },
       "impact": "需 Python 与联网；首次还要 scrapling install 下载浏览器，可能数百 MB。",
       "alternative": "不装时按 resilient-browser-fetch 分层降级到 Playwright/HTTP；也可装进项目虚拟环境。"
+    },
+    "browse": {
+      "label": "OpenCode browse（真实浏览器接管）",
+      "why": "browser-automation 的扩展 relay；让 OpenCode 在用户已登录的 Chrome/Edge 中打开专用标签页",
+      "requirement": {
+        "id": "browse",
+        "kind": "command",
+        "name": "browse",
+        "required": false
+      },
+      "install": {
+        "windows": "irm https://opencode.ai/browse/install.ps1 | iex",
+        "linux": "curl -fsSL https://opencode.ai/browse/install | bash",
+        "macos": "curl -fsSL https://opencode.ai/browse/install | bash"
+      },
+      "impact": "用户级二进制（~/.local/bin/browse）并写入 OpenCode MCP 配置；安装脚本或 npm 包需联网，首次还要在浏览器安装扩展。",
+      "alternative": "Node 22+ 可改用 npx -y @opencode/browse install -a opencode（可走 npm 镜像）；装好后用 browse install -a opencode 接入 OpenCode。自动配对慢或失败时运行 browse pair，把一次性码填入扩展 Options；browse status 查看 relay 与配对状态。"
     },
     "playwright": {
       "label": "Playwright（浏览器自动化/截图）",
