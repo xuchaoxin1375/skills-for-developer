@@ -37,6 +37,7 @@ description: >
 | 视觉、深浅主题、层级 | [令牌](references/tokens.md) | 所选工程的 `src/index.css` 与主题模块 |
 | 列表、列宽、编辑、选择、批量、导入 | [表格](references/tables.md)、[Cloudflare 实况基线](references/cf-live-baseline.md) | fable DNS 页；sonnet `ui/columns.tsx`、`dashboard/data.tsx`；gpt `DnsConsole.tsx` |
 | 表格搜索、筛选、排序的入口形态 | [表格操作风格](references/table-operation-styles.md) | Cloudflare 实况、NewAPI 开源前端观察、WPS 在线表格实测与 Excel 常见行为；只选一种主查找形态 |
+| 表格实现层选型（自研／headless／完整网格） | [表格组件复用与选型](references/table-component-selection.md) | 重复需求先抽共享层；完整网格只在高级能力明显超过迁移成本时评估 |
 | 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md) | 所选工程的表单、校验与数据层 |
 | 验证或缺陷评审 | [响应式与验证](references/responsive-a11y.md) + [反例](references/anti-patterns.md) | gpt `tests/acceptance.spec.ts` 作为可改造案例 |
 
