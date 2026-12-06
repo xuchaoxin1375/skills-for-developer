@@ -4,8 +4,8 @@ description: >
   代码仓库的规范治理与安全提交，按公开/私有和项目栈裁剪：新建或改造仓库时选配治理文件，包括 LICENSE、
   .gitignore/.gitattributes、CONTRIBUTING、SECURITY、行为准则与 Issue/PR 模板；README 的内容与结构按 project-docs，
   本 skill 只判断 README 的治理要求；提交前检查、历史密钥与大文件审计、分支与评审保护、CI 与依赖/构建供应链控制、
-  CI 失败日志读取、AGENTS.md、创建 GitHub/Gitee 远程仓库与 token 发现。
-  当用户要初始化仓库、补治理文件、问许可证怎么选、做提交前安全检查、配置分支保护或创建远程仓库时使用；
+  CI 状态与结论核对、CI 失败日志读取、AGENTS.md、创建 GitHub/Gitee 远程仓库与 token 发现。
+  当用户要初始化仓库、补治理文件、问许可证怎么选、做提交前安全检查、查 CI 是否通过、配置分支保护或创建远程仓库时使用；
   应用架构、契约与运行治理转 swe-gov，文档内容与结构转 project-docs。
 ---
 
@@ -298,6 +298,15 @@ PR 聚焦一个完整目的，说明问题与结果、影响面、实际验证�
 - 依赖更新沿用已有机器人或人工责任/复查机制，不强制 GitHub、Dependabot 或统一 weekly；按实际生态选择扫描能力，解释发现与例外。
 - Formatter/Linter 按现有栈和项目采用；不把工具清单全部安装。执行权限、非可信 PR、固定依赖和制品证据按 [CI 与供应链](references/ci-and-supply-chain.md)。
 
+### 核对 CI 状态与结论
+
+先看仓库可见性再决定是否需要凭据，不要把某个 CLI 工具未登录当成“无法查 CI”。`GET /repos/<owner>/<repo>` 的 `private` 字段即可判定：公开仓库的 Actions 运行列表可匿名只读，不需要 token，也不需要 `gh` 之类的客户端。
+
+- 公开仓库：直接 `GET /repos/<owner>/<repo>/actions/runs?head_sha=<sha>`（可加 `per_page`），按 `head_sha` 取本次提交触发的 workflow，读 `status` 与 `conclusion`。只读 API 走原站，不用 GitHub 文件加速镜像。
+- 私有仓库：需要具备 Actions 读取权限的凭据，发现与验证方式见上文“远程仓库创建与凭据发现”；只在内存中使用，不回显、不落盘。
+- 判定：`status=completed` 且 `conclusion=success` 才算通过；`cancelled`、`skipped`、`failure`、`timed_out` 都不算。没触发 workflow 时先确认是否被路径过滤，按项目声明记为预期，不计失败，也不能因此记通过。
+- 未完成时给出行链接和当前 `status`，不要用“已安排运行”代替结论；轮询有上限，超时就报告实际观测到的最后状态。
+
 ### 读取 CI 失败日志（GitHub Actions）
 
 只有失败通知、没有失败测试或 traceback 时，先取日志再判断，不把重跑当诊断。先询问用户选择：只读使用本机已有 GitHub 凭据（发现方式见上文“远程仓库创建与凭据发现”），或由用户粘贴失败片段；使用凭据前说明将读取哪个仓库的 run/job 日志，不索要明文 token。
@@ -331,5 +340,5 @@ PR 聚焦一个完整目的，说明问题与结果、影响面、实际验证�
    涉及文档或实现变化时，核对上述文档维护规则的受影响正文、当前能力声明、地图／Skill及引用；重合、兼容例外和删除取舍在同一变更中说明，无未解释的偏差。
 5. 红线复核：`git commit/push` 须有有效授权（当次明确指示，或用户已给出的长期授权）；敏感或大文件改动核对来源、用途及项目/平台限制，不能仅靠固定大小放行。
 6. 提交信息编码：含非 ASCII 的提交信息禁用 `git commit -m` 经 Windows PowerShell 5.1 命令行或脚本参数传递（5.1 按系统代码页转码，易致入库乱码）；一律先写 UTF-8 信息文件，再执行 `git commit -F <信息文件>`（`--amend` 同理）；提交后复验 `git log` 相应文字可读，乱码即停并报告，不得推送。
-7. 远端核验：声称“已同步/已推送”前，用 `git fetch` 或 `git ls-remote` 直接核对远端分支；`git status -sb` 只反映本地缓存的 remote-tracking ref，不能单独作为对齐证据。多远端时分别核对，不只假设 `origin`。推送后还要按同一 commit SHA 核对实际触发的必需检查；没有 `gh` 时可用 REST API 的 `actions/runs?branch=<branch>` 按 `head_sha` 读取 `status`/`conclusion`（公开仓库可匿名只读，私有仓库需有 Actions 读取权限的 token，不回显凭据）；completed 且 success 才算通过。路径过滤导致的未触发按项目声明记录为预期，不计失败，但也不能替代该路径的验证；取消、跳过或失败不算通过，先修复或回退再继续。
+7. 远端核验：声称“已同步/已推送”前，用 `git fetch` 或 `git ls-remote` 直接核对远端分支；`git status -sb` 只反映本地缓存的 remote-tracking ref，不能单独作为对齐证据。多远端时分别核对，不只假设 `origin`。推送后还要按同一 commit SHA 核对实际触发的必需检查，按“核对 CI 状态与结论”一节读取 `status`／`conclusion`；拿不到结论时先确认仓库可见性和匿名只读是否已尝试，不以“某个 CLI 未登录”作为结论，也不把“已安排运行”当成通过。路径过滤导致的未触发按项目声明记录为预期，不计失败，但也不能替代该路径的验证；取消、跳过或失败不算通过，先修复或回退再继续。
 8. 运行期数据复核：任务数据库、日志、缓存、浏览器 profile 和可再生成产物不应随提交进入版本库；已追踪的按需 `git rm --cached`（保留本地文件），合法的合成或脱敏 fixture 须写明用途与例外规则。
