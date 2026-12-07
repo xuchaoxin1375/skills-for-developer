@@ -4,7 +4,8 @@ description: >
   仓库代码规模统计与报告：先定范围与行口径，再统计物理行、空行、注释行与代码/内容行，
   按源码、文档、配置、数据、锁文件分类，给出语言与目录分布，并用 tokei、scc、cloc
   或自带脚本交叉核对、解释差异。用于“这个仓库有多少行代码”、代码量/LOC 报告、语言占比、
-  仓库规模快照，以及多个统计工具结果不一致等请求。
+  仓库规模快照，以及多个统计工具结果不一致等请求；也覆盖没有 Scoop/winget 等包管理器时
+  按官方 Releases/官网下载与自带脚本回退。
   不用 LOC 做质量或健康评分（转 swe-gov）；单文件行数、构建体积、复杂度与覆盖率不在本 skill。
 ---
 
@@ -55,12 +56,52 @@ description: >
 
 项目里已有统计脚本时先复用并核对口径；通用能力回写本 skill，项目脚本只保留项目特有的排除项与分类映射，避免两份完整实现长期漂移。
 
-按平台安装（装不上时按 `network-access` 选镜像或代理，不把安装失败当成统计结论）：
+### 安装与选择
 
-- Windows：`scoop install tokei scc`；`cloc` 按本机包管理器可用包安装。
+先检查是否已装，不重复安装：
+
+```bash
+tokei --version
+scc --version
+cloc --version
+```
+
+默认按“官方预编译来源 → 系统包管理器 → 源码工具链 → 自带脚本”选择。官方预编译包括项目官网下载页、GitHub/GitLab Releases 和官方容器镜像；官网可能只放旧版，下载前先核对版本与维护状态。没有包管理器不是阻塞项。
+
+| 工具 | 官方预编译来源 | 校验 | 无资产或平台不匹配 |
+|---|---|---|---|
+| `scc` | GitHub Releases 的 `scc_<OS>_<arch>.tar.gz/.zip`；官方镜像 `ghcr.io/boyter/scc` | `checksums.txt` | 包管理器、`go install`、自带脚本 |
+| `cloc` | GitHub Releases 的 `cloc-<ver>.pl` / Windows `.exe`；官网 SourceForge 仍是 1.64 旧版 | 无官方 checksums | 包管理器、自带脚本 |
+| `tokei` | GitHub Releases；旧版有 `tokei-<target>.tar.gz` / `.exe`，v14、v15 未附资产（2026-12-07 核查） | 无统一 checksums | 包管理器、`cargo install tokei`、改用 `scc`/`cloc`、自带脚本 |
+
+`scc` 的下载、校验与安装示例（Linux x86_64）：
+
+```bash
+mkdir -p ~/.local/bin
+curl -LO https://github.com/boyter/scc/releases/latest/download/scc_Linux_x86_64.tar.gz
+curl -LO https://github.com/boyter/scc/releases/latest/download/checksums.txt
+sha256sum -c checksums.txt --ignore-missing
+tar -xzf scc_Linux_x86_64.tar.gz
+install -m 0755 scc ~/.local/bin/scc
+```
+
+macOS 用 `shasum -a 256` 对照 `checksums.txt`；Windows 用 `Invoke-WebRequest` 下载、`Get-FileHash -Algorithm SHA256` 对照、`Expand-Archive` 解压。`cloc` 的资产名含版本号，从 Releases 页面复制链接；没有校验文件时记录来源、版本与下载日期，不编造哈希。
+
+包管理器只在已有且版本可接受时使用；Windows 不要求 Scoop：
+
+- Windows：`winget install XAMPPRocky.Tokei`、`winget install BenBoyter.scc`、`winget install AlDanial.Cloc`；Scoop/Chocolatey 作备选。
 - macOS：`brew install tokei scc cloc`。
-- 有 Rust 工具链：`cargo install tokei scc`。
-- 其他：使用发行版包管理器或项目 release；版本以 `--version` 为准。
+- Debian/Ubuntu：`apt install tokei cloc`；`scc` 用 Releases。
+- Fedora：`dnf install tokei cloc`；`scc` 用 Releases 或 COPR。
+- Arch：`pacman -S tokei cloc`；`scc` 用 AUR 或 Releases。
+- Alpine：`apk add tokei cloc`；`scc` 用 Releases。
+- FreeBSD：`pkg install tokei scc cloc`。
+
+发行版包名与版本以本机仓库为准；Debian/Ubuntu 的 tokei 源码包名是 `rust-tokei`，二进制包名是 `tokei`。包管理器版本可能落后，报告记录 `--version`。
+
+源码工具链：`cargo install tokei`（Rust）、`go install github.com/boyter/scc/v4@latest`（Go 1.25+）；`cloc` 是 Perl 脚本，通常不需要编译。
+
+零外部工具：有 Python 3.9+ 时用 `python -X utf8 <skill>/scripts/count_loc.py .`；连 Python 也没有时，用 `git ls-files` 配合系统 `wc -l` 或 PowerShell `Measure-Object -Line` 只统计物理行，并在报告标注“未扣空行和注释、可能少算无结尾换行的最后一行”。这只是兜底，不用于正式对账。
 
 ## 工作流程
 

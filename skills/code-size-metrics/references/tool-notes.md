@@ -4,11 +4,111 @@
 
 ## 安装与版本
 
-- Windows：`scoop install tokei scc`；`cloc` 按 `scoop search cloc` 或 `choco search cloc` 的可用包安装。
-- macOS：`brew install tokei scc cloc`。
-- 有 Rust 工具链：`cargo install tokei scc`；`cloc` 另装。
-- Debian/Ubuntu：`apt install cloc`；`tokei`、`scc` 用 release 或 `cargo install`。
-- 统一核对：`tokei --version`、`scc --version`、`cloc --version`。
+先检查已装，不重复安装：
+
+```bash
+tokei --version
+scc --version
+cloc --version
+```
+
+默认顺序：**官方预编译来源 → 系统包管理器 → 源码工具链 → 自带脚本**。官方预编译包括项目官网下载页、GitHub/GitLab Releases、官方容器镜像；官网可能只放旧版，下载前核对版本、维护状态和校验文件。没有包管理器不是阻塞项。
+
+### 官方预编译来源
+
+| 工具 | 官方入口 | 资产 | 校验 | 备注 |
+|---|---|---|---|---|
+| `scc` | GitHub Releases、`ghcr.io/boyter/scc` | `scc_Darwin_arm64.tar.gz`、`scc_Darwin_x86_64.tar.gz`、`scc_Linux_arm64.tar.gz`、`scc_Linux_i386.tar.gz`、`scc_Linux_x86_64.tar.gz`、`scc_Windows_arm64.zip`、`scc_Windows_i386.zip`、`scc_Windows_x86_64.zip` | `checksums.txt`（SHA-256） | 单文件；解压后加入 PATH |
+| `cloc` | GitHub Releases；官网 `cloc.sourceforge.net` | GitHub：`cloc-<ver>.pl`、`cloc-<ver>.exe`；官网：1.64 旧版 | 无官方 checksums | 官网停留在 1.64（2026-12-07 核查），最新版用 GitHub Releases |
+| `tokei` | GitHub Releases | 旧版有 `tokei-<target>.tar.gz` / `.exe`；v14.0.0、v15.0.0 未附资产 | 无统一 checksums | 无资产时用包管理器或 `cargo install tokei`，不要猜 URL |
+
+`scc` 下载与校验（Linux x86_64）：
+
+```bash
+mkdir -p ~/.local/bin
+curl -LO https://github.com/boyter/scc/releases/latest/download/scc_Linux_x86_64.tar.gz
+curl -LO https://github.com/boyter/scc/releases/latest/download/checksums.txt
+sha256sum -c checksums.txt --ignore-missing
+tar -xzf scc_Linux_x86_64.tar.gz
+install -m 0755 scc ~/.local/bin/scc
+scc --version
+```
+
+macOS 没有 `sha256sum` 时：
+
+```bash
+shasum -a 256 scc_Darwin_arm64.tar.gz
+# 与 checksums.txt 中对应行比对
+```
+
+Windows PowerShell：
+
+```powershell
+Invoke-WebRequest -Uri https://github.com/boyter/scc/releases/latest/download/scc_Windows_x86_64.zip -OutFile scc.zip
+Invoke-WebRequest -Uri https://github.com/boyter/scc/releases/latest/download/checksums.txt -OutFile checksums.txt
+(Get-FileHash -Algorithm SHA256 .\scc.zip).Hash.ToLower()
+# 与 checksums.txt 中对应行比对
+Expand-Archive .\scc.zip -DestinationPath .
+```
+
+官方容器镜像（不安装，隔离运行）：
+
+```bash
+docker run --rm -it -v "$PWD:/pwd:ro" --network none ghcr.io/boyter/scc:master scc /pwd
+```
+
+生产或需要复现时固定 tag 或 digest，不用 `master` 作为长期版本。
+
+`cloc`：
+
+```bash
+# 最新版从 GitHub Releases 复制对应版本的 .pl 链接
+curl -LO https://github.com/AlDanial/cloc/releases/download/v2.12/cloc-2.12.pl
+chmod +x cloc-2.12.pl
+./cloc-2.12.pl --version
+```
+
+Windows 下载 `cloc-<ver>.exe`，重命名为 `cloc.exe` 后加入 PATH；源码 `.pl` 需要 Strawberry Perl 等解释器。官网 `https://cloc.sourceforge.net/` 仍展示 `cloc-1.64`，SourceForge 文件区最新条目是 2015 年的 v1.64；除非需要历史版本，否则不要把它当最新版。cloc 没有官方 checksums，报告记录版本、来源和下载日期，不编造哈希。
+
+`tokei`：
+
+```bash
+# 当前 Release 没有预编译资产时
+cargo install tokei
+
+# 或使用包管理器；固定旧版资产只在能接受旧语言表时使用
+```
+
+tokei 没有独立官网下载页；GitHub Releases 是官方预编译渠道。v14.0.0（2025-12-30）与 v15.0.0（2026-09-06）的 Release 未附预编译资产，v12.1.2 仍附有一批 target 资产。新版本无资产时优先包管理器或 `cargo install tokei`；使用旧版资产要在报告里记录版本，并接受语言表与新版不同。
+
+### 包管理器
+
+| 环境 | 命令 | 备注 |
+|---|---|---|
+| Windows（winget） | `winget install XAMPPRocky.Tokei`；`winget install BenBoyter.scc`；`winget install AlDanial.Cloc` | 不要求 Scoop；Win10 1809+ 需 App Installer，Win11 通常自带 |
+| Windows（Scoop） | `scoop install tokei scc cloc` | 版本可能落后 |
+| Windows（Chocolatey） | `choco install tokei scc cloc` | 版本可能落后 |
+| macOS | `brew install tokei scc cloc` | 也可用 MacPorts，端口名以 `port search` 为准 |
+| Debian/Ubuntu | `apt install tokei cloc`；`scc` 用 Releases | tokei 源码包名 `rust-tokei`，二进制包名 `tokei` |
+| Fedora | `dnf install tokei cloc`；`scc` 用 Releases 或 COPR `lihaohong/scc` | |
+| Arch | `pacman -S tokei cloc`；`scc` 用 AUR 或 Releases | |
+| Alpine | `apk add tokei cloc`；`scc` 用 Releases | |
+| FreeBSD | `pkg install tokei scc cloc` | |
+
+包名与版本以本机仓库实际搜索结果为准。2026-12-07 实测 winget 的 tokei 仍是 12.1.2、scc 4.1.0、cloc 2.12；发行版可能更旧。版本会直接影响语言表与统计结果，报告必须记录。
+
+### 源码工具链
+
+- `cargo install tokei`：需要 Rust；`cargo install tokei scc` 是错的，scc 是 Go 项目。
+- `go install github.com/boyter/scc/v4@latest`：需要 Go 1.25+。
+- cloc 是 Perl 脚本，不需要编译；Windows 源码版需要 Perl。
+
+### 离线与受限环境
+
+- scc 是单文件二进制，可从同 OS/arch 机器拷贝；Linux 注意目标机的 glibc/musl 与架构，macOS 注意系统版本，Windows 注意 x86_64/arm64。
+- cloc 的 `.pl` 是纯文本脚本，跨平台可读；Windows `.exe` 是单文件。
+- tokei 是 Rust 构建产物，跨 Linux 发行版拷贝可能受 glibc 版本限制；优先包管理器或本机 `cargo install`。
+- 没有网络、包管理器、Python 时，才用 `git ls-files` + `wc -l`（Unix）或 `Get-Content | Measure-Object -Line`（PowerShell）统计物理行；结果不扣空行/注释，二进制和长行也会干扰，只作粗略量级。
 
 下载失败、镜像和代理选路转 `network-access`；不把安装失败当成“仓库没有代码”。
 
