@@ -11,6 +11,8 @@
 
 `-Encoding UTF8` 只解决第一层；设置 `[Console]::OutputEncoding` 不会修复已误读的字符串。切换 pwsh 7 能改善默认文件解码，仍可能在第二层失败。`chcp 65001` 也不能替代文件读取编码和捕获端核验。
 
+用户报告交互终端乱码、agent 侧无法复现时，先比对两边的 `[Console]::OutputEncoding.CodePage`：agent 的 stdout 常被重定向，可能报 65001，而用户控制台（中文 Windows）是 936。可在一次性探针里把 `[Console]::OutputEncoding` 设为用户代码页，再执行同一原生命令并捕获（不改系统设置或用户 profile）；修复验证也在该模拟下做。2026-12-07 实测：设 936 后，`core.quotepath=false` 的仓库里 `$x = & git status --porcelain` 复现同样的 `涓巆odex…姣?md`，同一仓库改用 `ProcessStartInfo.StandardOutputEncoding=UTF8` 读取正常。
+
 ### 形态初判与码点裁决
 
 链路按“文件字节 → 字符串 → stdout 字节 → harness 文本 → 渲染”分层；字体缺字只表现为方框，与前三层的 mojibake 不同。形态只做初判：生僻汉字堆（UTF-8 按 GBK 解）指向读取层；`U+FFFD` 指向输出/捕获层（GBK 按 UTF-8 解）；`??` 指向 `$OutputEncoding` 的 ASCII 丢失。裁决以全 ASCII 码点为准，不凭显示文本：
