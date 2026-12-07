@@ -162,12 +162,12 @@ skills-for-developer/
 
 ### “同步”的检查范围
 
-用户说“同步”“同步仓库”“同步 skills”时，范围不止 git 提交；逐项核对，缺项要说明未做的原因。
+用户说“同步”“同步仓库”“同步 skills”时，默认包含远程仓库同步：本地检查、提交、推送与远端对齐都算同步范围，不止本地提交；逐项核对，缺项要说明未做的原因。
 
 - **偏好回写**：全局 `AGENTS.md` 的最新偏好按「同步 harness 配置偏好」比对，可跨机的差异合入真源；OpenCode `cli.json` 不再默认检查，只在用户明确要求“同步配置”时比对。
 - **镜像配置检查**：每次同步默认运行 `python -X utf8 skills/network-access/scripts/check_network_env.py`（只读、不联网），国内网络环境下重点核对 pip/uv、npm/pnpm/yarn、conda、git 与浏览器制品是否已切到可用镜像。发现未配置、仍指向官方源或明显不匹配时，在同步报告中列出并询问是否调整，不自动改本机全局配置；无异常时注明已检查。需要可达性结论时先询问，再加 `--probe`；脚本缺失时记为未执行，不阻断同步。
 - **skill 实体与索引**：本机新建或改过的 skill 已落真源，README 检索表与 `description` 语义一致；第三方名单的 `ref` 是否该更新。
-- **提交与远端对齐**：按仓库风格提交，再按「跨机器同步与对齐判定」核对每个远端。
+- **提交、推送与远端对齐**：按仓库风格提交；按「跨机器同步与对齐判定」先对齐，再逐个推送已配置远端，推送后重新核对。推送失败如实报告，不 `--force`。
 - **链接与检查**：`-VerifyOnly`、`check-skills.py`、`check-links.py` 通过；harness 侧无实体副本漂移。ZCode 全局 `AGENTS.md` 为 best-effort symlink，创建失败只提示、不阻断。
 - **OpenCode 插件**：检测到 `~/.config/opencode/plugins` 时，运行 `scripts/link-plugins.ps1 -VerifyOnly`（Linux `./scripts/link-plugins.sh --verify-only`），缺失、悬空链接或装载失败按[插件制品](../../docs/plugins.md)处理。插件实体随 `git pull` 更新；默认部署 `agents` 不处理插件，不能由 skills 的 `-VerifyOnly` 代替。
 
@@ -184,7 +184,7 @@ skills-for-developer/
    输出为 `<ahead> <behind>`；两者都为 `0` 才算对齐。
 4. **按结果处理**：
    - `behind > 0`、`ahead = 0`：先处理工作区未提交改动（提交或 stash），再 `git pull --ff-only`（或 `git merge --ff-only <remote>/<branch>`）后复跑第 3 步。
-   - `ahead > 0`、`behind = 0`：本地有未推送提交；按当前有效的提交与同步授权处理，获准 push 后重新 fetch 核对。失败处理遵循当前全局或仓库规则；网络诊断与可用路线按 `network-access`，重试仍受授权限制。
+   - `ahead > 0`、`behind = 0`：本地有未推送提交；同步任务默认包含推送，按当前全局或仓库规则推送各远端后重新 fetch 核对。失败处理遵循当前全局或仓库规则；网络诊断与可用路线按 `network-access`，重试仍受授权限制。
    - 双向非零：先报告分叉点和双方提交，不擅自 merge/rebase。用户明确要求同步后，把远端独有提交用 `merge --no-ff` 合入本地，再分别推送所有远端；不要 `--force`。合并后跑仓库检查，并用 `rev-parse` 确认本地与各远端指向同一提交。
 5. **报告核验事实**：写明 remote、branch、远端 SHA、本地 HEAD、ahead/behind，以及是否实际执行过 fetch；仓库文档登记但本机未配置、未推送的远端也要列出。ahead/behind 只描述提交历史；工作区有未提交改动时另用 `git status --short` 说明，不能把它算作已同步。不要用 `git status -sb` 的 `up to date` 代替远端结论；远端不可达时明确说“未能验证远端”。涉及远端操作时写明实际通道（直连、代理或镜像）。
 
