@@ -18,7 +18,7 @@ description: >
 提供通用响应式能力：视口、媒体/容器查询、流体、Grid/Flex、图片、偏好、国内适配；
 ③ `自适应-响应式设计/WebUI…面板侧边栏设计集锦-muse-spark1.3.html`（面板/侧栏三态、按钮梯子、验收读数案例）。
 ④ 本 skill 自带可运行对照 `references/demos/card-actions-responsive-demo.html`
-（卡片操作区四方案合一：换行基线 / 主操作+更多 / 图标 / 横滑，Priority+ 动态折叠 + 探针滑条，见 `overflow-squeeze.md`）。
+（卡片操作区四方案合一：换行基线 / 主操作+更多 / 图标 / 横滑，Priority+ 动态折叠 + 探针滑条，见 `overflow-squeeze.md`）；另含 `references/demos/split-download-button-demo.html`（拆分下载按钮：默认动作、菜单分组、窄屏合并、长任务状态）。
 ⑤ `自适应-响应式设计/极窄自适应/` 五项目（`responsive-card-layout-optimization-opus5.5max` 五级 em 阶梯/P0–P3/零 Observer 收纳/诊断探针为主，
 `responsive-card-layout-optimization-qwen3.8-27b` cqi 流体/对照演示台为辅，其余三项目补失效分类与样本切换；收敛见 `references/extreme-narrow.md`）。
 
@@ -84,6 +84,8 @@ description: >
 4. 都不符合 → 完整文字自然换行当基线（纵向长一点，好过看不懂、点不到）。
 5. 固定图标行只给熟悉、语义稳定、数量少、且每个都有准确可访问名的动作。
 6. 一律不用滑动/横向拖动/长按来发现操作。
+
+确定“放不下就进更多”之后，再定收纳精度：项少且优先级顺序与视觉顺序一致 → 简化模式（固定从一端收起，`patterns.md`“收纳精度”）；项多、主次差异明显或文案会变 → 精细模式（Priority+，见 `js-apis.md`）。
 
 #### 3——按容器宽度实现，不按设备名
 
