@@ -75,6 +75,8 @@ Windows 与 Linux/macOS 使用对应运行时和已有包管理器脚本；不�
 
 - **本地运行时版本与 CI 不一致时，本地通过不等于 CI 通过**：较新版本可能更宽松地接受测试夹具或 API 用法，旧版本才暴露品牌检查、流接口或默认行为差异；在 CI 同版本（或项目声明的最低支持版本）下复跑，或让两处对齐同一大版本。跨环境对象不要依赖某一实现的宽松接受，例如把测试环境的 `Blob` 直接作为 `Response` body，优先改用字符串、字节数组或该运行时原生对象。
 
+- **DOM 环境噪声不是通过信号**：jsdom/happy-dom 不实现 canvas、跨文档导航和真实下载。测试 setup 统一 stub `HTMLCanvasElement.prototype.getContext`，拦截带 `download` 或 `blob:` 的锚点点击；单例重定向（如退出登录）在用例内 stub `location.assign`。全量回归不应持续输出 `Not implemented`；出现时修测试环境，不把警告当通过。
+
 只有失败通知、拿不到 CI 日志时，按 [repo-gov](../../repo-gov/SKILL.md) 的“读取 CI 失败日志”只读使用本机 GitHub 凭据取 run/job 日志，或请用户粘贴失败片段；不要把重跑当诊断，也不在未看日志时改测试或断言。
 
 ### 测试提速与并行对照
