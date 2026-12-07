@@ -160,9 +160,9 @@ skills-for-developer/
 
 装载规则、失败排查与"插件 vs skill"分工见[插件制品](../../docs/plugins.md)。
 
-### “同步”的检查范围
+### skills 仓库同步的检查范围
 
-用户说“同步”“同步仓库”“同步 skills”时，默认包含远程仓库同步：本地检查、提交、推送与远端对齐都算同步范围，不止本地提交；逐项核对，缺项要说明未做的原因。
+用户只说“同步”时，默认目标是当前工作目录所属 Git 仓库，按全局规则的「提交与同步默认」处理；不要因为本 skill 被加载就切到真源仓库。以下清单只适用于同步对象是 skills 真源（含用户明确说“同步 skills”）或 harness 配置的情况：本地检查、提交、推送与远端对齐都算同步范围，不止本地提交；逐项核对，缺项要说明未做的原因。
 
 - **偏好回写**：全局 `AGENTS.md` 的最新偏好按「同步 harness 配置偏好」比对，可跨机的差异合入真源；OpenCode `cli.json` 不再默认检查，只在用户明确要求“同步配置”时比对。
 - **镜像配置检查**：每次同步默认运行 `python -X utf8 skills/network-access/scripts/check_network_env.py`（只读、不联网），国内网络环境下重点核对 pip/uv、npm/pnpm/yarn、conda、git 与浏览器制品是否已切到可用镜像。发现未配置、仍指向官方源或明显不匹配时，在同步报告中列出并询问是否调整，不自动改本机全局配置；无异常时注明已检查。需要可达性结论时先询问，再加 `--probe`；脚本缺失时记为未执行，不阻断同步。
@@ -222,7 +222,7 @@ harness 侧出现**实体目录**（非链接）即视为漂移：链接脚本�
 用户说“同步配置”“同步 opencode 设置/偏好”时，指把本机 TUI 偏好回写真源：OpenCode 侧真源是
 `config/opencode/cli.json`，对应本机 `%USERPROFILE%/.config/opencode/cli.json`
 （Linux `~/.config/opencode/cli.json`）；全局偏好真源是 `config/global-AGENTS.md`。
-该比对只在用户明确要求“同步配置”时执行，不随默认“同步 skills”触发。
+该比对只在用户明确要求“同步配置”时执行，不随默认“同步”触发。
 仓库 `config/` 只收非密配置；`opencode.json`（providers）与密钥（`service.json`、`auth.json`）不入库。
 
 先按[治理规范](references/skill-governance.md)的“用户级偏好与 skill 的归属”定位置并查重，再执行下面的比对与写入：
