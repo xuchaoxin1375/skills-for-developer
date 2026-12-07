@@ -26,7 +26,7 @@ description: >
 - **Git 远程访问**：默认优先 HTTPS URL（`https://...`）；SSH 仍是候选，在 HTTPS 不通、受限或用户明确要求时可用，不把 SSH 视为禁用。GitHub 加速镜像（如 `gh-proxy.com`）只读，仅用于 clone/fetch 与文件下载；推送与凭据走原站，不为镜像配置 `credential` 或 `pushurl`。切换前说明所选通道与原因。
 - **仓库与证据边界**：采集、抓取和 agent 运行产生的证据性产物默认不入库，放仓库外的证据目录或独立私有证据库；仓库只留源码、规则、脚本、测试、README 与合成 fixture。产物误入历史时，不只用 `git rm --cached`，按 `repo-gov` 的“生成物与运行证据：默认外部化”备份后重写历史。
 - **远程仓库与凭据**：受托创建 GitHub/Gitee 仓库时，先检查常见环境变量（`GITHUB_TOKEN`、`GH_TOKEN`、`GITEE_TOKEN`、`GITEE_ACCESS_TOKEN` 等）、`gh` 登录态和 credential manager，并用只读 API 验证是否可用；变量存在不等于有效，不回显 token。细节按 `repo-gov` 的“远程仓库创建与凭据发现”。
-- **路径**：优先使用 `/`；Windows 特殊路径和目标工具兼容性例外见 [路径分隔符](../shell-pitfalls/references/files-and-invocation.md#路径分隔符优先用-)。
+- **路径分隔符**：默认写 `/`，Windows 同样适用（如 `C:/repos/...`）；命令、文档和回复中的路径展示都按此执行，不因系统是 Windows 改用 `\`。UNC、长路径前缀、注册表/provider 路径和只接受 `\` 的目标工具例外，见 [路径分隔符](../shell-pitfalls/references/files-and-invocation.md#路径分隔符优先用-)。
 - **自建工具版本**：脚本/小工具采用本地日期时间 `YYYY.MM.DD.HHmm`，不手搓语义化版本；唯一真源在 `package.json` 的 `version`，其余位置运行时读取，并提供重打入口(如 `pnpm stamp`)。四段号仅用于本地 link/安装，不发布到只接受三段 semver 的 npm registry。
 - **Markdown 文档修改**：修改既有文档时，新增与改动内容按 `markdown-style` 规范执行，不迁就存量不规范写法；仅当明确要求延续原文档风格时才沿用；全文规范化需单独授权。
 - **API 与并列清单排版**：API 端点、命令、参数等并列清单逐项成行，不挤在一条长段落或无换行长行；局部增删只改对应行，便于评审和小 diff。细则见 `markdown-style` 与 `project-docs`。
