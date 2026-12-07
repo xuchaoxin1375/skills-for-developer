@@ -4,8 +4,8 @@ description: >
   仓库代码规模统计与报告：先定范围与行口径，再统计物理行、空行、注释行与代码/内容行，
   按源码、文档、配置、数据、锁文件分类，给出语言与目录分布，并用 tokei、scc、cloc
   或自带脚本交叉核对、解释差异。用于“这个仓库有多少行代码”、代码量/LOC 报告、语言占比、
-  仓库规模快照，以及多个统计工具结果不一致等请求；也覆盖没有 Scoop/winget 等包管理器时
-  按官方 Releases/官网下载与自带脚本回退。
+  仓库规模快照，以及多个统计工具结果不一致等请求；也覆盖先探测本机包管理器、代理/镜像
+  与下载速度，再在官方 Releases/官网、包管理器和自带脚本之间选择。
   不用 LOC 做质量或健康评分（转 swe-gov）；单文件行数、构建体积、复杂度与覆盖率不在本 skill。
 ---
 
@@ -66,7 +66,19 @@ scc --version
 cloc --version
 ```
 
-默认按“官方预编译来源 → 系统包管理器 → 源码工具链 → 自带脚本”选择。官方预编译包括项目官网下载页、GitHub/GitLab Releases 和官方容器镜像；官网可能只放旧版，下载前先核对版本与维护状态。没有包管理器不是阻塞项。
+先探测，再选择；不按“是否自带”排优先级：
+
+| 探测结果 | 选择 |
+|---|---|
+| `tokei`/`scc`/`cloc` 已安装且版本可接受 | 直接用，零下载 |
+| 包管理器已配置可信代理/镜像，且实际能下载 | 先用它；Windows 上 Scoop/Chocolatey 配好镜像或代理时，不必让 winget 排在前面 |
+| 官方预编译资产直连或经代理可达，校验完整 | 用 GitHub Releases、项目官网或官方镜像 |
+| 只有源码工具链 | `cargo install tokei` 或 `go install scc` |
+| 以上都不可用 | 自带 `count_loc.py`；没有 Python 时用系统行数工具做粗略物理行 |
+
+判断依据是实际可达性与下载速度、版本、校验和、权限和可复现性，不是“官方/自带/第三方”的标签。版本是否可接受看目标语言与输出格式，旧版能覆盖就不必为了最新版重装；优先用户级安装，避免为了统计工具申请管理员权限。先做一次有界下载或安装测试，超时就换通道，不反复重试。不要因为 winget 是系统自带就死等；也不要用未校验的第三方镜像替代官方源。
+
+下表是官方预编译资产清单，是否优先用取决于探测结果，不是固定顺序。
 
 | 工具 | 官方预编译来源 | 校验 | 无资产或平台不匹配 |
 |---|---|---|---|
@@ -74,7 +86,7 @@ cloc --version
 | `cloc` | GitHub Releases 的 `cloc-<ver>.pl` / Windows `.exe`；官网 SourceForge 仍是 1.64 旧版 | 无官方 checksums | 包管理器、自带脚本 |
 | `tokei` | GitHub Releases；旧版有 `tokei-<target>.tar.gz` / `.exe`，v14、v15 未附资产（2026-12-07 核查） | 无统一 checksums | 包管理器、`cargo install tokei`、改用 `scc`/`cloc`、自带脚本 |
 
-`scc` 的下载、校验与安装示例（Linux x86_64）：
+`scc` 的下载、校验与安装示例（Linux x86_64；适合 GitHub 直连或已走代理的场景）：
 
 ```bash
 mkdir -p ~/.local/bin
@@ -85,12 +97,14 @@ tar -xzf scc_Linux_x86_64.tar.gz
 install -m 0755 scc ~/.local/bin/scc
 ```
 
+如果 GitHub 直连慢，先看已配置镜像的包管理器；不要对同一个 URL 反复重试。
+
 macOS 用 `shasum -a 256` 对照 `checksums.txt`；Windows 用 `Invoke-WebRequest` 下载、`Get-FileHash -Algorithm SHA256` 对照、`Expand-Archive` 解压。`cloc` 的资产名含版本号，从 Releases 页面复制链接；没有校验文件时记录来源、版本与下载日期，不编造哈希。
 
-包管理器只在已有且版本可接受时使用；Windows 不要求 Scoop：
+包管理器按“已配置且能正常下载”选择；Windows 不要求 Scoop，也不默认 winget：
 
-- Windows：`winget install XAMPPRocky.Tokei`、`winget install BenBoyter.scc`、`winget install AlDanial.Cloc`；Scoop/Chocolatey 作备选。
-- macOS：`brew install tokei scc cloc`。
+- Windows：先探测 `winget`、`scoop`、`choco`，哪个已配置代理/镜像且能下载就用哪个。`winget install XAMPPRocky.Tokei`、`winget install BenBoyter.scc`、`winget install AlDanial.Cloc`；`scoop install tokei scc cloc`；`choco install tokei scc cloc`。winget 自带但下载慢时，直接换后面两种或官方资产，不反复重试。
+- macOS：`brew install tokei scc cloc`；已配置代理/镜像的 brew 通常比直连 GitHub 稳。
 - Debian/Ubuntu：`apt install tokei cloc`；`scc` 用 Releases。
 - Fedora：`dnf install tokei cloc`；`scc` 用 Releases 或 COPR。
 - Arch：`pacman -S tokei cloc`；`scc` 用 AUR 或 Releases。

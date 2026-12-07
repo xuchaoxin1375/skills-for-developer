@@ -12,7 +12,41 @@ scc --version
 cloc --version
 ```
 
-默认顺序：**官方预编译来源 → 系统包管理器 → 源码工具链 → 自带脚本**。官方预编译包括项目官网下载页、GitHub/GitLab Releases、官方容器镜像；官网可能只放旧版，下载前核对版本、维护状态和校验文件。没有包管理器不是阻塞项。
+先探测环境，再按“能用、好用”选择，不按“是否自带”排序：
+
+### 先探测
+
+| 探测结果 | 选择 |
+|---|---|
+| 已装且版本可接受 | 直接用 |
+| 包管理器已配置可信代理/镜像且能下载 | 先用它；Windows 的 Scoop/Chocolatey 可能比 winget 更适合国内网络 |
+| 官方预编译资产可达且校验完整 | 用 GitHub Releases、项目官网或官方镜像 |
+| 只有源码工具链 | `cargo install tokei` 或 `go install scc` |
+| 都不可用 | 自带脚本；没有 Python 时用系统行数工具 |
+
+判断依据：实际可达性与下载速度、版本、校验和、权限、可复现性。先做一次有界下载/安装测试，超时就换通道，不反复重试；不要只看“自带”或“官方”标签。
+
+Windows 探测示例（只读配置；不要粘贴完整代理地址）：
+
+```powershell
+Get-Command tokei, scc, cloc -ErrorAction SilentlyContinue
+winget --version
+winget --info
+scoop --version
+scoop config
+scoop bucket list
+choco --version
+choco config list
+choco source list
+git config --global --get http.proxy
+```
+
+- `scoop config` 看 proxy、scoop_repo 与镜像 bucket；`choco source list` 看源是否可达；`winget --info` 看版本与源。
+- 环境变量 `$env:HTTP_PROXY`、`$env:HTTPS_PROXY` 也能说明是否已有代理；只看是否存在，不打印完整值。
+- 已装且版本够用就直接用，不要为了“统一工具”重装。
+- 有界测试：只下载几 MB 的 release 资产或包索引并记录耗时；超时就换通道。
+
+下表是官方预编译资产清单，是否优先用取决于探测结果，不是固定顺序。
 
 ### 官方预编译来源
 
@@ -22,7 +56,9 @@ cloc --version
 | `cloc` | GitHub Releases；官网 `cloc.sourceforge.net` | GitHub：`cloc-<ver>.pl`、`cloc-<ver>.exe`；官网：1.64 旧版 | 无官方 checksums | 官网停留在 1.64（2026-12-07 核查），最新版用 GitHub Releases |
 | `tokei` | GitHub Releases | 旧版有 `tokei-<target>.tar.gz` / `.exe`；v14.0.0、v15.0.0 未附资产 | 无统一 checksums | 无资产时用包管理器或 `cargo install tokei`，不要猜 URL |
 
-`scc` 下载与校验（Linux x86_64）：
+`scc` 下载与校验（Linux x86_64；适合 GitHub 直连或已走代理的场景）：
+
+如果 GitHub 直连慢，先按探测结果改用已配置镜像的包管理器；不要对同一个 URL 反复重试。
 
 ```bash
 mkdir -p ~/.local/bin
@@ -85,9 +121,9 @@ tokei 没有独立官网下载页；GitHub Releases 是官方预编译渠道。v
 
 | 环境 | 命令 | 备注 |
 |---|---|---|
-| Windows（winget） | `winget install XAMPPRocky.Tokei`；`winget install BenBoyter.scc`；`winget install AlDanial.Cloc` | 不要求 Scoop；Win10 1809+ 需 App Installer，Win11 通常自带 |
-| Windows（Scoop） | `scoop install tokei scc cloc` | 版本可能落后 |
-| Windows（Chocolatey） | `choco install tokei scc cloc` | 版本可能落后 |
+| Windows（winget） | `winget install XAMPPRocky.Tokei`；`winget install BenBoyter.scc`；`winget install AlDanial.Cloc` | 系统自带概率高；下载 GitHub 资源慢时不要死等，换 Scoop/Chocolatey 或官方资产 |
+| Windows（Scoop） | `scoop install tokei scc cloc` | 已配置代理/镜像时优先；不要求系统自带 |
+| Windows（Chocolatey） | `choco install tokei scc cloc` | 已配置源/代理时优先 |
 | macOS | `brew install tokei scc cloc` | 也可用 MacPorts，端口名以 `port search` 为准 |
 | Debian/Ubuntu | `apt install tokei cloc`；`scc` 用 Releases | tokei 源码包名 `rust-tokei`，二进制包名 `tokei` |
 | Fedora | `dnf install tokei cloc`；`scc` 用 Releases 或 COPR `lihaohong/scc` | |
