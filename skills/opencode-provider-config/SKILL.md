@@ -50,13 +50,13 @@ curl.exe -s -m 30 <baseURL>/v1/models -H "Authorization: Bearer <KEY>"
 证据优先级与停止条件：
 
 1. 网关 `/api/pricing` 的 description / tags，代表渠道真实限制。
-2. 聚合目录：`python -X utf8 scripts/model_info.py --source openrouter <系列名>`（Windows 用 `python`，*nix 用 `python3`；一次一个 pattern，命中即停）。脚本只给上下文、模态、工具与布尔推理，不含档位；`reasoning=true` 不代表支持任意档位。
+2. 已知模型 slug 时优先查 OpenRouter 或 Vercel AI Gateway 的单模型 endpoint（见参考文档“通用参数来源”）；按关键词批量筛选可用 `python -X utf8 scripts/model_info.py --source openrouter <系列名>`（Windows 用 `python`，*nix 用 `python3`；一次一个 pattern，命中即停）。脚本只给上下文、模态、工具与布尔推理，不含档位；`reasoning=true` 不代表支持任意档位。
 3. 只在聚合源冲突、或档位缺证据时查官方模型卡 / 发布说明。
 
 - 每个模型最多 2 次外部查询；同系列已确认的档位集合可直接复用，交付注明依据。
-- 渠道标称上限低于聚合源时按渠道配，其余按 OpenRouter 类聚合值配；理由写一行，不展开论证。
+- 渠道标称上限低于聚合源时默认按渠道配，其余按 OpenRouter 类聚合值配；用户明确要求把本地预算设得更高时，按参考文档的覆盖说明处理。理由写一行，不展开论证。
 - 取不到就留空或只写 `supported: true`，标“未知/未验证”；不猜数值，不拿通用 128K/32K 冒充真实能力。
-- 字段映射、档位集合与验收口径见 [模型参数配置](references/model-parameters.md)。
+- 字段映射、档位集合、通用参数来源与验收口径见 [模型参数配置](references/model-parameters.md)。
 
 ### 4. 写配置并核对目录
 

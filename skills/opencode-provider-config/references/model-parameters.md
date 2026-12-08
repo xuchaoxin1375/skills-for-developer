@@ -5,9 +5,36 @@
 ## 先核实什么
 
 - **模型身份与渠道**：记录实际请求 ID、上游模型版本、套餐/路由；展示名和同系列名称不能证明能力相同。网关别名不明时先问清，不能靠模型自己回答身份来取证。
-- **能力证据**：优先查上游官方模型卡，网关说明用于核对明确的渠道差异；思考档位按下文的公开档位配置基线处理。OpenRouter、models.dev、LiteLLM 只作参数线索，不用其他模型或渠道的条目代替目标模型规格。
+- **能力证据**：优先查上游官方模型卡与目标网关目录，网关说明用于核对明确的渠道差异；思考档位按下文的公开档位配置基线处理。第三方聚合只作参数线索，不用其他模型或渠道的条目代替目标模型规格；来源、体积与取数顺序见“通用参数来源”。
 - **控制范围**：是否会推理、是否能关闭、是否能选努力等级、是否能设 token 预算是不同问题。`supported_parameters` 含 `reasoning` 或布尔 `reasoning=true` 只证明有限信息，不给出合法等级集合。
 - **缺失与冲突**：区分 `false`、空列表与未提供。证据冲突时先查模型版本和渠道限制；未决项标未知，保留已有可靠配置，不用一次文本应答推断所有能力。
+
+## 通用参数来源
+
+按“渠道 → 单模型目录 → 官方模型卡 → 聚合目录”取数，避免默认下载整份目录。来源、体积与适用边界如下：
+
+| 来源 | 入口 | 适用 | 边界 |
+| --- | --- | --- | --- |
+| 目标网关 | `/v1/models`、`/api/pricing` | 当前渠道真实窗口、输出上限、价格与分组 | 最终以此为准；上游更大不代表该渠道可用 |
+| OpenRouter 单模型 | `GET https://openrouter.ai/api/v1/models/{author}/{slug}/endpoints` | 上游窗口、各 provider 的 `context_length` / `max_completion_tokens`、模态、参数与价格 | 需要先拿到 slug；免费或私有模型可能没有条目 |
+| Vercel AI Gateway 单模型 | `GET https://ai-gateway.vercel.sh/v1/models/{provider}/{model}` | `context_window`、`max_tokens`、模态、`reasoning_options` 与价格 | 目录覆盖有限，字段可能滞后 |
+| 官方模型卡/文档 | 厂商模型页、Hugging Face card | effort 档位、模态、上游规格与默认值 | 不能替代当前渠道限制 |
+| LiteLLM 单模型页 | `https://models.litellm.ai/models/{slug}` | 多 provider 窗口、价格与功能标记 | 全量 JSON 约 5.4MB；字段可能混用输入/输出上限 |
+| Artificial Analysis | `GET https://artificialanalysis.ai/api/v2/language/models`，`x-api-key` | 能力、性价比与价格对比 | 免费层 100 次/天；模型详情等需 Pro |
+| LLM Stats | `GET https://api.llm-stats.com/stats/v1/models/{id}`，Bearer | `context_window`、provider 价格与基准 | 免费层 500 次/天；聚合数据，仍以网关/官方为准 |
+| Helicone registry | `GET https://api.helicone.ai/v1/public/model-registry/models` | 无鉴权快速筛选 | 约 464KB；目录可能滞后 |
+| models.dev | `https://models.dev/api.json` | 兜底、模型 ID 发现 | 全量约 6.8MB，不作为默认来源 |
+
+推荐顺序：
+
+- 先查目标网关目录/定价，确定该渠道的真实上限。
+- 需要上游交叉核对时，用 OpenRouter 单模型 endpoints 与 Vercel 单模型；两者字段不一致时回到网关或官方卡。
+- effort 档位、模态和默认值以官方模型卡为准；`supported_parameters` 含 `reasoning` 只说明支持推理，不说明合法档位。
+- LiteLLM 单模型页用于补 provider 覆盖与功能标记；需要批量筛选时用 `scripts/model_info.py`，不要把整份 LiteLLM JSON 读入上下文。
+- Artificial Analysis 与 LLM Stats 用于选型、性价比和价格对比，不直接作为 `limit` 的唯一依据。
+- `models.dev` 只在其他来源缺条目时兜底；不要为了查一个模型下载完整 `api.json`。
+
+OpenCode 自己的推理目录也可用 `Bearer public` 免真实 key 查询，例如 `https://opencode.ai/inference/openai/v1/models` 含 free 模型的 limit 与 capabilities；这类网关目录优先于第三方聚合。`scripts/model_info.py` 的 `auto` 顺序为 OpenRouter → LiteLLM → models.dev，适合按关键词筛选；已知 slug 时优先用上面的单模型接口。
 
 ## 证据映射到哪里
 
@@ -26,7 +53,7 @@
 
 **新建条目要警惕回退假设**：V2 官方文档说明，未进入 catalog 的模型默认假设支持工具、文本/图片输入、文本输出，并给出通用窗口与输出值。这不是能力检测。已知纯文本或无工具支持的模型应显式纠正；未知项必须在交付中说明，不能称为“完整配置”。
 
-`limit` 是 OpenCode 的预算声明，不会扩展网关能力。总窗口、独立输入限制、为回答和思考预留的输出空间共同约束可用输入；不能把 `limit.context` 当作全部可供用户粘贴的文本长度。思考 token 是否占输出预算以具体 API 为准。仅改窗口不必顺带改压缩策略，也不要通过超长付费请求默认探测极限。
+`limit` 是 OpenCode 的预算声明，不会扩展网关能力。总窗口、独立输入限制、为回答和思考预留的输出空间共同约束可用输入；不能把 `limit.context` 当作全部可供用户粘贴的文本长度。思考 token 是否占输出预算以具体 API 为准。仅改窗口不必顺带改压缩策略，也不要通过超长付费请求默认探测极限。默认按网关标称上限配置；用户明确要求把本地预算设得更高时，可以按用户要求写入，但交付必须写明网关未验证、超过标称值的请求可能失败，并保留可回退值。
 
 ## 思考档位与默认行为
 
@@ -115,4 +142,4 @@ V2 根据 `capabilities.reasoning` 与所选 `package` 生成 variants：
 3. **按授权验证**：目录出现档位只证明 OpenCode 识别，不证明网关接受或真的执行了该档。用户明确授权后才做最小真实请求或本地模拟请求检查；验思考选项要看请求映射与网关反馈，验图片要用有明确答案的小图，验工具要覆盖调用及工具结果回传。不逐个穷举全部档位，不为参数补全默认跑付费 harness 或抓包。
 4. **说明结论**：交付目标模型与变更字段、依据和未决项；分别写“文档已核实”“服务目录已识别”“真实调用已验证/未执行”。文本 `OK` 不能证明图片、工具、各思考等级或最大窗口都已验证。
 
-桌面走查时至少考虑：公开完整档位而渠道未声明时仍完整配置，并标明未实测；渠道明确限制或可复现地拒绝某档时才按依据缩减；纯文本模型不能继承为图片输入；只知“支持推理”不能凭空列等级；只支持 budget 时不能抄 effort；网关低于上游窗口时不能按上游更大值配置；已有模型只改一个字段时不能丢掉其他选项。
+桌面走查时至少考虑：公开完整档位而渠道未声明时仍完整配置，并标明未实测；渠道明确限制或可复现地拒绝某档时才按依据缩减；纯文本模型不能继承为图片输入；只知“支持推理”不能凭空列等级；只支持 budget 时不能抄 effort；网关低于上游窗口时默认按网关配置，用户明确要求覆盖时按“证据映射到哪里”中的覆盖说明处理；已有模型只改一个字段时不能丢掉其他选项。
