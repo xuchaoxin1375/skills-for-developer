@@ -27,6 +27,7 @@
 | Field | 可见 label、必填/optional、labelAside 计数、帮助或错误；错误文字与图标 | Input/Select/Textarea 按 id 推导描述 ID，但元素未必存在，关联需核对，P1 |
 | 输入框 | 默认高 36，等宽选项、前后图标、禁用态、focus ring；TXT 等长文本用 textarea | 保留控件边框/密度/焦点视觉；原输入边框对比需修，P1/P9 |
 | 页面区块 | PageHeader、Card、Alert、EmptyState、InfoTip、CollapsibleCard | 标题和状态概括在折叠后仍可见；错误/空态不能只复制静态文字，P2 |
+| 重要动作说明 | 批量、外部请求、删除/覆盖等动作在按钮旁写清范围、请求量、耗时和副作用；InfoTip 用真实按钮，可聚焦、可点击固定，触摸屏可用 | 不用 `title` 作唯一入口；触摸目标与浮层避让按[交互规范](../../frontend-design/references/interaction.md#重要动作的信息入口infohint)，实体在 P2 |
 
 ## 浮层与反馈
 
