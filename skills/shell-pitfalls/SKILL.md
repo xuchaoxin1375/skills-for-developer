@@ -44,6 +44,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 - 脚本变量名避开自动变量（`$home`、`$host`、`$pid`、`$input`、`$args`、`$error`、`$profile` 等）：名称不区分大小写，`$home` 与 `$HOME` 冲突，赋值时报 `Cannot overwrite variable ...`，脚本仍会继续执行后面的语句。
 - 必需 cmdlet 操作用 `-ErrorAction Stop`；每个原生程序后立即检查 `$LASTEXITCODE`，失败则按契约退出，不让后一条成功命令掩盖失败。诊断与业务输出分流，不混入 `Format-*` 展示对象。
 - 轮询 JSON API 或后台任务时先确认响应层级：单资源常包在 `data`／`item` 等字段，关键状态为空立即失败并打印实际结构；按明确终态字段退出，固定超时只作兜底。能从产品面板或事件流观察进度时不手写轮询。
+- **重命令先控并发再跑。**全量测试、构建、批量处理常按核数起满 worker；执行前先看帮助或配置确认默认并行度来源，本机资源有限或同机有其他负载时用其上限选项封顶，先小范围验证再跑全体量；出现争抢超时或残留进程先降档再重试，不靠重试换取通过。
 - 直接调用优先 `& $exe @argumentList`，不用 `Invoke-Expression` 拼接执行。路径、空参数、JSON 与多层引号不确定时离线核对 argv，不用外部收费请求试错。
 - `.cmd` 包装会把命令行交给 cmd.exe 二次解析：npm 式 `@node "cli.js" %*` 收到未加引号的 `&`、`|`、`<` 时会被截断或当成重定向。cmd 里给参数加引号可避免；PowerShell 的变量参数不会自动带上引号，仍会被截断，改用 `.ps1` 包装、`--%` 或直接调用 Node。细节见[文件与程序调用](references/files-and-invocation.md#cmd-包装与命令行二次解析)。
 - 多段命令、含中文或嵌套引号的复杂命令写成 `.ps1` 再用 `-File` 调用，不在 `-Command` 里拼引号链；行内只保留单条可读命令。
