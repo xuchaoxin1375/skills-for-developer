@@ -82,6 +82,22 @@ function withVTNamed(update, name, dur = '420ms') {
    错峰：old 快照先走（约 60% 时长），new 快照延迟进（约 80% 时长 + 18% delay）；
    禁给 old 写 animation:none，否则新快照未到时旧盖直接硬切。 */
 
+## 主题切换涟漪（圆形扩散）
+
+```js
+// 触发点为圆心，new(root) 以 clip-path circle 扩散揭示；不支持/reduced-motion 瞬时切换
+function rippleTheme(update, x, y) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { update(); return; }
+  const vt = document.startViewTransition(update); // React 内 update 包 flushSync
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  vt.ready.then(() => document.documentElement.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }));
+}
+/* CSS：::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+   涟漪揭示依赖 new 在上以 clip-path 覆盖，old 无动画直接退场；new 的 z-index 高于 old。 */
+```
+
 ## WAAPI（变速/拖动/cancel 安全）
 
 ```js

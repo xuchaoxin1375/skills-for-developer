@@ -63,6 +63,7 @@ description: Web 动画的技术选型、实现与排障：CSS Transition/Animat
 - `transitionend` 每属性一次；值未变、零时长或取消时可能不触发。退出清理覆盖完成、取消、无动画与卸载，不用 `.01ms` 保事件。
 - `will-change` 临前加事后删；禁全局常驻、`translateZ(0)` 迷信、`setInterval 16ms`；读写交错=强制同步布局，先批量读再批量写（或 rAF 合批）。
 - React：FLIP 测量用 `useLayoutEffect`（`useEffect` 会闪一帧瞬移）；VT 回调内 `flushSync` 提交；卸载 `cancel()`，StrictMode 双挂载要求初始化可重复；列表用稳定 `key`。
+- 主题深浅切换做涟漪扩散时：View Transitions 圆形 `clip-path` 从触发点扩散（new 在上、old 无动画），无 API 或 reduced-motion 瞬时切换并保留终态；写法见 `references/snippets.md` 主题切换涟漪。
 - 弹簧物理：`F = -k(x-target) - c·v`，`v += F*dt; x += v*dt`，dt 秒且钳 ≤0.032~0.05；过冲克制（按钮/危险操作无回弹）。
 - 全局控制用 `document.getAnimations()` 批量 `pause()/updatePlaybackRate()`，做全站暂停与慢放，不必逐个持有引用。
 - SVG 原点加 `transform-box:fill-box`；SMIL 暂停须 `pauseAnimations()`，CSS 停不住它。
