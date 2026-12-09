@@ -5,6 +5,7 @@
 ## Blocking (MUST, CI)
 
 - [ ] No unintended h-overflow at supported widths, affected breakpoint boundaries and regression widths; record the selected matrix. [L]
+- [ ] Scroll reachability: every bounded scroll region (fixed-height workspaces, multi-pane editors) can scroll its last control into the region rect at supported heights including short viewports; no text/interactive content is clipped outside an `overflow:hidden` ancestor without a scroll path. Horizontal-overflow and first-screen checks do not cover this. [L-02,L-09]
 - [ ] New/changed routes or app shell: page-container padding/max-width matches sibling pages at 1280/390; full-bleed rules hit only intended routes; horizontal-overflow checks alone are not enough. [G-11]
 - [ ] Reflow 320-equiv single column, no 2D scroll. [L-07]
 - [ ] axe checks pass on applicable routes/states; record scope and resolve relevant incomplete/manual items. [A]
