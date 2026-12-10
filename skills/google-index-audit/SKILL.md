@@ -52,6 +52,9 @@ python -X utf8 scripts/check_google_index.py -i <domains.txt> -o <index.csv>
 | `--pages` | 每个域名最多抓 N 页结果 | 1 |
 | `--with-urls` | 在 CSV 里额外写入 `sample_urls` 列 | 关闭（默认不写 URL） |
 | `--max-urls` | 每个域名最多记录 N 条 URL，仅在 `--with-urls` 时生效 | 30 |
+| `--retries` | 失败或 0 结果时在同一轮内重试 N 次 | 1 |
+| `--no-confirm-empty` | 0 结果不重试，直接记 `no_results` | 关闭（默认复核一次） |
+| `--retry-empty` | 续跑时把 `no_results` 也当待查，重新确认 | 关闭 |
 | `--min-delay` / `--max-delay` | 两次查询的随机间隔秒数 | 4 / 9 |
 | `--timeout-ms` | 单次浏览器脚本超时 | 45000 |
 | `--no-auto-solve` | 不自动点 reCAPTCHA 勾选框，遇到验证码直接停 | 自动尝试一次 |
@@ -66,6 +69,7 @@ python -X utf8 scripts/check_google_index.py -i <domains.txt> -o <index.csv>
 流程建议：
 
 - 先 `--limit 5` 试跑，确认输出与浏览器行为正常再全量
+- 失败和 0 结果默认都会在同一轮内复核一次：失败重试、0 结果再查一遍才定论；历史数据要复核 0 结果时加 `--retry-empty`
 - 全量时保持 3–7 秒间隔；151 个域名约 20–35 分钟
 - 中断或验证码后先人工在浏览器处理，再 `--resume` 续跑，不要重跑已完成部分
 - 需要归档或对比历史，把输出文件名带上批次与时间，例如 `google-index-dms-20261210-1640.csv`

@@ -190,11 +190,11 @@ def load_domains(paths: Sequence[Path], inline: Sequence[str]) -> list[str]:
     return ordered
 
 
-def done_domains(csv_path: Path) -> set[str]:
+def done_domains(csv_path: Path, retry_empty: bool = False) -> set[str]:
     """只把拿到结论的行算作已完成；error/captcha/consent 会在续跑时重查。"""
     if not csv_path.exists():
         return set()
-    finished = {STATUS_OK, STATUS_NONE}
+    finished = {STATUS_OK} if retry_empty else {STATUS_OK, STATUS_NONE}
     with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
         return {
             row["domain"]
@@ -396,6 +396,12 @@ def build_parser() -> argparse.ArgumentParser:
                         help="开跑前用该域名探测会话是否可用（默认 wikipedia.org）")
     parser.add_argument("--no-canary", action="store_true",
                         help="跳过 canary 检查（被软封时可能把 0 结果误写成收录量）")
+    parser.add_argument("--retries", type=int, default=1, metavar="N",
+                        help="失败或 0 结果时在同一轮内重试 N 次（默认 1）")
+    parser.add_argument("--no-confirm-empty", action="store_true",
+                        help="0 结果不重试，直接记 no_results")
+    parser.add_argument("--retry-empty", action="store_true",
+                        help="续跑时把 no_results 也当待查，重新确认（怀疑软封时用）")
     parser.add_argument("--dry-run", action="store_true",
                         help="只列出待查询域名，不启动浏览器")
     parser.add_argument("--no-delay", action="store_true",
@@ -420,7 +426,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     output = Path(args.output)
     if args.resume:
-        completed = done_domains(output)
+        completed = done_domains(output, args.retry_empty)
         pending = [item for item in domains if item not in completed]
         log(f"续跑：已完成 {len(domains) - len(pending)} 个，待查 {len(pending)} 个")
     else:
@@ -496,12 +502,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             log(f"canary 通过（{canary_approx} 条）")
 
         for index, domain in enumerate(pending, start=1):
-            payload, status, note, elapsed = query(domain, index)
+            attempts = max(1, args.retries + 1)
+            payload: dict[str, Any] | None = None
+            status, note, elapsed = STATUS_ERROR, "", 0.0
+            for attempt in range(attempts):
+                payload, status, note, elapsed = query(domain, index * 10 + attempt)
+                retryable = status == STATUS_ERROR or (
+                    status == STATUS_NONE and not args.no_confirm_empty
+                )
+                if not retryable or attempt == attempts - 1:
+                    break
+                log(f"  {domain} 首次结果 {status}，{2 + attempt * 2}s 后重试")
+                time.sleep(2 + attempt * 2)
             row = make_row(domain, payload, status, note, elapsed, args.max_urls, args.with_urls)
             write_row(output, row, fields)
             counts[status] = counts.get(status, 0) + 1
+            attempt_note = "" if attempt == 0 else f" [重试 {attempt} 次]"
             log(f"{index}/{len(pending)} {domain} → {status}"
-                f" {row['indexed_text'] or '-'} ({elapsed:.1f}s)")
+                f" {row['indexed_text'] or '-'} ({elapsed:.1f}s){attempt_note}")
 
             if status in (STATUS_CAPTCHA, STATUS_CONSENT, STATUS_FORBIDDEN):
                 tab_hint = ""

@@ -44,6 +44,8 @@ CSV 是追加写入：中断续跑时，`error`、`captcha`、`consent`、`forbi
 
 脚本的 canary 就是用来区分两者：canary 没过说明整台浏览器或出口不可用，此时任何 0 结果都不能写进结论。批次跑完出现大量 0 时，先回看当次 canary 是否通过。
 
+单个域名的 0 结果默认会再查一次才记 `no_results`（`--no-confirm-empty` 关掉）。怀疑某批数据是软封产出的，用 `--resume --retry-empty` 重新确认那些 0。
+
 ## 收录率
 ```
 收录率 = indexed_approx / 站点可索引页面数
