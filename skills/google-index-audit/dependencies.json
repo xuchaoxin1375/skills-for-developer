@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "requirements": [
+    {
+      "id": "python",
+      "required": true,
+      "alternatives": [
+        { "kind": "runtime", "name": "python", "minVersion": "3.10" },
+        { "kind": "runtime", "name": "python3", "minVersion": "3.10" }
+      ],
+      "hint": "批量收录查询脚本需要 Python 3.10+；只用浏览器手工查单站时不依赖它"
+    },
+    {
+      "id": "browse",
+      "kind": "command",
+      "name": "browse",
+      "required": true,
+      "hint": "用真实浏览器执行 site: 查询并规避登录态验证码；缺失时按 browser-automation 安装并连接浏览器"
+    }
+  ]
+}
