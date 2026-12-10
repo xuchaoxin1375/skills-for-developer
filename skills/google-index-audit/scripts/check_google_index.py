@@ -351,6 +351,27 @@ def make_row(domain: str, payload: dict[str, Any] | None, status: str, note: str
     return row
 
 
+def output_health(csv_path: Path) -> tuple[int, int]:
+    """返回（唯一域名数，终态行缺收录值的数量）。"""
+    if not csv_path.exists():
+        return 0, 0
+    latest: dict[str, dict[str, str]] = {}
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            domain = row.get("domain")
+            if not domain:
+                continue
+            prev = latest.get(domain)
+            if prev is None or row.get("checked_at", "") >= prev.get("checked_at", ""):
+                latest[domain] = row
+    missing = sum(
+        1
+        for row in latest.values()
+        if row.get("status") in (STATUS_OK, STATUS_NONE) and not (row.get("indexed_approx") or "").strip()
+    )
+    return len(latest), missing
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="check_google_index.py",
@@ -539,6 +560,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             close_tab(browse, fixed_tab)
 
     elapsed_total = time.time() - started
+    unique, missing = output_health(output)
+    log(f"校验：CSV 唯一域名 {unique} 个，终态缺收录值 {missing} 个")
     log("完成："
         f"indexed={counts.get(STATUS_OK, 0)} "
         f"no_results={counts.get(STATUS_NONE, 0)} "
