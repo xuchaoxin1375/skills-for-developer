@@ -33,7 +33,7 @@
   · 采集模式(产品数据采集):按「采集频率」的采样间隔推进时间轴并真实等待,
     窗口时长不变、点数随间隔换算(如 60 秒窗口 + 5 秒/点 ≈ 12 点);
     窗口控件随秒/分钟单位切换,可下拉或手填;默认仅显示「请求数/秒」指标
-  · 人工操作优先:拖动滑条/调整日期即暂停推进并弹醒目提示;
+  · 人工操作优先:拖动滑条/调整起止日期时间即暂停推进并弹醒目提示;
     恢复推进必须手动点击「继续推进」,绝不自动恢复;
     鼠标滚轮缩放只同步窗口、不阻断推进(事件带 batch 区分于滑条拖动)
   · 最近N天滚轮双向可调(捕获阶段接管,不滚动页面):向上滚窗口天数按比例逐级收窄
@@ -78,8 +78,14 @@
   · 页面底部「使用说明」可折叠卡片:曲线开关与分图数量/数据源与时间轴/缩放、推进与采样/
     视图与图例/样式与数据模拟 五组速览(图标+彩色圆点要点),首组跨两列强调核心联动;
     桌面两列宽卡片留白充足不拥挤,原生 details 折叠,箭头随展开旋转,不占用默认布局空间
-  · 日期控件:起/止彩色角标区分边界,点击整块区域即可打开日历(showPicker)
-  · 滑条两端日期常驻显示于图表下方,随缩放实时更新
+  · 日期时间控件(两模式共用同一组,置于设置面板):起/止彩色角标区分边界,点击整块区域即可打开选择器
+    (showPicker);分钟精度(step=60)。改起止即按绝对区间重建数据并暂停推进,与窗口预设/
+    底部滑条同属一条时间轴、最后操作为准;输入值始终同步为实际首尾点时刻(商业按天对齐
+    当日 00:00、采集按采样间隔对齐到节拍),起>止或不完整时提示并恢复当前区间(不设点数上限)。
+    时间窗口(全览/最近)与日期时间区间同置设置面板:自定义生效期间窗口组隐藏、原位显示
+    「自定义区间 起~止」芯片且日期时间组才可见(✕ 退出后按最近窗口重新锚定并恢复窗口组),
+    避免相对窗口暗示锚定当前时刻而与历史时段冲突;「最近」下拉末尾有「自定义日期时间…」入口直达该组
+  · 滑条两端日期时间常驻显示于图表下方,随缩放实时更新(完整 YYYY-MM-DD HH:mm)
   · 底部留白充足:网格底部与滑条之间保留约 20px 空隙,横坐标标签完整可见不贴滑条;
     左侧留白固定为首刻度标签留位(首轴常显),长数值(如 09:30:50)不会被裁切
   · 桌面端鼠标拖拽框选可放大查看细节(合图主图与每个分图小表通用);
@@ -374,59 +380,6 @@
                         class="px-3 py-1 text-xs font-medium rounded-md transition-all text-slate-600">产品采集</button>
                 </div>
 
-                <!-- 窗口选择:商业=全览持续增长 /「最近 N天」滚动;采集=「最近 N秒/分钟」滚动(单位随粒度) -->
-                <div id="wndGroup" class="flex items-center gap-2">
-                    <button onclick="selectWindow(0)" id="wndFull"
-                        class="px-3 py-1.5 bg-white text-indigo-600 text-xs font-medium rounded-lg border border-slate-300 shadow-sm">全览</button>
-                    <!-- 自定义下拉(替代原生 datalist,避免双箭头):可下拉选择,也可直接输入数值 -->
-                    <div
-                        class="relative flex items-center gap-1 bg-white px-3 py-1.5 rounded-lg border border-slate-300 shadow-sm">
-                        <span class="text-xs text-slate-500 whitespace-nowrap">最近</span>
-                        <input id="windowInput" value="" placeholder="如 7 天" onfocus="this.select()"
-                            class="bg-transparent text-xs outline-none text-slate-700 w-20 pr-6">
-                        <button id="windowArrow" type="button" aria-label="选择窗口"
-                            class="absolute right-1 flex items-center justify-center w-5 h-5 text-slate-400 hover:text-indigo-600">
-                            <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M19 9l-7 7-7-7"></path>
-                            </svg>
-                        </button>
-                        <div id="windowMenu"
-                            class="hidden absolute top-full left-0 right-0 mt-1 z-20 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 精确日期选择器:起/止分列两侧,中间竖线+箭头圆徽分隔,边界一目了然;
-                     手机端整行居中展示,各元素等高对齐 -->
-                <div id="dateGroup"
-                    class="flex flex-wrap items-center justify-center sm:justify-start gap-1 sm:gap-0 bg-slate-50 pl-3 pr-3 py-2 rounded-lg border border-slate-200">
-                    <div class="flex items-center gap-1.5 sm:pr-2.5">
-                        <span
-                            class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 select-none">起</span>
-                        <label class="flex items-center cursor-pointer">
-                            <input type="date" id="startDate" value="2026-08-01" onclick="openDatePicker(this)"
-                                class="bg-transparent text-xs outline-none text-slate-700 h-7 w-24 sm:w-32 rounded">
-                        </label>
-                    </div>
-                    <!-- 分隔设计:竖线 + 箭头圆徽(与输入框等高 h-7) -->
-                    <div class="relative shrink-0 flex items-center justify-center w-5 h-7">
-                        <span class="absolute left-1/2 -translate-x-1/2 top-1 bottom-1 w-px bg-indigo-200"></span>
-                        <span
-                            class="relative w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] leading-none shadow-sm select-none">→</span>
-                    </div>
-                    <div class="flex items-center gap-1.5 sm:pl-2.5">
-                        <span
-                            class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 select-none">止</span>
-                        <label class="flex items-center cursor-pointer">
-                            <input type="date" id="endDate" value="2026-08-13" onclick="openDatePicker(this)"
-                                class="bg-transparent text-xs outline-none text-slate-700 h-7 w-24 sm:w-32 rounded">
-                        </label>
-                    </div>
-                    <span id="rangeDisplay" class="hidden sm:inline text-xs font-medium text-indigo-600 sm:ml-3"></span>
-                </div>
-
                 <button onclick="resetChart()"
                     class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg transition-colors border border-slate-200">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -496,7 +449,85 @@
         <div id="settingsPanel" class="w-full mt-1 mb-1 overflow-hidden">
             <div class="collapse-inner">
                 <div class="border border-slate-200 rounded-lg bg-slate-50/70 p-2.5 flex flex-col gap-2">
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                    <!-- 时间窗口(置于设置面板):商业=全览持续增长 /「最近 N天」滚动;采集=「最近 N秒/分钟」滚动。
+                         自定义日期时间生效期间本组隐藏,原位改为自定义区间芯片;见下方日期时间区间组 -->
+                    <div class="flex flex-col gap-2">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <span class="text-xs font-semibold text-slate-700">时间窗口</span>
+                            <span class="text-[11px] text-slate-400">与日期时间区间同一时间轴,最后操作为准</span>
+                        </div>
+                        <div id="wndGroup" class="flex flex-wrap items-center gap-2">
+                            <button onclick="selectWindow(0)" id="wndFull"
+                                class="px-3 py-1.5 bg-white text-indigo-600 text-xs font-medium rounded-lg border border-slate-300 shadow-sm">全览</button>
+                            <!-- 自定义下拉(替代原生 datalist,避免双箭头):可下拉选择,也可直接输入数值;末尾含自定义日期时间入口 -->
+                            <div id="wndCombo"
+                                class="relative flex items-center gap-1 bg-white px-3 py-1.5 rounded-lg border border-slate-300 shadow-sm">
+                                <span class="text-xs text-slate-500 whitespace-nowrap">最近</span>
+                                <input id="windowInput" value="" placeholder="如 7 天" onfocus="this.select()"
+                                    class="bg-transparent text-xs outline-none text-slate-700 w-20 pr-6">
+                                <button id="windowArrow" type="button" aria-label="选择窗口"
+                                    class="absolute right-1 flex items-center justify-center w-5 h-5 text-slate-400 hover:text-indigo-600">
+                                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                                <div id="windowMenu"
+                                    class="hidden absolute top-full left-0 right-0 mt-1 z-20 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
+                                </div>
+                            </div>
+                            <!-- 自定义日期时间生效时的区间指示:显示实际起止,✕ 退出并恢复时间窗口组 -->
+                            <span id="customRangeChip"
+                                class="hidden items-center gap-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200">
+                                <span id="customRangeText"></span>
+                                <button type="button" onclick="exitCustomRange()" aria-label="退出自定义区间"
+                                    title="退出自定义区间,按最近窗口重新锚定"
+                                    class="flex items-center justify-center w-4 h-4 rounded-full hover:bg-indigo-200 text-indigo-500 leading-none">✕</button>
+                            </span>
+                        </div>
+                    </div>
+                    <!-- 日期时间区间(两模式共用,置于设置面板;仅自定义生效时显示):起/止分列两侧,中间竖线+箭头圆徽分隔;
+                         分钟精度(step=60);改起止按绝对区间重建并暂停,与窗口预设/滑条同属一条时间轴 -->
+                    <div id="datetimeGroup" class="flex flex-col gap-2" style="display:none">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <span class="text-xs font-semibold text-slate-700">日期时间区间</span>
+                            <span class="text-[11px] text-slate-400">与窗口同一时间轴,最后操作为准;修改后暂停推进</span>
+                        </div>
+                        <div id="dateGroup" style="display:none"
+                            class="flex-wrap items-center gap-1 sm:gap-0 bg-white pl-3 pr-3 py-2 rounded-lg border border-slate-200">
+                            <div class="flex items-center gap-1.5 sm:pr-2.5">
+                                <span
+                                    class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 select-none">起</span>
+                                <label class="flex items-center cursor-pointer">
+                                    <input type="datetime-local" id="startDate" step="60" value="2026-08-01T00:00"
+                                        aria-label="开始日期时间" title="开始日期时间(分钟精度);修改后按新区间重建并暂停推进"
+                                        onclick="openDatePicker(this)"
+                                        class="bg-transparent text-xs outline-none text-slate-700 h-7 w-44 sm:w-48 rounded">
+                                </label>
+                            </div>
+                            <!-- 分隔设计:竖线 + 箭头圆徽(与输入框等高 h-7) -->
+                            <div class="relative shrink-0 flex items-center justify-center w-5 h-7">
+                                <span class="absolute left-1/2 -translate-x-1/2 top-1 bottom-1 w-px bg-indigo-200"></span>
+                                <span
+                                    class="relative w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] leading-none shadow-sm select-none">→</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 sm:pl-2.5">
+                                <span
+                                    class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 select-none">止</span>
+                                <label class="flex items-center cursor-pointer">
+                                    <input type="datetime-local" id="endDate" step="60" value="2026-08-13T00:00"
+                                        aria-label="结束日期时间" title="结束日期时间(分钟精度);修改后按新区间重建并暂停推进"
+                                        onclick="openDatePicker(this)"
+                                        class="bg-transparent text-xs outline-none text-slate-700 h-7 w-44 sm:w-48 rounded">
+                                </label>
+                            </div>
+                            <span id="rangeDisplay" class="hidden sm:inline text-xs font-medium text-indigo-600 sm:ml-3"></span>
+                            <span id="rangeHint" class="hidden basis-full text-[11px] font-medium text-amber-600 sm:ml-3"
+                                role="alert"></span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t border-slate-200 pt-2">
                         <label id="splitToggleLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
                             title="分图模式:每个指标一张独立小表(默认开启)">
                             <input type="checkbox" id="chkSplit" class="w-4 h-4 accent-indigo-600"
@@ -617,8 +648,8 @@
 
         <!-- 滑条两端日期常驻显示 -->
         <div class="flex items-center justify-between w-full text-xs text-slate-500 px-0.5 mt-1 select-none">
-            <span id="zoomStartDate" class="text-indigo-600 font-medium">2026-07-31</span>
-            <span id="zoomEndDate" class="text-indigo-600 font-medium">2026-08-13</span>
+            <span id="zoomStartDate" class="text-indigo-600 font-medium">2026-07-31 00:00</span>
+            <span id="zoomEndDate" class="text-indigo-600 font-medium">2026-08-13 00:00</span>
         </div>
 
         <!-- 使用说明:可折叠卡片,收纳于页面底部,点击标题展开/收起 -->
@@ -696,6 +727,9 @@
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>窗口可选「全览」持续增长或「最近N天」滚动;采集模式为「最近N秒/分钟」,单位由顶部「窗口
                                         秒/分钟」切换,支持下拉或手填</span>
                                 </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>设置面板内的时间窗口(全览/最近)与起止日期时间同一时间轴、最后操作为准;日期时间组仅选「自定义日期时间」时显示</span>
+                                </li>
                             </ul>
                         </div>
                         <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
@@ -714,7 +748,7 @@
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>拖动滑条 /
-                                        修改日期即暂停推进;滚轮双向调窗(最近N天 / 采集最近N秒·分钟,步进可调、可关闭),「重置视角」恢复</span></li>
+                                        修改起止日期时间即暂停推进;日期时间与窗口预设同属一条时间轴(最后操作为准),输入值始终显示实际首尾点时刻;滚轮双向调窗(最近N天 / 采集最近N秒·分钟,步进可调、可关闭),「重置视角」恢复</span></li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「采集频率」可下拉 0.1/0.5/1/5/30 秒与
                                         1 分钟/1 天,也可手填 0.1 秒~24 小时;窗口时长不变,点数随间隔换算</span></li>
@@ -869,6 +903,15 @@
         }
 
         let dates = generateDates(14);
+        // 与 dates 一一对应的点时刻(epoch ms):供起止日期时间控件与滑条两端标签显示完整日期时间。
+        // 商业模式沿用 generateDates 的 UTC 日历日语义,点时刻为当日 UTC 00:00;采集模式为本机时刻(见 fmtRangeInput)。
+        let pointTimes = dates.map(s => Date.parse(s + 'T00:00:00Z'));
+        // 自定义日期时间区间是否生效:生效期间设置面板内隐藏「全览/最近」并原位显示自定义区间芯片,
+        // 任一预设/重新锚定生成(见 rebuildScrollData、genTelemetryData 无 endMs、selectWindow)即清除
+        let customRangeActive = false;
+        function timesForBusinessDates(list) {
+            return list.map(s => Date.parse(s + 'T00:00:00Z'));
+        }
 
         // 商业营收:指标配置(每个指标一条独立 Y 轴,与曲线开关一一对应)
         const BUSINESS_METRICS = [
@@ -978,19 +1021,22 @@
             return Math.round(v * 10) / 10;
         }
 
-        // 按窗口时长与采样间隔生成遥测数据
-        function genTelemetryData() {
+        // 按窗口时长与采样间隔生成遥测数据;endMs 不传时锚定当前时刻(窗口预设),
+        // 传了则锚定所选结束时刻(日期时间区间),两种入口共用同一生成路径、最后操作为准
+        function genTelemetryData(endMs) {
             const stepMs = Math.max(100, Math.round(collectInterval * 1000));
             const count = telemetryPointCount();
-            const now = new Date();
+            const rawEnd = typeof endMs === 'number' ? endMs : new Date().getTime();
             // 小间隔对齐到采样节拍;大间隔对齐到分钟,避免 24 小时档落到 UTC 零点
             const anchorMs = stepMs < 3600000
-                ? Math.floor(now.getTime() / stepMs) * stepMs
-                : Math.floor(now.getTime() / 60000) * 60000;
+                ? Math.floor(rawEnd / stepMs) * stepMs
+                : Math.floor(rawEnd / 60000) * 60000;
             telemetryTime = new Date(anchorMs);
             dates = [];
+            pointTimes = [];
             for (let i = count - 1; i >= 0; i--) {
                 dates.push(fmtTime(new Date(telemetryTime.getTime() - i * stepMs)));
+                pointTimes.push(telemetryTime.getTime() - i * stepMs);
             }
             metrics.forEach(m => {
                 m.data = [];
@@ -1000,6 +1046,11 @@
                     m.data.push(v);
                 }
             });
+            // 起止控件始终回显实际首尾点时刻(对齐后可能与所选时刻差一个采样步长);
+            // 无 endMs 的生成都是重新锚定到当前时刻的相对窗口,不再是自定义区间
+            customRangeActive = typeof endMs === 'number';
+            syncRangeInputsFromPoints(true);
+            clearRangeHint();
         }
 
         // 时间推进:在上一值基础上按波动系数随机波动,幅度显著,
@@ -1561,12 +1612,13 @@
             if (isTel) {
                 const unit = telemetryGranularity === 'second' ? '秒' : '分钟';
                 wndInput.placeholder = '如 60 ' + unit;
-                wndInput.value = telemetryWindow + unit;
+                wndInput.value = parseFloat(telemetryWindow.toFixed(4)) + unit; // 日期时间区间换算的窗口可带小数
             } else {
                 wndInput.placeholder = windowDays + '天';
                 wndInput.value = scrollMode ? windowDays + '天' : '';
             }
             syncCollectIntervalUI(); // 窗口变化后同步“窗口约 N 点”提示
+            syncCustomRangeUI(); // 自定义区间生效时设置面板内改显示自定义芯片,与「最近」互斥
         }
 
         // 窗口下拉菜单项随数据源重建:商业=天数(含全览),采集=秒/分钟
@@ -1575,14 +1627,17 @@
             const values = dataSource === 'telemetry' ? [15, 30, 60, 120, 300] : [7, 14, 30, 60, 90];
             const unit = dataSource === 'telemetry' ? (telemetryGranularity === 'second' ? '秒' : '分钟') : '天';
             menu.innerHTML = values.map(v => '<button type="button" data-w="' + v + '">' + v + unit + '</button>').join('')
-                + (dataSource === 'telemetry' ? '' : '<button type="button" data-w="all">全览</button>');
+                + (dataSource === 'telemetry' ? '' : '<button type="button" data-w="all">全览</button>')
+                + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
         }
         buildWindowMenu();
 
         // 按最近 days 天重建数据数组(从基准快照,不足时用 nextVal 补齐),并同步全部图表
         function rebuildScrollData(days) {
+            customRangeActive = false; // 预设/滚轮重新锚定到当前末端生成的相对窗口,清除自定义区间
             const newDates = generateDates(days);
             dates = newDates;
+            pointTimes = timesForBusinessDates(newDates);
             metrics.forEach(m => {
                 const base = BASE[m.key];
                 if (days <= base.length) {
@@ -1601,6 +1656,7 @@
             updateMiniCharts();
         }
         function selectWindow(days) {
+            customRangeActive = false; // 选用窗口预设即退出自定义日期时间区间
             if (dataSource === 'telemetry') {
                 // 采集模式:最近 N秒/分钟 滚动窗口(时长为 N,点数由采样间隔换算)
                 telemetryWindow = Math.max(5, Math.min(3600, days || 60));
@@ -1660,6 +1716,12 @@
             }
         });
         wndMenuEl.addEventListener('click', e => {
+            const customItem = e.target.closest('[data-custom-datetime]');
+            if (customItem) {
+                setWindowMenu(false);
+                openCustomDatetimeEditor(); // 直达设置面板内的起止日期时间组
+                return;
+            }
             const item = e.target.closest('[data-w]');
             if (!item) return;
             if (item.dataset.w === 'all') {
@@ -1691,55 +1753,199 @@
             }
         }
 
-        // 5. 日期范围显示与自定义日期联动
-        // 点击日期输入任意位置即打开日历(无需精确点图标);不支持 showPicker 时退化为默认行为
+        // 5. 日期时间范围显示与自定义区间联动(两模式共用同一组起止控件)
+        // 点击输入任意位置即打开选择器(无需精确点图标);不支持 showPicker 时退化为默认行为
         function openDatePicker(el) {
             try {
                 el.showPicker && el.showPicker();
             } catch (e) { /* 已打开或浏览器不支持:忽略 */ }
         }
 
+        // 「最近」下拉的自定义入口:展开设置面板、进入自定义态(显示日期时间区间组并隐藏时间窗口组),聚焦开始时间
+        function openCustomDatetimeEditor() {
+            const focusStart = () => {
+                customRangeActive = true;
+                syncRangeInputsFromPoints(true); // 回写当前首尾点并同步芯片/区间组可见性
+                const el = document.getElementById('startDate');
+                const group = document.getElementById('dateGroup');
+                if (group) group.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                el.focus({ preventScroll: true });
+                openDatePicker(el);
+            };
+            if (!settingsOpen) {
+                settingsOpen = true;
+                settingsUserToggled = true;
+                applySettingsPanel();
+                saveSettings();
+                setTimeout(focusStart, 380); // 等面板展开动画(grid-template-rows 0.35s)结束再定位
+            } else {
+                focusStart();
+            }
+        }
+
+        // 点时刻 <-> datetime-local 输入值:商业按 UTC 日历日语义(与 dates 字符串一致),
+        // 采集按本机墙上时刻;两种口径各自往返一致,不做跨口径换算
+        function fmtRangeInput(ms) {
+            const d = new Date(ms);
+            const p = n => String(n).padStart(2, '0');
+            if (dataSource === 'telemetry') {
+                return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+            }
+            return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+        }
+        function fmtRangeDisplay(ms) {
+            return fmtRangeInput(ms).replace('T', ' ');
+        }
+        function parseRangeInput(v) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(v || '');
+            if (!m) return null;
+            const y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], s = +(m[6] || 0);
+            const ms = dataSource === 'telemetry'
+                ? new Date(y, mo - 1, d, h, mi, s).getTime()
+                : Date.UTC(y, mo - 1, d, h, mi, s);
+            const dt = new Date(ms);
+            const ok = dataSource === 'telemetry'
+                ? dt.getFullYear() === y && dt.getMonth() + 1 === mo && dt.getDate() === d && dt.getHours() === h && dt.getMinutes() === mi
+                : dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === mo && dt.getUTCDate() === d && dt.getUTCHours() === h && dt.getUTCMinutes() === mi;
+            return ok ? ms : null;
+        }
+
+        function showRangeHint(text) {
+            const hint = document.getElementById('rangeHint');
+            hint.textContent = text;
+            hint.classList.remove('hidden');
+        }
+        function clearRangeHint() {
+            const hint = document.getElementById('rangeHint');
+            if (hint) { hint.textContent = ''; hint.classList.add('hidden'); }
+        }
+
+        // 起止输入与区间文案始终同步为实际首尾点时刻(pointTimes),不回显未对齐的所选值;
+        // 推进刷新时用户正在编辑的起止输入不被覆盖;应用/恢复区间时传 force=true 强制回写实际端点
+        function syncRangeInputsFromPoints(force) {
+            if (!pointTimes || !pointTimes.length) return;
+            const startEl = document.getElementById('startDate');
+            const endEl = document.getElementById('endDate');
+            const active = document.activeElement;
+            if (force || active !== startEl) startEl.value = fmtRangeInput(pointTimes[0]);
+            if (force || active !== endEl) endEl.value = fmtRangeInput(pointTimes[pointTimes.length - 1]);
+            document.getElementById('rangeDisplay').textContent =
+                fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(pointTimes[pointTimes.length - 1]);
+            syncCustomRangeUI(); // 设置面板内自定义芯片随首尾点同步(推进滚动时文案随之更新)
+        }
+
+        // 设置面板内时间窗口控件与自定义区间的互斥呈现:自定义生效时隐藏「全览/最近」并原位显示实际起止芯片,
+        // 日期时间区间组只在自定义生效时显示;文案由 pointTimes 派生,推进滚动时随首尾点同步更新
+        function syncCustomRangeUI() {
+            const chip = document.getElementById('customRangeChip');
+            if (!chip) return;
+            const active = !!customRangeActive && pointTimes && pointTimes.length > 0;
+            chip.classList.toggle('hidden', !active);
+            chip.classList.toggle('inline-flex', active);
+            const dateGroupEl = document.getElementById('dateGroup');
+            if (dateGroupEl) dateGroupEl.style.display = active ? 'flex' : 'none';
+            const datetimeGroupEl = document.getElementById('datetimeGroup');
+            if (datetimeGroupEl) datetimeGroupEl.style.display = active ? '' : 'none';
+            const combo = document.getElementById('wndCombo');
+            if (combo) combo.style.display = active ? 'none' : '';
+            const full = document.getElementById('wndFull');
+            if (full) full.style.display = (active || dataSource === 'telemetry') ? 'none' : '';
+            if (active) {
+                document.getElementById('customRangeText').textContent =
+                    '自定义区间 ' + fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(pointTimes[pointTimes.length - 1]);
+            }
+        }
+
+        // 退出自定义区间:按当前窗口时长重新锚定到数据末端生成相对窗口并恢复推进,设置面板内恢复「最近」显示
+        function exitCustomRange() {
+            if (!customRangeActive) return;
+            customRangeActive = false;
+            if (dataSource === 'telemetry') {
+                applyTelemetryWindow(telemetryWindow);
+            } else {
+                rebuildScrollData(windowDays);
+            }
+            setAutoPlaying(true);
+            syncWindowUI();
+            saveSettings();
+        }
+
+        // 兼容既有调用点(list 参数保留):区间一律以 pointTimes 为准同步
         function updateRangeDisplay(list) {
-            const start = list[0];
-            const end = list[list.length - 1];
-            document.getElementById('startDate').value = start;
-            document.getElementById('endDate').value = end;
-            document.getElementById('rangeDisplay').textContent = start + ' ~ ' + end;
+            syncRangeInputsFromPoints();
         }
 
         function applyCustomRange() {
-            const start = document.getElementById('startDate').value;
-            const end = document.getElementById('endDate').value;
-            if (!start || !end || start > end) return;
-
-            const list = [];
-            const cur = new Date(start);
-            const last = new Date(end);
-            while (cur <= last) {
-                list.push(cur.toISOString().split('T')[0]);
-                cur.setUTCDate(cur.getUTCDate() + 1);
+            const startEl = document.getElementById('startDate');
+            const endEl = document.getElementById('endDate');
+            const startMs = parseRangeInput(startEl.value);
+            const endMs = parseRangeInput(endEl.value);
+            if (startMs === null || endMs === null) {
+                showRangeHint('开始/结束日期时间不完整,已恢复为当前区间');
+                syncRangeInputsFromPoints(true);
+                return;
+            }
+            if (startMs > endMs) {
+                showRangeHint('开始时间不能晚于结束时间,已恢复为当前区间');
+                syncRangeInputsFromPoints(true);
+                return;
             }
 
-            dates = list;
-            today = new Date(list[list.length - 1]); // 时间轴与用户所选结束日期对齐
-            windowDays = list.length;   // 自定义范围同样定义窗口宽度
-            lastWindowDays = list.length; // 手动设定,作为滚轮放大后的恢复基准
-            syncWindowUI();
-            metrics.forEach(m => {
-                const base = BASE[m.key];
-                if (list.length <= base.length) {
-                    m.data = base.slice(base.length - list.length);
-                } else {
-                    const arr = base.slice();
-                    while (arr.length < list.length) arr.push(nextVal(arr[arr.length - 1], m.name));
-                    m.data = arr;
+            if (dataSource === 'telemetry') {
+                // 采集:区间时长换算为窗口时长(同一时间轴入口),锚定结束时刻按采样节拍生成
+                const durationSec = (endMs - startMs) / 1000;
+                const windowSec = Math.max(durationSec, collectInterval);
+                telemetryWindow = windowSec / telemetryUnitSeconds();
+                lastTelWindow = telemetryWindow; // 手动设定,作为「重置视角」恢复基准
+                genTelemetryData(endMs); // 内部同步起止控件并清提示
+                myChart.setOption(projectedChartData());
+                updateMiniCharts();
+                setZoomAll(0, 100);
+                syncWindowUI(); // 窗口输入框同步显示换算后的时长
+                updateZoomLabels();
+            } else {
+                // 商业:按天取点——时刻只决定包含哪一天,实际端点对齐当日 00:00(UTC 日历日)
+                const startDay = startEl.value.slice(0, 10);
+                const endDay = endEl.value.slice(0, 10);
+                const list = [];
+                const cur = new Date(startDay + 'T00:00:00Z');
+                const last = new Date(endDay + 'T00:00:00Z');
+                while (cur <= last) {
+                    list.push(cur.toISOString().split('T')[0]);
+                    cur.setUTCDate(cur.getUTCDate() + 1);
                 }
-            });
-            myChart.setOption(projectedChartData());
-            updateMiniCharts();
-            updateRangeDisplay(list);
-            updateZoomLabels();
-            setAutoPlaying(false); // 人工调整日期后自动推进让位,左侧日期完全不冲突
+                if (!list.length) { // 理论上已被起>止校验挡住,仅作兜底
+                    showRangeHint('开始/结束日期时间不完整,已恢复为当前区间');
+                    syncRangeInputsFromPoints(true);
+                    return;
+                }
+                dates = list;
+                pointTimes = timesForBusinessDates(list);
+                customRangeActive = true; // 设置面板内随即改显示自定义区间芯片(经下方 syncWindowUI 生效)
+                today = new Date(list[list.length - 1]); // 时间轴与所选结束日期对齐
+                windowDays = list.length;   // 自定义范围同样定义窗口宽度
+                lastWindowDays = list.length; // 手动设定,作为滚轮放大后的恢复基准
+                scrollMode = true; // 已选定有限区间:推进恢复时按滚动窗口继续(「全览」可再切回)
+                syncWindowUI();
+                metrics.forEach(m => {
+                    const base = BASE[m.key];
+                    if (list.length <= base.length) {
+                        m.data = base.slice(base.length - list.length);
+                    } else {
+                        const arr = base.slice();
+                        while (arr.length < list.length) arr.push(nextVal(arr[arr.length - 1], m.name));
+                        m.data = arr;
+                    }
+                });
+                myChart.setOption(projectedChartData());
+                updateMiniCharts();
+                setZoomAll(0, 100);
+                syncRangeInputsFromPoints(true);
+                clearRangeHint();
+                updateZoomLabels();
+            }
+            setAutoPlaying(false); // 人工调整日期时间后自动推进让位
+            showPauseHint();
             saveSettings();
         }
 
@@ -1747,7 +1953,7 @@
         document.getElementById('endDate').addEventListener('change', applyCustomRange);
         updateRangeDisplay(dates);
 
-        // 5.5 滑条两端日期常驻显示(随缩放实时更新)
+        // 5.5 滑条两端日期时间常驻显示(随缩放实时更新):完整日期时间,不只显示类别标签
         function updateZoomLabels() {
             const o = myChart.getOption();
             const data = (o.xAxis && o.xAxis[0] && o.xAxis[0].data) || dates;
@@ -1757,8 +1963,9 @@
             const len = data.length;
             const i0 = Math.max(0, Math.min(len - 1, Math.round(startP / 100 * (len - 1))));
             const i1 = Math.max(0, Math.min(len - 1, Math.round(endP / 100 * (len - 1))));
-            document.getElementById('zoomStartDate').textContent = data[i0] || '-';
-            document.getElementById('zoomEndDate').textContent = data[i1] || '-';
+            const useTimes = pointTimes && pointTimes.length === len;
+            document.getElementById('zoomStartDate').textContent = useTimes ? fmtRangeDisplay(pointTimes[i0]) : (data[i0] || '-');
+            document.getElementById('zoomEndDate').textContent = useTimes ? fmtRangeDisplay(pointTimes[i1]) : (data[i1] || '-');
         }
         updateZoomLabels();
 
@@ -1835,7 +2042,7 @@
             act(b, src === 'business');
             act(t, src === 'telemetry');
             document.getElementById('wndGroup').style.display = ''; // 两种模式都提供「最近N」窗口(天/秒/分钟)
-            document.getElementById('dateGroup').style.display = src === 'business' ? '' : 'none';
+            document.getElementById('dateGroup').style.display = ''; // 起止日期时间两模式共用同一组(采集模式同样可按绝对区间选段)
             document.getElementById('simGroup').style.display = src === 'telemetry' ? '' : 'none';
 
             if (src === 'telemetry') {
@@ -1847,6 +2054,8 @@
                 metrics = BUSINESS_METRICS.map(m => ({ ...m, data: BASE[m.key].slice() }));
                 today = new Date('2026-08-13');
                 dates = generateDates(14);
+                pointTimes = timesForBusinessDates(dates);
+                customRangeActive = false; // 切回商业模式按默认窗口生成,不保留采集模式的自定义区间
                 syncWindowUI();
                 buildWindowMenu();
                 updateRangeDisplay(dates);
@@ -1926,7 +2135,9 @@
             const newDays = Math.max(2, i1 - i0 + 1);
             if (newDays >= windowDays) { setZoomAll(start, end); return; } // 未更细,维持原缩放
             windowDays = newDays;
+            customRangeActive = false; // 框选截取成新窗口(锚定截取段末端),不再对应所选自定义区间
             dates = dates.slice(i0, i1 + 1);
+            pointTimes = pointTimes.slice(i0, i1 + 1);
             metrics.forEach(m => m.data = m.data.slice(i0, i1 + 1));
             syncWindowUI();
             updateRangeDisplay(dates);
@@ -2066,10 +2277,12 @@
                 // 产品采集:按采样间隔推进横轴,始终滚动由窗口时长换算出的点数
                 telemetryTime = new Date(telemetryTime.getTime() + Math.max(100, Math.round(collectInterval * 1000)));
                 dates.push(fmtTime(telemetryTime));
+                pointTimes.push(telemetryTime.getTime());
                 metrics.forEach(m => m.data.push(nextTelemetryVal(m, m.data[m.data.length - 1])));
                 const count = telemetryPointCount();
                 while (dates.length > count) {
                     dates.shift();
+                    pointTimes.shift();
                     metrics.forEach(m => m.data.shift());
                 }
                 // 保留滚轮/手动调整过的缩放窗口(两端都保留),刷新只让新点汇入,
@@ -2081,6 +2294,7 @@
             } else {
                 today.setUTCDate(today.getUTCDate() + 1);
                 dates.push(today.toISOString().split('T')[0]);
+                pointTimes.push(today.getTime());
                 metrics.forEach(m => {
                     m.data.push(nextVal(m.data[m.data.length - 1], m.name));
                 });
@@ -2089,6 +2303,7 @@
                     // 滚动窗口模式:只保留最近 windowDays 天,滑条两端固定 0-100
                     while (dates.length > windowDays) {
                         dates.shift();
+                        pointTimes.shift();
                         metrics.forEach(m => m.data.shift());
                     }
                     setZoomAll(0, 100);
@@ -2096,6 +2311,7 @@
                     // 全览增长模式:左端锚定,右端跟随最新数据;缩放窗口两端都保留
                     if (dates.length > 200) {
                         dates.shift();
+                        pointTimes.shift();
                         metrics.forEach(m => m.data.shift());
                     }
                     const curZoom = myChart.getOption().dataZoom[0];
@@ -2108,6 +2324,7 @@
             // 每个采样周期都刷新
             myChart.setOption(projectedChartData());
             updateMiniCharts();
+            syncRangeInputsFromPoints(); // 滚动推进时起止控件跟随首尾点(编辑中的输入不被覆盖)
         }
 
         restartTimer();
