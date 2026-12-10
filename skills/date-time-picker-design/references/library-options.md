@@ -8,6 +8,7 @@
 2. **自建设计系统**：需要无障碍/国际化能力时选 React Aria；只需要日历内核时选 DayPicker。
 3. **独立轻量接入**：react-datepicker，先接受它的可访问性补测成本。
 4. **预约/排期**：日历负责日期，后端可用性负责时段；完整资源排期再看 FullCalendar。
+5. **完全不想引入组件**：原生 `date` + `time` 输入加自定义外壳，见原型 D；接受浏览器外观与交互差异。
 
 ## 能力矩阵
 
@@ -19,7 +20,7 @@
 | react-datepicker 9.1.0 | 不想引入整套设计系统，只要一个独立的日期时间输入框 | 时间 / 范围 / 时区；`showTimeSelect`、`selectsRange`、`timeZone` | MIT；默认可访问性偏弱，键盘、标签、焦点样式要补测 |
 | `@daypicker/react` 10.0.2 | 有自己的设计系统，只需要可靠的日历内核 | 单值 / 范围 / 多选；没有内置时间选择器 | MIT；输入框、弹层、时间列、校验自己组合；旧包名 `react-day-picker` 仍可用 |
 | React Aria Components 1.23.0 | 对无障碍、国际化、键盘行为要求高，愿意自己写视觉层 | DatePicker / DateRangePicker / TimeField；组合自由 | Apache-2.0；能力和样式都要自己接 |
-| 原生 `<input type="datetime-local">` | 低风险内部表单、原型，或 JS 不可用时的兜底 | 单值；范围和秒级控制有限 | 无依赖；样式、弹层与桌面一致性受浏览器控制 |
+| 原生 `<input type="date">` + `<input type="time">`（或 `datetime-local`） | 低风险内部表单、原型，或 JS 不可用时的兜底；交互稿见 D 原生输入型 | 单值；拆分输入可分别校验，单框只有整体值；范围和秒级控制有限 | 无依赖；样式、弹层与桌面一致性受浏览器控制；整段点击需 `showPicker()` 扩展，不适合要求统一品牌体验的页面 |
 | FullCalendar | 多资源、拖拽、冲突检测的完整排期视图 | 资源/事件/日历视图；不是单个表单控件 | 适合排期页，不适合当日期时间字段 |
 
 ## 许可与版本陷阱
@@ -30,6 +31,18 @@
 - **react-datepicker**：功能齐但默认可访问性有缺口；公开表单优先测键盘、读屏标签和焦点回归。
 - **Ant Design**：能力全，但会把页面带向 antd 设计语言；已有自定义设计系统时先评估主题成本。
 - **时区**：库支持 `timeZone` 不等于业务口径已定。先决定存 UTC 还是本地时间，再选格式化与转换方式。
+
+## 秒级精度
+
+原生 time input 的秒级能力跨端不一致（见[交互模式与状态](patterns.md)的“时间精度与秒”）。需要用户选秒时：
+
+- Ant Design：`showTime={{ format: 'HH:mm:ss' }}`，配套 `format` 带秒。
+- Mantine：日期时间组件用 `withSeconds`。
+- MUI X：`views` 加 `seconds`，并用 `timeSteps` 控制秒步进。
+- react-datepicker：`timeFormat` 只改显示，选项列表仍按 `timeIntervals` 生成，不能保证逐秒可选。
+- 自绘：时间列加秒列，或文本输入 `HH:mm:ss` + 校验。
+
+不要把原生 `step="1"` 当作跨端承诺：iOS 和多数移动端选择器仍只到分钟。
 
 ## 复核命令
 

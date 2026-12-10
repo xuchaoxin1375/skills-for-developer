@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft D · 原生输入型日期时间选择器</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/drafts.css?v=28">
+  <style>
+    .form-status {
+      min-height: 20px;
+      margin: 14px 0 0;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 550;
+    }
+
+    .form-status:empty {
+      display: none;
+    }
+
+    .native-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .native-field:hover {
+      border-color: #b6c0b9;
+    }
+
+    .native-field:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .native-field.has-error {
+      border-color: var(--danger);
+    }
+
+    .native-field.has-error:focus-within {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-soft);
+    }
+
+    .native-icon {
+      display: inline-flex;
+      flex: none;
+      color: var(--muted);
+    }
+
+    .native-field input {
+      min-width: 0;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .native-field input[type="date"] {
+      flex: 1;
+    }
+
+    .native-field input[type="time"] {
+      flex: 0 0 104px;
+    }
+
+    .native-field input::-webkit-calendar-picker-indicator {
+      opacity: 0.55;
+      cursor: pointer;
+    }
+
+    .native-field input::-webkit-calendar-picker-indicator:hover {
+      opacity: 0.9;
+    }
+
+    .native-sep {
+      flex: none;
+      width: 1px;
+      height: 20px;
+      background: var(--line);
+    }
+
+    .precision-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .precision-label {
+      color: var(--faint);
+      font-size: 11px;
+    }
+
+    .precision-switch {
+      display: inline-flex;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+    }
+
+    .precision-option {
+      min-height: 28px;
+      padding: 0 10px;
+      border: 0;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 550;
+    }
+
+    .precision-option + .precision-option {
+      border-left: 1px solid var(--line);
+    }
+
+    .precision-option:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .precision-option.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .precision-note {
+      color: var(--warning);
+      font-size: 10.5px;
+    }
+
+    .native-compare {
+      margin-top: 20px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .native-compare-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    .native-compare-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 640;
+    }
+
+    .native-compare-head span {
+      color: var(--faint);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line);
+    }
+
+    .compare-card {
+      padding: 18px 20px 20px;
+      background: var(--surface);
+    }
+
+    .compare-card.is-current {
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .compare-tag {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--faint);
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.04em;
+    }
+
+    .compare-card.is-current .compare-tag {
+      border-color: #cfe3db;
+      background: var(--accent-soft-2);
+      color: var(--accent);
+    }
+
+    .compare-card h3 {
+      margin: 0 0 5px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .compare-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .compare-card input[type="datetime-local"] {
+      width: 100%;
+      height: 40px;
+      margin: 11px 0 9px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .compare-card input[type="datetime-local"]:focus {
+      border-color: var(--accent);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .compare-note {
+      color: var(--accent) !important;
+      font-size: 11.5px !important;
+      font-weight: 550;
+    }
+
+    @media (max-width: 720px) {
+      .compare-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .native-compare-head span {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .native-field {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        gap: 0;
+        padding: 4px 6px;
+      }
+
+      .native-field input {
+        height: 38px;
+      }
+
+      .native-field input[type="date"],
+      .native-field input[type="time"] {
+        flex: none;
+        width: 100%;
+      }
+
+      .native-field input[type="time"] {
+        border-top: 1px solid var(--line);
+      }
+
+      .native-icon,
+      .native-sep {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="switcher">
+    <div class="switcher-inner">
+      <a class="switcher-brand" href="index.html" aria-label="日期时间选择器草稿总览">
+        <span class="switcher-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <span class="switcher-name">日期时间选择器</span>
+        <span class="switcher-sub">Drafts</span>
+      </a>
+      <nav class="switcher-nav" aria-label="草稿切换">
+        <a class="switch-link" href="draft-a.html" aria-label="A 经典表单型"><span class="switch-key">A</span><span class="switch-label">表单</span></a>
+        <a class="switch-link" href="draft-b.html" aria-label="B 范围筛选型"><span class="switch-key">B</span><span class="switch-label">范围</span></a>
+        <a class="switch-link" href="draft-c.html" aria-label="C 预约时段型"><span class="switch-key">C</span><span class="switch-label">预约</span></a>
+        <a class="switch-link is-active" href="draft-d.html" aria-current="page" aria-label="D 原生输入型"><span class="switch-key">D</span><span class="switch-label">原生</span></a>
+        <a class="switch-link switch-overview" href="index.html" aria-label="四稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="page-head">
+      <div class="page-head-main">
+        <p class="eyebrow">Draft D / Native inputs</p>
+        <h1>原生输入型</h1>
+        <p class="lede">不引入专用日期时间组件，用浏览器原生 date + time 输入，外面只包一层字段外壳。零依赖、体积最小，代价是弹层和视觉由浏览器决定。</p>
+      </div>
+      <div class="head-badge"><span class="badge badge-neutral">零依赖兜底</span></div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+        <section class="demo" aria-labelledby="demo-d-title">
+          <div class="demo-topbar">
+            <div class="demo-topbar-left">
+              <span class="dot" aria-hidden="true"></span>
+              <strong id="demo-d-title">内容发布 · 发布时间</strong>
+            </div>
+            <span class="demo-topbar-note">NATIVE INPUTS</span>
+          </div>
+          <div class="demo-body">
+            <div class="context-form">
+              <div class="form-row">
+                <label class="field-label" for="post-title">标题</label>
+                <input class="text-input" id="post-title" value="冬季产品发布说明" autocomplete="off">
+              </div>
+
+              <div class="form-row">
+                <div class="field-label-row">
+                  <span class="field-label" id="publish-label">发布时间</span>
+                  <button class="field-clear" id="native-clear" type="button" aria-label="清除发布时间">清除</button>
+                </div>
+                <div class="native-field" id="native-field" role="group" aria-labelledby="publish-label" aria-describedby="native-hint">
+                  <span class="native-icon" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  </span>
+                  <label class="sr-only" for="native-date">发布日期</label>
+                  <input type="date" id="native-date" aria-required="true">
+                  <span class="native-sep" aria-hidden="true"></span>
+                  <label class="sr-only" for="native-time">发布时间（时:分）</label>
+                  <input type="time" id="native-time" step="60" aria-required="true">
+                </div>
+                <p class="field-hint" id="native-hint">点击日期或时间区域打开选择器，也可直接键盘输入。日期不能早于今天，保存时校验时间。</p>
+                <div class="precision-row">
+                  <span class="precision-label">时间精度</span>
+                  <div class="precision-switch" role="group" aria-label="时间精度">
+                    <button class="precision-option is-active" type="button" data-step="60" aria-pressed="true">分钟</button>
+                    <button class="precision-option" type="button" data-step="1" aria-pressed="false">秒</button>
+                  </div>
+                  <span class="precision-note" id="precision-note" hidden>桌面 Chrome / Firefox 显示秒；iOS 通常只到分钟</span>
+                </div>
+                <p class="field-error" id="native-error" role="alert" hidden></p>
+              </div>
+
+              <div class="context-actions">
+                <button class="btn btn-primary" id="save-btn" type="button">保存设置</button>
+                <button class="btn btn-ghost" id="reset-btn" type="button">重置</button>
+              </div>
+              <p class="form-status" id="form-status" role="status"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="native-compare" aria-labelledby="compare-title">
+          <div class="native-compare-head">
+            <h2 id="compare-title">两种原生形态</h2>
+            <span>同一个零依赖前提</span>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card is-current">
+              <span class="compare-tag">当前稿</span>
+              <h3>拆分：date + time</h3>
+              <p>日期和时间是两个原生控件，可以分别校验、分别提示；外壳负责清除、时区和组合校验。适合表单字段。</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">替代</span>
+              <h3>单框：datetime-local</h3>
+              <label class="sr-only" for="native-single">单框日期时间示例</label>
+              <input type="datetime-local" id="native-single">
+              <p class="compare-note" id="single-note">尚未选择</p>
+              <p>代码最少，但只有一个整体值；日期和时间的错误无法分开表达，部分浏览器也不显示独立的日期与时间入口。</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="spec" aria-label="设计说明">
+        <div class="spec-block">
+          <h2>适合</h2>
+          <p>内部工具、后台原型、低风险表单，或作为不支持自定义组件时的兜底。用户能接受浏览器原生的选择器外观。</p>
+        </div>
+        <div class="spec-block">
+          <h2>优点</h2>
+          <ul>
+            <li>零依赖，没有组件包体积和版本维护成本。</li>
+            <li>整段输入都能触发选择器，不必瞄准日历图标。</li>
+            <li>移动端直接调用系统日期/时间选择器，触控体验通常不差。</li>
+            <li>键盘、读屏和本地化格式由浏览器负责，基础可用性有保障。</li>
+            <li>外壳仍能统一标签、清除、校验和错误提示。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>取舍</h2>
+          <ul>
+            <li>弹层、图标、日期格式由浏览器决定，桌面端视觉一致性差。</li>
+            <li>无法要求统一的品牌化日历，也做不了范围选择和快捷预设。</li>
+            <li>Chrome、Safari、Firefox 的宽度、清除和键盘行为不同，要分别验收。</li>
+            <li>秒级只在部分桌面浏览器出现，iOS 和多数移动端仍只到分钟。</li>
+            <li>整段点击会直接弹选择器，习惯键盘手输的用户需要先按 Esc 收起。</li>
+            <li>原生控件只保证“能选”，不保证业务规则；校验仍要自己写。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>实现要点</h2>
+          <p><code>input type="date"</code> + <code>input type="time"</code><br>点击整段输入用 <code>showPicker()</code> 打开选择器；精度用 <code>step=60</code> / <code>step=1</code> 切换，移动端可能只到分钟；<code>min</code> 限制过去日期；只包外壳，不重绘原生控件。</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="notes" aria-label="草稿备注">
+      <div class="note">
+        <h2>交互链路</h2>
+        <p>点日期或时间区域 → 打开浏览器选择器 → 选择 → 保存时校验组合值。清除会同时清空两段，并把焦点送回日期输入。</p>
+      </div>
+      <div class="note">
+        <h2>需要补的状态</h2>
+        <ul>
+          <li>空、只填了日期、只填了时间，都要能提示并允许修正。</li>
+          <li>过去日期、过去时间、超出允许范围，保存时阻止并说明原因。</li>
+          <li>精度切换：秒在切回分钟时归零，<code>min</code> 与当前时间校验随精度变化。</li>
+          <li>只读、禁用、加载回填；回填前不要先显示默认值。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h2>选型判断</h2>
+        <p>能接受项目现有设计系统时，优先用它自带的日期组件；原生输入只用于零依赖、内部工具或兜底。不要为了“轻”牺牲对外产品的品牌一致性和统一交互。</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var dateEl = $("native-date");
+      var timeEl = $("native-time");
+      var fieldEl = $("native-field");
+      var clearBtn = $("native-clear");
+      var errorEl = $("native-error");
+      var statusEl = $("form-status");
+      var singleEl = $("native-single");
+      var singleNote = $("single-note");
+      var precisionNote = $("precision-note");
+      var precisionButtons = document.querySelectorAll(".precision-option");
+      var precision = 60;
+
+      function pad(value) {
+        return String(value).padStart(2, "0");
+      }
+
+      function dateKey(date) {
+        return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+      }
+
+      function timeKey(date, withSeconds) {
+        var value = pad(date.getHours()) + ":" + pad(date.getMinutes());
+        return withSeconds ? value + ":" + pad(date.getSeconds()) : value;
+      }
+
+      function cnDate(date, withSeconds) {
+        return date.getFullYear() + "年" + (date.getMonth() + 1) + "月" + date.getDate() + "日 " + timeKey(date, withSeconds);
+      }
+
+      var now = new Date();
+      var todayKey = dateKey(now);
+      var initial = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+      initial.setSeconds(0, 0);
+
+      dateEl.min = todayKey;
+      singleEl.min = todayKey + "T00:00";
+
+      function hasAnyValue() {
+        return Boolean(dateEl.value || timeEl.value);
+      }
+
+      function syncTimeMin() {
+        if (dateEl.value === todayKey) {
+          var current = new Date();
+          var min = pad(current.getHours()) + ":" + pad(current.getMinutes());
+          if (precision === 1) min += ":" + pad(current.getSeconds());
+          timeEl.min = min;
+        } else {
+          timeEl.removeAttribute("min");
+        }
+      }
+
+      function syncClear() {
+        clearBtn.hidden = !hasAnyValue();
+      }
+
+      function setValue(date) {
+        dateEl.value = dateKey(date);
+        timeEl.value = timeKey(date, precision === 1);
+        syncTimeMin();
+        syncClear();
+      }
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+        fieldEl.classList.add("has-error");
+        dateEl.setAttribute("aria-invalid", "true");
+        timeEl.setAttribute("aria-invalid", "true");
+      }
+
+      function hideError() {
+        errorEl.textContent = "";
+        errorEl.hidden = true;
+        fieldEl.classList.remove("has-error");
+        dateEl.removeAttribute("aria-invalid");
+        timeEl.removeAttribute("aria-invalid");
+      }
+
+      function readValue() {
+        if (!dateEl.value || !timeEl.value) return null;
+        var dateParts = dateEl.value.split("-").map(Number);
+        var timeParts = timeEl.value.split(":").map(Number);
+        if (dateParts.length !== 3 || timeParts.length < 2) return null;
+        var value = new Date(dateParts[0], dateParts[1] - 1, dateParts[2], timeParts[0], timeParts[1], timeParts[2] || 0, 0);
+        return isNaN(value.getTime()) ? null : value;
+      }
+
+      function renderSingleNote() {
+        if (!singleEl.value) {
+          singleNote.textContent = "尚未选择";
+          return;
+        }
+        var value = new Date(singleEl.value);
+        singleNote.textContent = isNaN(value.getTime())
+          ? "无法解析这个值"
+          : "已选择：" + cnDate(value, Number(singleEl.step) === 1);
+      }
+
+      function setPrecision(step) {
+        precision = step;
+        timeEl.step = String(step);
+        singleEl.step = String(step);
+
+        if (timeEl.value) {
+          var parts = timeEl.value.split(":");
+          timeEl.value = parts[0] + ":" + parts[1] + (step === 1 ? ":" + (parts[2] || "00") : "");
+        }
+
+        if (singleEl.value) {
+          var match = singleEl.value.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2}))?$/);
+          if (match) {
+            singleEl.value = match[1] + (step === 1 ? ":" + (match[2] || "00") : "");
+          }
+        }
+
+        precisionButtons.forEach(function (button) {
+          var active = Number(button.dataset.step) === step;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+
+        precisionNote.hidden = step !== 1;
+        syncTimeMin();
+        syncClear();
+        renderSingleNote();
+        hideError();
+        statusEl.textContent = "";
+      }
+
+      precisionButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          setPrecision(Number(button.dataset.step));
+        });
+      });
+
+      function openPicker(input) {
+        if (typeof input.showPicker !== "function") return;
+        try {
+          input.showPicker();
+        } catch (error) {
+          // 旧浏览器或权限受限时保留原生聚焦行为
+        }
+      }
+
+      dateEl.addEventListener("click", function () { openPicker(dateEl); });
+      timeEl.addEventListener("click", function () { openPicker(timeEl); });
+
+      fieldEl.addEventListener("click", function (event) {
+        if (event.target === dateEl || event.target === timeEl) return;
+        var target = event.clientX >= timeEl.getBoundingClientRect().left ? timeEl : dateEl;
+        target.focus();
+        openPicker(target);
+      });
+
+      dateEl.addEventListener("input", function () {
+        hideError();
+        syncTimeMin();
+        syncClear();
+        statusEl.textContent = "";
+      });
+
+      timeEl.addEventListener("input", function () {
+        hideError();
+        syncClear();
+        statusEl.textContent = "";
+      });
+
+      clearBtn.addEventListener("click", function () {
+        dateEl.value = "";
+        timeEl.value = "";
+        timeEl.removeAttribute("min");
+        hideError();
+        syncClear();
+        statusEl.textContent = "";
+        dateEl.focus();
+      });
+
+      $("save-btn").addEventListener("click", function () {
+        var value = readValue();
+        if (!value) {
+          showError("请补全日期和时间后再保存。");
+          (dateEl.value ? timeEl : dateEl).focus();
+          return;
+        }
+        var nowFloor = new Date();
+        if (precision === 1) {
+          nowFloor.setMilliseconds(0);
+        } else {
+          nowFloor.setSeconds(0, 0);
+        }
+        if (value.getTime() < nowFloor.getTime()) {
+          showError("选择的时间不能早于当前时间。");
+          timeEl.focus();
+          return;
+        }
+        hideError();
+        statusEl.textContent = "已保存：" + cnDate(value, precision === 1) + "（演示）";
+      });
+
+      $("reset-btn").addEventListener("click", function () {
+        setValue(initial);
+        hideError();
+        statusEl.textContent = "";
+      });
+
+      singleEl.addEventListener("click", function () {
+        openPicker(singleEl);
+      });
+
+      singleEl.addEventListener("input", renderSingleNote);
+
+      setValue(initial);
+      setPrecision(60);
+    })();
+  </script>
+</body>
+</html>

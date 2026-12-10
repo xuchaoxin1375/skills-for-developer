@@ -5,10 +5,77 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Draft A · 经典表单型日期时间选择器</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/drafts.css?v=26">
+  <link rel="stylesheet" href="assets/drafts.css?v=28">
   <style>
     .form-status { min-height: 20px; margin: 14px 0 0; color: var(--accent); font-size: 12px; font-weight: 550; }
     .form-status:empty { display: none; }
+
+    .time-pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .time-pane-head .pane-label {
+      margin: 0;
+    }
+
+    .precision-switch {
+      display: inline-flex;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+
+    .precision-option {
+      min-height: 24px;
+      padding: 0 7px;
+      border: 0;
+      background: var(--surface);
+      color: var(--faint);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .precision-option + .precision-option {
+      border-left: 1px solid var(--line);
+    }
+
+    .precision-option:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .precision-option.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .popover.has-seconds {
+      width: 660px;
+    }
+
+    .popover.has-seconds .dt-grid {
+      grid-template-columns: minmax(0, 1fr) 230px;
+    }
+
+    @media (max-width: 720px) {
+      .popover.has-seconds {
+        width: auto;
+      }
+
+      .popover.has-seconds .dt-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .precision-option {
+        min-height: 32px;
+        padding: 0 9px;
+        font-size: 11px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -25,7 +92,8 @@
         <a class="switch-link is-active" href="draft-a.html" aria-current="page" aria-label="A 经典表单型"><span class="switch-key">A</span><span class="switch-label">表单</span></a>
         <a class="switch-link" href="draft-b.html" aria-label="B 范围筛选型"><span class="switch-key">B</span><span class="switch-label">范围</span></a>
         <a class="switch-link" href="draft-c.html" aria-label="C 预约时段型"><span class="switch-key">C</span><span class="switch-label">预约</span></a>
-        <a class="switch-link switch-overview" href="index.html" aria-label="三稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+        <a class="switch-link" href="draft-d.html" aria-label="D 原生输入型"><span class="switch-key">D</span><span class="switch-label">原生</span></a>
+        <a class="switch-link switch-overview" href="index.html" aria-label="四稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
       </nav>
     </div>
   </header>
@@ -35,7 +103,7 @@
       <div class="page-head-main">
         <p class="eyebrow">Draft A / Form field</p>
         <h1>经典表单型</h1>
-        <p class="lede">输入框 + 日历 + 时间列。单日期时间字段最常见的形态，熟悉、直接、适合放进任何表单。</p>
+        <p class="lede">输入框 + 日历 + 时间列，时间列可按需切到秒级。单日期时间字段最常见的形态，熟悉、直接、适合放进任何表单。</p>
       </div>
       <div class="head-badge"><span class="badge">推荐作为通用默认稿</span></div>
     </header>
@@ -102,11 +170,19 @@
                       </section>
 
                       <section class="time-pane" aria-label="选择时间">
-                        <p class="pane-label">Time</p>
+                        <div class="time-pane-head">
+                          <p class="pane-label">Time</p>
+                          <div class="precision-switch" role="group" aria-label="时间精度">
+                            <button class="precision-option is-active" id="precision-min" type="button" aria-pressed="true">分钟</button>
+                            <button class="precision-option" id="precision-sec" type="button" aria-pressed="false">秒</button>
+                          </div>
+                        </div>
                         <div class="time-columns">
                           <div class="time-list" id="hour-list" role="listbox" aria-label="小时"></div>
                           <span class="time-colon" aria-hidden="true">:</span>
                           <div class="time-list" id="minute-list" role="listbox" aria-label="分钟"></div>
+                          <span class="time-colon" id="second-colon" aria-hidden="true" hidden>:</span>
+                          <div class="time-list" id="second-list" role="listbox" aria-label="秒" hidden></div>
                         </div>
                         <div class="time-foot">
                           <span class="time-hint">24 小时制</span>
@@ -149,6 +225,7 @@
           <ul>
             <li>输入框、日历、时间列的组合最熟悉，学习成本低。</li>
             <li>日期与时间分开操作，误选后容易局部修正。</li>
+            <li>时间列可按需切到秒级，默认仍是分钟。</li>
             <li>空值、已选、错误三种状态都能在字段旁表达。</li>
           </ul>
         </div>
@@ -157,12 +234,13 @@
           <ul>
             <li>弹层较高，移动端要改成底部面板。</li>
             <li>“先日期、再时间”是两步操作，高频用户会觉得慢。</li>
+            <li>秒列会增加弹层宽度和时间列操作步骤，移动端更依赖横向空间。</li>
             <li>时区语义必须在字段旁说清，不能只靠占位符。</li>
           </ul>
         </div>
         <div class="spec-block">
           <h2>成熟组件</h2>
-          <p><strong>Ant Design</strong> <code>DatePicker showTime</code><br><strong>MUI X</strong> <code>DateTimePicker</code>（MIT）<br><strong>react-datepicker</strong> <code>showTimeSelect</code><br><strong>React Aria</strong> <code>DatePicker</code></p>
+          <p><strong>Ant Design</strong> <code>DatePicker showTime</code>（format 可带秒）<br><strong>MUI X</strong> <code>DateTimePicker</code>（MIT）<br><strong>react-datepicker</strong> <code>showTimeSelect</code><br><strong>React Aria</strong> <code>DatePicker</code></p>
         </div>
       </aside>
     </div>
@@ -170,26 +248,27 @@
     <section class="notes" aria-label="草稿备注">
       <div class="note">
         <h2>交互链路</h2>
-        <p>打开字段 → 选日期 → 选时分 → 确定 → 字段显示新值。取消或 Esc 回退到上一次确认值；清除后回到空态。</p>
+        <p>打开字段 → 选日期 → 选时分（可切秒）→ 确定 → 字段显示新值。取消或 Esc 回退到上一次确认值；清除后回到空态。</p>
       </div>
       <div class="note">
         <h2>需要补的状态</h2>
         <ul>
           <li>加载与禁用：不可选日期、只读字段。</li>
           <li>校验：空值、过去时间、超出允许范围。</li>
+          <li>精度：默认分钟；切到秒时，确认值和当前时间校验都带秒，切回分钟按分钟截断。</li>
           <li>移动端：底部面板、关闭按钮、滚动锁定。</li>
         </ul>
       </div>
       <div class="note">
         <h2>选型判断</h2>
-        <p>如果项目已经用 Ant Design 或 MUI，直接用它自带的 DateTimePicker，不要自绘日历。只有设计系统要求完全自定义时，才用 React Aria / DayPicker 组合。</p>
+        <p>如果项目已经用 Ant Design 或 MUI，直接用它自带的 DateTimePicker，不要自绘日历。只有设计系统要求完全自定义时，才用 React Aria / DayPicker 组合。需要秒级时优先用组件库的秒列，不要假设原生 time 的秒跨端一致。</p>
       </div>
     </section>
   </main>
 
   <div class="sheet-backdrop" id="sheet-backdrop"></div>
 
-  <script src="assets/datetime-utils.js?v=14"></script>
+  <script src="assets/datetime-utils.js?v=15"></script>
   <script>
     (function () {
       "use strict";
@@ -206,12 +285,19 @@
       var gridEl = $("cal-grid");
       var hourList = $("hour-list");
       var minuteList = $("minute-list");
+      var secondList = $("second-list");
+      var secondColon = $("second-colon");
+      var precisionMin = $("precision-min");
+      var precisionSec = $("precision-sec");
+      var hintEl = $("publish-hint");
       var backdrop = $("sheet-backdrop");
 
       var HOURS = [];
       var MINUTES = [];
+      var SECONDS = [];
       for (var h = 0; h < 24; h += 1) HOURS.push(h);
       for (var m = 0; m < 60; m += 1) MINUTES.push(m);
+      for (var s = 0; s < 60; s += 1) SECONDS.push(s);
 
       var now = new Date();
       var today = DT.startOfDay(now);
@@ -223,13 +309,16 @@
         draftDate: DT.startOfDay(initial),
         hour: initial.getHours(),
         minute: initial.getMinutes(),
+        second: initial.getSeconds(),
+        precision: 60,
         view: new Date(initial.getFullYear(), initial.getMonth(), 1),
         focus: DT.startOfDay(initial),
         open: false
       };
 
       function fieldText(date) {
-        return DT.key(date) + " " + DT.hm(date);
+        var text = DT.key(date) + " " + DT.hm(date);
+        return state.precision === 1 ? text + ":" + DT.pad(date.getSeconds()) : text;
       }
 
       function renderField() {
@@ -246,7 +335,7 @@
 
       function selectedDate() {
         return state.draftDate
-          ? DT.withTime(state.draftDate, state.hour, state.minute)
+          ? DT.withTime(state.draftDate, state.hour, state.minute, state.precision === 1 ? state.second : 0)
           : null;
       }
 
@@ -256,7 +345,7 @@
           summaryEl.textContent = "尚未选择日期";
           return;
         }
-        summaryEl.innerHTML = "<strong>" + DT.cnDate(date) + "</strong> · " + DT.hm(date);
+        summaryEl.innerHTML = "<strong>" + DT.cnDate(date) + "</strong> · " + DT.hm(date) + (state.precision === 1 ? ":" + DT.pad(date.getSeconds()) : "");
       }
 
       function showError(message) {
@@ -325,7 +414,10 @@
           button.setAttribute("role", "option");
           button.setAttribute("aria-selected", value === selected ? "true" : "false");
           button.tabIndex = value === selected ? 0 : -1;
-          button.addEventListener("click", function () { pickTime(list === hourList ? "hour" : "minute", value); });
+          button.addEventListener("click", function () {
+            var unit = list === hourList ? "hour" : list === minuteList ? "minute" : "second";
+            pickTime(unit, value);
+          });
           list.appendChild(button);
         });
       }
@@ -344,9 +436,12 @@
         if (unit === "hour") {
           state.hour = value;
           updateTimeList(hourList, value);
-        } else {
+        } else if (unit === "minute") {
           state.minute = value;
           updateTimeList(minuteList, value);
+        } else {
+          state.second = value;
+          updateTimeList(secondList, value);
         }
         hideError();
         updateSummary();
@@ -355,6 +450,7 @@
       function buildTimeLists() {
         buildTimeList(hourList, HOURS, state.hour);
         buildTimeList(minuteList, MINUTES, state.minute);
+        buildTimeList(secondList, SECONDS, state.second);
       }
 
       function renderAll() {
@@ -367,6 +463,7 @@
         state.draftDate = state.confirmed ? DT.startOfDay(state.confirmed) : null;
         state.hour = state.confirmed ? state.confirmed.getHours() : 9;
         state.minute = state.confirmed ? state.confirmed.getMinutes() : 0;
+        state.second = state.confirmed ? state.confirmed.getSeconds() : 0;
         state.focus = state.draftDate ? DT.clone(state.draftDate) : DT.clone(today);
         if (state.confirmed) {
           state.view = new Date(state.confirmed.getFullYear(), state.confirmed.getMonth(), 1);
@@ -442,7 +539,13 @@
           return;
         }
         var candidate = selectedDate();
-        if (candidate.getTime() < Date.now() - 60 * 1000) {
+        var nowFloor = new Date();
+        if (state.precision === 1) {
+          nowFloor.setMilliseconds(0);
+        } else {
+          nowFloor.setSeconds(0, 0);
+        }
+        if (candidate.getTime() < nowFloor.getTime()) {
           showError("选择的时间不能早于当前时间。");
           return;
         }
@@ -476,10 +579,10 @@
 
       $("now-btn").addEventListener("click", function () {
         var current = new Date();
-        current.setSeconds(0, 0);
         state.draftDate = DT.startOfDay(current);
         state.hour = current.getHours();
         state.minute = current.getMinutes();
+        state.second = current.getSeconds();
         state.view = new Date(current.getFullYear(), current.getMonth(), 1);
         state.focus = DT.startOfDay(current);
         hideError();
@@ -487,6 +590,7 @@
         updateSummary();
         DT.centerTimeOption(hourList);
         DT.centerTimeOption(minuteList);
+        if (state.precision === 1) DT.centerTimeOption(secondList);
         DT.focusDate(popover, state.focus);
       });
 
@@ -515,6 +619,31 @@
 
       bindTimeKeys(hourList, "hour", HOURS);
       bindTimeKeys(minuteList, "minute", MINUTES);
+      bindTimeKeys(secondList, "second", SECONDS);
+
+      function setPrecision(step) {
+        state.precision = step;
+        secondColon.hidden = step !== 1;
+        secondList.hidden = step !== 1;
+        popover.classList.toggle("has-seconds", step === 1);
+        precisionMin.classList.toggle("is-active", step === 60);
+        precisionSec.classList.toggle("is-active", step === 1);
+        precisionMin.setAttribute("aria-pressed", step === 60 ? "true" : "false");
+        precisionSec.setAttribute("aria-pressed", step === 1 ? "true" : "false");
+        hintEl.textContent = "按本地时区显示，可精确到" + (step === 1 ? "秒" : "分钟") + "。不能早于当前时间。";
+        if (state.open) {
+          renderAll();
+          requestAnimationFrame(function () {
+            DT.centerTimeOption(hourList);
+            DT.centerTimeOption(minuteList);
+            if (step === 1) DT.centerTimeOption(secondList);
+          });
+        }
+        renderField();
+      }
+
+      precisionMin.addEventListener("click", function () { setPrecision(60); });
+      precisionSec.addEventListener("click", function () { setPrecision(1); });
 
       $("save-btn").addEventListener("click", function () {
         var status = $("form-status");
@@ -531,6 +660,7 @@
         state.draftDate = DT.startOfDay(initial);
         state.hour = initial.getHours();
         state.minute = initial.getMinutes();
+        state.second = initial.getSeconds();
         state.view = new Date(initial.getFullYear(), initial.getMonth(), 1);
         state.focus = DT.startOfDay(initial);
         renderField();

@@ -214,18 +214,23 @@
   }
 
   function parseTime(value) {
-    var match = /^(\d{2}):(\d{2})$/.exec(String(value));
+    var match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(value));
     if (!match) return null;
-    return { hours: Number(match[1]), minutes: Number(match[2]) };
+    return {
+      hours: Number(match[1]),
+      minutes: Number(match[2]),
+      seconds: Number(match[3] || 0)
+    };
   }
 
-  function withTime(date, hours, minutes) {
+  function withTime(date, hours, minutes, seconds) {
     return new Date(
       date.getFullYear(),
       date.getMonth(),
       date.getDate(),
       hours,
-      minutes
+      minutes,
+      seconds || 0
     );
   }
 

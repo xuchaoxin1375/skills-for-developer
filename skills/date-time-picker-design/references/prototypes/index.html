@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>日期时间选择器 · 三个交互草稿</title>
+  <title>日期时间选择器 · 四个交互草稿</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/drafts.css?v=26">
+  <link rel="stylesheet" href="assets/drafts.css?v=28">
   <style>
     .hero {
       padding-top: 26px;
@@ -82,7 +82,8 @@
         <a class="switch-link" href="draft-a.html" aria-label="A 经典表单型"><span class="switch-key">A</span><span class="switch-label">表单</span></a>
         <a class="switch-link" href="draft-b.html" aria-label="B 范围筛选型"><span class="switch-key">B</span><span class="switch-label">范围</span></a>
         <a class="switch-link" href="draft-c.html" aria-label="C 预约时段型"><span class="switch-key">C</span><span class="switch-label">预约</span></a>
-        <a class="switch-link is-active switch-overview" href="index.html" aria-current="page" aria-label="三稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+        <a class="switch-link" href="draft-d.html" aria-label="D 原生输入型"><span class="switch-key">D</span><span class="switch-label">原生</span></a>
+        <a class="switch-link is-active switch-overview" href="index.html" aria-current="page" aria-label="四稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
       </nav>
     </div>
   </header>
@@ -92,21 +93,21 @@
       <div>
         <p class="eyebrow">Date &amp; time picker / React</p>
         <h1>日期时间选择器，<br>先选交互，再选库。</h1>
-        <p class="lede">三个可交互草稿，对应三种真实任务：单个日期时间、日期范围筛选、按时段预约。每一稿都标注了适合场景、取舍和可直接接入的 React 组件。</p>
+        <p class="lede">四个可交互草稿：三种任务模型——单个日期时间、日期范围筛选、按时段预约，再加一种零依赖实现。每一稿都标注了适合场景、取舍和接入路径。</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="draft-a.html">从推荐稿 A 开始</a>
           <a class="btn btn-ghost" href="#matrix">看选型速查</a>
         </div>
       </div>
       <aside class="hero-aside">
-        <p><strong>有成熟方案，不建议从零写日历。</strong> 如果项目已经有 Ant Design、MUI 或 Mantine，优先用它们自带的日期组件；只有设计系统要求完全自定义时，才用 React Aria 或 DayPicker 组合。</p>
+        <p><strong>有成熟方案，不建议从零写日历。</strong> 如果项目已经有 Ant Design、MUI 或 Mantine，优先用它们自带的日期组件；只有设计系统要求完全自定义时，才用 React Aria 或 DayPicker 组合。完全不想引入组件时，D 稿给出原生输入兜底，但需要接受浏览器外观差异。</p>
       </aside>
     </section>
 
     <section class="section" aria-labelledby="drafts-title">
       <div class="section-head">
-        <h2 id="drafts-title">三个草稿</h2>
-        <p>同一套视觉令牌，差异在任务模型</p>
+        <h2 id="drafts-title">四个草稿</h2>
+        <p>同一套视觉令牌，差异在任务模型与实现方式</p>
       </div>
       <div class="draft-grid">
         <a class="draft-card is-recommended" href="draft-a.html">
@@ -115,7 +116,7 @@
             <span class="badge">推荐默认</span>
           </div>
           <h3>经典表单型</h3>
-          <p>输入框 + 日历 + 时间列。单个日期时间字段最稳妥的形态，适合发布时间、截止时间、提醒时间。</p>
+          <p>输入框 + 日历 + 时间列，时间列可切到秒级。单个日期时间字段最稳妥的形态，适合发布时间、截止时间、提醒时间。</p>
           <div class="draft-tags">
             <span class="draft-tag">单值</span>
             <span class="draft-tag">弹层</span>
@@ -162,6 +163,24 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
           </div>
         </a>
+
+        <a class="draft-card" href="draft-d.html">
+          <div class="draft-card-top">
+            <span class="draft-letter">D</span>
+            <span class="badge badge-neutral">零依赖</span>
+          </div>
+          <h3>原生输入型</h3>
+          <p>浏览器原生 date + time 输入，外面只包一层字段外壳。含分钟/秒精度切换，适合内部工具、原型和兜底。</p>
+          <div class="draft-tags">
+            <span class="draft-tag">原生</span>
+            <span class="draft-tag">零依赖</span>
+            <span class="draft-tag">兜底</span>
+          </div>
+          <div class="draft-card-foot">
+            <span>打开草稿</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </div>
+        </a>
       </div>
     </section>
 
@@ -184,7 +203,7 @@
             <tr>
               <td>Ant Design 6.7<br><code>DatePicker</code> / <code>RangePicker</code></td>
               <td>已经使用 antd 的中后台；想一次拿到范围、预设、时间、分段输入。</td>
-              <td><span class="yes">单值 / 范围 / 时间 / 预设</span>；支持 week、month、quarter、year。</td>
+              <td><span class="yes">单值 / 范围 / 时间（可带秒）/ 预设</span>；支持 week、month、quarter、year。</td>
               <td>MIT。需要 React 18+；设计语言与 antd 绑定。</td>
             </tr>
             <tr>
@@ -218,10 +237,10 @@
               <td>Apache-2.0。能力完整，但样式和产品细节从零做。</td>
             </tr>
             <tr>
-              <td>原生 <code>&lt;input type="datetime-local"&gt;</code></td>
-              <td>低风险内部表单、原型，或作为不支持 JS 时的兜底。</td>
-              <td>单值；范围和秒级控制有限。</td>
-              <td>无依赖。样式、弹层和桌面一致性受浏览器控制，不适合要求统一品牌体验的页面。</td>
+              <td>原生 date / time 输入</td>
+              <td>低风险内部表单、原型，或作为不支持 JS 时的兜底。交互稿见 <a href="draft-d.html">D 原生输入型</a>。</td>
+              <td><code>&lt;input type="date"&gt;</code> + <code>&lt;input type="time"&gt;</code>，或 <code>datetime-local</code>；单值，拆分输入可分别校验，范围和秒级控制有限。</td>
+              <td>无依赖。样式、弹层和桌面一致性受浏览器控制；整段输入可点需用 <code>showPicker()</code> 扩展；秒级仅部分桌面浏览器显示，不适合要求统一品牌体验的页面。</td>
             </tr>
           </tbody>
         </table>
@@ -231,13 +250,13 @@
 
     <section class="section" aria-labelledby="baseline-title">
       <div class="section-head">
-        <h2 id="baseline-title">三稿共同基线</h2>
+        <h2 id="baseline-title">共同基线</h2>
         <p>无论选哪一稿，这些都要在实现时补齐</p>
       </div>
       <div class="baseline">
         <div class="baseline-item">
           <h3>键盘与焦点</h3>
-          <p>方向键选日，Tab 到时间，Esc 关闭，关闭后焦点回到触发按钮。弹层内要有焦点陷阱。</p>
+          <p>自绘弹层用方向键选日、Esc 关闭并回到触发按钮；原生输入交给浏览器，但仍要保证标签、Tab 顺序和可见焦点。</p>
         </div>
         <div class="baseline-item">
           <h3>窄屏收纳</h3>
@@ -266,6 +285,7 @@
         <li><a href="https://reactdatepicker.com/" target="_blank" rel="noreferrer">react-datepicker</a></li>
         <li><a href="https://daypicker.dev/" target="_blank" rel="noreferrer">DayPicker</a></li>
         <li><a href="https://react-aria.adobe.com/DatePicker" target="_blank" rel="noreferrer">React Aria</a></li>
+        <li><a href="https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/input/date" target="_blank" rel="noreferrer">MDN date input</a></li>
       </ul>
     </footer>
   </main>

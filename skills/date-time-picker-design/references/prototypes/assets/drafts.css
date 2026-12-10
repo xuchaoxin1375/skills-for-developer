@@ -1749,7 +1749,7 @@ h1 {
 
 .draft-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -1997,6 +1997,10 @@ h1 {
 @media (max-width: 1080px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .draft-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .spec {
@@ -2364,6 +2368,10 @@ h1 {
   .page {
     padding-right: 14px;
     padding-left: 14px;
+  }
+
+  .switcher-inner {
+    gap: 10px;
   }
 
   .demo-body {
