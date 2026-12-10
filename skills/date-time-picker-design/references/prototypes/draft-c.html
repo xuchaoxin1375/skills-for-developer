@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft C · 预约时段型日期时间选择器</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/drafts.css?v=26">
+  <style>
+    .booking-body [hidden] { display: none !important; }
+    .date-strip-head strong { color: var(--ink-2); font-size: 12px; font-weight: 600; }
+    .booking-body .booking-alert,
+    .booking-body .booking-success { margin: 12px 0 0; }
+  </style>
+</head>
+<body>
+  <header class="switcher">
+    <div class="switcher-inner">
+      <a class="switcher-brand" href="index.html" aria-label="日期时间选择器草稿总览">
+        <span class="switcher-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <span class="switcher-name">日期时间选择器</span>
+        <span class="switcher-sub">Drafts</span>
+      </a>
+      <nav class="switcher-nav" aria-label="草稿切换">
+        <a class="switch-link" href="draft-a.html" aria-label="A 经典表单型"><span class="switch-key">A</span><span class="switch-label">表单</span></a>
+        <a class="switch-link" href="draft-b.html" aria-label="B 范围筛选型"><span class="switch-key">B</span><span class="switch-label">范围</span></a>
+        <a class="switch-link is-active" href="draft-c.html" aria-current="page" aria-label="C 预约时段型"><span class="switch-key">C</span><span class="switch-label">预约</span></a>
+        <a class="switch-link switch-overview" href="index.html" aria-label="三稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="page-head">
+      <div class="page-head-main">
+        <p class="eyebrow">Draft C / Booking slots</p>
+        <h1>预约时段型</h1>
+        <p class="lede">日期条 + 可用时段网格。用户不选“任意时间”，而是在真实可约的时段里做选择，已约、已过和不开放都要一眼可见。</p>
+      </div>
+      <div class="head-badge"><span class="badge badge-neutral">按时段库存选用</span></div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+        <section class="booking-card" aria-labelledby="room-title">
+          <div class="booking-head">
+            <div class="room-mark" aria-hidden="true">海</div>
+            <div>
+              <h2 id="room-title">海棠会议室</h2>
+              <p>8 人 · 3 层东侧 · Asia/Shanghai (UTC+8)</p>
+            </div>
+            <span class="badge">可预约</span>
+          </div>
+
+          <div class="date-strip-wrap">
+            <div class="date-strip-head">
+              <strong>选择日期</strong>
+              <span>未来 14 天</span>
+            </div>
+            <div class="date-strip" id="date-strip" role="tablist" aria-label="预约日期"></div>
+          </div>
+
+          <div class="booking-body" id="slot-panel" role="tabpanel" aria-label="可预约时段">
+            <div class="availability-line" aria-live="polite">
+              <strong id="selected-date-label">2026年12月10日 周四</strong>
+              <span id="availability-count">4 个时段可预约</span>
+            </div>
+
+            <div id="slot-groups"></div>
+
+            <div class="booking-empty" id="slot-empty" hidden>
+              <strong id="empty-title">当天已约满</strong>
+              <p id="empty-text">可以查看下一天，或换一个日期。</p>
+              <button class="btn btn-ghost" id="next-day-btn" type="button">查看下一天</button>
+            </div>
+
+            <p class="booking-alert" id="booking-alert" role="alert" hidden></p>
+
+            <div class="booking-success" id="booking-success" role="status" hidden></div>
+          </div>
+
+          <div class="booking-foot">
+            <div class="slot-summary" id="slot-summary"></div>
+            <div class="booking-foot-actions">
+              <button class="btn btn-ghost" id="book-reset" type="button" hidden>重新选择</button>
+              <button class="btn btn-primary" id="book-btn" type="button">确认预约</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="spec" aria-label="设计说明">
+        <div class="spec-block">
+          <h2>适合</h2>
+          <p>会议室、服务、课程等按时段预约。用户真正关心的是“哪些时段可用”，而不是“随便选一个时间点”。</p>
+        </div>
+        <div class="spec-block">
+          <h2>优点</h2>
+          <ul>
+            <li>可用性直接长在界面上，不需要选完再报错。</li>
+            <li>日期条 + 上午/下午/晚上分组，扫视成本低。</li>
+            <li>已约、已过、不开放、满档可以分别表达。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>取舍</h2>
+          <ul>
+            <li>不是通用日期时间控件，需要后端提供可用性。</li>
+            <li>时段多时页面会变长，要分组、折叠或分页。</li>
+            <li>提交后被占用要能回退，并给出替代时段。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>成熟组件</h2>
+          <p><strong>React DayPicker</strong> 负责日历与修饰符，时段网格自己写。<br><strong>React Aria</strong> <code>Calendar</code> 负责无障碍日期导航。<br><strong>FullCalendar</strong> 只适合完整排期/资源视图。</p>
+        </div>
+        <div class="spec-block">
+          <h2>不要硬套</h2>
+          <p>如果只是选一个时间点，用 Draft A/B 的通用选择器；只有“按时段库存”是核心业务时，才值得为它单独设计。</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="notes" aria-label="草稿备注">
+      <div class="note">
+        <h2>交互链路</h2>
+        <p>选日期 → 看可用时段 → 选一个 → 确认预约 → 成功或冲突。日期切换时保留日期条位置，清空已选时段。</p>
+      </div>
+      <div class="note">
+        <h2>需要补的状态</h2>
+        <ul>
+          <li>提交中、成功后、时段刚被占用。</li>
+          <li>周日不开放、当天已满、今天已过营业时间。</li>
+          <li>时区、时长、缓冲时间与取消规则。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h2>选型判断</h2>
+        <p>通用 DatePicker 解决不了“这个时段还有没有空”的问题。用日历组件做日期导航，用后端返回的可用性渲染时段，别把库存规则塞进前端日期控件。</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/datetime-utils.js?v=14"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var dateStrip = $("date-strip");
+      var slotGroupsEl = $("slot-groups");
+      var emptyEl = $("slot-empty");
+      var alertEl = $("booking-alert");
+      var successEl = $("booking-success");
+      var summaryEl = $("slot-summary");
+
+      var SLOT_LENGTH = 30;
+      var GROUPS = [
+        { label: "上午", minutes: [540, 570, 600, 630, 660, 690] },
+        { label: "下午", minutes: [780, 810, 840, 870, 900, 930, 960, 990, 1020] },
+        { label: "晚上", minutes: [1080, 1110, 1140] }
+      ];
+      var ALL_MINUTES = GROUPS.reduce(function (all, group) {
+        return all.concat(group.minutes);
+      }, []);
+
+      var today = DT.startOfDay(new Date());
+      var days = [];
+      for (var i = 0; i < 14; i += 1) days.push(DT.addDays(today, i));
+
+      var selectedDate = today;
+      var selectedSlot = null;
+      var confirmed = null;
+      var busy = false;
+
+      function formatTime(minutes) {
+        return DT.pad(Math.floor(minutes / 60)) + ":" + DT.pad(minutes % 60);
+      }
+
+      function formatEnd(minutes) {
+        return formatTime(minutes + SLOT_LENGTH);
+      }
+
+      function isBooked(date, minutes) {
+        var dayNumber = Math.floor(date.getTime() / 86400000);
+        var index = minutes / SLOT_LENGTH;
+        return (dayNumber * 17 + index * 5) % 7 === 0;
+      }
+
+      function slotStatus(date, minutes) {
+        if (date.getDay() === 0) return "closed";
+        var start = DT.withTime(date, Math.floor(minutes / 60), minutes % 60);
+        if (start.getTime() <= Date.now()) return "past";
+        if (isBooked(date, minutes)) return "booked";
+        return "available";
+      }
+
+      function availableCount(date) {
+        return ALL_MINUTES.filter(function (minutes) {
+          return slotStatus(date, minutes) === "available";
+        }).length;
+      }
+
+      function nextAvailable(fromDate) {
+        var fromTime = DT.startOfDay(fromDate).getTime();
+        for (var offset = 0; offset < days.length; offset += 1) {
+          var candidate = days[offset];
+          if (DT.startOfDay(candidate).getTime() > fromTime && availableCount(candidate) > 0) {
+            return candidate;
+          }
+        }
+        return null;
+      }
+
+      function slotRange(date, minutes) {
+        var start = DT.withTime(date, Math.floor(minutes / 60), minutes % 60);
+        return { start: start, end: new Date(start.getTime() + SLOT_LENGTH * 60000) };
+      }
+
+      function scrollChip(chip) {
+        var stripRect = dateStrip.getBoundingClientRect();
+        var chipRect = chip.getBoundingClientRect();
+        var left =
+          chipRect.left - stripRect.left + dateStrip.scrollLeft -
+          (dateStrip.clientWidth - chip.offsetWidth) / 2;
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        dateStrip.scrollTo({ left: Math.max(0, left), behavior: reduce ? "auto" : "smooth" });
+      }
+
+      function focusChip(date) {
+        var chip = dateStrip.querySelector('[data-date="' + DT.key(date) + '"]');
+        if (chip) {
+          chip.focus();
+          scrollChip(chip);
+        }
+      }
+
+      function renderDateStrip(focus) {
+        dateStrip.innerHTML = "";
+        days.forEach(function (date) {
+          var selected = DT.sameDay(date, selectedDate);
+          var isToday = DT.sameDay(date, today);
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "date-chip" + (selected ? " is-selected" : "");
+          chip.dataset.date = DT.key(date);
+          chip.setAttribute("role", "tab");
+          chip.setAttribute("aria-selected", selected ? "true" : "false");
+          chip.setAttribute("aria-controls", "slot-panel");
+          chip.setAttribute("aria-label", DT.cnDate(date) + (isToday ? "，今天" : ""));
+          chip.tabIndex = selected ? 0 : -1;
+          chip.innerHTML =
+            '<span class="chip-week">周' + DT.WEEK_CHARS[date.getDay()] + "</span>" +
+            '<span class="chip-day">' + date.getDate() + "</span>" +
+            '<span class="chip-month">' + (date.getMonth() + 1) + "月</span>" +
+            (isToday ? '<span class="chip-today">今天</span>' : "");
+          chip.addEventListener("click", function () { selectDate(date, true); });
+          dateStrip.appendChild(chip);
+        });
+
+        if (focus) {
+          focusChip(selectedDate);
+        } else {
+          var current = dateStrip.querySelector('[data-date="' + DT.key(selectedDate) + '"]');
+          if (current) scrollChip(current);
+        }
+      }
+
+      function renderSlots(focusMinutes) {
+        var available = availableCount(selectedDate);
+        $("selected-date-label").textContent =
+          DT.cnDate(selectedDate) + (DT.sameDay(selectedDate, today) ? " · 今天" : "");
+        $("availability-count").textContent =
+          selectedDate.getDay() === 0 ? "不开放" : available + " 个时段可预约";
+
+        slotGroupsEl.innerHTML = "";
+
+        if (available === 0) {
+          slotGroupsEl.hidden = true;
+          emptyEl.hidden = false;
+          var closed = selectedDate.getDay() === 0;
+          var afterHours =
+            DT.sameDay(selectedDate, today) &&
+            Date.now() > DT.withTime(today, 19, 30).getTime();
+          if (closed) {
+            $("empty-title").textContent = "周日不开放预约";
+            $("empty-text").textContent = "换一天看看，或查看下一天。";
+          } else if (afterHours) {
+            $("empty-title").textContent = "今天已无可用时段";
+            $("empty-text").textContent = "从明天开始看看，或者换一个日期。";
+          } else {
+            $("empty-title").textContent = "当天已约满";
+            $("empty-text").textContent = "可以查看下一天，或换一个日期。";
+          }
+        } else {
+          slotGroupsEl.hidden = false;
+          emptyEl.hidden = true;
+
+          GROUPS.forEach(function (group) {
+            var section = document.createElement("section");
+            section.className = "slot-group";
+            var heading = document.createElement("h3");
+            heading.textContent = group.label;
+            var grid = document.createElement("div");
+            grid.className = "slot-grid";
+
+            group.minutes.forEach(function (minutes) {
+              var status = slotStatus(selectedDate, minutes);
+              var selected = selectedSlot === minutes;
+              var button = document.createElement("button");
+              button.type = "button";
+              button.className =
+                "slot" +
+                (selected ? " is-selected" : "") +
+                (status === "past" ? " is-past" : "");
+              button.dataset.minutes = String(minutes);
+              button.disabled = status !== "available";
+              button.setAttribute("aria-pressed", selected ? "true" : "false");
+              button.innerHTML =
+                "<span>" + formatTime(minutes) + "</span><small>" +
+                (status === "booked" ? "已约" : status === "past" ? "已过" : "30 分") +
+                "</small>";
+              button.setAttribute(
+                "aria-label",
+                formatTime(minutes) + " 至 " + formatEnd(minutes) +
+                (status === "available" ? "，可预约" : status === "booked" ? "，已被预约" : "，已过时间")
+              );
+              button.addEventListener("click", function () { selectSlot(minutes); });
+              grid.appendChild(button);
+            });
+
+            section.appendChild(heading);
+            section.appendChild(grid);
+            slotGroupsEl.appendChild(section);
+          });
+        }
+
+        updateFooter();
+
+        if (focusMinutes != null) {
+          var target = slotGroupsEl.querySelector('[data-minutes="' + focusMinutes + '"]');
+          if (target) target.focus();
+        }
+      }
+
+      function updateFooter() {
+        var button = $("book-btn");
+        var reset = $("book-reset");
+
+        if (confirmed) {
+          summaryEl.innerHTML =
+            "<strong>" + DT.shortDate(confirmed.start) + " " + DT.weekday(confirmed.start) +
+            " · " + DT.hm(confirmed.start) + "–" + DT.hm(confirmed.end) +
+            "</strong><span>海棠会议室 · 已预约</span>";
+          button.textContent = "已预约";
+          button.disabled = true;
+          reset.hidden = false;
+          return;
+        }
+
+        if (selectedSlot != null) {
+          var range = slotRange(selectedDate, selectedSlot);
+          summaryEl.innerHTML =
+            "<strong>" + DT.shortDate(range.start) + " " + DT.weekday(range.start) +
+            " · " + DT.hm(range.start) + "–" + DT.hm(range.end) +
+            "</strong><span>海棠会议室 · 30 分钟</span>";
+        } else {
+          summaryEl.innerHTML = "<strong>请选择时段</strong><span>每个时段 30 分钟</span>";
+        }
+
+        button.textContent = "确认预约";
+        button.disabled = false;
+        reset.hidden = true;
+      }
+
+      function showAlert(message) {
+        alertEl.textContent = message;
+        alertEl.hidden = false;
+      }
+
+      function hideAlert() {
+        alertEl.hidden = true;
+      }
+
+      function showSuccess(range) {
+        successEl.innerHTML =
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' +
+          "<div><strong>预约成功</strong> " +
+          DT.shortDate(range.start) + " " + DT.weekday(range.start) + " · " +
+          DT.hm(range.start) + "–" + DT.hm(range.end) + "，海棠会议室。</div>";
+        successEl.hidden = false;
+      }
+
+      function hideSuccess() {
+        successEl.hidden = true;
+        successEl.innerHTML = "";
+      }
+
+      function selectDate(date, focus) {
+        if (busy) return;
+        if (DT.sameDay(date, selectedDate)) {
+          if (focus) focusChip(date);
+          return;
+        }
+        selectedDate = DT.startOfDay(date);
+        selectedSlot = null;
+        confirmed = null;
+        hideAlert();
+        hideSuccess();
+        renderDateStrip(focus);
+        renderSlots();
+      }
+
+      function selectSlot(minutes) {
+        if (busy) return;
+        if (slotStatus(selectedDate, minutes) !== "available") return;
+        selectedSlot = minutes;
+        confirmed = null;
+        hideAlert();
+        hideSuccess();
+        renderSlots(minutes);
+      }
+
+      function confirmBooking() {
+        if (busy) return;
+        if (selectedSlot == null) {
+          showAlert("请先选择一个可用时段。");
+          var first = slotGroupsEl.querySelector(".slot:not(:disabled)");
+          if (first) first.focus();
+          return;
+        }
+
+        hideAlert();
+        hideSuccess();
+        busy = true;
+
+        var button = $("book-btn");
+        var bookedDate = DT.clone(selectedDate);
+        var bookedSlot = selectedSlot;
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        button.textContent = "提交中…";
+
+        setTimeout(function () {
+          busy = false;
+          confirmed = slotRange(bookedDate, bookedSlot);
+          button.removeAttribute("aria-busy");
+          showSuccess(confirmed);
+          updateFooter();
+        }, 700);
+      }
+
+      function resetBooking() {
+        if (busy) return;
+        selectedSlot = null;
+        confirmed = null;
+        hideAlert();
+        hideSuccess();
+        renderSlots();
+        var first = slotGroupsEl.querySelector(".slot:not(:disabled)");
+        if (first) first.focus();
+      }
+
+      dateStrip.addEventListener("keydown", function (event) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") {
+          return;
+        }
+        event.preventDefault();
+        var index = days.findIndex(function (date) { return DT.sameDay(date, selectedDate); });
+        var next = index;
+        if (event.key === "ArrowLeft") next = Math.max(0, index - 1);
+        else if (event.key === "ArrowRight") next = Math.min(days.length - 1, index + 1);
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = days.length - 1;
+        if (next !== index) selectDate(days[next], true);
+      });
+
+      $("book-btn").addEventListener("click", confirmBooking);
+      $("book-reset").addEventListener("click", resetBooking);
+
+      $("next-day-btn").addEventListener("click", function () {
+        var next = nextAvailable(selectedDate);
+        if (!next) {
+          showAlert("未来 14 天暂无可约时段。");
+          return;
+        }
+        selectDate(next, true);
+      });
+
+      if (availableCount(selectedDate) === 0) {
+        var fallback = nextAvailable(selectedDate);
+        if (fallback) selectedDate = fallback;
+      }
+
+      renderDateStrip(false);
+      renderSlots();
+    })();
+  </script>
+</body>
+</html>

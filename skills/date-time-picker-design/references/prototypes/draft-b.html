@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft B · 范围筛选型日期时间选择器</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/drafts.css?v=26">
+  <style>
+    .range-anchor { position: relative; }
+    .range-popover { left: auto; right: 0; }
+    .range-error { margin-top: 10px; padding: 8px 10px; border: 1px solid #f2cfc9; border-radius: var(--radius-sm); }
+    .range-time-row input[type="time"]:disabled { opacity: 0.45; cursor: not-allowed; }
+    .metric-grid { border-bottom: 1px solid var(--line); }
+    @media (max-width: 720px) {
+      .range-calendars .calendar-secondary { display: block; }
+      .calendar-month-label { display: block; }
+      .range-trigger { font-size: 11px; }
+      .range-trigger span { overflow: hidden; text-overflow: ellipsis; }
+      .range-popover { right: 10px; left: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="switcher">
+    <div class="switcher-inner">
+      <a class="switcher-brand" href="index.html" aria-label="日期时间选择器草稿总览">
+        <span class="switcher-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <span class="switcher-name">日期时间选择器</span>
+        <span class="switcher-sub">Drafts</span>
+      </a>
+      <nav class="switcher-nav" aria-label="草稿切换">
+        <a class="switch-link" href="draft-a.html" aria-label="A 经典表单型"><span class="switch-key">A</span><span class="switch-label">表单</span></a>
+        <a class="switch-link is-active" href="draft-b.html" aria-current="page" aria-label="B 范围筛选型"><span class="switch-key">B</span><span class="switch-label">范围</span></a>
+        <a class="switch-link" href="draft-c.html" aria-label="C 预约时段型"><span class="switch-key">C</span><span class="switch-label">预约</span></a>
+        <a class="switch-link switch-overview" href="index.html" aria-label="三稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="page-head">
+      <div class="page-head-main">
+        <p class="eyebrow">Draft B / Range filter</p>
+        <h1>范围筛选型</h1>
+        <p class="lede">快捷预设 + 双月日历 + 起止时间。适合报表、日志和监控：大部分时候点一下预设，少数情况才展开精确范围。</p>
+      </div>
+      <div class="head-badge"><span class="badge badge-neutral">按场景选用</span></div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+        <section class="demo" aria-labelledby="demo-b-title">
+          <div class="filter-bar">
+            <div>
+              <h2 id="demo-b-title">访问概览</h2>
+              <p id="range-context">当前范围 · 最近 30 天</p>
+            </div>
+
+            <div class="range-anchor" id="range-anchor">
+              <button class="range-trigger" id="range-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="range-popover">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span><span class="sr-only">时间范围：</span><span id="range-trigger-text">2026-11-11 00:00 → 2026-12-10 23:59</span></span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+
+              <div class="popover popover-range range-popover" id="range-popover" role="dialog" aria-modal="false" aria-labelledby="range-popover-title" hidden>
+                <div class="popover-head">
+                  <div>
+                    <p class="popover-kicker">Date range</p>
+                    <p class="popover-title" id="range-popover-title">选择时间范围</p>
+                  </div>
+                  <button class="icon-btn" id="range-close" type="button" aria-label="关闭时间范围选择器">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </div>
+
+                <div class="range-layout">
+                  <aside class="preset-pane" aria-label="快捷范围">
+                    <p class="pane-label">Quick range</p>
+                    <div class="preset-list" id="preset-list"></div>
+                  </aside>
+
+                  <div class="range-main">
+                    <div class="cal-nav">
+                      <button class="icon-btn" id="range-prev" type="button" aria-label="上个月">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                      </button>
+                      <div class="cal-caption" id="range-caption" aria-live="polite">2026年11月 – 2026年12月</div>
+                      <button class="icon-btn" id="range-next" type="button" aria-label="下个月">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                      </button>
+                    </div>
+
+                    <div class="range-calendars" id="range-calendars">
+                      <section class="calendar-pane" aria-label="第一个月">
+                        <p class="calendar-month-label" id="range-month-0"></p>
+                        <div class="cal-weekdays" aria-hidden="true">
+                          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                        </div>
+                        <div class="cal-grid" id="range-grid-0" role="group" aria-label="第一个月日期"></div>
+                      </section>
+                      <section class="calendar-pane calendar-secondary" aria-label="第二个月">
+                        <p class="calendar-month-label" id="range-month-1"></p>
+                        <div class="cal-weekdays" aria-hidden="true">
+                          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                        </div>
+                        <div class="cal-grid" id="range-grid-1" role="group" aria-label="第二个月日期"></div>
+                      </section>
+                    </div>
+
+                    <div class="range-time-row">
+                      <label>开始
+                        <input type="time" id="range-start-time" step="60" aria-label="开始时间">
+                      </label>
+                      <span class="range-arrow" aria-hidden="true">→</span>
+                      <label>结束
+                        <input type="time" id="range-end-time" step="60" aria-label="结束时间">
+                      </label>
+                      <span class="tz">UTC+8</span>
+                    </div>
+
+                    <p class="popover-error range-error" id="range-error" role="alert" hidden></p>
+                  </div>
+                </div>
+
+                <div class="popover-foot">
+                  <div class="selection-summary" id="range-summary"></div>
+                  <div class="popover-actions">
+                    <button class="btn btn-ghost" id="range-cancel" type="button">取消</button>
+                    <button class="btn btn-primary" id="range-apply" type="button">应用</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="metric-grid" aria-label="关键指标">
+            <div class="metric">
+              <p class="metric-label">请求数</p>
+              <p class="metric-value">2.84M</p>
+              <p class="metric-delta">↑ 12.4%</p>
+            </div>
+            <div class="metric">
+              <p class="metric-label">错误率</p>
+              <p class="metric-value">0.42%</p>
+              <p class="metric-delta">↓ 0.08pp</p>
+            </div>
+            <div class="metric">
+              <p class="metric-label">P95 延迟</p>
+              <p class="metric-value">318ms</p>
+              <p class="metric-delta is-down">↑ 14ms</p>
+            </div>
+            <div class="metric">
+              <p class="metric-label">活跃用户</p>
+              <p class="metric-value">18,206</p>
+              <p class="metric-delta">↑ 3.1%</p>
+            </div>
+          </div>
+
+          <div class="chart-strip" aria-hidden="true">
+            <div class="bar" style="height: 38%"></div>
+            <div class="bar" style="height: 54%"></div>
+            <div class="bar" style="height: 46%"></div>
+            <div class="bar" style="height: 68%"></div>
+            <div class="bar" style="height: 58%"></div>
+            <div class="bar" style="height: 74%"></div>
+            <div class="bar" style="height: 66%"></div>
+            <div class="bar is-highlight" style="height: 88%"></div>
+            <div class="bar" style="height: 62%"></div>
+            <div class="bar" style="height: 70%"></div>
+            <div class="bar" style="height: 84%"></div>
+            <div class="bar" style="height: 76%"></div>
+          </div>
+          <div class="chart-caption">
+            <span id="chart-caption-range">共 30 天 · 按天聚合</span>
+            <span>演示数据</span>
+          </div>
+        </section>
+      </div>
+
+      <aside class="spec" aria-label="设计说明">
+        <div class="spec-block">
+          <h2>适合</h2>
+          <p>报表、日志、监控等“先选范围再看数据”的筛选器。大多数用户只需要一个快捷范围，少数用户才需要精确到分钟。</p>
+        </div>
+        <div class="spec-block">
+          <h2>优点</h2>
+          <ul>
+            <li>预设覆盖高频口径，减少来回点日历。</li>
+            <li>双月连续展示，跨月范围不用来回翻页。</li>
+            <li>起止时间、天数、时区在同一层里说清。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>取舍</h2>
+          <ul>
+            <li>弹层信息密度高，移动端必须收纳成单列。</li>
+            <li>“今天 / 本月”的边界要和后端统计口径一致。</li>
+            <li>范围选择是两次点击，需支持悬停预览。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>成熟组件</h2>
+          <p><strong>Ant Design</strong> <code>RangePicker showTime presets</code><br><strong>Mantine</strong> <code>DateTimePicker type="range"</code><br><strong>react-datepicker</strong> <code>selectsRange</code><br><strong>React Aria</strong> <code>DateRangePicker</code></p>
+        </div>
+        <div class="spec-block">
+          <h2>许可提醒</h2>
+          <p>MUI X 的 <code>DateRangePicker</code> 在 Pro 包里，需要商业授权；单值 <code>DateTimePicker</code> 才是 MIT。</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="notes" aria-label="草稿备注">
+      <div class="note">
+        <h2>交互链路</h2>
+        <p>点快捷范围 → 日历即时预览 → 可改起止时间 → 应用。自定义范围则是：点开始日期 → 悬停预览 → 点结束日期 → 应用。</p>
+      </div>
+      <div class="note">
+        <h2>需要补的状态</h2>
+        <ul>
+          <li>结束早于开始、跨时区、夏令时边界。</li>
+          <li>无数据区间、超大范围（按周/月聚合）。</li>
+          <li>移动端单列、预设横向滚动、粘性底部操作。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h2>选型判断</h2>
+        <p>如果只需要几个固定范围，先用原生 select 或分段按钮，不必上完整日历。只有“自定义精确范围”是真实需求时，才值得引入范围选择器。</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+
+  <script src="assets/datetime-utils.js?v=14"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var trigger = $("range-trigger");
+      var triggerText = $("range-trigger-text");
+      var anchor = $("range-anchor");
+      var popover = $("range-popover");
+      var presetList = $("preset-list");
+      var grids = [$("range-grid-0"), $("range-grid-1")];
+      var caption = $("range-caption");
+      var summaryEl = $("range-summary");
+      var errorEl = $("range-error");
+      var startTime = $("range-start-time");
+      var endTime = $("range-end-time");
+      var backdrop = $("sheet-backdrop");
+      var mq = window.matchMedia("(max-width: 720px)");
+
+      var today = DT.startOfDay(new Date());
+      var presets = [
+        { id: "today", label: "今天" },
+        { id: "yesterday", label: "昨天" },
+        { id: "last7", label: "最近 7 天" },
+        { id: "last30", label: "最近 30 天" },
+        { id: "thisMonth", label: "本月" },
+        { id: "lastMonth", label: "上月" }
+      ];
+
+      var state = {
+        applied: null,
+        draft: { start: null, end: null },
+        pending: null,
+        hover: null,
+        view: null,
+        activePreset: null,
+        focusDate: null,
+        open: false
+      };
+
+      function cloneRange(range) {
+        return { start: DT.clone(range.start), end: DT.clone(range.end) };
+      }
+
+      function presetRange(id) {
+        if (id === "today") {
+          return { start: DT.withTime(today, 0, 0), end: DT.withTime(today, 23, 59) };
+        }
+        if (id === "yesterday") {
+          var yesterday = DT.addDays(today, -1);
+          return { start: DT.withTime(yesterday, 0, 0), end: DT.withTime(yesterday, 23, 59) };
+        }
+        if (id === "last7") {
+          return { start: DT.withTime(DT.addDays(today, -6), 0, 0), end: DT.withTime(today, 23, 59) };
+        }
+        if (id === "last30") {
+          return { start: DT.withTime(DT.addDays(today, -29), 0, 0), end: DT.withTime(today, 23, 59) };
+        }
+        if (id === "thisMonth") {
+          return {
+            start: new Date(today.getFullYear(), today.getMonth(), 1, 0, 0),
+            end: DT.withTime(today, 23, 59)
+          };
+        }
+        if (id === "lastMonth") {
+          var first = new Date(today.getFullYear(), today.getMonth() - 1, 1, 0, 0);
+          var last = new Date(today.getFullYear(), today.getMonth(), 0, 23, 59);
+          return { start: first, end: last };
+        }
+        return null;
+      }
+
+      function findPreset(range) {
+        if (!range.start || !range.end) return null;
+        for (var i = 0; i < presets.length; i += 1) {
+          var candidate = presetRange(presets[i].id);
+          if (
+            candidate &&
+            candidate.start.getTime() === range.start.getTime() &&
+            candidate.end.getTime() === range.end.getTime()
+          ) {
+            return presets[i].id;
+          }
+        }
+        return null;
+      }
+
+      function presetLabel(id) {
+        for (var i = 0; i < presets.length; i += 1) {
+          if (presets[i].id === id) return presets[i].label;
+        }
+        return "";
+      }
+
+      function compactRange(range) {
+        var format = function (date) {
+          return date.getMonth() + 1 + "/" + date.getDate();
+        };
+        return DT.sameDay(range.start, range.end)
+          ? format(range.start)
+          : format(range.start) + "–" + format(range.end);
+      }
+
+      function rangeBounds() {
+        var start = state.pending || state.draft.start;
+        var end = state.pending ? state.hover || state.pending : state.draft.end;
+        if (!start || !end) return null;
+        return start.getTime() <= end.getTime()
+          ? { start: start, end: end }
+          : { start: end, end: start };
+      }
+
+      function daysInRange(range) {
+        return Math.round(
+          (DT.startOfDay(range.end).getTime() - DT.startOfDay(range.start).getTime()) / 86400000
+        ) + 1;
+      }
+
+      function triggerLabel() {
+        if (!state.applied.start || !state.applied.end) return "选择时间范围";
+        if (mq.matches) {
+          var compact = function (date) {
+            return date.getMonth() + 1 + "/" + date.getDate() + " " + DT.hm(date);
+          };
+          return compact(state.applied.start) + " → " + compact(state.applied.end);
+        }
+        return DT.rangeKeyLabel(state.applied.start, state.applied.end);
+      }
+
+      function renderTrigger() {
+        triggerText.textContent = triggerLabel();
+      }
+
+      function renderContext() {
+        var label = state.activePreset
+          ? presetLabel(state.activePreset)
+          : DT.rangeLabel(state.applied.start, state.applied.end);
+        $("range-context").textContent = "当前范围 · " + label;
+        $("chart-caption-range").textContent = "共 " + daysInRange(state.applied) + " 天 · 按天聚合";
+      }
+
+      function renderPresets() {
+        presetList.innerHTML = "";
+        presets.forEach(function (preset) {
+          var range = presetRange(preset.id);
+          var active = state.activePreset === preset.id;
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "preset" + (active ? " is-active" : "");
+          button.dataset.preset = preset.id;
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+          button.innerHTML = "<span>" + preset.label + "</span><small>" + compactRange(range) + "</small>";
+          button.addEventListener("click", function () { pickPreset(preset.id); });
+          presetList.appendChild(button);
+        });
+      }
+
+      function paintRange() {
+        var bounds = rangeBounds();
+        var startDay = bounds ? DT.startOfDay(bounds.start).getTime() : null;
+        var endDay = bounds ? DT.startOfDay(bounds.end).getTime() : null;
+
+        grids.forEach(function (grid) {
+          Array.prototype.forEach.call(grid.querySelectorAll(".day-cell"), function (cell) {
+            var button = cell.querySelector("button[data-date]");
+            if (!button) return;
+            var day = DT.startOfDay(DT.fromKey(button.dataset.date)).getTime();
+            var inRange = bounds && day >= startDay && day <= endDay;
+            var isStart = bounds && day === startDay;
+            var isEnd = bounds && day === endDay;
+
+            cell.classList.toggle("in-range", !!inRange);
+            cell.classList.toggle("range-start", !!isStart);
+            cell.classList.toggle("range-end", !!isEnd);
+
+            button.classList.toggle("is-range-edge", !!(isStart || isEnd));
+            button.setAttribute("aria-selected", isStart || isEnd ? "true" : "false");
+          });
+        });
+      }
+
+      function renderCalendars() {
+        var months = [
+          state.view,
+          new Date(state.view.getFullYear(), state.view.getMonth() + 1, 1)
+        ];
+        caption.textContent = DT.monthLabel(months[0]) + " – " + DT.monthLabel(months[1]);
+        $("range-month-0").textContent = DT.monthLabel(months[0]);
+        $("range-month-1").textContent = DT.monthLabel(months[1]);
+
+        months.forEach(function (monthDate, index) {
+          var grid = grids[index];
+          grid.innerHTML = "";
+
+          DT.monthMatrix(monthDate.getFullYear(), monthDate.getMonth()).forEach(function (date) {
+            var inMonth = date.getMonth() === monthDate.getMonth();
+            var disabled = DT.startOfDay(date).getTime() > today.getTime();
+            var isToday = DT.sameDay(date, today);
+
+            var cell = document.createElement("div");
+            cell.className = "day-cell";
+
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "day";
+            button.dataset.date = DT.key(date);
+            button.textContent = String(date.getDate());
+            button.setAttribute("aria-label", DT.cnDate(date) + (disabled ? "，未来日期不可选" : ""));
+            button.setAttribute("aria-selected", "false");
+            if (!inMonth) button.classList.add("is-outside");
+            if (isToday) button.classList.add("is-today");
+            if (disabled) button.disabled = true;
+
+            button.addEventListener("click", function () { selectDay(date); });
+
+            cell.appendChild(button);
+            grid.appendChild(cell);
+          });
+        });
+
+        paintRange();
+        DT.setRoving(popover, state.focusDate || state.draft.start || today);
+      }
+
+      function updateTimeInputs() {
+        startTime.value = state.draft.start ? DT.hm(state.draft.start) : "";
+        endTime.value = state.draft.end ? DT.hm(state.draft.end) : "";
+        startTime.disabled = !state.draft.start;
+        endTime.disabled = !state.draft.end;
+      }
+
+      function updateSummary() {
+        if (state.pending) {
+          var bounds = rangeBounds();
+          if (!bounds) {
+            summaryEl.textContent = "尚未选择时间范围";
+            return;
+          }
+          if (!state.hover || DT.sameDay(state.hover, state.pending)) {
+            summaryEl.innerHTML =
+              "<strong>开始 " + DT.shortDate(bounds.start) + " " + DT.hm(bounds.start) +
+              "</strong> · 请选择结束日期";
+            return;
+          }
+          summaryEl.innerHTML =
+            "<strong>" + DT.rangeLabel(bounds.start, bounds.end) + "</strong> · 共 " +
+            daysInRange(bounds) + " 天（预览）";
+          return;
+        }
+
+        if (!state.draft.start || !state.draft.end) {
+          summaryEl.textContent = "尚未选择时间范围";
+          return;
+        }
+
+        var invalid = state.draft.end.getTime() <= state.draft.start.getTime();
+        summaryEl.innerHTML =
+          "<strong>" + DT.rangeLabel(state.draft.start, state.draft.end) + "</strong> · " +
+          (invalid ? "时间无效" : "共 " + daysInRange(state.draft) + " 天");
+      }
+
+      function showRangeError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+        trigger.setAttribute("aria-invalid", "true");
+      }
+
+      function hideRangeError() {
+        errorEl.hidden = true;
+        trigger.removeAttribute("aria-invalid");
+      }
+
+      function validateDraft() {
+        if (!state.draft.start || !state.draft.end) return "请选择完整的开始和结束时间。";
+        if (state.draft.end.getTime() <= state.draft.start.getTime()) {
+          return "结束时间必须晚于开始时间。";
+        }
+        return "";
+      }
+
+      function selectDay(date) {
+        hideRangeError();
+        var day = DT.startOfDay(date);
+        state.focusDate = day;
+
+        if (!state.pending) {
+          state.pending = day;
+          state.hover = day;
+          state.draft.start = DT.withTime(day, 0, 0);
+          state.draft.end = null;
+          state.activePreset = null;
+          updateTimeInputs();
+          renderPresets();
+          paintRange();
+          updateSummary();
+          return;
+        }
+
+        var start = state.pending;
+        var end = day;
+        if (end.getTime() < start.getTime()) {
+          var swap = start;
+          start = end;
+          end = swap;
+        }
+
+        state.draft.start = DT.withTime(start, 0, 0);
+        state.draft.end = DT.withTime(end, 23, 59);
+        state.pending = null;
+        state.hover = null;
+        state.activePreset = null;
+        updateTimeInputs();
+        renderPresets();
+        paintRange();
+        updateSummary();
+      }
+
+      function pickPreset(id) {
+        var range = presetRange(id);
+        if (!range) return;
+        hideRangeError();
+        state.draft = cloneRange(range);
+        state.pending = null;
+        state.hover = null;
+        state.activePreset = id;
+        state.view = new Date(range.start.getFullYear(), range.start.getMonth(), 1);
+        state.focusDate = DT.clone(range.start);
+        updateTimeInputs();
+        renderPresets();
+        renderCalendars();
+        updateSummary();
+
+        var active = presetList.querySelector(".preset.is-active");
+        if (active && !mq.matches) active.focus();
+      }
+
+      function openPopover() {
+        state.draft = cloneRange(state.applied);
+        state.pending = null;
+        state.hover = null;
+        state.activePreset = findPreset(state.applied);
+        state.view = new Date(state.draft.start.getFullYear(), state.draft.start.getMonth(), 1);
+        state.focusDate = DT.clone(state.draft.start);
+        state.open = true;
+        popover.hidden = false;
+        trigger.setAttribute("aria-expanded", "true");
+        trigger.classList.add("is-open");
+        backdrop.classList.add("is-visible");
+        hideRangeError();
+        updateTimeInputs();
+        renderPresets();
+        renderCalendars();
+        updateSummary();
+
+        requestAnimationFrame(function () {
+          if (mq.matches) {
+            $("range-close").focus();
+          } else {
+            var target = popover.querySelector('button[data-date="' + DT.key(state.focusDate) + '"]');
+            if (target) target.focus();
+          }
+        });
+
+        document.addEventListener("pointerdown", onOutside, true);
+        document.addEventListener("keydown", onKeydown);
+      }
+
+      function closePopover() {
+        if (!state.open) return;
+        state.open = false;
+        popover.hidden = true;
+        trigger.classList.remove("is-open");
+        trigger.setAttribute("aria-expanded", "false");
+        backdrop.classList.remove("is-visible");
+        hideRangeError();
+        document.removeEventListener("pointerdown", onOutside, true);
+        document.removeEventListener("keydown", onKeydown);
+        trigger.focus();
+      }
+
+      function onOutside(event) {
+        if (!popover.contains(event.target) && !anchor.contains(event.target)) {
+          closePopover();
+        }
+      }
+
+      function onKeydown(event) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closePopover();
+          return;
+        }
+        DT.trapFocus(popover, event);
+      }
+
+      function shiftMonth(delta) {
+        state.view = new Date(state.view.getFullYear(), state.view.getMonth() + delta, 1);
+        renderCalendars();
+      }
+
+      function applyRange() {
+        var error = validateDraft();
+        if (error) {
+          showRangeError(error);
+          if (!state.draft.end) {
+            var startButton = popover.querySelector(
+              'button[data-date="' + DT.key(state.draft.start) + '"]'
+            );
+            if (startButton) startButton.focus();
+            else startTime.focus();
+          } else {
+            endTime.focus();
+          }
+          return;
+        }
+        state.applied = cloneRange(state.draft);
+        state.activePreset = findPreset(state.applied);
+        renderTrigger();
+        renderContext();
+        renderPresets();
+        closePopover();
+      }
+
+      trigger.addEventListener("click", function () {
+        if (state.open) closePopover();
+        else openPopover();
+      });
+
+      $("range-close").addEventListener("click", closePopover);
+      $("range-cancel").addEventListener("click", closePopover);
+      $("range-apply").addEventListener("click", applyRange);
+      $("range-prev").addEventListener("click", function () { shiftMonth(-1); });
+      $("range-next").addEventListener("click", function () { shiftMonth(1); });
+      backdrop.addEventListener("click", closePopover);
+
+      startTime.addEventListener("input", function () {
+        var parsed = DT.parseTime(startTime.value);
+        if (!parsed || !state.draft.start) return;
+        state.draft.start = DT.withTime(DT.startOfDay(state.draft.start), parsed.hours, parsed.minutes);
+        state.activePreset = null;
+        hideRangeError();
+        renderPresets();
+        updateSummary();
+      });
+
+      endTime.addEventListener("input", function () {
+        var parsed = DT.parseTime(endTime.value);
+        if (!parsed || !state.draft.end) return;
+        state.draft.end = DT.withTime(DT.startOfDay(state.draft.end), parsed.hours, parsed.minutes);
+        state.activePreset = null;
+        hideRangeError();
+        renderPresets();
+        updateSummary();
+      });
+
+      grids.forEach(function (grid) {
+        DT.bindDayKeys(grid, function (next) {
+          state.focusDate = next;
+          var second = new Date(state.view.getFullYear(), state.view.getMonth() + 1, 1);
+          var inFirst =
+            next.getFullYear() === state.view.getFullYear() &&
+            next.getMonth() === state.view.getMonth();
+          var inSecond =
+            next.getFullYear() === second.getFullYear() &&
+            next.getMonth() === second.getMonth();
+          if (!inFirst && !inSecond) {
+            state.view = new Date(next.getFullYear(), next.getMonth(), 1);
+          }
+          renderCalendars();
+          DT.focusDate(popover, next);
+        });
+
+        grid.addEventListener("mouseover", function (event) {
+          if (!state.pending) return;
+          var button = event.target.closest("button[data-date]");
+          if (!button || button.disabled) return;
+          var day = DT.fromKey(button.dataset.date);
+          if (!state.hover || !DT.sameDay(state.hover, day)) {
+            state.hover = day;
+            paintRange();
+            updateSummary();
+          }
+        });
+      });
+
+      $("range-calendars").addEventListener("mouseleave", function () {
+        if (!state.pending) return;
+        state.hover = state.pending;
+        paintRange();
+        updateSummary();
+      });
+
+      mq.addEventListener("change", renderTrigger);
+
+      state.applied = presetRange("last30");
+      state.draft = cloneRange(state.applied);
+      state.activePreset = "last30";
+      state.view = new Date(state.applied.start.getFullYear(), state.applied.start.getMonth(), 1);
+      state.focusDate = DT.clone(state.applied.start);
+
+      renderTrigger();
+      renderContext();
+      renderPresets();
+      updateTimeInputs();
+      updateSummary();
+    })();
+  </script>
+</body>
+</html>

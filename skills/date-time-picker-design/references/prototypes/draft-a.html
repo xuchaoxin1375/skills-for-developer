@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft A · 经典表单型日期时间选择器</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/drafts.css?v=26">
+  <style>
+    .form-status { min-height: 20px; margin: 14px 0 0; color: var(--accent); font-size: 12px; font-weight: 550; }
+    .form-status:empty { display: none; }
+  </style>
+</head>
+<body>
+  <header class="switcher">
+    <div class="switcher-inner">
+      <a class="switcher-brand" href="index.html" aria-label="日期时间选择器草稿总览">
+        <span class="switcher-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <span class="switcher-name">日期时间选择器</span>
+        <span class="switcher-sub">Drafts</span>
+      </a>
+      <nav class="switcher-nav" aria-label="草稿切换">
+        <a class="switch-link is-active" href="draft-a.html" aria-current="page" aria-label="A 经典表单型"><span class="switch-key">A</span><span class="switch-label">表单</span></a>
+        <a class="switch-link" href="draft-b.html" aria-label="B 范围筛选型"><span class="switch-key">B</span><span class="switch-label">范围</span></a>
+        <a class="switch-link" href="draft-c.html" aria-label="C 预约时段型"><span class="switch-key">C</span><span class="switch-label">预约</span></a>
+        <a class="switch-link switch-overview" href="index.html" aria-label="三稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="page-head">
+      <div class="page-head-main">
+        <p class="eyebrow">Draft A / Form field</p>
+        <h1>经典表单型</h1>
+        <p class="lede">输入框 + 日历 + 时间列。单日期时间字段最常见的形态，熟悉、直接、适合放进任何表单。</p>
+      </div>
+      <div class="head-badge"><span class="badge">推荐作为通用默认稿</span></div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+        <section class="demo" aria-labelledby="demo-a-title">
+          <div class="demo-topbar">
+            <div class="demo-topbar-left">
+              <span class="dot" aria-hidden="true"></span>
+              <strong id="demo-a-title">内容发布 · 发布时间</strong>
+            </div>
+            <span class="demo-topbar-note">FORM CONTEXT</span>
+          </div>
+          <div class="demo-body">
+            <div class="context-form">
+              <div class="form-row">
+                <label class="field-label" for="post-title">标题</label>
+                <input class="text-input" id="post-title" value="冬季产品发布说明" autocomplete="off">
+              </div>
+
+              <div class="form-row">
+                <div class="field-label-row">
+                  <span class="field-label" id="publish-label">发布时间</span>
+                  <button class="field-clear" id="dt-clear" type="button" aria-label="清除发布时间" hidden>清除</button>
+                </div>
+                <div class="picker-anchor" id="dt-anchor">
+                  <button class="picker-field" id="dt-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="dt-popover" aria-labelledby="publish-label dt-value" aria-describedby="publish-hint">
+                    <span class="picker-icon" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    </span>
+                    <span class="picker-value" id="dt-value">选择日期和时间</span>
+                    <span class="picker-chevron" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                  </button>
+
+                  <div class="popover" id="dt-popover" role="dialog" aria-modal="false" aria-labelledby="dt-popover-title" hidden>
+                    <div class="popover-head">
+                      <div>
+                        <p class="popover-kicker">Publish at</p>
+                        <p class="popover-title" id="dt-popover-title">选择日期和时间</p>
+                      </div>
+                      <button class="icon-btn" id="dt-close" type="button" aria-label="关闭日期时间选择器">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                      </button>
+                    </div>
+
+                    <div class="dt-grid">
+                      <section class="calendar-pane" aria-label="选择日期">
+                        <div class="cal-nav">
+                          <button class="icon-btn" id="cal-prev" type="button" aria-label="上个月">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                          </button>
+                          <div class="cal-caption" id="cal-caption" aria-live="polite">2026年12月</div>
+                          <button class="icon-btn" id="cal-next" type="button" aria-label="下个月">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                          </button>
+                        </div>
+                        <div class="cal-weekdays" aria-hidden="true">
+                          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                        </div>
+                        <div class="cal-grid" id="cal-grid" role="group" aria-label="日期"></div>
+                      </section>
+
+                      <section class="time-pane" aria-label="选择时间">
+                        <p class="pane-label">Time</p>
+                        <div class="time-columns">
+                          <div class="time-list" id="hour-list" role="listbox" aria-label="小时"></div>
+                          <span class="time-colon" aria-hidden="true">:</span>
+                          <div class="time-list" id="minute-list" role="listbox" aria-label="分钟"></div>
+                        </div>
+                        <div class="time-foot">
+                          <span class="time-hint">24 小时制</span>
+                          <button class="text-btn" id="now-btn" type="button">使用当前时间</button>
+                        </div>
+                      </section>
+                    </div>
+
+                    <p class="popover-error" id="dt-error" role="alert" hidden></p>
+
+                    <div class="popover-foot">
+                      <div class="selection-summary" id="dt-summary"></div>
+                      <div class="popover-actions">
+                        <button class="btn btn-ghost" id="dt-cancel" type="button">取消</button>
+                        <button class="btn btn-primary" id="dt-confirm" type="button">确定</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="field-hint" id="publish-hint">按本地时区显示，可精确到分钟。不能早于当前时间。</p>
+              </div>
+
+              <div class="context-actions">
+                <button class="btn btn-primary" id="save-btn" type="button">保存设置</button>
+                <button class="btn btn-ghost" id="reset-btn" type="button">重置</button>
+              </div>
+              <p class="form-status" id="form-status" role="status"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="spec" aria-label="设计说明">
+        <div class="spec-block">
+          <h2>适合</h2>
+          <p>表单里的单个日期时间字段：发布时间、截止时间、提醒时间。用户需要“精确到分钟”，且通常只选一次。</p>
+        </div>
+        <div class="spec-block">
+          <h2>优点</h2>
+          <ul>
+            <li>输入框、日历、时间列的组合最熟悉，学习成本低。</li>
+            <li>日期与时间分开操作，误选后容易局部修正。</li>
+            <li>空值、已选、错误三种状态都能在字段旁表达。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>取舍</h2>
+          <ul>
+            <li>弹层较高，移动端要改成底部面板。</li>
+            <li>“先日期、再时间”是两步操作，高频用户会觉得慢。</li>
+            <li>时区语义必须在字段旁说清，不能只靠占位符。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>成熟组件</h2>
+          <p><strong>Ant Design</strong> <code>DatePicker showTime</code><br><strong>MUI X</strong> <code>DateTimePicker</code>（MIT）<br><strong>react-datepicker</strong> <code>showTimeSelect</code><br><strong>React Aria</strong> <code>DatePicker</code></p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="notes" aria-label="草稿备注">
+      <div class="note">
+        <h2>交互链路</h2>
+        <p>打开字段 → 选日期 → 选时分 → 确定 → 字段显示新值。取消或 Esc 回退到上一次确认值；清除后回到空态。</p>
+      </div>
+      <div class="note">
+        <h2>需要补的状态</h2>
+        <ul>
+          <li>加载与禁用：不可选日期、只读字段。</li>
+          <li>校验：空值、过去时间、超出允许范围。</li>
+          <li>移动端：底部面板、关闭按钮、滚动锁定。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h2>选型判断</h2>
+        <p>如果项目已经用 Ant Design 或 MUI，直接用它自带的 DateTimePicker，不要自绘日历。只有设计系统要求完全自定义时，才用 React Aria / DayPicker 组合。</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+
+  <script src="assets/datetime-utils.js?v=14"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var trigger = $("dt-trigger");
+      var anchor = $("dt-anchor");
+      var popover = $("dt-popover");
+      var valueEl = $("dt-value");
+      var clearBtn = $("dt-clear");
+      var summaryEl = $("dt-summary");
+      var errorEl = $("dt-error");
+      var captionEl = $("cal-caption");
+      var gridEl = $("cal-grid");
+      var hourList = $("hour-list");
+      var minuteList = $("minute-list");
+      var backdrop = $("sheet-backdrop");
+
+      var HOURS = [];
+      var MINUTES = [];
+      for (var h = 0; h < 24; h += 1) HOURS.push(h);
+      for (var m = 0; m < 60; m += 1) MINUTES.push(m);
+
+      var now = new Date();
+      var today = DT.startOfDay(now);
+      var initial = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+      initial.setSeconds(0, 0);
+
+      var state = {
+        confirmed: initial,
+        draftDate: DT.startOfDay(initial),
+        hour: initial.getHours(),
+        minute: initial.getMinutes(),
+        view: new Date(initial.getFullYear(), initial.getMonth(), 1),
+        focus: DT.startOfDay(initial),
+        open: false
+      };
+
+      function fieldText(date) {
+        return DT.key(date) + " " + DT.hm(date);
+      }
+
+      function renderField() {
+        if (state.confirmed) {
+          valueEl.textContent = fieldText(state.confirmed);
+          valueEl.classList.remove("is-placeholder");
+          clearBtn.hidden = false;
+        } else {
+          valueEl.textContent = "选择日期和时间";
+          valueEl.classList.add("is-placeholder");
+          clearBtn.hidden = true;
+        }
+      }
+
+      function selectedDate() {
+        return state.draftDate
+          ? DT.withTime(state.draftDate, state.hour, state.minute)
+          : null;
+      }
+
+      function updateSummary() {
+        var date = selectedDate();
+        if (!date) {
+          summaryEl.textContent = "尚未选择日期";
+          return;
+        }
+        summaryEl.innerHTML = "<strong>" + DT.cnDate(date) + "</strong> · " + DT.hm(date);
+      }
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+        trigger.classList.add("has-error");
+        trigger.setAttribute("aria-invalid", "true");
+      }
+
+      function hideError() {
+        errorEl.hidden = true;
+        trigger.classList.remove("has-error");
+        trigger.removeAttribute("aria-invalid");
+      }
+
+      function renderCalendar() {
+        captionEl.textContent = DT.monthLabel(state.view);
+        gridEl.innerHTML = "";
+
+        DT.monthMatrix(state.view.getFullYear(), state.view.getMonth()).forEach(function (date) {
+          var inMonth = date.getMonth() === state.view.getMonth();
+          var isSelected = state.draftDate && DT.sameDay(date, state.draftDate);
+          var isToday = DT.sameDay(date, today);
+          var disabled = DT.beforeDay(date, today);
+
+          var cell = document.createElement("div");
+          cell.className = "day-cell";
+
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "day";
+          button.dataset.date = DT.key(date);
+          button.textContent = String(date.getDate());
+          button.setAttribute("aria-label", DT.cnDate(date) + (disabled ? "，不可选" : ""));
+          button.setAttribute("aria-selected", isSelected ? "true" : "false");
+          if (!inMonth) button.classList.add("is-outside");
+          if (isToday) button.classList.add("is-today");
+          if (isSelected) button.classList.add("is-selected");
+          if (disabled) button.disabled = true;
+
+          button.addEventListener("click", function () {
+            state.draftDate = DT.startOfDay(date);
+            state.focus = DT.startOfDay(date);
+            if (!inMonth) state.view = new Date(date.getFullYear(), date.getMonth(), 1);
+            hideError();
+            renderCalendar();
+            updateSummary();
+            DT.focusDate(popover, state.focus);
+          });
+
+          cell.appendChild(button);
+          gridEl.appendChild(cell);
+        });
+
+        DT.setRoving(popover, state.focus);
+      }
+
+      function buildTimeList(list, values, selected) {
+        list.innerHTML = "";
+        values.forEach(function (value) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "time-option" + (value === selected ? " is-selected" : "");
+          button.dataset.value = String(value);
+          button.textContent = DT.pad(value);
+          button.setAttribute("role", "option");
+          button.setAttribute("aria-selected", value === selected ? "true" : "false");
+          button.tabIndex = value === selected ? 0 : -1;
+          button.addEventListener("click", function () { pickTime(list === hourList ? "hour" : "minute", value); });
+          list.appendChild(button);
+        });
+      }
+
+      function updateTimeList(list, selected) {
+        Array.prototype.forEach.call(list.querySelectorAll(".time-option"), function (button) {
+          var on = Number(button.dataset.value) === selected;
+          button.classList.toggle("is-selected", on);
+          button.setAttribute("aria-selected", on ? "true" : "false");
+          button.tabIndex = on ? 0 : -1;
+        });
+        DT.centerTimeOption(list);
+      }
+
+      function pickTime(unit, value) {
+        if (unit === "hour") {
+          state.hour = value;
+          updateTimeList(hourList, value);
+        } else {
+          state.minute = value;
+          updateTimeList(minuteList, value);
+        }
+        hideError();
+        updateSummary();
+      }
+
+      function buildTimeLists() {
+        buildTimeList(hourList, HOURS, state.hour);
+        buildTimeList(minuteList, MINUTES, state.minute);
+      }
+
+      function renderAll() {
+        renderCalendar();
+        buildTimeLists();
+        updateSummary();
+      }
+
+      function openPopover() {
+        state.draftDate = state.confirmed ? DT.startOfDay(state.confirmed) : null;
+        state.hour = state.confirmed ? state.confirmed.getHours() : 9;
+        state.minute = state.confirmed ? state.confirmed.getMinutes() : 0;
+        state.focus = state.draftDate ? DT.clone(state.draftDate) : DT.clone(today);
+        if (state.confirmed) {
+          state.view = new Date(state.confirmed.getFullYear(), state.confirmed.getMonth(), 1);
+        } else {
+          state.view = new Date(today.getFullYear(), today.getMonth(), 1);
+        }
+        state.open = true;
+        popover.hidden = false;
+        trigger.classList.add("is-open");
+        trigger.setAttribute("aria-expanded", "true");
+        backdrop.classList.add("is-visible");
+        hideError();
+        renderAll();
+
+        requestAnimationFrame(function () {
+          DT.centerTimeOption(hourList);
+          DT.centerTimeOption(minuteList);
+          if (window.matchMedia("(max-width: 720px)").matches) {
+            $("dt-close").focus();
+          } else {
+            var target = popover.querySelector('button[data-date="' + DT.key(state.focus) + '"]');
+            if (target) target.focus();
+          }
+        });
+
+        document.addEventListener("pointerdown", onOutside, true);
+        document.addEventListener("keydown", onKeydown);
+      }
+
+      function closePopover(commit) {
+        if (!state.open) return;
+        state.open = false;
+        popover.hidden = true;
+        trigger.classList.remove("is-open");
+        trigger.setAttribute("aria-expanded", "false");
+        backdrop.classList.remove("is-visible");
+        hideError();
+        document.removeEventListener("pointerdown", onOutside, true);
+        document.removeEventListener("keydown", onKeydown);
+        if (commit) renderField();
+        trigger.focus();
+      }
+
+      function onOutside(event) {
+        if (!popover.contains(event.target) && !anchor.contains(event.target)) {
+          closePopover(false);
+        }
+      }
+
+      function onKeydown(event) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closePopover(false);
+          return;
+        }
+        DT.trapFocus(popover, event);
+      }
+
+      function shiftMonth(delta) {
+        var base = new Date(state.view.getFullYear(), state.view.getMonth() + delta, 1);
+        state.view = base;
+        var day = Math.min(state.focus ? state.focus.getDate() : 1, 28);
+        state.focus = new Date(base.getFullYear(), base.getMonth(), day);
+        renderCalendar();
+        updateSummary();
+        DT.focusDate(popover, state.focus);
+      }
+
+      function confirmSelection() {
+        hideError();
+        if (!state.draftDate) {
+          showError("请选择日期后再确认。");
+          return;
+        }
+        var candidate = selectedDate();
+        if (candidate.getTime() < Date.now() - 60 * 1000) {
+          showError("选择的时间不能早于当前时间。");
+          return;
+        }
+        state.confirmed = candidate;
+        closePopover(true);
+      }
+
+      trigger.addEventListener("click", function () {
+        if (state.open) closePopover(false);
+        else openPopover();
+      });
+
+      clearBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        state.confirmed = null;
+        state.draftDate = null;
+        renderField();
+        if (state.open) {
+          hideError();
+          renderAll();
+        }
+        trigger.focus();
+      });
+
+      $("dt-close").addEventListener("click", function () { closePopover(false); });
+      $("dt-cancel").addEventListener("click", function () { closePopover(false); });
+      $("dt-confirm").addEventListener("click", confirmSelection);
+      $("cal-prev").addEventListener("click", function () { shiftMonth(-1); });
+      $("cal-next").addEventListener("click", function () { shiftMonth(1); });
+      backdrop.addEventListener("click", function () { closePopover(false); });
+
+      $("now-btn").addEventListener("click", function () {
+        var current = new Date();
+        current.setSeconds(0, 0);
+        state.draftDate = DT.startOfDay(current);
+        state.hour = current.getHours();
+        state.minute = current.getMinutes();
+        state.view = new Date(current.getFullYear(), current.getMonth(), 1);
+        state.focus = DT.startOfDay(current);
+        hideError();
+        renderAll();
+        updateSummary();
+        DT.centerTimeOption(hourList);
+        DT.centerTimeOption(minuteList);
+        DT.focusDate(popover, state.focus);
+      });
+
+      DT.bindDayKeys(gridEl, function (next) {
+        state.focus = next;
+        if (next.getMonth() !== state.view.getMonth() || next.getFullYear() !== state.view.getFullYear()) {
+          state.view = new Date(next.getFullYear(), next.getMonth(), 1);
+        }
+        renderCalendar();
+        DT.focusDate(popover, next);
+      });
+
+      function bindTimeKeys(list, unit, values) {
+        list.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          var current = Number(event.target.dataset.value);
+          var index = values.indexOf(current);
+          if (index < 0) return;
+          event.preventDefault();
+          var next = values[Math.max(0, Math.min(values.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)))];
+          pickTime(unit, next);
+          var button = list.querySelector('[data-value="' + next + '"]');
+          if (button) button.focus();
+        });
+      }
+
+      bindTimeKeys(hourList, "hour", HOURS);
+      bindTimeKeys(minuteList, "minute", MINUTES);
+
+      $("save-btn").addEventListener("click", function () {
+        var status = $("form-status");
+        if (!state.confirmed) {
+          status.textContent = "请先选择发布时间。";
+          trigger.focus();
+          return;
+        }
+        status.textContent = "已保存：" + fieldText(state.confirmed) + "（演示）";
+      });
+
+      $("reset-btn").addEventListener("click", function () {
+        state.confirmed = initial;
+        state.draftDate = DT.startOfDay(initial);
+        state.hour = initial.getHours();
+        state.minute = initial.getMinutes();
+        state.view = new Date(initial.getFullYear(), initial.getMonth(), 1);
+        state.focus = DT.startOfDay(initial);
+        renderField();
+        closePopover(false);
+        $("form-status").textContent = "";
+        hideError();
+      });
+
+      renderField();
+    })();
+  </script>
+</body>
+</html>
