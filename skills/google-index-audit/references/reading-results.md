@@ -5,17 +5,19 @@
 | 字段 | 含义 | 用法 |
 | --- | --- | --- |
 | `domain` | 已归一化的域名（去协议、去 www、去路径） | 主键，续跑与去重依据 |
-| `status` | `indexed` / `no_results` / `captcha` / `consent` / `error` | 先按状态过滤，异常行单独处理 |
+| `status` | `indexed` / `no_results` / `captcha` / `consent` / `forbidden` / `error` | 先按状态过滤，异常行单独处理 |
 | `indexed_text` | Google 结果统计原文，如 `About 3,220 results (0.37s)` | 保留原文，便于核对本地化与统计口径 |
 | `indexed_approx` | 从统计原文解析出的整数 | 排序与横向对比 |
 | `urls_captured` | 实际抓到的去重 URL 数 | 与 `10 × pages` 对照，判断是否翻页成功 |
 | `has_more` | 是否还有下一页 | 为 true 时当前样本不代表全部收录 |
-| `sample_urls` | 前 N 条 URL，` \| ` 分隔 | 看收录结构，比总数更有诊断价值 |
+| `sample_urls` | 前 N 条 URL，` \| ` 分隔；默认不写，加 `--with-urls` 才出现 | 看收录结构，比总数更有诊断价值 |
 | `checked_at` | 本地查询时间 | 收录量随时间变化，对比历史必须带日期 |
 | `elapsed_s` | 单域名耗时 | 突然变慢通常是页面结构变化或被限流的前兆 |
 | `note` | 错误原因或状态说明 | `error` 行先看这里 |
 
-CSV 是追加写入：中断续跑时，`error`、`captcha`、`consent` 的域名会再写一行。同一域名出现多行时，取 `checked_at` 最新且状态为 `indexed`/`no_results` 的一行作为结论。
+默认列只覆盖"这个域名收录了多少"，够做批量对照；需要判断收录结构（分页、标签页、商品页比例）时才加 `--with-urls`。
+
+CSV 是追加写入：中断续跑时，`error`、`captcha`、`consent`、`forbidden` 的域名会再写一行。同一域名出现多行时，取 `checked_at` 最新且状态为 `indexed`/`no_results` 的一行作为结论。
 
 ## Google 结果页的实测行为
 

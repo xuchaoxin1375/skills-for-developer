@@ -40,16 +40,18 @@ CSV_FIELDS = [
     "indexed_approx",
     "urls_captured",
     "has_more",
-    "sample_urls",
     "checked_at",
     "elapsed_s",
     "note",
 ]
 
+URL_FIELD = "sample_urls"
+
 STATUS_OK = "indexed"
 STATUS_NONE = "no_results"
 STATUS_CAPTCHA = "captcha"
 STATUS_CONSENT = "consent"
+STATUS_FORBIDDEN = "forbidden"
 STATUS_ERROR = "error"
 
 JS_TEMPLATE = r"""
@@ -82,6 +84,7 @@ const readPage = () => page.evaluate((host) => {
     hasNext: !!document.querySelector("#pnnext"),
     noResults: /did not match any documents|ne correspondant à votre requête|no results found/i.test(text),
     consent: /consent\.google\.com|before you continue to google/i.test(href + " " + text),
+    forbidden: /403\. That|does not have permission to get URL/i.test(text),
     blocked: href.includes("/sorry/") || /unusual traffic|not a robot|systems have detected/i.test(text),
   };
 }, domain);
@@ -90,7 +93,7 @@ const waitForResults = async (ms) => {
   const deadline = Date.now() + ms;
   let last = await readPage();
   while (Date.now() < deadline) {
-    if (!last.blocked && !last.consent) return last;
+    if (!last.blocked && !last.consent && !last.forbidden) return last;
     await page.waitForTimeout(1200);
     last = await readPage();
   }
@@ -121,8 +124,8 @@ if (first.blocked && autoSolve) {
   const clicked = await solveCaptcha();
   if (clicked) first = await waitForResults(15000);
 }
-if (first.blocked || first.consent) {
-  return { blocked: first.blocked, consent: first.consent, url: first.href, title: first.title, keepOpen: true };
+if (first.blocked || first.consent || first.forbidden) {
+  return { blocked: first.blocked, consent: first.consent, forbidden: first.forbidden, url: first.href, title: first.title, keepOpen: true };
 }
 
 const urls = [];
@@ -134,7 +137,7 @@ let pages = 0;
 
 for (let p = 0; p < maxPages; p++) {
   const data = p === 0 ? first : await readPage();
-  if (data.blocked || data.consent) break;
+  if (data.blocked || data.consent || data.forbidden) break;
   pages += 1;
   for (const u of data.urls) {
     if (!seenUrls.has(u) && urls.length < maxUrls) { seenUrls.add(u); urls.push(u); }
@@ -253,6 +256,8 @@ def run_browse(browse: str, script: Path, timeout_ms: int, subprocess_timeout: i
 def classify(payload: dict[str, Any]) -> tuple[str, str]:
     if payload.get("consent"):
         return STATUS_CONSENT, "Google 同意页拦截，需在浏览器中处理一次"
+    if payload.get("forbidden"):
+        return STATUS_FORBIDDEN, "Google 返回 403，当前出口或会话被临时封禁，等待冷却后再试"
     if payload.get("blocked"):
         return STATUS_CAPTCHA, "触发验证码或流量异常页"
     if payload.get("stats") is None and payload.get("noResults"):
@@ -264,32 +269,53 @@ def classify(payload: dict[str, Any]) -> tuple[str, str]:
     return STATUS_OK, ""
 
 
-def write_row(csv_path: Path, row: dict[str, Any]) -> None:
-    new_file = not csv_path.exists()
+def csv_fields(with_urls: bool) -> list[str]:
+    if with_urls:
+        return CSV_FIELDS[:-3] + [URL_FIELD] + CSV_FIELDS[-3:]
+    return list(CSV_FIELDS)
+
+
+def check_schema(csv_path: Path, fields: list[str]) -> bool:
+    """已有 CSV 的列顺序必须与本次一致，否则追加会错列。"""
+    if not csv_path.exists() or csv_path.stat().st_size == 0:
+        return True
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        existing = next(csv.reader(handle), [])
+    if existing == fields:
+        return True
+    log(f"已有 CSV 的列与本次不一致：{existing} != {fields}")
+    log("换一个 --output，或删除旧文件后重跑（--with-urls 会改变列结构）")
+    return False
+
+
+def write_row(csv_path: Path, row: dict[str, Any], fields: list[str]) -> None:
+    new_file = not csv_path.exists() or csv_path.stat().st_size == 0
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     with csv_path.open("a", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, quoting=csv.QUOTE_MINIMAL)
+        writer = csv.DictWriter(handle, fieldnames=fields, quoting=csv.QUOTE_MINIMAL, extrasaction="ignore")
         if new_file:
             writer.writeheader()
         writer.writerow(row)
 
 
 def make_row(domain: str, payload: dict[str, Any] | None, status: str, note: str,
-             elapsed: float, limit_urls: int) -> dict[str, Any]:
+             elapsed: float, limit_urls: int, with_urls: bool) -> dict[str, Any]:
     stats = (payload or {}).get("stats")
     urls = (payload or {}).get("urls") or []
-    return {
+    row = {
         "domain": domain,
         "status": status,
         "indexed_text": (stats or "").strip(),
         "indexed_approx": parse_approx(stats) if stats else "",
         "urls_captured": len(urls),
         "has_more": str(bool((payload or {}).get("hasMore"))).lower() if status == STATUS_OK else "",
-        "sample_urls": " | ".join(urls[:limit_urls]),
         "checked_at": datetime.now().isoformat(timespec="seconds"),
         "elapsed_s": f"{elapsed:.1f}",
         "note": note,
     }
+    if with_urls:
+        row[URL_FIELD] = " | ".join(urls[:limit_urls])
+    return row
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -320,7 +346,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pages", type=int, default=1, metavar="N",
                         help="每个域名最多抓取 N 页结果（默认 1）")
     parser.add_argument("--max-urls", type=int, default=30, metavar="N",
-                        help="每个域名最多记录 N 条 URL（默认 30）")
+                        help="每个域名最多记录 N 条 URL（仅在 --with-urls 时生效，默认 30）")
+    parser.add_argument("--with-urls", action="store_true",
+                        help="在 CSV 里额外写入 sample_urls 列（默认不写，列更少、文件更小）")
     parser.add_argument("--min-delay", type=float, default=4.0, metavar="SEC",
                         help="两次查询之间的最小间隔秒数（默认 4）")
     parser.add_argument("--max-delay", type=float, default=9.0, metavar="SEC",
@@ -375,13 +403,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         log("未找到 browse CLI；先安装并连接浏览器（browse status 应显示 connected）")
         return 1
 
+    fields = csv_fields(args.with_urls)
+    if not check_schema(output, fields):
+        return 1
+
     min_delay = max(0.0, min(args.min_delay, args.max_delay))
     max_delay = max(min_delay, args.max_delay)
     subprocess_timeout = max(60, args.timeout_ms // 1000 + 30)
 
     log(f"开始查询 {len(pending)} 个域名 → {output}（每域最多 {args.pages} 页，间隔 {min_delay:g}-{max_delay:g}s）")
     started = time.time()
-    counts = {STATUS_OK: 0, STATUS_NONE: 0, STATUS_ERROR: 0, STATUS_CAPTCHA: 0, STATUS_CONSENT: 0}
+    counts = {STATUS_OK: 0, STATUS_NONE: 0, STATUS_ERROR: 0, STATUS_CAPTCHA: 0, STATUS_CONSENT: 0, STATUS_FORBIDDEN: 0}
     temp_dir = Path(tempfile.mkdtemp(prefix="gindex-"))
     exit_code = 0
     try:
@@ -403,17 +435,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
                 status, note = STATUS_ERROR, str(exc)[:200]
             elapsed = time.time() - tick
-            row = make_row(domain, payload, status, note, elapsed, args.max_urls)
-            write_row(output, row)
+            row = make_row(domain, payload, status, note, elapsed, args.max_urls, args.with_urls)
+            write_row(output, row, fields)
             counts[status] = counts.get(status, 0) + 1
             log(f"{index}/{len(pending)} {domain} → {status}"
                 f" {row['indexed_text'] or '-'} ({elapsed:.1f}s)")
 
-            if status in (STATUS_CAPTCHA, STATUS_CONSENT):
+            if status in (STATUS_CAPTCHA, STATUS_CONSENT, STATUS_FORBIDDEN):
                 tab_hint = ""
                 if payload and payload.get("_tab"):
                     tab_hint = f"（验证页保留在标签页 {payload['_tab']}）"
-                log(f"已停止{tab_hint}：请在浏览器中完成验证/同意，然后加 --resume 续跑")
+                log(f"已停止{tab_hint}：浏览器里处理验证/同意，或等冷却后再加 --resume 续跑")
                 exit_code = 2
                 break
             if index < len(pending) and not args.no_delay and max_delay > 0:
@@ -431,6 +463,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"error={counts.get(STATUS_ERROR, 0)} "
         f"captcha={counts.get(STATUS_CAPTCHA, 0)} "
         f"consent={counts.get(STATUS_CONSENT, 0)} "
+        f"forbidden={counts.get(STATUS_FORBIDDEN, 0)} "
         f"总耗时 {elapsed_total / 60:.1f} 分钟 → {output}")
     return exit_code
 
