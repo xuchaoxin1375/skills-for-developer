@@ -2,10 +2,11 @@
 name: date-time-picker-design
 description: >
   为 Web 界面设计或选型日期时间选择器：先分单日期时间、日期范围、预约时段三类交互模型，
-  及内嵌日历、紧凑筛选、滚轮、仅时间、月季年粒度等变体，再按现有设计系统与 React 版本在
-  Ant Design、MUI X、Mantine、shadcn/ui、HeroUI、react-datepicker、
-  react-day-picker、React Aria 之间选型，并覆盖清除动作、键盘焦点、时区、校验、
-  空/错/冲突状态与窄屏收纳。附九份可切换 HTML 交互稿（每稿标注来源库，页内可切复刻稿/真实组件）与按库代码示例。
+  及内嵌日历、紧凑筛选、滚轮、仅时间、月季年粒度等变体，再按现有设计系统与框架版本选型——
+  React 侧在 Ant Design、MUI X、Mantine、shadcn/ui、HeroUI、react-datepicker、
+  React Aria 之间，Vue 3 侧在 Element Plus、Naive UI、Ant Design Vue、
+  VueDatePicker、VCalendar、Vant 之间，并覆盖清除、键盘焦点、时区、校验、状态与窄屏收纳。
+  附九份可切换 HTML 稿（标注来源库，页内可切复刻/React/Vue 真实组件）与按库示例。
   当用户问日期时间选择器、日期选择器、时间范围、预约时段怎么选或怎么设计，
   或问 DateTimePicker / RangePicker 怎么接时使用。
   通用表单与页面视觉系统归 frontend-design；窄屏断点与操作收纳细节归
@@ -36,7 +37,7 @@ description: >
 先问清三件事：
 
 1. 选什么：单个日期时间、日期范围，还是按时段预约？
-2. 现有 UI 系统与 React 版本是什么？
+2. 现有 UI 系统与框架版本是什么？React 版本（18/19），还是 Vue 3 及其现有 UI 库？
 3. 时区、精度和边界口径是什么：本地时间还是 UTC，分钟、秒还是半小时，截至今天还是允许未来？
 
 然后按顺序处理：
@@ -45,7 +46,7 @@ description: >
 - 日期已定、只选时刻 → 仅时间型（H）；选统计周期 → 粒度型（I）；选日期是页面主任务 → 内嵌型（E）。
 - 单个或范围 → 先用项目现有设计系统的组件；没有才选独立库。
 - 用 [交互模式与状态](references/patterns.md) 补齐键盘、移动端、校验和状态。
-- 用 [React 组件与许可](references/library-options.md) 核对 React 版本、时区能力和许可；用 [按库实现示例](references/library-examples.md) 找最小代码。
+- React 项目用 [React 组件与许可](references/library-options.md) 核对 React 版本、时区能力和许可，用 [React 按库实现示例](references/library-examples.md) 找最小代码；Vue 3 项目对应看 [Vue 组件与许可](references/library-vue-options.md) 与 [Vue 按库实现示例](references/library-vue-examples.md)，先分清值类型（`Date`、时间戳、Dayjs、字符串数组）再抄。
 
 ## 三种交互模型
 
@@ -60,13 +61,13 @@ description: >
 
 紧凑筛选（F）是范围模式在筛选栏的密度变体，滚轮（G）是单日期时间在移动端的呈现变体，选型时先定任务模型，再定呈现密度。
 
-需要比较多稿时看 [九份 HTML 交互稿](references/prototypes/index.html)；预览命令与文件说明见 [原型 README](references/prototypes/README.md)。每稿页眉都标注来源库（均为 HTML 复刻参照，非真库渲染），对应代码见 [按库实现示例](references/library-examples.md)。原型顶部只常驻“当前稿”下拉按钮与总览入口，其余稿收进菜单（操作超过 3–4 个时按收纳规则进“更多”，不摊开也不横滚发现），只用于比较多稿，不进入产品实现。
+需要比较多稿时看 [九份 HTML 交互稿](references/prototypes/index.html)；预览命令与文件说明见 [原型 README](references/prototypes/README.md)。每稿页眉都标注来源库（均为 HTML 复刻参照，非真库渲染），对应代码见 [React 按库实现示例](references/library-examples.md) 与 [Vue 按库实现示例](references/library-vue-examples.md)。原型顶部只常驻“当前稿”下拉按钮与总览入口，其余稿收进菜单（操作超过 3–4 个时按收纳规则进“更多”，不摊开也不横滚发现），只用于比较多稿，不进入产品实现。
 
 ## 选型硬规则
 
 - 不自己写日历引擎。闰年、月首尾、键盘、时区和本地化会一起出错。
 - 默认只评估开源免费方案；商业授权组件只在项目已有或明确需要时说明许可边界，不展开、不演示。
-- 项目已有 Ant Design、MUI、Mantine 等设计系统时，优先用它的日期组件，不引入第二套视觉语言。
+- 项目已有 Ant Design、MUI、Mantine（React）或 Element Plus、Naive UI、Ant Design Vue（Vue）等设计系统时，优先用它的日期组件，不引入第二套视觉语言。
 - 输入框是触发器时，尾部只保留一个主 affordance（通常是展开箭头）。清除动作放字段标签行或独立动作区，不要和箭头挤在右侧，也不要只在 hover 时出现。
 - 时区与精度写在字段旁或提示里；“本地时间”不是默认共识。
 - 范围选择先校验再应用；不要用禁用提交按钮代替错误提示。
@@ -81,9 +82,11 @@ description: >
 |---|---|
 | 三种模式的交互、状态矩阵、键盘、移动端、清除动作细节 | [交互模式与状态](references/patterns.md) |
 | React 组件对比、许可、版本、时区与选型路径 | [React 组件与许可](references/library-options.md) |
-| 每个库的最小代码与草稿对应关系 | [按库实现示例](references/library-examples.md) |
-| 六个库的真实组件嵌入工程（真依赖，九稿页内切换） | [真实库嵌入工程](references/prototypes/real-demo/README.md) |
-| 可直接打开的九份交互稿（每稿标注来源库，页内可切真实组件） | [原型总览](references/prototypes/index.html) |
+| Vue 3 组件对比、许可、值类型与选型路径 | [Vue 组件与许可](references/library-vue-options.md) |
+| 每个库的最小代码与草稿对应关系 | [React 按库实现示例](references/library-examples.md) / [Vue 按库实现示例](references/library-vue-examples.md) |
+| 六个 React 库的真实组件嵌入工程（真依赖，九稿页内切换） | [React 真实库嵌入工程](references/prototypes/real-demo/README.md) |
+| 六个 Vue 3 库的真实组件嵌入工程（真依赖，九稿页内切换） | [Vue 真实库嵌入工程](references/prototypes/real-demo-vue/README.md) |
+| 可直接打开的九份交互稿（每稿标注来源库，页内可切 React/Vue 真实组件） | [原型总览](references/prototypes/index.html) |
 
 ## 自检
 
@@ -96,5 +99,5 @@ description: >
 - [ ] 窄屏是底部面板或原生控件，页面不溢出，输入值和按钮文字也不被裁切；长日期范围可换紧凑格式。
 - [ ] 原型页和真实组件自身的交互态已做视觉验收：悬停/聚焦文字与背景对比度达标，选中日期背景与数字同心；不能只查横向溢出和控制台。
 - [ ] 不用专用组件时，原生输入的清除、校验和时区仍由外壳处理，没有假设浏览器会执行业务规则。
-- [ ] 选用的库与 React 版本、许可匹配，优先 MIT/Apache 等开源免费组件；MUI 范围组件、PrimeReact 等付费项只确认许可边界，不在默认方案里展开；HeroUI 许可版本、shadcn/ui 组合的时间部分已核对。
+- [ ] 选用的库与框架版本（React/Vue 3）、许可匹配，优先 MIT/Apache 等开源免费组件；MUI 范围组件、PrimeReact、PrimeVue 等付费项只确认许可边界，不在默认方案里展开；HeroUI 许可版本、shadcn/ui 组合的时间部分已核对；Vue 侧已核对值类型口径（Naive UI 时间戳、VCalendar 必须装 `@3`、Element Plus 无 quarter）。
 - [ ] 每个采用的方案都标注了来源库，并区分真库接入与复刻参照。

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Draft C · 预约时段型日期时间选择器</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/drafts.css?v=34">
+  <link rel="stylesheet" href="assets/drafts.css?v=35">
   <style>
     .booking-body [hidden] { display: none !important; }
     .date-strip-head strong { color: var(--ink-2); font-size: 12px; font-weight: 600; }
@@ -63,7 +63,8 @@
           <span class="source-chip is-alt">shadcn/ui · Calendar</span>
           <span class="source-chip is-alt">React Aria · Calendar</span>
           <span class="source-chip is-alt">FullCalendar（完整排期视图）</span>
-          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">按库实现示例</a>。</span>
+          <span class="source-chip is-alt">Vue · VCalendar / Vant Calendar</span>
+          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">React 按库示例</a>、<a href="../library-vue-examples.md">Vue 按库示例</a>。</span>
         </p>
       </div>
       <div class="head-badge"><span class="badge badge-neutral">按时段库存选用</span></div>
@@ -71,7 +72,7 @@
 
     <div class="layout">
       <div class="stage">
-        <section class="booking-card" data-real-scene="c" data-real-libs="daypicker,aria" data-real-height="340" data-real-missing="真实库只覆盖日期导航；时段网格仍需业务层拼装" aria-labelledby="room-title">
+        <section class="booking-card" data-real-scene="c" data-real-libs="daypicker,aria" data-vue-libs="vcalendar,vant" data-vue-missing="真实库只覆盖日期导航；时段网格仍需业务层拼装" data-real-height="340" data-real-missing="真实库只覆盖日期导航；时段网格仍需业务层拼装" aria-labelledby="room-title">
           <div class="booking-head">
             <div class="room-mark" aria-hidden="true">海</div>
             <div>
@@ -526,6 +527,6 @@
     })();
   </script>
   <script src="assets/switcher.js?v=31"></script>
-  <script src="assets/real-demo.js?v=4" defer></script>
+  <script src="assets/real-demo.js?v=6" defer></script>
 </body>
 </html>

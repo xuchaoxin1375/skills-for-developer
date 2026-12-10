@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Draft H · 仅时间型日期时间选择器</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/drafts.css?v=34">
+  <link rel="stylesheet" href="assets/drafts.css?v=35">
   <style>
     .form-status { min-height: 20px; margin: 14px 0 0; color: var(--accent); font-size: 12px; font-weight: 550; }
     .form-status:empty { display: none; }
@@ -157,7 +157,8 @@
           <span class="source-chip is-alt">MUI X · TimePicker</span>
           <span class="source-chip is-alt">Mantine · TimeInput</span>
           <span class="source-chip is-alt">HeroUI · TimeField</span>
-          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">按库实现示例</a>。</span>
+          <span class="source-chip is-alt">Vue · Element Plus / Naive UI TimePicker</span>
+          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">React 按库示例</a>、<a href="../library-vue-examples.md">Vue 按库示例</a>。</span>
         </p>
       </div>
       <div class="head-badge"><span class="badge badge-neutral">按场景选用</span></div>
@@ -165,7 +166,7 @@
 
     <div class="layout">
       <div class="stage">
-        <section class="demo" data-real-scene="h" data-real-libs="antd,mui,mantine,aria" data-real-height="220" data-real-missing="HeroUI 未纳入；Mantine 只有单时间输入" aria-labelledby="demo-h-title">
+        <section class="demo" data-real-scene="h" data-real-libs="antd,mui,mantine,aria" data-vue-libs="element,naive,antdv,vue-datepicker" data-vue-missing="VueDatePicker 的 time-picker 返回单时间对象，需两个字段拼起止时间" data-real-height="220" data-real-missing="HeroUI 未纳入；Mantine 只有单时间输入" aria-labelledby="demo-h-title">
           <div class="demo-topbar">
             <div class="demo-topbar-left">
               <span class="dot" aria-hidden="true"></span>
@@ -482,6 +483,6 @@
     })();
   </script>
   <script src="assets/switcher.js?v=31"></script>
-  <script src="assets/real-demo.js?v=4" defer></script>
+  <script src="assets/real-demo.js?v=6" defer></script>
 </body>
 </html>

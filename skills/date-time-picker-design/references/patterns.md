@@ -1,6 +1,6 @@
 # 日期时间选择器的交互模式与状态
 
-先把任务归到一种模式，再谈组件。单日期时间、日期范围、预约时段的核心三类之外，还有内嵌日历、仅时间、粒度等变体模式，输入与失败路径同样不能互相套用。
+先把任务归到一种模式，再谈组件。单日期时间、日期范围、预约时段的核心三类之外，还有内嵌日历、仅时间、粒度等变体模式，输入与失败路径同样不能互相套用。本文件讲的是与框架无关的交互模式；Vue 3 的对应库与值类型口径见 [Vue 组件与许可](library-vue-options.md)，各模式“来源库”一行同时给出 Vue 主参照。
 
 ## 单日期时间
 
@@ -127,7 +127,7 @@
 - 默认值要立刻给（如今天此刻），否则首屏是空日历。
 - 窄屏上下堆叠：日历在上、时间在下，确认按钮固定在底部。
 
-来源库：`@daypicker/react` `DayPicker`（主参照）、MUI X `DateCalendar`、Ant Design `Calendar`、shadcn/ui `Calendar`、React Aria `Calendar`。时间列各库都要在旁边自拼。原型见 [E](prototypes/draft-e.html)。
+来源库：`@daypicker/react` `DayPicker`（主参照）、MUI X `DateCalendar`、Ant Design `Calendar`、shadcn/ui `Calendar`、React Aria `Calendar`；Vue 侧 VCalendar `Calendar`、Element Plus `ElCalendar`。时间列各库都要在旁边自拼。原型见 [E](prototypes/draft-e.html)。
 
 验收：禁用/过去日期、事件标记、确认前校验仍按单日期时间模式执行，只是没有弹层焦点进出。
 
@@ -141,7 +141,7 @@
 - 预设应用后触发器、结果区与实际起止同步更新；取消回退到上次已应用值。
 - 需要精确到分钟的起止时间时，补时间输入或改用范围筛选模式（B），不要把分钟藏进相对文案。
 
-来源库：Ant Design `RangePicker presets`（主参照）、Mantine range（`presets`）、shadcn/ui Date Picker（官方有 range + presets 示例）、HeroUI `DateRangePicker`。原型见 [F](prototypes/draft-f.html)。
+来源库：Ant Design `RangePicker presets`（主参照）、Mantine range（`presets`）、shadcn/ui Date Picker（官方有 range + presets 示例）、HeroUI `DateRangePicker`；Vue 侧 Element Plus `datetimerange` + `shortcuts`、Naive UI / Ant Design Vue 同样带快捷项。原型见 [F](prototypes/draft-f.html)。
 
 验收：预设起止口径与后端统计一致（周起始、含头含尾、时区）；自定义结束早于开始按既定规则交换或报错，不静默改口径。
 
@@ -155,7 +155,7 @@
 - 年份列给有限范围（如当前年 ±2 年），不要无限滚动。
 - 月份变化时日列重建并夹住当前日（如 1 月 31 日切到 2 月变 2 月 28/29 日）。
 
-来源库：MUI X `MobileDateTimePicker`（主参照）、Ant Design Mobile 滚轮 `DatePicker`。桌面端这两家通常切回日历+时钟形态，滚轮只是移动端呈现，值与校验口径要一致。原型见 [G](prototypes/draft-g.html)。
+来源库：MUI X `MobileDateTimePicker`（主参照）、Ant Design Mobile 滚轮 `DatePicker`；Vue 侧 Vant `PickerGroup` + `DatePicker` + `TimePicker`。桌面端这两家通常切回日历+时钟形态，滚轮只是移动端呈现，值与校验口径要一致。原型见 [G](prototypes/draft-g.html)。
 
 验收：跨月/跨年找日期慢是固有限制，远期时间改用经典表单型（A）或内嵌型（E）；过去时间在确定时校验并保留草稿。
 
@@ -169,7 +169,7 @@
 - 步进可配（半小时/一小时/任意分钟）；时长在字段下实时显示，结束不晚于开始时报错并保留输入。
 - 跨夜（次日凌晨结束）、全天（00:00–23:59）是例外口径，不要只比 HH:mm 就放行。
 
-来源库：Ant Design `TimePicker` / `TimePicker.RangePicker`（主参照）、MUI X `TimePicker`、Mantine `TimeInput`、HeroUI/React Aria `TimeField`；原生 `input[type=time]` 仅内部兜底。原型见 [H](prototypes/draft-h.html)。
+来源库：Ant Design `TimePicker` / `TimePicker.RangePicker`（主参照）、MUI X `TimePicker`、Mantine `TimeInput`、HeroUI/React Aria `TimeField`；Vue 侧 Element Plus `ElTimePicker`（`is-range`）、Naive UI `NTimePicker`、Ant Design Vue `TimeRangePicker`、VueDatePicker `time-picker`（单时间对象，需两字段拼起止）；原生 `input[type=time]` 仅内部兜底。原型见 [H](prototypes/draft-h.html)。
 
 验收：不可选时刻置灰并说明；需要任意分钟时网格加密或改两列时分；保存前再校验起止关系。
 
@@ -183,7 +183,7 @@
 - 未结束的周期（本月/本季至今）标注“进行中”，口径（自然月或财年、ISO 周、含头含尾、时区）写在字段提示里。
 - 后端按周期聚合，不要用某天 00:00 冒充整月。
 
-来源库：Ant Design `picker="month|quarter|year|week"`（主参照）、MUI X `views={["year","month"]}`；周粒度与财年口径多数库没有现成视图，要自己算周起始日。原型见 [I](prototypes/draft-i.html)。
+来源库：Ant Design `picker="month|quarter|year|week"`（主参照）、MUI X `views={["year","month"]}`；Vue 侧 Naive UI `type="quarter"`、Ant Design Vue `picker="quarter"`、VueDatePicker `quarter-picker`（Element Plus 只有 month/year）；周粒度与财年口径多数库没有现成视图，要自己算周起始日。原型见 [I](prototypes/draft-i.html)。
 
 验收：粒度切换时草稿按当前模式重选，不把上个粒度的摘要带过去；任意起止（如 3 月 15 日–4 月 20 日）不属于本模式，改用范围筛选。
 

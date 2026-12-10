@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>日期时间选择器 · 九个交互草稿</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/drafts.css?v=34">
+  <link rel="stylesheet" href="assets/drafts.css?v=35">
   <style>
     .hero {
       padding-top: 26px;
@@ -109,16 +109,16 @@
   <main class="page index-page">
     <section class="hero">
       <div>
-        <p class="eyebrow">Date &amp; time picker / React</p>
+        <p class="eyebrow">Date &amp; time picker / React + Vue</p>
         <h1>日期时间选择器，<br>先选交互，再选库。</h1>
-        <p class="lede">九个可交互草稿：单日期时间、范围筛选、预约时段、原生输入、内嵌日历、紧凑筛选、滚轮、仅时间和月季年粒度。每稿页眉标明来源库，页内可切「复刻稿 / 真实组件」直接对照，不再另开对照页。</p>
+        <p class="lede">九个可交互草稿：单日期时间、范围筛选、预约时段、原生输入、内嵌日历、紧凑筛选、滚轮、仅时间和月季年粒度。每稿页眉标明来源库，页内可切「复刻稿 / React 真实组件 / Vue 真实组件」直接对照，不再另开对照页。</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="draft-a.html">从推荐稿 A 开始</a>
           <a class="btn btn-ghost" href="#matrix">看选型速查</a>
         </div>
       </div>
       <aside class="hero-aside">
-        <p><strong>有成熟方案，不建议从零写日历。</strong> 如果项目已经有 Ant Design、MUI、Mantine 或 HeroUI，优先用它们自带的日期组件；用 Tailwind + Radix 时可用 shadcn/ui 的 Popover + Calendar 组合。只有设计系统要求完全自定义时，才用 React Aria 或 DayPicker 组合。完全不想引入组件时，D 稿给出原生输入兜底，但需要接受浏览器外观差异。</p>
+        <p><strong>有成熟方案，不建议从零写日历。</strong> 如果项目已经有 Ant Design、MUI、Mantine 或 HeroUI，优先用它们自带的日期组件；用 Tailwind + Radix 时可用 shadcn/ui 的 Popover + Calendar 组合。只有设计系统要求完全自定义时，才用 React Aria 或 DayPicker 组合。Vue 项目同理，优先用已有的 Element Plus、Naive UI 或 Ant Design Vue；轻量独立接入看 VueDatePicker，移动端滚轮看 Vant。完全不想引入组件时，D 稿给出原生输入兜底，但需要接受浏览器外观差异。</p>
       </aside>
     </section>
 
@@ -135,7 +135,7 @@
           </div>
           <h3>经典表单型</h3>
           <p>输入框 + 日历 + 时间列，时间列可切到秒级。单个日期时间字段最稳妥的形态，适合发布时间、截止时间、提醒时间。</p>
-          <p class="draft-source"><strong>来源：</strong>Ant Design DatePicker showTime（主参照）· MUI X · shadcn/ui · HeroUI</p>
+          <p class="draft-source"><strong>来源：</strong>Ant Design DatePicker showTime（主参照）· MUI X · shadcn/ui · HeroUI · Vue：Element Plus / Naive UI</p>
           <div class="draft-tags">
             <span class="draft-tag">单值</span>
             <span class="draft-tag">弹层</span>
@@ -154,7 +154,7 @@
           </div>
           <h3>范围筛选型</h3>
           <p>快捷预设 + 双月日历 + 起止时间。适合报表、日志、监控：多数人点预设，少数人展开精确范围。</p>
-          <p class="draft-source"><strong>来源：</strong>Ant Design RangePicker presets（主参照）· Mantine · HeroUI · shadcn/ui</p>
+          <p class="draft-source"><strong>来源：</strong>Ant Design RangePicker presets（主参照）· Mantine · HeroUI · shadcn/ui · Vue：Element Plus / Naive UI</p>
           <div class="draft-tags">
             <span class="draft-tag">范围</span>
             <span class="draft-tag">预设</span>
@@ -173,7 +173,7 @@
           </div>
           <h3>预约时段型</h3>
           <p>日期条 + 可用时段网格。适合会议室、服务、课程预约：核心不是选时间，而是选“还空着的时段”。</p>
-          <p class="draft-source"><strong>来源：</strong>@daypicker/react Calendar + modifiers（主参照）· shadcn/ui · React Aria · FullCalendar</p>
+          <p class="draft-source"><strong>来源：</strong>@daypicker/react Calendar + modifiers（主参照）· shadcn/ui · React Aria · Vue：VCalendar / Vant Calendar</p>
           <div class="draft-tags">
             <span class="draft-tag">时段</span>
             <span class="draft-tag">库存</span>
@@ -192,7 +192,7 @@
           </div>
           <h3>原生输入型</h3>
           <p>浏览器原生 date + time 输入，外面只包一层字段外壳。含分钟/秒精度切换，适合内部工具、原型和兜底。</p>
-          <p class="draft-source"><strong>来源：</strong>浏览器原生 input（无组件库）· date / time + showPicker()</p>
+          <p class="draft-source"><strong>来源：</strong>浏览器原生 input（无组件库）· date / time + showPicker() · Vue 里同样是原生 input</p>
           <div class="draft-tags">
             <span class="draft-tag">原生</span>
             <span class="draft-tag">零依赖</span>
@@ -211,7 +211,7 @@
           </div>
           <h3>内嵌日历型</h3>
           <p>日历常驻页面，右侧定时间。适合选日期是页面主任务时：改期、排期、预约详情。</p>
-          <p class="draft-source"><strong>来源：</strong>@daypicker/react Calendar（主参照）· MUI X DateCalendar · Ant Design Calendar · shadcn/ui</p>
+          <p class="draft-source"><strong>来源：</strong>@daypicker/react Calendar（主参照）· MUI X DateCalendar · Ant Design Calendar · Vue：VCalendar / Element Plus Calendar</p>
           <div class="draft-tags">
             <span class="draft-tag">内嵌</span>
             <span class="draft-tag">常驻</span>
@@ -230,7 +230,7 @@
           </div>
           <h3>紧凑筛选型</h3>
           <p>工具栏小触发器只显示“最近 7 天”，展开先选预设，自定义时才看单月日历。</p>
-          <p class="draft-source"><strong>来源：</strong>Ant Design RangePicker presets（主参照）· Mantine · shadcn/ui Date Picker</p>
+          <p class="draft-source"><strong>来源：</strong>Ant Design RangePicker presets（主参照）· Mantine · shadcn/ui Date Picker · Vue：Element Plus / Naive UI</p>
           <div class="draft-tags">
             <span class="draft-tag">筛选栏</span>
             <span class="draft-tag">预设</span>
@@ -249,7 +249,7 @@
           </div>
           <h3>滚轮轮盘型</h3>
           <p>年/月/日/时/分各一列竖滚轮，拨到中间即选中。适合移动优先、时间就在当前年附近时。</p>
-          <p class="draft-source"><strong>来源：</strong>MUI X MobileDateTimePicker（主参照）· Ant Design Mobile DatePicker</p>
+          <p class="draft-source"><strong>来源：</strong>MUI X MobileDateTimePicker（主参照）· Ant Design Mobile DatePicker · Vue：Vant PickerGroup</p>
           <div class="draft-tags">
             <span class="draft-tag">滚轮</span>
             <span class="draft-tag">移动端</span>
@@ -268,7 +268,7 @@
           </div>
           <h3>仅时间型</h3>
           <p>日期定死，只选开始/结束时刻。半小时网格点中即生效，时长在字段下实时校验。</p>
-          <p class="draft-source"><strong>来源：</strong>Ant Design TimePicker（主参照）· MUI X TimePicker · Mantine TimeInput · HeroUI TimeField</p>
+          <p class="draft-source"><strong>来源：</strong>Ant Design TimePicker（主参照）· MUI X TimePicker · Mantine TimeInput · Vue：Element Plus / Naive UI</p>
           <div class="draft-tags">
             <span class="draft-tag">时间段</span>
             <span class="draft-tag">营业时间</span>
@@ -287,7 +287,7 @@
           </div>
           <h3>月季年粒度型</h3>
           <p>选的不是某一天，而是一个统计周期：年、季、月、周四选一。适合报表周期与账期。</p>
-          <p class="draft-source"><strong>来源：</strong>Ant Design picker=month/quarter/year（主参照）· MUI X views</p>
+          <p class="draft-source"><strong>来源：</strong>Ant Design picker=month/quarter/year（主参照）· MUI X views · Vue：Naive UI / Ant Design Vue quarter</p>
           <div class="draft-tags">
             <span class="draft-tag">周期</span>
             <span class="draft-tag">月/季/年</span>
@@ -401,6 +401,72 @@
       <p class="matrix-note">完整排期/资源视图（多资源、拖拽、冲突检测）属于另一类问题，先看 FullCalendar，不要拿它当表单字段。其他流行库：RSuite <code>DatePicker</code>（MIT，带快捷区间、窄屏 Drawer，中文生态常用）、Chakra UI v3（已用 Chakra 时顺带核对）、PrimeReact（11 起为 PrimeUI 许可，需商业评估）、Zag.js <code>@zag-js/date-picker</code>（headless 状态机，MIT，需自己搭 UI）。</p>
     </section>
 
+
+    <section class="section" id="matrix-vue" aria-labelledby="matrix-vue-title">
+      <div class="section-head">
+        <h2 id="matrix-vue-title">Vue 3 选型速查</h2>
+        <p>版本与许可核对于 2026-12-10；完整版见 <a href="../library-vue-options.md">Vue 组件与许可</a></p>
+      </div>
+      <div class="table-wrap">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th scope="col">方案</th>
+              <th scope="col">最适合</th>
+              <th scope="col">时间 / 范围能力</th>
+              <th scope="col">许可与注意</th>
+              <th scope="col">对应草稿</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Element Plus 2.14.9<br><code>ElDatePicker</code> / <code>ElTimePicker</code></td>
+              <td>已经使用 Element Plus 的中后台；想一次拿到范围、快捷项、时间范围。</td>
+              <td><span class="yes">单值 / 范围 / 时间范围</span>；<code>shortcuts</code> 快捷项；支持 month、year。<span class="no">没有 quarter 视图</span>。</td>
+              <td>MIT。值是 <code>Date</code>；季度粒度只能用 month 组合。</td>
+              <td>A / B / F / H / I(month) / E</td>
+            </tr>
+            <tr>
+              <td>Naive UI 2.45.3<br><code>NDatePicker</code> / <code>NTimePicker</code></td>
+              <td>想要功能全、主题自由，能接受 Naive 样式体系。</td>
+              <td><span class="yes">单值 / 范围 / 时间 / 快捷项</span>；直接支持 week、month、quarter、year。</td>
+              <td>MIT。值默认是时间戳，与后端 <code>Date</code> 口径要转换；分钟步进用 <code>minutes</code> 数组。</td>
+              <td>A / B / F / H / I / E</td>
+            </tr>
+            <tr>
+              <td>Ant Design Vue 4.2.6<br><code>DatePicker</code> / <code>RangePicker</code></td>
+              <td>已用 antd 体系的 Vue 项目；想一次拿到范围、presets、时间。</td>
+              <td><span class="yes">单值 / 范围 / 时间范围 / presets</span>；支持 week、month、quarter、year。</td>
+              <td>MIT。值是 Dayjs；季度计算要 dayjs quarterOfYear 插件。</td>
+              <td>A / B / F / H / I / E</td>
+            </tr>
+            <tr>
+              <td>VueDatePicker 14.1.0<br><code>@vuepic/vue-datepicker</code></td>
+              <td>不想引入整套设计系统，只要一个独立的日期时间输入框。</td>
+              <td><span class="yes">时间 / 范围 / 预设 / 时区</span>；<code>range</code>、<code>multi-calendars</code>、<code>preset-dates</code>、<code>quarter-picker</code>、<code>inline</code>。</td>
+              <td>MIT。输入默认只读（打字录入需开 text-input）；<code>time-picker</code> 返回 <code>{ hours, minutes }</code>。</td>
+              <td>A / B / F / H / I / E</td>
+            </tr>
+            <tr>
+              <td>VCalendar 3.1.2<br><code>Calendar</code></td>
+              <td>有自己的设计系统，只需要可靠的日历内核与日期标记。</td>
+              <td>单选 / 范围；<span class="no">没有内置时间列</span>，时间与时段自己拼。</td>
+              <td>MIT。Vue 3 版在 <code>next</code> 标签，需显式装 <code>v-calendar@3</code>（<code>latest</code> 是 Vue 2）；有 <code>@popperjs/core</code> peer。</td>
+              <td>C / E</td>
+            </tr>
+            <tr>
+              <td>Vant 4.10.2<br><code>DatePicker</code> / <code>Calendar</code></td>
+              <td>移动端页面：滚轮选日期时间、移动端预约日历。</td>
+              <td>日期+时间滚轮（<code>PickerGroup</code>）；日历可选范围。</td>
+              <td>MIT。值是字符串数组；桌面端不要直接用，应切回桌面弹层。</td>
+              <td>G / C</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="matrix-note">其余生态备选：Reka UI 2.12（日期组件仍是 Alpha，值是 <code>@internationalized/date</code> 对象；shadcn-vue 的 Date Picker 是 Popover + Calendar 组合、没有现成时间输入）、Vuetify 4.4、Arco Design Vue 2.59、TDesign Vue Next 1.21、Quasar 2.36 均为 MIT，只在已用对应生态时顺带核对。PrimeVue 5 起为 PrimeUI 许可，需商业评估，不展开。</p>
+    </section>
+
     <section class="section" aria-labelledby="baseline-title">
       <div class="section-head">
         <h2 id="baseline-title">共同基线</h2>
@@ -441,7 +507,14 @@
         <li><a href="https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/input/date" target="_blank" rel="noreferrer">MDN date input</a></li>
         <li><a href="https://ui.shadcn.com/docs/components/radix/date-picker" target="_blank" rel="noreferrer">shadcn/ui Date Picker</a></li>
         <li><a href="https://heroui.com/docs/react/components/date-picker" target="_blank" rel="noreferrer">HeroUI DatePicker</a></li>
-        <li><a href="real-demo/README.md">真实组件嵌入工程（真依赖，构建与库版本）</a></li>
+        <li><a href="real-demo/README.md">React 真实组件嵌入工程（真依赖，构建与库版本）</a></li>
+        <li><a href="real-demo-vue/README.md">Vue 真实组件嵌入工程（真依赖，构建与库版本）</a></li>
+        <li><a href="https://element-plus.org/zh-CN/component/date-picker" target="_blank" rel="noreferrer">Element Plus</a></li>
+        <li><a href="https://www.naiveui.com/zh-CN/os-theme/components/date-picker" target="_blank" rel="noreferrer">Naive UI</a></li>
+        <li><a href="https://antdv.com/components/date-picker-cn" target="_blank" rel="noreferrer">Ant Design Vue</a></li>
+        <li><a href="https://vue3datepicker.com/" target="_blank" rel="noreferrer">VueDatePicker</a></li>
+        <li><a href="https://vcalendar.io/" target="_blank" rel="noreferrer">VCalendar</a></li>
+        <li><a href="https://vant-ui.github.io/vant/#/zh-CN/date-picker" target="_blank" rel="noreferrer">Vant DatePicker</a></li>
       </ul>
     </footer>
   </main>

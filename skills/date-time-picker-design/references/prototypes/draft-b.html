@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Draft B · 范围筛选型日期时间选择器</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/drafts.css?v=34">
+  <link rel="stylesheet" href="assets/drafts.css?v=35">
   <style>
     .range-anchor { position: relative; }
     .range-popover { left: auto; right: 0; }
@@ -71,7 +71,8 @@
           <span class="source-chip is-alt">Mantine · DateTimePicker（range）</span>
           <span class="source-chip is-alt">HeroUI · DateRangePicker</span>
           <span class="source-chip is-alt">shadcn/ui · Calendar range</span>
-          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">按库实现示例</a>。</span>
+          <span class="source-chip is-alt">Vue · Element Plus / Naive UI</span>
+          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">React 按库示例</a>、<a href="../library-vue-examples.md">Vue 按库示例</a>。</span>
         </p>
       </div>
       <div class="head-badge"><span class="badge badge-neutral">按场景选用</span></div>
@@ -79,7 +80,7 @@
 
     <div class="layout">
       <div class="stage">
-        <section class="demo" data-real-scene="b" data-real-libs="antd,mantine,daypicker,datepicker" data-real-height="300" aria-labelledby="demo-b-title">
+        <section class="demo" data-real-scene="b" data-real-libs="antd,mantine,daypicker,datepicker" data-vue-libs="element,naive,antdv,vue-datepicker" data-real-height="300" aria-labelledby="demo-b-title">
           <div class="filter-bar">
             <div>
               <h2 id="demo-b-title">访问概览</h2>
@@ -767,6 +768,6 @@
     })();
   </script>
   <script src="assets/switcher.js?v=31"></script>
-  <script src="assets/real-demo.js?v=4" defer></script>
+  <script src="assets/real-demo.js?v=6" defer></script>
 </body>
 </html>

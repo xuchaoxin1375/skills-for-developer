@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Draft I · 月季年粒度型日期时间选择器</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/drafts.css?v=34">
+  <link rel="stylesheet" href="assets/drafts.css?v=35">
   <style>
     .form-status { min-height: 20px; margin: 14px 0 0; color: var(--accent); font-size: 12px; font-weight: 550; }
     .form-status:empty { display: none; }
@@ -216,7 +216,8 @@
           <span class="source-strip-label">实现来源（复刻参照）</span>
           <span class="source-chip">Ant Design · picker=month / quarter / year</span>
           <span class="source-chip is-alt">MUI X · views（year / month）</span>
-          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">按库实现示例</a>。</span>
+          <span class="source-chip is-alt">Vue · Naive UI / Ant Design Vue quarter</span>
+          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">React 按库示例</a>、<a href="../library-vue-examples.md">Vue 按库示例</a>。</span>
         </p>
       </div>
       <div class="head-badge"><span class="badge badge-neutral">按场景选用</span></div>
@@ -224,7 +225,7 @@
 
     <div class="layout">
       <div class="stage">
-        <section class="demo" data-real-scene="i" data-real-libs="antd,mui" data-real-height="220" data-real-missing="周粒度需业务层组合；真实库演示季度与年/月视图" aria-labelledby="demo-i-title">
+        <section class="demo" data-real-scene="i" data-real-libs="antd,mui" data-vue-libs="naive,antdv,vue-datepicker,element" data-vue-missing="Element Plus 没有 quarter 视图（只演示 month）；周粒度需业务层组合" data-real-height="220" data-real-missing="周粒度需业务层组合；真实库演示季度与年/月视图" aria-labelledby="demo-i-title">
           <div class="demo-topbar">
             <div class="demo-topbar-left">
               <span class="dot" aria-hidden="true"></span>
@@ -705,6 +706,6 @@
     })();
   </script>
   <script src="assets/switcher.js?v=31"></script>
-  <script src="assets/real-demo.js?v=4" defer></script>
+  <script src="assets/real-demo.js?v=6" defer></script>
 </body>
 </html>
