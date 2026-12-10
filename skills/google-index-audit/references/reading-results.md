@@ -35,8 +35,16 @@ CSV 是追加写入：中断续跑时，`error`、`captcha`、`consent`、`forbi
 
 **收录结构异常**：收录的是分页页、标签页、筛选页、`?orderby=` 之类的参数页，而商品详情页和核心栏目页一条没有。这类站点通常收录量看起来不算零，但实际没有任何流量价值。处理方向是清理分页索引（`noindex` 或 canonical）、收敛标签页、提交 sitemap 并检查内链。
 
-## 收录率
+## 0 结果的辨析
 
+单站 0 结果有两种可能：真没收录，或者当前会话被软封。
+
+- 真没收录：页面明确写 `Your search - site:example.com - did not match any documents`，同时其他站点的查询正常
+- 软封：所有 `site:` 查询都是 0，连 `site:wikipedia.org` 也是 0，页面同样显示 `did not match any documents`
+
+脚本的 canary 就是用来区分两者：canary 没过说明整台浏览器或出口不可用，此时任何 0 结果都不能写进结论。批次跑完出现大量 0 时，先回看当次 canary 是否通过。
+
+## 收录率
 ```
 收录率 = indexed_approx / 站点可索引页面数
 ```

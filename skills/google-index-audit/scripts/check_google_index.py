@@ -152,10 +152,9 @@ for (let p = 0; p < maxPages; p++) {
   await page.waitForTimeout(900);
 }
 
-await page.close();
+if (__CLOSE_TAB__) await page.close();
 return { stats, urls, hasMore, noResults, pages, blocked: false, consent: false };
 """
-
 
 def log(message: str) -> None:
     print(f"[{datetime.now():%H:%M:%S}] {message}", file=sys.stderr, flush=True)
@@ -221,18 +220,25 @@ def parse_approx(text: str | None) -> int | None:
         return None
 
 
-def run_browse(browse: str, script: Path, timeout_ms: int, subprocess_timeout: int) -> dict[str, Any]:
-    command = [browse, "execute", "--file", str(script), "--timeoutMs", str(timeout_ms)]
+def _run_kwargs(timeout: int) -> dict[str, Any]:
     kwargs: dict[str, Any] = {
         "capture_output": True,
         "text": True,
         "encoding": "utf-8",
         "errors": "replace",
-        "timeout": subprocess_timeout,
+        "timeout": timeout,
     }
     if sys.platform == "win32":
         kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW  # type: ignore[attr-defined]
-    completed = subprocess.run(command, check=False, **kwargs)
+    return kwargs
+
+
+def run_browse(browse: str, script: Path, timeout_ms: int, subprocess_timeout: int,
+               tab: str | None = None) -> dict[str, Any]:
+    command = [browse, "execute", "--file", str(script), "--timeoutMs", str(timeout_ms)]
+    if tab:
+        command += ["--tab", tab]
+    completed = subprocess.run(command, check=False, **_run_kwargs(subprocess_timeout))
     tab_id = ""
     for line in completed.stdout.splitlines():
         line = line.strip()
@@ -251,6 +257,33 @@ def run_browse(browse: str, script: Path, timeout_ms: int, subprocess_timeout: i
             return payload
     detail = (completed.stderr or completed.stdout or "").strip().splitlines()
     raise RuntimeError(detail[-1] if detail else f"browse exit {completed.returncode}")
+
+
+def create_tab(browse: str, browser: str) -> str:
+    completed = subprocess.run(
+        [browse, "tabs", "new", "--browser", browser, "--url", "about:blank"],
+        check=False, **_run_kwargs(60),
+    )
+    output = completed.stdout + "\n" + completed.stderr
+    for line in output.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and "tab" in data:
+            return str(data["tab"])
+    match = re.search(r'"tab"\s*:\s*(\d+)|tab:\s*(\d+)', output)
+    if not match:
+        detail = (completed.stderr or completed.stdout or "").strip().splitlines()
+        raise RuntimeError(detail[-1] if detail else "无法创建标签页")
+    return match.group(1) or match.group(2)
+
+
+def close_tab(browse: str, tab: str) -> None:
+    subprocess.run([browse, "tabs", "close", "--tab", tab], check=False, **_run_kwargs(30))
 
 
 def classify(payload: dict[str, Any]) -> tuple[str, str]:
@@ -329,7 +362,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  python check_google_index.py -d example.com -o index.csv --pages 3\n"
             "  python check_google_index.py -i domains.txt -o index.csv --limit 5 --dry-run\n"
             "\n"
-            "退出码: 0 正常完成；1 参数或依赖错误；2 触发验证码/同意页，已保留进度。"
+            "退出码: 0 正常完成；1 参数或依赖错误；2 被验证码/403/canary 拦下，已保留进度。"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -357,6 +390,12 @@ def build_parser() -> argparse.ArgumentParser:
                         help="单次浏览器脚本超时毫秒（默认 45000）")
     parser.add_argument("--browse", default="", metavar="PATH",
                         help="browse CLI 路径（默认从 PATH 查找）")
+    parser.add_argument("--browser", default="", metavar="ID",
+                        help="在指定浏览器里跑（browse status 里的 id，如 edge-this-computer-2）")
+    parser.add_argument("--canary", default="wikipedia.org", metavar="DOMAIN",
+                        help="开跑前用该域名探测会话是否可用（默认 wikipedia.org）")
+    parser.add_argument("--no-canary", action="store_true",
+                        help="跳过 canary 检查（被软封时可能把 0 结果误写成收录量）")
     parser.add_argument("--dry-run", action="store_true",
                         help="只列出待查询域名，不启动浏览器")
     parser.add_argument("--no-delay", action="store_true",
@@ -416,25 +455,48 @@ def main(argv: Sequence[str] | None = None) -> int:
     counts = {STATUS_OK: 0, STATUS_NONE: 0, STATUS_ERROR: 0, STATUS_CAPTCHA: 0, STATUS_CONSENT: 0, STATUS_FORBIDDEN: 0}
     temp_dir = Path(tempfile.mkdtemp(prefix="gindex-"))
     exit_code = 0
+    fixed_tab: str | None = None
+    if args.browser:
+        try:
+            fixed_tab = create_tab(browse, args.browser)
+            log(f"使用浏览器 {args.browser}，标签页 {fixed_tab}")
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+            log(f"无法在 {args.browser} 打开标签页：{exc}")
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            return 1
+
+    def query(domain: str, seq: int) -> tuple[dict[str, Any] | None, str, str, float]:
+        script = temp_dir / f"{seq:04d}.js"
+        script.write_text(
+            JS_TEMPLATE.replace("__DOMAIN__", json.dumps(domain))
+            .replace("__PAGES__", str(max(1, args.pages)))
+            .replace("__MAX_URLS__", str(max(1, args.max_urls)))
+            .replace("__NAV_TIMEOUT__", str(args.timeout_ms))
+            .replace("__AUTO_SOLVE__", "false" if args.no_auto_solve else "true")
+            .replace("__CLOSE_TAB__", "false" if fixed_tab else "true"),
+            encoding="utf-8",
+        )
+        tick = time.time()
+        try:
+            data = run_browse(browse, script, args.timeout_ms, subprocess_timeout, fixed_tab)
+            state, detail = classify(data)
+        except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
+            data, state, detail = None, STATUS_ERROR, str(exc)[:200]
+        return data, state, detail, time.time() - tick
+
     try:
+        if not args.no_canary:
+            log(f"canary：先确认会话可用（site:{args.canary}）")
+            data, state, detail, _ = query(args.canary, 0)
+            canary_approx = parse_approx((data or {}).get("stats"))
+            if state != STATUS_OK or canary_approx == 0:
+                log(f"canary 未通过：{state} {(data or {}).get('stats') or detail}")
+                log("会话可能被软封（返回 0 结果）或直接封禁；换浏览器或等冷却，加 --no-canary 可跳过本检查")
+                return 2
+            log(f"canary 通过（{canary_approx} 条）")
+
         for index, domain in enumerate(pending, start=1):
-            script = temp_dir / f"{index:04d}.js"
-            script.write_text(
-                JS_TEMPLATE.replace("__DOMAIN__", json.dumps(domain))
-                .replace("__PAGES__", str(max(1, args.pages)))
-                .replace("__MAX_URLS__", str(max(1, args.max_urls)))
-                .replace("__NAV_TIMEOUT__", str(args.timeout_ms))
-                .replace("__AUTO_SOLVE__", "false" if args.no_auto_solve else "true"),
-                encoding="utf-8",
-            )
-            tick = time.time()
-            payload: dict[str, Any] | None = None
-            try:
-                payload = run_browse(browse, script, args.timeout_ms, subprocess_timeout)
-                status, note = classify(payload)
-            except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
-                status, note = STATUS_ERROR, str(exc)[:200]
-            elapsed = time.time() - tick
+            payload, status, note, elapsed = query(domain, index)
             row = make_row(domain, payload, status, note, elapsed, args.max_urls, args.with_urls)
             write_row(output, row, fields)
             counts[status] = counts.get(status, 0) + 1
@@ -455,6 +517,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         exit_code = 130
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
+        if fixed_tab:
+            close_tab(browse, fixed_tab)
 
     elapsed_total = time.time() - started
     log("完成："
