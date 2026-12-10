@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft E · 内嵌日历型日期时间选择器</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/drafts.css?v=34">
+  <style>
+    .inline-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 232px;
+    }
+
+    .inline-layout .calendar-pane {
+      padding: 16px 18px 18px;
+    }
+
+    .inline-side {
+      padding: 16px 16px 18px;
+      border-left: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    .inline-selected {
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+    }
+
+    .inline-selected strong {
+      display: block;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 640;
+    }
+
+    .inline-selected.is-empty strong {
+      color: var(--faint);
+      font-weight: 550;
+    }
+
+    .inline-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    }
+
+    .inline-status {
+      min-height: 20px;
+      margin: 10px 0 0;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 550;
+    }
+
+    .inline-status:empty {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .inline-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .inline-side {
+        border-top: 1px solid var(--line);
+        border-left: 0;
+      }
+
+      .inline-foot {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .inline-foot .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="switcher">
+    <div class="switcher-inner">
+      <a class="switcher-brand" href="index.html" aria-label="日期时间选择器草稿总览">
+        <span class="switcher-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <span class="switcher-name">日期时间选择器</span>
+        <span class="switcher-sub">Drafts</span>
+      </a>
+      <nav class="switcher-nav" aria-label="草稿切换">
+        <div class="switcher-menu">
+          <button class="switcher-menu-btn" id="switcher-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="switcher-menu-list">
+            <span class="switch-key is-current">E</span>
+            <span>内嵌日历型</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="switcher-menu-list" id="switcher-menu-list" role="menu" aria-label="全部草稿" hidden>
+            <p class="switcher-menu-group">任务模型</p>
+          <a class="switcher-menu-item" role="menuitem" href="draft-a.html" aria-label="A 经典表单型"><span class="switch-key">A</span>经典表单型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-b.html" aria-label="B 范围筛选型"><span class="switch-key">B</span>范围筛选型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-c.html" aria-label="C 预约时段型"><span class="switch-key">C</span>预约时段型</a>
+            <p class="switcher-menu-group">变体与兜底</p>
+          <a class="switcher-menu-item" role="menuitem" href="draft-d.html" aria-label="D 原生输入型"><span class="switch-key">D</span>原生输入型</a>
+          <a class="switcher-menu-item is-active" role="menuitem" href="draft-e.html" aria-current="page" aria-label="E 内嵌日历型"><span class="switch-key">E</span>内嵌日历型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-f.html" aria-label="F 紧凑筛选型"><span class="switch-key">F</span>紧凑筛选型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-g.html" aria-label="G 滚轮轮盘型"><span class="switch-key">G</span>滚轮轮盘型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-h.html" aria-label="H 仅时间型"><span class="switch-key">H</span>仅时间型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-i.html" aria-label="I 月季年粒度型"><span class="switch-key">I</span>月季年粒度型</a>
+            <div class="switcher-menu-sep" aria-hidden="true"></div>
+          <a class="switcher-menu-item" role="menuitem" href="index.html" aria-label="九稿总览"><span class="switch-key"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>总览（九稿与选型）</a>
+          </div>
+        </div>
+        <a class="switch-link switch-overview" href="index.html" aria-label="九稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="page-head">
+      <div class="page-head-main">
+        <p class="eyebrow">Draft E / Inline calendar</p>
+        <h1>内嵌日历型</h1>
+        <p class="lede">日历直接常驻页面，不藏在弹层里；选日期后在右侧定时间。适合选日期是页面主任务时：预约改期、排期页、带日历的详情页。</p>
+        <p class="source-strip">
+          <span class="source-strip-label">实现来源（复刻参照）</span>
+          <span class="source-chip">@daypicker/react · Calendar</span>
+          <span class="source-chip is-alt">MUI X · DateCalendar</span>
+          <span class="source-chip is-alt">Ant Design · Calendar</span>
+          <span class="source-chip is-alt">shadcn/ui · Calendar</span>
+          <span class="source-chip is-alt">React Aria · Calendar</span>
+          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">按库实现示例</a>。</span>
+        </p>
+      </div>
+      <div class="head-badge"><span class="badge badge-neutral">按场景选用</span></div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+        <section class="demo" data-real-scene="e" data-real-libs="antd,mui,daypicker" data-real-height="340" aria-labelledby="demo-e-title">
+          <div class="demo-topbar">
+            <div class="demo-topbar-left">
+              <span class="dot" aria-hidden="true"></span>
+              <strong id="demo-e-title">排期概览 · 选择开始时间</strong>
+            </div>
+            <span class="demo-topbar-note">INLINE CONTEXT</span>
+          </div>
+
+          <div class="inline-layout">
+            <section class="calendar-pane" aria-label="选择日期">
+              <div class="cal-nav">
+                <button class="icon-btn" id="cal-prev" type="button" aria-label="上个月">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="cal-caption" id="cal-caption" aria-live="polite">2026年12月</div>
+                <button class="icon-btn" id="cal-next" type="button" aria-label="下个月">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+              <div class="cal-weekdays" aria-hidden="true">
+                <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+              </div>
+              <div class="cal-grid" id="cal-grid" role="group" aria-label="日期"></div>
+              <div class="time-foot">
+                <span class="time-hint">点击日期直接选中</span>
+                <button class="text-btn" id="today-btn" type="button">回到今天</button>
+              </div>
+            </section>
+
+            <section class="inline-side" aria-label="选择时间">
+              <div class="inline-selected" id="side-selected">
+                <span>当前选择</span>
+                <strong id="side-value">—</strong>
+              </div>
+              <p class="pane-label">Time</p>
+              <div class="time-columns">
+                <div class="time-list" id="hour-list" role="listbox" aria-label="小时"></div>
+                <span class="time-colon" aria-hidden="true">:</span>
+                <div class="time-list" id="minute-list" role="listbox" aria-label="分钟"></div>
+              </div>
+              <div class="time-foot">
+                <span class="time-hint">24 小时制</span>
+                <button class="text-btn" id="now-btn" type="button">当前时间</button>
+              </div>
+              <div class="time-foot">
+                <button class="text-btn" id="clear-btn" type="button">清除选择</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="inline-foot">
+            <div class="selection-summary" id="inline-summary">尚未确认</div>
+            <button class="btn btn-primary" id="confirm-btn" type="button">确认选择</button>
+          </div>
+          <div class="demo-body-tight" style="padding-top:0;">
+            <p class="inline-status" id="inline-status" role="status"></p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="spec" aria-label="设计说明">
+        <div class="spec-block">
+          <h2>适合</h2>
+          <p>选日期本身就是页面主任务：改期、排期、预约详情。没有打开/关闭弹层的步骤，选中状态始终可见。</p>
+        </div>
+        <div class="spec-block">
+          <h2>优点</h2>
+          <ul>
+            <li>零触发成本，日期与时间同屏，不用先猜弹层里有什么。</li>
+            <li>可以自然扩展多月、事件标记、不可用日期提示。</li>
+            <li>窄屏上下堆叠即可，不需要底部面板的开关逻辑。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>取舍</h2>
+          <ul>
+            <li>占页面版面，放不进紧凑表单。</li>
+            <li>默认值要立刻给（如今天此刻），否则首屏是空日历。</li>
+            <li>页面同时需要别的筛选时，日历会和其它控件抢纵向空间。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>成熟组件</h2>
+          <p><strong>@daypicker/react</strong> <code>DayPicker</code>（主参照，只管日历）<br><strong>MUI X</strong> <code>DateCalendar</code><br><strong>Ant Design</strong> <code>Calendar fullscreen</code><br><strong>React Aria</strong> <code>Calendar</code>。时间列各库都要自己在旁边拼。</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="notes" aria-label="草稿备注">
+      <div class="note">
+        <h2>交互链路</h2>
+        <p>选日期 → 选时分 → 确认。没有弹层开关；清除后回到空态，点任意日期重新开始选。</p>
+      </div>
+      <div class="note">
+        <h2>需要补的状态</h2>
+        <ul>
+          <li>禁用/只读：过去日期、已约满日期的置灰与原因。</li>
+          <li>标记：节假日、事件点、库存状态不要只靠颜色。</li>
+          <li>确认前校验与后端可用性；提交中防重复点击。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h2>选型判断</h2>
+        <p>自有设计系统优先 DayPicker 或 React Aria Calendar；已用 MUI/antd 就用其 Calendar。不要为了内嵌而把 A 稿弹层改成常驻，表单页会有大量空白。</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/datetime-utils.js?v=15"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var captionEl = $("cal-caption");
+      var gridEl = $("cal-grid");
+      var hourList = $("hour-list");
+      var minuteList = $("minute-list");
+      var sideSelected = $("side-selected");
+      var sideValue = $("side-value");
+      var summaryEl = $("inline-summary");
+      var statusEl = $("inline-status");
+
+      var now = new Date();
+      var state = {
+        selected: DT.startOfDay(now),
+        hour: now.getHours(),
+        minute: now.getMinutes(),
+        view: new Date(now.getFullYear(), now.getMonth(), 1),
+        cleared: false
+      };
+
+      var HOURS = [];
+      var MINUTES = [];
+      for (var h = 0; h < 24; h += 1) HOURS.push(h);
+      for (var m = 0; m < 60; m += 1) MINUTES.push(m);
+
+      function renderCalendar() {
+        var year = state.view.getFullYear();
+        var month = state.view.getMonth();
+        captionEl.textContent = DT.monthLabel(state.view);
+        gridEl.innerHTML = "";
+        DT.monthMatrix(year, month, 1).forEach(function (date) {
+          var cell = document.createElement("div");
+          cell.className = "day-cell";
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "day";
+          btn.dataset.date = DT.key(date);
+          btn.textContent = date.getDate();
+          btn.setAttribute("aria-label", DT.cnDate(date));
+          if (!DT.sameDay(date, state.selected) || state.cleared) btn.setAttribute("aria-pressed", "false");
+          else btn.setAttribute("aria-pressed", "true");
+          if (date.getMonth() !== month) btn.classList.add("is-outside");
+          if (DT.sameDay(date, now)) btn.classList.add("is-today");
+          if (!state.cleared && DT.sameDay(date, state.selected)) {
+            btn.classList.add("is-selected");
+            btn.setAttribute("aria-current", "date");
+          }
+          btn.addEventListener("click", function () {
+            state.selected = DT.startOfDay(date);
+            state.cleared = false;
+            statusEl.textContent = "";
+            renderAll();
+          });
+          cell.appendChild(btn);
+          gridEl.appendChild(cell);
+        });
+        DT.setRoving(gridEl, state.cleared ? null : state.selected);
+      }
+
+      function renderTimeList(list, values, selected, unit) {
+        list.innerHTML = "";
+        values.forEach(function (value) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "time-option" + (!state.cleared && value === selected ? " is-selected" : "");
+          btn.dataset.value = String(value);
+          btn.setAttribute("role", "option");
+          btn.setAttribute("aria-selected", !state.cleared && value === selected ? "true" : "false");
+          btn.textContent = DT.pad(value);
+          btn.tabIndex = !state.cleared && value === selected ? 0 : -1;
+          btn.addEventListener("click", function () {
+            if (state.cleared) {
+              state.cleared = false;
+              state.selected = DT.startOfDay(new Date());
+            }
+            state[unit] = value;
+            statusEl.textContent = "";
+            renderAll();
+            DT.centerTimeOption(list);
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      function bindTimeKeys(list, unit, values) {
+        list.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+          event.preventDefault();
+          var idx = values.indexOf(state[unit]);
+          if (idx < 0) idx = 0;
+          if (event.key === "ArrowDown") idx = Math.min(values.length - 1, idx + 1);
+          if (event.key === "ArrowUp") idx = Math.max(0, idx - 1);
+          if (event.key === "Home") idx = 0;
+          if (event.key === "End") idx = values.length - 1;
+          if (state.cleared) { state.cleared = false; state.selected = DT.startOfDay(new Date()); }
+          state[unit] = values[idx];
+          statusEl.textContent = "";
+          renderAll();
+          var btn = list.querySelector('.time-option[data-value="' + values[idx] + '"]');
+          if (btn) btn.focus();
+          DT.centerTimeOption(list);
+        });
+      }
+
+      function currentValue() {
+        if (state.cleared) return null;
+        return DT.withTime(state.selected, state.hour, state.minute, 0);
+      }
+
+      function renderSide() {
+        var value = currentValue();
+        sideSelected.classList.toggle("is-empty", !value);
+        sideValue.textContent = value
+          ? DT.cnDate(value) + " · " + DT.hm(value)
+          : "尚未选择";
+        summaryEl.textContent = value
+          ? "已选：" + DT.key(value) + " " + DT.hm(value) + "（点确认生效）"
+          : "尚未选择，点日历或时间列开始";
+      }
+
+      function renderAll() {
+        renderCalendar();
+        renderTimeList(hourList, HOURS, state.hour, "hour");
+        renderTimeList(minuteList, MINUTES, state.minute, "minute");
+        renderSide();
+        DT.centerTimeOption(hourList);
+        DT.centerTimeOption(minuteList);
+      }
+
+      $("cal-prev").addEventListener("click", function () {
+        state.view = DT.addMonths(state.view, -1);
+        renderCalendar();
+      });
+      $("cal-next").addEventListener("click", function () {
+        state.view = DT.addMonths(state.view, 1);
+        renderCalendar();
+      });
+      $("today-btn").addEventListener("click", function () {
+        var t = new Date();
+        state.view = new Date(t.getFullYear(), t.getMonth(), 1);
+        state.selected = DT.startOfDay(t);
+        state.cleared = false;
+        statusEl.textContent = "";
+        renderAll();
+        DT.focusDate(gridEl, state.selected);
+      });
+      $("now-btn").addEventListener("click", function () {
+        var t = new Date();
+        state.selected = DT.startOfDay(t);
+        state.hour = t.getHours();
+        state.minute = t.getMinutes();
+        state.view = new Date(t.getFullYear(), t.getMonth(), 1);
+        state.cleared = false;
+        statusEl.textContent = "";
+        renderAll();
+      });
+      $("clear-btn").addEventListener("click", function () {
+        state.cleared = true;
+        statusEl.textContent = "";
+        renderAll();
+      });
+      $("confirm-btn").addEventListener("click", function () {
+        var value = currentValue();
+        statusEl.textContent = value
+          ? "已确认：" + DT.key(value) + " " + DT.hm(value) + "（演示）"
+          : "请先选择日期或时间。";
+      });
+
+      DT.bindDayKeys(gridEl, function (next) {
+        if (next.getMonth() !== state.view.getMonth() || next.getFullYear() !== state.view.getFullYear()) {
+          state.view = new Date(next.getFullYear(), next.getMonth(), 1);
+        }
+        state.selected = DT.startOfDay(next);
+        state.cleared = false;
+        statusEl.textContent = "";
+        renderAll();
+        DT.focusDate(gridEl, next);
+      });
+      bindTimeKeys(hourList, "hour", HOURS);
+      bindTimeKeys(minuteList, "minute", MINUTES);
+
+      renderAll();
+    })();
+  </script>
+  <script src="assets/switcher.js?v=31"></script>
+  <script src="assets/real-demo.js?v=4" defer></script>
+</body>
+</html>

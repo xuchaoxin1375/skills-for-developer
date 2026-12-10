@@ -1,6 +1,6 @@
 # 日期时间选择器的交互模式与状态
 
-先把任务归到一种模式，再谈组件。三种模式的输入、反馈和失败路径不同，不能互相套用。
+先把任务归到一种模式，再谈组件。单日期时间、日期范围、预约时段的核心三类之外，还有内嵌日历、仅时间、粒度等变体模式，输入与失败路径同样不能互相套用。
 
 ## 单日期时间
 
@@ -117,6 +117,76 @@
 - 跨天、时区、时长、缓冲时间、取消规则。
 - 并发占用时能提示冲突并给出下一步。
 
+## 内嵌日历
+
+适用：选日期本身就是页面主任务，如改期、排期、预约详情；日历常驻页面，不用弹层开关。
+
+形态：
+
+- 日历网格常驻主区，右侧或下方是时间列/时段侧栏；确认动作在页面里，不在弹层脚上。
+- 默认值要立刻给（如今天此刻），否则首屏是空日历。
+- 窄屏上下堆叠：日历在上、时间在下，确认按钮固定在底部。
+
+来源库：`@daypicker/react` `DayPicker`（主参照）、MUI X `DateCalendar`、Ant Design `Calendar`、shadcn/ui `Calendar`、React Aria `Calendar`。时间列各库都要在旁边自拼。原型见 [E](prototypes/draft-e.html)。
+
+验收：禁用/过去日期、事件标记、确认前校验仍按单日期时间模式执行，只是没有弹层焦点进出。
+
+## 紧凑筛选
+
+适用：表格、报表、日志页顶部的筛选栏。触发器只占一行，用户多数时候只点预设。
+
+形态：
+
+- 触发器显示相对文案（“最近 7 天”）或实际区间；弹层先给预设 chips，自定义时展开单月日历。
+- 预设应用后触发器、结果区与实际起止同步更新；取消回退到上次已应用值。
+- 需要精确到分钟的起止时间时，补时间输入或改用范围筛选模式（B），不要把分钟藏进相对文案。
+
+来源库：Ant Design `RangePicker presets`（主参照）、Mantine range（`presets`）、shadcn/ui Date Picker（官方有 range + presets 示例）、HeroUI `DateRangePicker`。原型见 [F](prototypes/draft-f.html)。
+
+验收：预设起止口径与后端统计一致（周起始、含头含尾、时区）；自定义结束早于开始按既定规则交换或报错，不静默改口径。
+
+## 滚轮轮盘
+
+适用：移动优先登记页，时间就在当前年附近（到访、生效、创建时间登记），不需要看整月日历。
+
+形态：
+
+- 年/月/日/时/分各一列竖滚轮，拨到中间带即选中；点列项直接定位，聚焦后方向键逐格移动。
+- 年份列给有限范围（如当前年 ±2 年），不要无限滚动。
+- 月份变化时日列重建并夹住当前日（如 1 月 31 日切到 2 月变 2 月 28/29 日）。
+
+来源库：MUI X `MobileDateTimePicker`（主参照）、Ant Design Mobile 滚轮 `DatePicker`。桌面端这两家通常切回日历+时钟形态，滚轮只是移动端呈现，值与校验口径要一致。原型见 [G](prototypes/draft-g.html)。
+
+验收：跨月/跨年找日期慢是固有限制，远期时间改用经典表单型（A）或内嵌型（E）；过去时间在确定时校验并保留草稿。
+
+## 仅时间
+
+适用：日期已定，只选时刻或起止时段，如营业时间、值班、每日提醒。
+
+形态：
+
+- 开始、结束两字段各自点开时间网格/时钟盘/分段输入，点中即生效。
+- 步进可配（半小时/一小时/任意分钟）；时长在字段下实时显示，结束不晚于开始时报错并保留输入。
+- 跨夜（次日凌晨结束）、全天（00:00–23:59）是例外口径，不要只比 HH:mm 就放行。
+
+来源库：Ant Design `TimePicker` / `TimePicker.RangePicker`（主参照）、MUI X `TimePicker`、Mantine `TimeInput`、HeroUI/React Aria `TimeField`；原生 `input[type=time]` 仅内部兜底。原型见 [H](prototypes/draft-h.html)。
+
+验收：不可选时刻置灰并说明；需要任意分钟时网格加密或改两列时分；保存前再校验起止关系。
+
+## 粒度选择（月/季/年/周）
+
+适用：按周期看数，如月报、季报、账期、年度目标。用户选的是一整段周期，落值是起止区间。
+
+形态：
+
+- 先切粒度（年/季/月/周），再翻年翻月点一格；摘要直接写实际起止（2026-10-01 至 2026-12-31）。
+- 未结束的周期（本月/本季至今）标注“进行中”，口径（自然月或财年、ISO 周、含头含尾、时区）写在字段提示里。
+- 后端按周期聚合，不要用某天 00:00 冒充整月。
+
+来源库：Ant Design `picker="month|quarter|year|week"`（主参照）、MUI X `views={["year","month"]}`；周粒度与财年口径多数库没有现成视图，要自己算周起始日。原型见 [I](prototypes/draft-i.html)。
+
+验收：粒度切换时草稿按当前模式重选，不把上个粒度的摘要带过去；任意起止（如 3 月 15 日–4 月 20 日）不属于本模式，改用范围筛选。
+
 ## 共享状态矩阵
 
 | 状态 | 单值 | 范围 | 预约 |
@@ -174,13 +244,28 @@
 - 窄屏弹层变底部面板，背景可点击关闭，但不阻断面板内滚动。
 - 触控目标、对比度和焦点样式按 `frontend-design` 的无障碍基线执行；断点与操作收纳的实现细节按 `adaptive-responsive-guide`。
 
+## 原型页与真实组件的视觉验收
+
+- 悬停态：用 `<a>` 做的按钮要显式写 hover 文字色；全局 `a:hover` 可能按特异性覆盖 `.btn-primary` 的白色文字，出现文字与背景同色。
+- 选中态：日期/时间单元格只设 `border-radius` 不够，默认 `line-height` 和 `text-align` 会把数字推到左上；用 flex 居中并看实际截图。
+- 窄屏：除页面横向溢出外，检查输入值是否被裁切；范围控件在窄屏可换紧凑格式（如 `MM/DD HH:mm`）。
+- 真实组件：弹层开合后确认提示与动作恢复；关闭后残留的弹层节点不能让 `:has()` 继续命中。
+- 整页视觉与对比度验收按 `frontend-qa` / `frontend-design` 的检查项执行，不把结构检查当视觉验收。
+
 ## 原型说明
 
-`references/prototypes/` 下的四份 HTML 稿是交互与视觉方向稿，不是生产实现：
+`references/prototypes/` 下的九份 HTML 稿是交互与视觉方向稿，不是生产实现，每稿页眉都标明来源库（复刻参照）：
 
-- `draft-a.html`：单日期时间。
-- `draft-b.html`：范围筛选。
-- `draft-c.html`：预约时段。
-- `draft-d.html`：原生输入兜底。
+- `draft-a.html`：单日期时间（Ant Design / MUI X / shadcn/ui / HeroUI）。
+- `draft-b.html`：范围筛选（Ant Design presets / Mantine / HeroUI / shadcn/ui）。
+- `draft-c.html`：预约时段（DayPicker / shadcn/ui / React Aria）。
+- `draft-d.html`：原生输入兜底（浏览器原生，无库依赖）。
+- `draft-e.html`：内嵌日历（DayPicker / MUI X / Ant Design / shadcn/ui）。
+- `draft-f.html`：紧凑筛选（Ant Design presets / Mantine / shadcn/ui）。
+- `draft-g.html`：滚轮轮盘（MUI X Mobile / Ant Design Mobile）。
+- `draft-h.html`：仅时间（Ant Design / MUI X / Mantine / HeroUI）。
+- `draft-i.html`：月季年粒度（Ant Design picker 粒度 / MUI X views）。
 
-原型的固定切换栏只用于比较多稿，不进入产品实现。稿内数据、库存和提交结果都是演示数据。
+按库的最小代码见 [按库实现示例](library-examples.md)；真实依赖的嵌入工程（九稿每页内切「真实组件」即可对照）见 [real-demo](prototypes/real-demo/README.md)。
+
+原型的顶部切换菜单（当前稿常驻、其余收进下拉）只用于比较多稿，不进入产品实现。稿内数据、库存和提交结果都是演示数据。

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft H · 仅时间型日期时间选择器</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/drafts.css?v=34">
+  <style>
+    .form-status { min-height: 20px; margin: 14px 0 0; color: var(--accent); font-size: 12px; font-weight: 550; }
+    .form-status:empty { display: none; }
+
+    .time-popover {
+      width: 330px;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      max-height: 248px;
+      overflow-y: auto;
+      padding: 12px 16px 14px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
+    }
+
+    .time-cell {
+      min-height: 34px;
+      padding: 0 2px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 100ms ease, background 100ms ease, color 100ms ease;
+    }
+
+    .time-cell:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft-2);
+      color: var(--ink);
+    }
+
+    .time-cell.is-selected {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 650;
+    }
+
+    .time-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .time-preset {
+      min-height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 600;
+      transition: border-color 100ms ease, background 100ms ease, color 100ms ease;
+    }
+
+    .time-preset:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft-2);
+      color: var(--accent);
+    }
+
+    .duration-line {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .duration-line.is-error {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    @media (max-width: 720px) {
+      .time-popover {
+        width: auto;
+      }
+
+      .time-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .time-cell {
+        min-height: 44px;
+        font-size: 13px;
+      }
+
+      .time-preset {
+        min-height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="switcher">
+    <div class="switcher-inner">
+      <a class="switcher-brand" href="index.html" aria-label="日期时间选择器草稿总览">
+        <span class="switcher-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <span class="switcher-name">日期时间选择器</span>
+        <span class="switcher-sub">Drafts</span>
+      </a>
+      <nav class="switcher-nav" aria-label="草稿切换">
+        <div class="switcher-menu">
+          <button class="switcher-menu-btn" id="switcher-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="switcher-menu-list">
+            <span class="switch-key is-current">H</span>
+            <span>仅时间型</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="switcher-menu-list" id="switcher-menu-list" role="menu" aria-label="全部草稿" hidden>
+            <p class="switcher-menu-group">任务模型</p>
+          <a class="switcher-menu-item" role="menuitem" href="draft-a.html" aria-label="A 经典表单型"><span class="switch-key">A</span>经典表单型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-b.html" aria-label="B 范围筛选型"><span class="switch-key">B</span>范围筛选型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-c.html" aria-label="C 预约时段型"><span class="switch-key">C</span>预约时段型</a>
+            <p class="switcher-menu-group">变体与兜底</p>
+          <a class="switcher-menu-item" role="menuitem" href="draft-d.html" aria-label="D 原生输入型"><span class="switch-key">D</span>原生输入型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-e.html" aria-label="E 内嵌日历型"><span class="switch-key">E</span>内嵌日历型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-f.html" aria-label="F 紧凑筛选型"><span class="switch-key">F</span>紧凑筛选型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-g.html" aria-label="G 滚轮轮盘型"><span class="switch-key">G</span>滚轮轮盘型</a>
+          <a class="switcher-menu-item is-active" role="menuitem" href="draft-h.html" aria-current="page" aria-label="H 仅时间型"><span class="switch-key">H</span>仅时间型</a>
+          <a class="switcher-menu-item" role="menuitem" href="draft-i.html" aria-label="I 月季年粒度型"><span class="switch-key">I</span>月季年粒度型</a>
+            <div class="switcher-menu-sep" aria-hidden="true"></div>
+          <a class="switcher-menu-item" role="menuitem" href="index.html" aria-label="九稿总览"><span class="switch-key"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>总览（九稿与选型）</a>
+          </div>
+        </div>
+        <a class="switch-link switch-overview" href="index.html" aria-label="九稿总览"><span class="switch-key" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="switch-label">总览</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="page-head">
+      <div class="page-head-main">
+        <p class="eyebrow">Draft H / Time only</p>
+        <h1>仅时间型</h1>
+        <p class="lede">日期已经定死了，只差选开始/结束时刻。点开是半小时一格的时间网格，点中即生效；起止关系在字段下直接算时长报错。</p>
+        <p class="source-strip">
+          <span class="source-strip-label">实现来源（复刻参照）</span>
+          <span class="source-chip">Ant Design · TimePicker</span>
+          <span class="source-chip is-alt">MUI X · TimePicker</span>
+          <span class="source-chip is-alt">Mantine · TimeInput</span>
+          <span class="source-chip is-alt">HeroUI · TimeField</span>
+          <span class="source-note">本稿为 HTML 复刻，非真库渲染；代码见 <a href="../library-examples.md">按库实现示例</a>。</span>
+        </p>
+      </div>
+      <div class="head-badge"><span class="badge badge-neutral">按场景选用</span></div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+        <section class="demo" data-real-scene="h" data-real-libs="antd,mui,mantine,aria" data-real-height="220" data-real-missing="HeroUI 未纳入；Mantine 只有单时间输入" aria-labelledby="demo-h-title">
+          <div class="demo-topbar">
+            <div class="demo-topbar-left">
+              <span class="dot" aria-hidden="true"></span>
+              <strong id="demo-h-title">门店设置 · 营业时间</strong>
+            </div>
+            <span class="demo-topbar-note">TIME ONLY</span>
+          </div>
+          <div class="demo-body">
+            <div class="context-form">
+              <div class="form-row">
+                <span class="field-label" id="start-label">开始时间</span>
+                <div class="picker-anchor" id="start-anchor">
+                  <button class="picker-field" id="start-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="start-popover" aria-labelledby="start-label start-value">
+                    <span class="picker-icon" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    </span>
+                    <span class="picker-value" id="start-value">09:00</span>
+                    <span class="picker-chevron" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                  </button>
+                  <div class="popover time-popover" id="start-popover" role="dialog" aria-modal="false" aria-labelledby="start-title" hidden>
+                    <div class="popover-head">
+                      <div>
+                        <p class="popover-kicker">Start</p>
+                        <p class="popover-title" id="start-title">选择开始时间</p>
+                      </div>
+                      <button class="icon-btn" id="start-close" type="button" aria-label="关闭开始时间选择器">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                      </button>
+                    </div>
+                    <div class="time-grid" id="start-grid" role="listbox" aria-label="开始时间选项"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <span class="field-label" id="end-label">结束时间</span>
+                <div class="picker-anchor" id="end-anchor">
+                  <button class="picker-field" id="end-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="end-popover" aria-labelledby="end-label end-value">
+                    <span class="picker-icon" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    </span>
+                    <span class="picker-value" id="end-value">18:00</span>
+                    <span class="picker-chevron" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                  </button>
+                  <div class="popover time-popover" id="end-popover" role="dialog" aria-modal="false" aria-labelledby="end-title" hidden>
+                    <div class="popover-head">
+                      <div>
+                        <p class="popover-kicker">End</p>
+                        <p class="popover-title" id="end-title">选择结束时间</p>
+                      </div>
+                      <button class="icon-btn" id="end-close" type="button" aria-label="关闭结束时间选择器">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                      </button>
+                    </div>
+                    <div class="time-grid" id="end-grid" role="listbox" aria-label="结束时间选项"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="time-presets" role="group" aria-label="时间预设">
+                <button class="time-preset" type="button" data-preset-start="09:00" data-preset-end="18:00">营业时间 09:00–18:00</button>
+                <button class="time-preset" type="button" data-preset-start="09:00" data-preset-end="12:00">上午 09:00–12:00</button>
+                <button class="time-preset" type="button" data-preset-start="13:00" data-preset-end="18:00">下午 13:00–18:00</button>
+                <button class="time-preset" type="button" data-preset-start="00:00" data-preset-end="23:59">全天</button>
+              </div>
+
+              <p class="duration-line" id="duration-line" role="status"></p>
+
+              <div class="context-actions">
+                <button class="btn btn-primary" id="save-btn" type="button">保存设置</button>
+                <button class="btn btn-ghost" id="reset-btn" type="button">重置</button>
+              </div>
+              <p class="form-status" id="form-status" role="status"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="spec" aria-label="设计说明">
+        <div class="spec-block">
+          <h2>适合</h2>
+          <p>日期已定、只选时刻：营业时间、值班时段、每日提醒。用日期选择器是多余的，单独的时间控件更直接。</p>
+        </div>
+        <div class="spec-block">
+          <h2>优点</h2>
+          <ul>
+            <li>网格点选即生效，比时/分两列少一步。</li>
+            <li>步进（30 分钟）可按业务改，时长在字段下实时算。</li>
+            <li>预设一键覆盖高频时段。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>取舍</h2>
+          <ul>
+            <li>结束早于开始必须报错并保留输入，不要静默交换。</li>
+            <li>需要精确到分钟的任意时刻时，网格要加密或改两列时分。</li>
+            <li>“次日 02:00 结束”这类跨夜场景要单独说明，不能只比HH:mm。</li>
+          </ul>
+        </div>
+        <div class="spec-block">
+          <h2>成熟组件</h2>
+          <p><strong>Ant Design</strong> <code>TimePicker</code> / <code>TimePicker.RangePicker</code>（主参照）<br><strong>MUI X</strong> <code>TimePicker</code>（时钟盘）<br><strong>Mantine</strong> <code>TimeInput</code><br><strong>HeroUI / React Aria</strong> <code>TimeField</code>（分段输入）</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="notes" aria-label="草稿备注">
+      <div class="note">
+        <h2>交互链路</h2>
+        <p>点开始 → 点时刻即生效并关弹层 → 点结束同理 → 时长行校验 → 保存。改预设直接整对替换起止。</p>
+      </div>
+      <div class="note">
+        <h2>需要补的状态</h2>
+        <ul>
+          <li>步进与可选项：不可选的时刻要置灰并说明原因。</li>
+          <li>跨夜/全天是例外口径，保存前再校验。</li>
+          <li>手输 HH:mm 的路径要保留并即时校验格式。</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h2>选型判断</h2>
+        <p>步进固定用 antd TimePicker；要时钟盘手感用 MUI；要分段手输与国际化用 React Aria/HeroUI TimeField。原生 time 输入只在内部工具兜底。</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+
+  <script src="assets/datetime-utils.js?v=15"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var backdrop = $("sheet-backdrop");
+      var durationLine = $("duration-line");
+      var statusEl = $("form-status");
+
+      var state = {
+        start: "09:00",
+        end: "18:00",
+        openWhich: null
+      };
+      var initial = { start: state.start, end: state.end };
+
+      var fields = {
+        start: {
+          trigger: $("start-trigger"),
+          popover: $("start-popover"),
+          grid: $("start-grid"),
+          valueEl: $("start-value"),
+          anchor: $("start-anchor")
+        },
+        end: {
+          trigger: $("end-trigger"),
+          popover: $("end-popover"),
+          grid: $("end-grid"),
+          valueEl: $("end-value"),
+          anchor: $("end-anchor")
+        }
+      };
+
+      var TIMES = [];
+      for (var h = 0; h < 24; h += 1) {
+        TIMES.push(DT.pad(h) + ":00");
+        TIMES.push(DT.pad(h) + ":30");
+      }
+
+      function toMinutes(value) {
+        var p = DT.parseTime(value);
+        return p ? p.hours * 60 + p.minutes : null;
+      }
+
+      function renderField(which) {
+        var f = fields[which];
+        f.valueEl.textContent = state[which];
+        f.valueEl.classList.remove("is-placeholder");
+      }
+
+      function renderDuration() {
+        var s = toMinutes(state.start);
+        var e = toMinutes(state.end);
+        if (s === null || e === null || e <= s) {
+          durationLine.className = "duration-line is-error";
+          durationLine.textContent = "结束时间必须晚于开始时间，请调整后再保存。";
+          fields.start.trigger.classList.add("has-error");
+          fields.end.trigger.classList.add("has-error");
+          return false;
+        }
+        fields.start.trigger.classList.remove("has-error");
+        fields.end.trigger.classList.remove("has-error");
+        var mins = e - s;
+        var hours = Math.floor(mins / 60);
+        var rest = mins % 60;
+        durationLine.className = "duration-line";
+        durationLine.textContent = "营业时长：" + (hours ? hours + " 小时" : "") + (rest ? (hours ? " " : "") + rest + " 分钟" : "") + (hours || rest ? "" : "0 分钟");
+        return true;
+      }
+
+      function renderGrid(which) {
+        var f = fields[which];
+        f.grid.innerHTML = "";
+        TIMES.forEach(function (time) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "time-cell" + (state[which] === time ? " is-selected" : "");
+          btn.dataset.time = time;
+          btn.setAttribute("role", "option");
+          btn.setAttribute("aria-selected", state[which] === time ? "true" : "false");
+          btn.textContent = time;
+          btn.addEventListener("click", function () {
+            state[which] = time;
+            statusEl.textContent = "";
+            renderField(which);
+            renderDuration();
+            closePopover(which, true);
+          });
+          f.grid.appendChild(btn);
+        });
+        var selected = f.grid.querySelector(".is-selected");
+        if (selected) {
+          f.grid.scrollTop = Math.max(0, selected.offsetTop - f.grid.clientHeight / 2 + selected.offsetHeight / 2);
+        }
+      }
+
+      function openPopover(which) {
+        if (state.openWhich && state.openWhich !== which) closePopover(state.openWhich, false);
+        state.openWhich = which;
+        var f = fields[which];
+        renderGrid(which);
+        f.popover.hidden = false;
+        f.trigger.setAttribute("aria-expanded", "true");
+        backdrop.classList.add("is-visible");
+        document.addEventListener("keydown", onKeydown);
+        document.addEventListener("pointerdown", onOutside);
+        var selected = f.grid.querySelector(".is-selected");
+        if (selected) selected.focus();
+      }
+
+      function closePopover(which, restoreFocus) {
+        var f = fields[which];
+        f.popover.hidden = true;
+        f.trigger.setAttribute("aria-expanded", "false");
+        if (state.openWhich === which) state.openWhich = null;
+        if (!state.openWhich) backdrop.classList.remove("is-visible");
+        document.removeEventListener("keydown", onKeydown);
+        document.removeEventListener("pointerdown", onOutside);
+        if (restoreFocus) f.trigger.focus();
+      }
+
+      function onKeydown(event) {
+        if (event.key === "Escape" && state.openWhich) closePopover(state.openWhich, true);
+      }
+
+      function onOutside(event) {
+        if (!state.openWhich) return;
+        var f = fields[state.openWhich];
+        if (!f.popover.contains(event.target) && !f.trigger.contains(event.target)) {
+          closePopover(state.openWhich, false);
+        }
+      }
+
+      fields.start.trigger.addEventListener("click", function () {
+        if (state.openWhich === "start") closePopover("start", true);
+        else openPopover("start");
+      });
+      fields.end.trigger.addEventListener("click", function () {
+        if (state.openWhich === "end") closePopover("end", true);
+        else openPopover("end");
+      });
+      $("start-close").addEventListener("click", function () { closePopover("start", true); });
+      $("end-close").addEventListener("click", function () { closePopover("end", true); });
+      backdrop.addEventListener("click", function () {
+        if (state.openWhich) closePopover(state.openWhich, false);
+      });
+
+      document.querySelectorAll(".time-preset").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.start = btn.dataset.presetStart;
+          state.end = btn.dataset.presetEnd;
+          statusEl.textContent = "";
+          renderField("start");
+          renderField("end");
+          renderDuration();
+          if (state.openWhich) closePopover(state.openWhich, false);
+        });
+      });
+
+      $("save-btn").addEventListener("click", function () {
+        if (!renderDuration()) {
+          statusEl.textContent = "营业时间不合法，请先修正结束时间。";
+          return;
+        }
+        statusEl.textContent = "已保存：" + state.start + "–" + state.end + "（演示）";
+      });
+
+      $("reset-btn").addEventListener("click", function () {
+        state.start = initial.start;
+        state.end = initial.end;
+        renderField("start");
+        renderField("end");
+        renderDuration();
+        statusEl.textContent = "";
+        if (state.openWhich) closePopover(state.openWhich, false);
+      });
+
+      renderField("start");
+      renderField("end");
+      renderDuration();
+    })();
+  </script>
+  <script src="assets/switcher.js?v=31"></script>
+  <script src="assets/real-demo.js?v=4" defer></script>
+</body>
+</html>

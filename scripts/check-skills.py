@@ -62,6 +62,11 @@ PORT_PATTERNS = [
 ]
 PORT_PLACEHOLDERS = ("<port>", "<实际端口>", "…")
 REDLINE_EXEMPT_DIRS = {"codex-model-config"}  # submodule，上游来源边界，不改写上游
+IGNORED_DIR_NAMES = {"node_modules"}  # 依赖安装目录不是真源内容，扫描跳过
+
+
+def _in_ignored_dir(path):
+    return any(part in IGNORED_DIR_NAMES for part in path.parts)
 
 
 def parse_frontmatter(fm_lines, base_no):
@@ -207,13 +212,15 @@ def orphan_reference_scan(skill_dir):
         return warnings
     texts = []
     for p in skill_dir.rglob("*"):
+        if _in_ignored_dir(p):
+            continue
         if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES:
             try:
                 texts.append((p, p.read_text(encoding="utf-8-sig")))
             except (OSError, UnicodeError):
                 pass
     for p in refs.rglob("*"):
-        if not p.is_file() or p.suffix.lower() not in TEXT_SUFFIXES:
+        if _in_ignored_dir(p) or not p.is_file() or p.suffix.lower() not in TEXT_SUFFIXES:
             continue
         if not any(p.name in t for other, t in texts if other != p):
             warnings.append(
@@ -231,7 +238,9 @@ def redline_scan(skill_dir):
     for sub in ("references", "scripts"):
         d = skill_dir / sub
         if d.is_dir():
-            targets.extend(f for f in d.rglob("*") if f.is_file())
+            targets.extend(
+                f for f in d.rglob("*") if f.is_file() and not _in_ignored_dir(f)
+            )
     for f in targets:
         try:
             content = f.read_text(encoding="utf-8-sig", errors="strict")
@@ -267,7 +276,15 @@ def port_scan(skill_dir):
         d = skill_dir / sub
         if d.is_dir():
             groups.append(
-                ([f for f in d.rglob("*") if f.is_file()], bucket, label)
+                (
+                    [
+                        f
+                        for f in d.rglob("*")
+                        if f.is_file() and not _in_ignored_dir(f)
+                    ],
+                    bucket,
+                    label,
+                )
             )
     for targets, bucket, label in groups:
         for f in targets:
