@@ -78,14 +78,14 @@
   · 页面底部「使用说明」可折叠卡片:曲线开关与分图数量/数据源与时间轴/缩放、推进与采样/
     视图与图例/样式与数据模拟 五组速览(图标+彩色圆点要点),首组跨两列强调核心联动;
     桌面两列宽卡片留白充足不拥挤,原生 details 折叠,箭头随展开旋转,不占用默认布局空间
-  · 日期时间控件(两模式共用同一组,置于设置面板):起/止彩色角标区分边界,点击整块区域即可打开选择器
-    (showPicker);分钟精度(step=60)。改起止即按绝对区间重建数据并暂停推进,与窗口预设/
-    底部滑条同属一条时间轴、最后操作为准;输入值始终同步为实际首尾点时刻(商业按天对齐
+  · 日期时间控件(两模式共用同一组,置于设置面板):起止内联输入,不重复展示输入框已有时间;
+    只保留精度与跨度提示;秒级精度(step=1),点击输入框即可打开选择器(showPicker)。改起止即按绝对区间重建数据并暂停推进,
+    与窗口预设/底部滑条同属一条时间轴、最后操作为准;输入值始终同步为实际首尾点时刻(商业按天对齐
     当日 00:00、采集按采样间隔对齐到节拍),起>止或不完整时提示并恢复当前区间(不设点数上限)。
     时间窗口(全览/最近)与日期时间区间同置设置面板:自定义生效期间窗口组隐藏、原位显示
     「自定义区间 起~止」芯片且日期时间组才可见(✕ 退出后按最近窗口重新锚定并恢复窗口组),
     避免相对窗口暗示锚定当前时刻而与历史时段冲突;「最近」下拉末尾有「自定义日期时间…」入口直达该组
-  · 滑条两端日期时间常驻显示于图表下方,随缩放实时更新(完整 YYYY-MM-DD HH:mm)
+  · 滑条两端日期时间常驻显示于图表下方,随缩放实时更新(完整 YYYY-MM-DD HH:mm:ss)
   · 底部留白充足:网格底部与滑条之间保留约 20px 空隙,横坐标标签完整可见不贴滑条;
     左侧留白固定为首刻度标签留位(首轴常显),长数值(如 09:30:50)不会被裁切
   · 桌面端鼠标拖拽框选可放大查看细节(合图主图与每个分图小表通用);
@@ -348,6 +348,71 @@
         #splitHint:not(.hidden) {
             animation: hint-in 0.25s ease;
         }
+
+        /* 自定义日期时间区间:内联起止输入,不再重复展示时间;只保留精度与跨度提示 */
+        .date-range-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: center;
+            gap: 6px 10px;
+        }
+
+        .date-range-hint {
+            grid-column: 1 / -1;
+        }
+
+        .date-range-arrow {
+            color: #cbd5e1;
+            transition: color 0.15s ease;
+        }
+
+        .date-range-grid:focus-within .date-range-arrow {
+            color: #818cf8;
+        }
+
+        .date-range-input {
+            width: 100%;
+            min-width: 0;
+            border: 0;
+            border-bottom: 1px solid #e2e8f0;
+            border-radius: 0;
+            background: transparent;
+            padding: 5px 2px;
+            font-size: 13px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            color: #334155;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .date-range-input:hover {
+            border-bottom-color: #cbd5e1;
+        }
+
+        .date-range-input:focus {
+            border-bottom-color: #6366f1;
+            box-shadow: 0 1px 0 0 #6366f1;
+        }
+
+        @media (min-width: 640px) {
+            .date-range-grid {
+                grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+                max-width: 36rem;
+            }
+        }
+
+        /* 原生日期时间输入的日历按钮:降低存在感,悬停/聚焦时恢复 */
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 0.45;
+            transition: opacity 0.15s ease;
+        }
+
+        input[type="datetime-local"]:hover::-webkit-calendar-picker-indicator,
+        input[type="datetime-local"]:focus::-webkit-calendar-picker-indicator {
+            opacity: 0.9;
+        }
     </style>
 </head>
 
@@ -477,53 +542,39 @@
                                     class="hidden absolute top-full left-0 right-0 mt-1 z-20 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
                                 </div>
                             </div>
-                            <!-- 自定义日期时间生效时的区间指示:显示实际起止,✕ 退出并恢复时间窗口组 -->
+                            <!-- 自定义日期时间生效时的模式指示:只显示「自定义区间」和退出,完整起止留在输入框与 tooltip -->
                             <span id="customRangeChip"
                                 class="hidden items-center gap-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200">
-                                <span id="customRangeText"></span>
+                                <span>自定义区间</span>
                                 <button type="button" onclick="exitCustomRange()" aria-label="退出自定义区间"
                                     title="退出自定义区间,按最近窗口重新锚定"
                                     class="flex items-center justify-center w-4 h-4 rounded-full hover:bg-indigo-200 text-indigo-500 leading-none">✕</button>
                             </span>
                         </div>
                     </div>
-                    <!-- 日期时间区间(两模式共用,置于设置面板;仅自定义生效时显示):起/止分列两侧,中间竖线+箭头圆徽分隔;
-                         分钟精度(step=60);改起止按绝对区间重建并暂停,与窗口预设/滑条同属一条时间轴 -->
+                    <!-- 日期时间区间(两模式共用,置于设置面板;仅自定义生效时显示):内联起止输入 + 精度/跨度提示;
+                         秒级精度(step=1);改起止按绝对区间重建并暂停,与窗口预设/滑条同属一条时间轴 -->
                     <div id="datetimeGroup" class="flex flex-col gap-2" style="display:none">
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span class="text-xs font-semibold text-slate-700">日期时间区间</span>
-                            <span class="text-[11px] text-slate-400">与窗口同一时间轴,最后操作为准;修改后暂停推进</span>
+                            <span id="rangePrecisionBadge"
+                                class="inline-flex h-5 items-center rounded border border-slate-200 px-1.5 text-[10px] font-medium text-slate-500"
+                                title="输入精度到秒,按采样间隔对齐端点">
+                                <span id="rangePrecisionText">秒级</span>
+                            </span>
+                            <span id="rangeDuration" class="text-[11px] text-slate-400"></span>
                         </div>
-                        <div id="dateGroup" style="display:none"
-                            class="flex-wrap items-center gap-1 sm:gap-0 bg-white pl-3 pr-3 py-2 rounded-lg border border-slate-200">
-                            <div class="flex items-center gap-1.5 sm:pr-2.5">
-                                <span
-                                    class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 select-none">起</span>
-                                <label class="flex items-center cursor-pointer">
-                                    <input type="datetime-local" id="startDate" step="60" value="2026-08-01T00:00"
-                                        aria-label="开始日期时间" title="开始日期时间(分钟精度);修改后按新区间重建并暂停推进"
-                                        onclick="openDatePicker(this)"
-                                        class="bg-transparent text-xs outline-none text-slate-700 h-7 w-44 sm:w-48 rounded">
-                                </label>
-                            </div>
-                            <!-- 分隔设计:竖线 + 箭头圆徽(与输入框等高 h-7) -->
-                            <div class="relative shrink-0 flex items-center justify-center w-5 h-7">
-                                <span class="absolute left-1/2 -translate-x-1/2 top-1 bottom-1 w-px bg-indigo-200"></span>
-                                <span
-                                    class="relative w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] leading-none shadow-sm select-none">→</span>
-                            </div>
-                            <div class="flex items-center gap-1.5 sm:pl-2.5">
-                                <span
-                                    class="inline-flex h-5 items-center rounded px-1.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 select-none">止</span>
-                                <label class="flex items-center cursor-pointer">
-                                    <input type="datetime-local" id="endDate" step="60" value="2026-08-13T00:00"
-                                        aria-label="结束日期时间" title="结束日期时间(分钟精度);修改后按新区间重建并暂停推进"
-                                        onclick="openDatePicker(this)"
-                                        class="bg-transparent text-xs outline-none text-slate-700 h-7 w-44 sm:w-48 rounded">
-                                </label>
-                            </div>
-                            <span id="rangeDisplay" class="hidden sm:inline text-xs font-medium text-indigo-600 sm:ml-3"></span>
-                            <span id="rangeHint" class="hidden basis-full text-[11px] font-medium text-amber-600 sm:ml-3"
+                        <div id="dateGroup" class="date-range-grid" style="display:none">
+                            <input type="datetime-local" id="startDate" step="1" value="2026-08-01T00:00:00"
+                                aria-label="开始日期时间" title="开始日期时间(精确到秒);修改后按新区间重建并暂停推进"
+                                onclick="openDatePicker(this)" class="date-range-input">
+                            <!-- 窄屏向下,sm 起向右 -->
+                            <span class="date-range-arrow flex w-6 rotate-90 items-center justify-center text-sm sm:rotate-0"
+                                aria-hidden="true">→</span>
+                            <input type="datetime-local" id="endDate" step="1" value="2026-08-13T00:00:00"
+                                aria-label="结束日期时间" title="结束日期时间(精确到秒);修改后按新区间重建并暂停推进"
+                                onclick="openDatePicker(this)" class="date-range-input">
+                            <span id="rangeHint" class="date-range-hint hidden text-[11px] font-medium text-amber-600"
                                 role="alert"></span>
                         </div>
                     </div>
@@ -1765,6 +1816,8 @@
         function openCustomDatetimeEditor() {
             const focusStart = () => {
                 customRangeActive = true;
+                setAutoPlaying(false); // 进入自定义区间编辑即暂停推进,避免编辑期间首尾时刻继续变化
+                showPauseHint();
                 syncRangeInputsFromPoints(true); // 回写当前首尾点并同步芯片/区间组可见性
                 const el = document.getElementById('startDate');
                 const group = document.getElementById('dateGroup');
@@ -1789,12 +1842,27 @@
             const d = new Date(ms);
             const p = n => String(n).padStart(2, '0');
             if (dataSource === 'telemetry') {
-                return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+                return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
             }
-            return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+            return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds());
         }
         function fmtRangeDisplay(ms) {
             return fmtRangeInput(ms).replace('T', ' ');
+        }
+        // 区间跨度:秒级只显示到秒,天/小时/分/秒按需拼接
+        function fmtRangeDuration(ms) {
+            const totalSec = Math.max(0, Math.round(ms / 1000));
+            if (totalSec < 60) return totalSec + ' 秒';
+            const d = Math.floor(totalSec / 86400);
+            const h = Math.floor((totalSec % 86400) / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            const parts = [];
+            if (d) parts.push(d + ' 天');
+            if (h) parts.push(h + ' 小时');
+            if (m) parts.push(m + ' 分');
+            if (s) parts.push(s + ' 秒');
+            return parts.join(' ') || '0 秒';
         }
         function parseRangeInput(v) {
             const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(v || '');
@@ -1805,8 +1873,8 @@
                 : Date.UTC(y, mo - 1, d, h, mi, s);
             const dt = new Date(ms);
             const ok = dataSource === 'telemetry'
-                ? dt.getFullYear() === y && dt.getMonth() + 1 === mo && dt.getDate() === d && dt.getHours() === h && dt.getMinutes() === mi
-                : dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === mo && dt.getUTCDate() === d && dt.getUTCHours() === h && dt.getUTCMinutes() === mi;
+                ? dt.getFullYear() === y && dt.getMonth() + 1 === mo && dt.getDate() === d && dt.getHours() === h && dt.getMinutes() === mi && dt.getSeconds() === s
+                : dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === mo && dt.getUTCDate() === d && dt.getUTCHours() === h && dt.getUTCMinutes() === mi && dt.getUTCSeconds() === s;
             return ok ? ms : null;
         }
 
@@ -1829,21 +1897,48 @@
             const active = document.activeElement;
             if (force || active !== startEl) startEl.value = fmtRangeInput(pointTimes[0]);
             if (force || active !== endEl) endEl.value = fmtRangeInput(pointTimes[pointTimes.length - 1]);
-            document.getElementById('rangeDisplay').textContent =
-                fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(pointTimes[pointTimes.length - 1]);
+            const last = pointTimes[pointTimes.length - 1];
+            const durationEl = document.getElementById('rangeDuration');
+            if (durationEl) {
+                durationEl.textContent = dataSource === 'telemetry'
+                    ? pointTimes.length + ' 点 · 跨度 ' + fmtRangeDuration(last - pointTimes[0])
+                    : '共 ' + pointTimes.length + ' 天';
+            }
             syncCustomRangeUI(); // 设置面板内自定义芯片随首尾点同步(推进滚动时文案随之更新)
+        }
+
+        // 精度标识与输入提示随数据源切换:采集秒级,商业按天取点(时间部分只用于确定日期)
+        function syncRangePrecisionUI() {
+            const isTel = dataSource === 'telemetry';
+            const badge = document.getElementById('rangePrecisionBadge');
+            const text = document.getElementById('rangePrecisionText');
+            if (!badge || !text) return;
+            text.textContent = isTel ? '秒级' : '按天';
+            badge.title = isTel
+                ? '输入精度到秒,按采样间隔对齐端点'
+                : '商业营收按天取点,时间部分只用于确定日期,应用时对齐当日 00:00';
+            const suffix = isTel
+                ? '(精确到秒;修改后按新区间重建并暂停推进)'
+                : '(时间部分只用于确定日期,应用时对齐当日 00:00;修改后暂停推进)';
+            const startEl = document.getElementById('startDate');
+            const endEl = document.getElementById('endDate');
+            startEl.title = '开始日期时间' + suffix;
+            endEl.title = '结束日期时间' + suffix;
+            startEl.setAttribute('aria-label', '开始日期时间' + (isTel ? '(精确到秒)' : '(按天取点)'));
+            endEl.setAttribute('aria-label', '结束日期时间' + (isTel ? '(精确到秒)' : '(按天取点)'));
         }
 
         // 设置面板内时间窗口控件与自定义区间的互斥呈现:自定义生效时隐藏「全览/最近」并原位显示实际起止芯片,
         // 日期时间区间组只在自定义生效时显示;文案由 pointTimes 派生,推进滚动时随首尾点同步更新
         function syncCustomRangeUI() {
+            syncRangePrecisionUI();
             const chip = document.getElementById('customRangeChip');
             if (!chip) return;
             const active = !!customRangeActive && pointTimes && pointTimes.length > 0;
             chip.classList.toggle('hidden', !active);
             chip.classList.toggle('inline-flex', active);
             const dateGroupEl = document.getElementById('dateGroup');
-            if (dateGroupEl) dateGroupEl.style.display = active ? 'flex' : 'none';
+            if (dateGroupEl) dateGroupEl.style.display = active ? 'grid' : 'none';
             const datetimeGroupEl = document.getElementById('datetimeGroup');
             if (datetimeGroupEl) datetimeGroupEl.style.display = active ? '' : 'none';
             const combo = document.getElementById('wndCombo');
@@ -1851,8 +1946,8 @@
             const full = document.getElementById('wndFull');
             if (full) full.style.display = (active || dataSource === 'telemetry') ? 'none' : '';
             if (active) {
-                document.getElementById('customRangeText').textContent =
-                    '自定义区间 ' + fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(pointTimes[pointTimes.length - 1]);
+                // 完整起止只放在 tooltip 中,界面不重复输入框已经显示的时间
+                chip.title = '自定义区间 ' + fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(pointTimes[pointTimes.length - 1]);
             }
         }
 
