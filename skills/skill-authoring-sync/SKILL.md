@@ -89,8 +89,10 @@ skills-for-developer/
 2. **写真源**：在 `skills/` 下新建目录 + `SKILL.md`，目录须含 `SKILL.md`
   （链接脚本只处理含 `SKILL.md` 的目录，缺失者警告跳过）。
 3. **更新索引**：在仓库 `README.md` “Skill 目录”表追加一行（一句话说明 + 关键词）。
-4. **本机分发**：Windows 跑 `scripts\link-skills.ps1`（可先 `-VerifyOnly` 预检，
-   可用 `-Include <name>` 只处理新 skill）；Linux 跑 `./scripts/link-skills.sh`。
+4. **本机分发**：Windows 跑 `scripts\link-skills.ps1 -Harness opencode`（可先 `-VerifyOnly` 预检，
+   可用 `-Include <name>` 只处理新 skill）；Linux 跑 `./scripts/link-skills.sh --harness opencode`。
+   两者默认只处理 `agents` 目录，不显式选 harness 时 OpenCode 侧不会出现链接；要覆盖多套用
+   `-Harness opencode,codex` 或 `all`。
    如 skill 需外部依赖或提供 CLI 命令：将其加入 `config/recommended-skills.txt`
    （仅限本仓库自定义 skill；第三方走 `config/third-party-skills.txt`），
    并在链接脚本的命令登记分支补入口（sh 的 `skill_command_name` /
@@ -244,8 +246,9 @@ ZCode 全局 `AGENTS.md` 不保存副本：`~/.zcode` 存在时，部署脚本�
 
 ## 验证协议
 
-1. Windows：`scripts\link-skills.ps1 -VerifyOnly` 全量通过；
-   Linux：`./scripts/link-skills.sh --verify-only` 全量通过。
+1. Windows：`scripts\link-skills.ps1 -Harness all -VerifyOnly` 通过；
+   Linux：`./scripts/link-skills.sh --harness all --verify-only` 通过。不传 harness 时只查 `agents`，
+   其他 harness 不算已核验。
 2. 仓库侧：`python scripts/check-skills.py --no-harness --strict` 与 `python scripts/check-links.py` 通过。
 3. 新 skill 在 harness 中可见/可加载（出现在可用 skill 列表即算通过；dsh 差异见 `references/dsh-skills.md`）。
 4. 抽查正文：描述的触发条件在对应请求下能命中加载，含 skill 变更/查变更触发；命中后按[命中后可用性复核](references/usability-review.md)检查可执行性与人类可读性。
