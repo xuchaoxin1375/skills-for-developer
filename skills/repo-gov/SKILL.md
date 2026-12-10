@@ -116,7 +116,7 @@ git rm --cached -- <file>
 采集、抓取、构建和本地服务产生的证据性产物默认不入库：结果 CSV、JSON/JSONL/NDJSON、截图、trace、导出包、运行期数据库和浏览器 profile 都属于这类。仓库只保留源码、规则/配置、脚本、测试、README 和合成 fixture；小样本输入放 `samples/`，测试 fixture 放 `fixtures/` 并写明生成方式。需要长期保留时放仓库目录之外的证据目录或独立私有仓库，保持相对路径，附 `meta.json`（来源仓库、分支、提交、时间）和逐文件校验清单（如 `MANIFEST.sha256`）；文档按相对路径或证据 ID 引用。
 
 - 复跑参数（`--out-root`、`--db`、`--evidence-dir` 等）默认指向证据区或临时目录，不写回仓库。`.gitignore` 按实际产物类型兜底，合法 fixture 用 `!` 例外放行。已跟踪的产物先用 `git rm --cached` 移出当前树，保留本地内容；忽略规则只影响未跟踪文件，不清理历史。
-- 清理历史前先做 bundle/mirror 备份，经授权用 `git filter-repo` 等重写全部相关 ref，再 `gc --prune=now` 并强推；告知协作者重新克隆，不能只删 HEAD 或假设旧对象已消失。运行证据不默认用 LFS 留在仓库；只有必须随仓库分发的静态资源、二进制或发布包才按平台限制选择 LFS、Release 或制品库。
+- 清理历史前先做 bundle/mirror 备份，经授权用 `git filter-repo` 等重写全部相关 ref（含 tags）；`--replace-text` 只改文件内容，提交信息里的敏感串另用 `--replace-message`，只强推分支不会让旧 tag 失去旧提交。批量替换用前后边界匹配，避免短域名命中更长域名；按字节读写保留原行尾，替换后复扫。重写后本地执行 `fetch --force`、`reset --hard`、`reflog expire --expire=now --all` 与 `gc --prune=now`，再强推分支和 tags；告知协作者重新克隆，不能只删 HEAD 或假设旧对象已消失。平台侧（如 GitHub）可能仍按旧 SHA 返回对象，要在交付说明中写明残留与彻底清除选项（平台支持清理或删除重建），不能宣称已完全消失。运行证据不默认用 LFS 留在仓库；只有必须随仓库分发的静态资源、二进制或发布包才按平台限制选择 LFS、Release 或制品库。
 
 ### .gitattributes：模板与一次归一化
 
@@ -217,6 +217,7 @@ indent_style = tab
 2. **历史清除 ≠ 安全**。已泄露秘密先控制暴露并吊销/轮换，必要历史清理在授权下计划，核对协作者影响；无轮换权限时明确缺口，不假称清理后安全。
 3. 二进制/数据文件先从项目与任务确认用途：fixture 使用合成/脱敏数据并说明来源，静态资源按正常产品需求管理；只有命中忽略规则才需显式放行。预编译工具记录可信来源、版本和完整性验证；大文件/发布产物按平台限制与项目政策选择 LFS、Release 或制品库，不设统一 1 MB/10 MB 阈值。
 4. 可疑客户数据或来源不明文件先核对授权与内容，未确认前不主动暂存；公网 IP/域名出现只是线索，不能替代定性。
+5. 敏感标识扫描覆盖域名、IP、邮箱与账号名，不能只查 `.com`；大小写不敏感，并同时检查静态 mock、设计草稿、notebook、fixture 与文本配置。二进制数据库（如 SQLite）先提取或用工具查用户、存储、token 等表，不能因文本扫描工具不报就判定无敏感数据。
 
 ### 改造审计命令（逐条执行，有命中先修复再补充文件）
 
@@ -334,7 +335,7 @@ PR 聚焦一个完整目的，说明问题与结果、影响面、实际验证�
 ## 提交前验证协议（每次建议提交前必跑）
 
 1. `git status --short` + `git diff --cached --stat`：在根目录执行（覆盖全仓库，子目录视角会遗漏根部文件）：确认仅含本次任务文件，无 `.env` / 密钥 / 二进制混入。
-2. 密钥扫描：`gitleaks detect --source .`（无工具时至少执行 `git diff --cached | grep -nEi 'password|passwd|secret|token|api[_-]?key|BEGIN [A-Z ]*PRIVATE KEY'`）。
+2. 密钥与敏感标识扫描：`gitleaks detect --source .`（无工具时至少执行 `git diff --cached | grep -nEi 'password|passwd|secret|token|api[_-]?key|BEGIN [A-Z ]*PRIVATE KEY'`）；再按“敏感信息规则”扫域名、IP、邮箱与账号名，覆盖所有常见 TLD、大小写不敏感，并检查 mock、草稿、notebook、fixture 与二进制数据库。
 3. 规范检查：提交信息/分支按项目政策校验；变更记录遵循实际发布机制，不强制新增工具或重复生成日志。
 4. 门禁：本次适用 lint/test/build 与必需检查须有实际结果，纯文档不机械新增行为测试；确认 CI 已安排运行不等于验证通过，未运行或缺证据如实记录。
    涉及文档或实现变化时，核对上述文档维护规则的受影响正文、当前能力声明、地图／Skill及引用；重合、兼容例外和删除取舍在同一变更中说明，无未解释的偏差。
