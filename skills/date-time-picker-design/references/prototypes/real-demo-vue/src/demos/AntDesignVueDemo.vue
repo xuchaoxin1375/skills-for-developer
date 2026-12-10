@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Calendar, ConfigProvider, DatePicker, TimePicker } from 'ant-design-vue';
 import zhCN from 'ant-design-vue/es/locale/zh_CN';
 import dayjs from 'dayjs';
@@ -15,7 +15,19 @@ const { TimeRangePicker } = TimePicker;
 const props = defineProps({
   scene: { type: String, default: 'all' },
   embedded: { type: Boolean, default: false },
-  context: { type: Boolean, default: false }
+  context: { type: Boolean, default: false },
+  minuteStep: { type: Number, default: 30 }
+});
+
+function snapDayjs(value, step) {
+  const snapped = Math.round(value.minute() / step) * step;
+  let result = value.minute(snapped % 60).second(0);
+  if (snapped >= 60) result = result.add(1, 'hour');
+  return result;
+}
+
+watch(() => props.minuteStep, (step) => {
+  if (step > 1) timeRange.value = timeRange.value.map((v) => snapDayjs(v, step));
 });
 
 const show = (s) => props.scene === 'all' || props.scene === s;
@@ -80,7 +92,7 @@ const presets = [
           v-model:value="timeRange"
           size="large"
           format="HH:mm"
-          :minute-step="30"
+          :minute-step="minuteStep"
           :placeholder="['开始时间', '结束时间']"
           style="width: 100%"
         />

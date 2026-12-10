@@ -28,6 +28,8 @@ npm run dev
 
 九稿页把 Vue 场景库列表写在对应 `.demo` 的 `data-vue-libs` 上；原生稿 D 的 Vue 页签展示原生控件说明（框架无关），不加载 iframe。
 
+`scene=h` 时嵌入页顶部有「分钟步进」设置（任意分钟 / 5 / 10 / 15 / 30 分钟，默认 30），经 `minuteStep` prop 传给 Element、Naive、AntDV、VueDatePicker 四个 Demo 并映射各自的步进 API（`disabled-minutes` / `minutes` 数组 / `minute-step` / `minutesIncrement`），切换时把已选值吸附到新步进。独立开发页仍用默认 30 分钟。
+
 ## 页签与草稿的对应
 
 | 页签 | 真实来源 | 对应草稿 | 里面的真实组件 |

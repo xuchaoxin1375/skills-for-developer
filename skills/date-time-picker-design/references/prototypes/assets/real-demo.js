@@ -46,7 +46,7 @@
     {
       key: 'vue', tabLabel: 'Vue 真实组件', meta: VUE_LIB_META, libs: vueLibs,
       missing: vueMissing, codeHref: '../library-vue-examples.md', badge: 'VUE 3 · REAL DEPENDENCY',
-      baseParam: 'realDemoVueBase', basePath: 'real-demo-vue/dist/', dirHint: 'real-demo-vue/', portHint: '8792', cacheBust: '3',
+      baseParam: 'realDemoVueBase', basePath: 'real-demo-vue/dist/', dirHint: 'real-demo-vue/', portHint: '8792', cacheBust: '4',
       groupLabel: '选择 Vue 真实组件库'
     }
   ].filter(function (cfg) { return isNative || cfg.libs.length > 0; });

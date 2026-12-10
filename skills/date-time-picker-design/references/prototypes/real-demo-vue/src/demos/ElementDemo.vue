@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { ElCalendar, ElConfigProvider, ElDatePicker, ElTimePicker } from 'element-plus';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import 'element-plus/dist/index.css';
@@ -7,7 +7,8 @@ import 'element-plus/dist/index.css';
 const props = defineProps({
   scene: { type: String, default: 'all' },
   embedded: { type: Boolean, default: false },
-  context: { type: Boolean, default: false }
+  context: { type: Boolean, default: false },
+  minuteStep: { type: Number, default: 30 }
 });
 
 const show = (s) => props.scene === 'all' || props.scene === s;
@@ -37,14 +38,26 @@ function addHours(hours) {
 }
 
 // Element Plus 的 TimePicker 没有 step 参数（那是 TimeSelect 的）；
-// 30 分钟步进用 disabled-minutes 返回不可选分钟实现
-function disabledNonHalfHourMinutes() {
-  return Array.from({ length: 60 }, (_, m) => m).filter((m) => m % 30 !== 0);
+// 步进用 disabled-minutes 返回不可选分钟实现，步进由演示设置入口传入
+function disabledNonStepMinutes() {
+  const step = props.minuteStep || 1;
+  if (step <= 1) return [];
+  return Array.from({ length: 60 }, (_, m) => m).filter((m) => m % step !== 0);
+}
+
+function snapMinutes(date, step) {
+  const value = new Date(date);
+  value.setMinutes(Math.round(value.getMinutes() / step) * step, 0, 0);
+  return value;
 }
 
 const single = ref(addHours(2));
 const range = ref([startOfDay(daysAgo(29)), endOfDay(new Date())]);
 const timeRange = ref([new Date(2026, 11, 10, 9, 0), new Date(2026, 11, 10, 18, 0)]);
+watch(() => props.minuteStep, (step) => {
+  if (step > 1) timeRange.value = timeRange.value.map((v) => snapMinutes(v, step));
+});
+
 const month = ref(new Date());
 const calendarDate = ref(new Date());
 
@@ -101,7 +114,7 @@ const rangeShortcuts = [
           is-range
           size="large"
           format="HH:mm"
-          :disabled-minutes="disabledNonHalfHourMinutes"
+          :disabled-minutes="disabledNonStepMinutes"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
         />

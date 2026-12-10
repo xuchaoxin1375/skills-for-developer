@@ -18,6 +18,18 @@ const sceneParam = (params.get('scene') || 'a').toLowerCase();
 const scene = SCENES.has(sceneParam) ? sceneParam : 'a';
 const Demo = computed(() => DEMOS[lib]);
 
+// H 场景演示步进入口：四个时间范围 Demo 各自把 minuteStep 映射到本库 API
+const STEP_LIBS = new Set(['element', 'naive', 'antdv', 'vue-datepicker']);
+const showStepSetting = computed(() => scene === 'h' && STEP_LIBS.has(lib));
+const minuteStep = ref(30);
+const STEP_OPTIONS = [
+  { value: 1, label: '任意分钟' },
+  { value: 5, label: '5 分钟' },
+  { value: 10, label: '10 分钟' },
+  { value: 15, label: '15 分钟' },
+  { value: 30, label: '30 分钟' }
+];
+
 const rootRef = ref(null);
 let raf = 0;
 let resizeObserver;
@@ -97,8 +109,34 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="rootRef" class="embed-root" :data-lib="lib" :data-scene="scene">
+    <div v-if="showStepSetting" class="h-step-setting">
+      <label for="h-minute-step">分钟步进</label>
+      <select id="h-minute-step" v-model.number="minuteStep">
+        <option v-for="opt in STEP_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
     <SceneShell :scene="scene" :lib="lib">
-      <component :is="Demo" :scene="scene" :embedded="true" :context="true" />
+      <component :is="Demo" :scene="scene" :embedded="true" :context="true" v-bind="showStepSetting ? { minuteStep } : {}" />
     </SceneShell>
   </div>
 </template>
+
+<style scoped>
+.h-step-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px 10px;
+  font-size: 13px;
+  color: #5f6b65;
+}
+.h-step-setting select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid #cfd8d2;
+  border-radius: 6px;
+  background: #fff;
+  color: #24312b;
+  font-size: 13px;
+}
+</style>

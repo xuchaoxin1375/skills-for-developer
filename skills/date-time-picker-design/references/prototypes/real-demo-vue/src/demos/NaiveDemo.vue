@@ -1,11 +1,32 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NCalendar, NConfigProvider, NDatePicker, NTimePicker, dateZhCN, zhCN } from 'naive-ui';
 
 const props = defineProps({
   scene: { type: String, default: 'all' },
   embedded: { type: Boolean, default: false },
-  context: { type: Boolean, default: false }
+  context: { type: Boolean, default: false },
+  minuteStep: { type: Number, default: 30 }
+});
+
+// 步进由演示设置入口传入：1 表示任意分钟，传 undefined 不限制可选分钟
+const minuteOptions = computed(() => {
+  const step = props.minuteStep || 1;
+  if (step <= 1) return undefined;
+  return Array.from({ length: 60 }, (_, m) => m).filter((m) => m % step === 0);
+});
+
+function snapTimestamp(ts, step) {
+  const value = new Date(ts);
+  value.setMinutes(Math.round(value.getMinutes() / step) * step, 0, 0);
+  return value.getTime();
+}
+
+watch(() => props.minuteStep, (step) => {
+  if (step > 1) {
+    startTime.value = snapTimestamp(startTime.value, step);
+    endTime.value = snapTimestamp(endTime.value, step);
+  }
 });
 
 const show = (s) => props.scene === 'all' || props.scene === s;
@@ -89,8 +110,8 @@ const rangeShortcuts = {
 
       <div v-if="show('h')" :class="context ? 'embed-row' : 'row'">
         <div class="naive-time-row">
-          <NTimePicker v-model:value="startTime" format="HH:mm" :minutes="[0, 30]" placeholder="开始时间" style="width: 100%" />
-          <NTimePicker v-model:value="endTime" format="HH:mm" :minutes="[0, 30]" placeholder="结束时间" style="width: 100%" />
+          <NTimePicker v-model:value="startTime" format="HH:mm" :minutes="minuteOptions" placeholder="开始时间" style="width: 100%" />
+          <NTimePicker v-model:value="endTime" format="HH:mm" :minutes="minuteOptions" placeholder="结束时间" style="width: 100%" />
         </div>
       </div>
 

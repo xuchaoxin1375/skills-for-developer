@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import { zhCN } from 'date-fns/locale';
 import '@vuepic/vue-datepicker/dist/main.css';
@@ -7,7 +7,24 @@ import '@vuepic/vue-datepicker/dist/main.css';
 const props = defineProps({
   scene: { type: String, default: 'all' },
   embedded: { type: Boolean, default: false },
-  context: { type: Boolean, default: false }
+  context: { type: Boolean, default: false },
+  minuteStep: { type: Number, default: 30 }
+});
+
+function snapTimeValue(timeObj, step) {
+  if (!timeObj) return timeObj;
+  const snapped = Math.round(timeObj.minutes / step) * step;
+  return {
+    hours: (timeObj.hours + Math.floor(snapped / 60)) % 24,
+    minutes: snapped % 60
+  };
+}
+
+watch(() => props.minuteStep, (step) => {
+  if (step > 1) {
+    time.value = snapTimeValue(time.value, step);
+    endTime.value = snapTimeValue(endTime.value, step);
+  }
 });
 
 const show = (s) => props.scene === 'all' || props.scene === s;
@@ -96,7 +113,7 @@ const presetDates = [
         <VueDatePicker
           v-model="time"
           time-picker
-          :time-config="{ is24: true, minutesIncrement: 30 }"
+          :time-config="{ is24: true, minutesIncrement: minuteStep }"
           :formats="{ input: 'HH:mm' }"
           :locale="zhCN"
           placeholder="开始时间"
@@ -104,7 +121,7 @@ const presetDates = [
         <VueDatePicker
           v-model="endTime"
           time-picker
-          :time-config="{ is24: true, minutesIncrement: 30 }"
+          :time-config="{ is24: true, minutesIncrement: minuteStep }"
           :formats="{ input: 'HH:mm' }"
           :locale="zhCN"
           placeholder="结束时间"
