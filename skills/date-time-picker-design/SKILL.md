@@ -61,7 +61,7 @@ description: >
 
 紧凑筛选（F）是范围模式在筛选栏的密度变体，滚轮（G）是单日期时间在移动端的呈现变体，选型时先定任务模型，再定呈现密度。
 
-需要比较多稿时看 [九份 HTML 交互稿](references/prototypes/index.html)；预览命令与文件说明见 [原型 README](references/prototypes/README.md)。每稿页眉都标注来源库（均为 HTML 复刻参照，非真库渲染），对应代码见 [React 按库实现示例](references/library-examples.md) 与 [Vue 按库实现示例](references/library-vue-examples.md)。原型顶部只常驻“当前稿”下拉按钮与总览入口，其余稿收进菜单（操作超过 3–4 个时按收纳规则进“更多”，不摊开也不横滚发现），只用于比较多稿，不进入产品实现。
+需要比较多稿时看 [九份 HTML 交互稿](references/prototypes/index.html)；预览命令与文件说明见 [原型 README](references/prototypes/README.md)。每稿页眉都标注来源库（复刻稿的参照来源；页内 React/Vue 页签才是真库渲染），对应代码见 [React 按库实现示例](references/library-examples.md) 与 [Vue 按库实现示例](references/library-vue-examples.md)。原型顶部只常驻“当前稿”下拉按钮与总览入口，其余稿收进菜单（操作超过 3–4 个时按收纳规则进“更多”，不摊开也不横滚发现），只用于比较多稿，不进入产品实现。
 
 ## 选型硬规则
 

@@ -4,7 +4,7 @@
 
 注意边界：
 
-- HTML 草稿是复刻参照，不是这些库的真实渲染。真正接入项目时以各库官方文档为准。
+- HTML 草稿的复刻部分是参照稿，不是这些库的真实渲染（真实渲染在九稿页内真实组件页签）；真正接入项目时以各库官方文档为准。
 - 版本与许可是 2026-12-10 的核对快照；复核命令见 [Vue 组件与许可](library-vue-options.md)。
 - 时间部分是多数库的短板：只有日期没有时间的库（VCalendar、Vant Calendar），日期时间场景要在日历旁自己拼时/分输入。
 - 值类型各库不同：Element Plus / VueDatePicker 返回 `Date`，Naive UI 返回时间戳，Ant Design Vue 返回 Dayjs，Vant 返回字符串数组。抄代码时先对齐口径。

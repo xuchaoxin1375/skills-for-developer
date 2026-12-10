@@ -255,7 +255,7 @@
 
 ## 原型说明
 
-`references/prototypes/` 下的九份 HTML 稿是交互与视觉方向稿，不是生产实现，每稿页眉都标明来源库（复刻参照）：
+`references/prototypes/` 下九份 HTML 稿的复刻部分是交互与视觉方向稿，不是生产实现；每稿页眉标明复刻参照的来源库，页内 React/Vue 页签加载真实依赖（同样不是生产模板）：
 
 - `draft-a.html`：单日期时间（Ant Design / MUI X / shadcn/ui / HeroUI；Vue：Element Plus / Naive UI）。
 - `draft-b.html`：范围筛选（Ant Design presets / Mantine / HeroUI / shadcn/ui；Vue：Element Plus / Naive UI）。
