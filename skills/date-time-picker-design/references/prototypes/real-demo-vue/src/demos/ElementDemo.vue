@@ -36,6 +36,12 @@ function addHours(hours) {
   return value;
 }
 
+// Element Plus 的 TimePicker 没有 step 参数（那是 TimeSelect 的）；
+// 30 分钟步进用 disabled-minutes 返回不可选分钟实现
+function disabledNonHalfHourMinutes() {
+  return Array.from({ length: 60 }, (_, m) => m).filter((m) => m % 30 !== 0);
+}
+
 const single = ref(addHours(2));
 const range = ref([startOfDay(daysAgo(29)), endOfDay(new Date())]);
 const timeRange = ref([new Date(2026, 11, 10, 9, 0), new Date(2026, 11, 10, 18, 0)]);
@@ -95,7 +101,7 @@ const rangeShortcuts = [
           is-range
           size="large"
           format="HH:mm"
-          step="00:30"
+          :disabled-minutes="disabledNonHalfHourMinutes"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
         />
