@@ -42,15 +42,18 @@
 
 ## 秒级精度
 
-原生 time input 的秒级能力跨端不一致（见[交互模式与状态](patterns.md)的“时间精度与秒”）。需要用户选秒时：
+原生 time input 的秒级能力跨端不一致（见[交互模式与状态](patterns.md)的“时间精度与秒”）。日志、追踪的范围筛选需要用户选秒时，逐库开关如下（2026-12 按本机已装版本源码核对，Naive UI 面板行为另经真实面板实测）：
 
-- Ant Design Vue：`show-time` 的 `format` 带秒，配套 `format` 带秒。
-- Naive UI：`format` 带秒（如 `HH:mm:ss`）。
-- Element Plus：`format` 带秒并按 `step` 控制步进，接入前实测选择器。
-- VueDatePicker：`time-config` 开秒（`enableSeconds`）并按 increments 控制步进。
-- VCalendar：只有日期，秒级要在日历旁自拼时间输入并自己做校验。
-- Vant：`TimePicker` 的 `columns-type` 加 `second`。
-- 自绘：时间列加秒列，或文本输入 `HH:mm:ss` + 校验。
+| 库 | 范围到秒 | 开关与注意 |
+|---|---|---|
+| Ant Design Vue | 支持 | `RangePicker` 的 `show-time.format` 与 `format` 都带秒（如 `HH:mm:ss`），与 React Ant Design 同核 |
+| Element Plus | 支持 | `type="datetimerange"` 的 `format` 含 `ss` 时起止时间编辑器出秒列；秒列 0 至 59 全列，DatePicker 没有步进参数（`step` 是 TimeSelect 的，TimePicker 也不接受） |
+| Naive UI | 支持 | 范围面板的时间输入默认就是 `HH:mm:ss`，触发器 `format` 不带 `ss` 时值带秒但界面看不见，显示要同步带秒；秒列全列，步进限制未向 DatePicker 暴露 |
+| VueDatePicker | 支持 | `time-config` 开 `enableSeconds` 并以 `secondsIncrement` 定步进，`formats.input` 带 `ss` 才显示秒 |
+| VCalendar | 需自拼 | 只有日期，秒级要在日历旁自加时间输入并自己做校验 |
+| Vant | 无范围组件 | `DatePicker` 的 `columns-type` 可加 `second`，但只有单选；范围要自己拼两个单选，不适合桌面日志筛选 |
+
+自绘时间列加秒列，或文本输入 `HH:mm:ss` + 校验。原生 `step="1"` 只在部分桌面浏览器出秒列，不作跨端承诺。
 
 ## 复核命令
 

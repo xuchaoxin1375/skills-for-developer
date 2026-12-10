@@ -43,17 +43,19 @@
 
 ## 秒级精度
 
-原生 time input 的秒级能力跨端不一致（见[交互模式与状态](patterns.md)的“时间精度与秒”）。需要用户选秒时：
+原生 time input 的秒级能力跨端不一致（见[交互模式与状态](patterns.md)的“时间精度与秒”）。日志、追踪的范围筛选需要用户选秒时，逐库开关如下（2026-12 按本机已装版本源码核对，HeroUI 按官方文档）：
 
-- Ant Design：`showTime={{ format: 'HH:mm:ss' }}`，配套 `format` 带秒。
-- Mantine：日期时间组件用 `withSeconds`。
-- HeroUI / React Aria：`granularity="second"`。
-- shadcn/ui：Calendar 只有日期，秒级要在弹层里自拼时间输入并自己做校验。
-- MUI X：`views` 加 `seconds`，并用 `timeSteps` 控制秒步进。
-- react-datepicker：`timeFormat` 只改显示，选项列表仍按 `timeIntervals` 生成，不能保证逐秒可选。
-- 自绘：时间列加秒列，或文本输入 `HH:mm:ss` + 校验。
+| 库 | 范围到秒 | 开关与注意 |
+|---|---|---|
+| Ant Design | 支持 | `RangePicker` 的 `showTime.format` 与 `format` 都带秒（如 `HH:mm:ss`），格式含 `s` 或 `LTS` 即出秒列 |
+| Mantine | 支持 | `DateTimePicker type="range"` 加 `withSeconds`，起止时间共用；只改结束端可用 `endTimePickerProps` |
+| HeroUI / React Aria | 支持 | `granularity="second"` 分段逐段填秒，值是 `CalendarDateTime`/`ZonedDateTime`；日历弹层只选日期，与字段分段输入配合 |
+| MUI X | 免费方案不支持范围 | 单值 `DateTimePicker`（MIT）用 `views` 加 `seconds` 并以 `timeSteps` 定步进；范围组件在 Pro 包（商业授权），只确认许可边界 |
+| react-datepicker | 不可靠 | `timeFormat` 只改显示，选项按 `timeIntervals` 的分钟步进生成，逐秒选不了，不适合日志筛选 |
+| shadcn/ui（DayPicker） | 需自拼 | 只有日期，秒级要在弹层里自加时间输入并自己做校验 |
+| 原生 `datetime-local` | 桌面部分可用 | `step="1"` 只在部分桌面浏览器出秒列 |
 
-不要把原生 `step="1"` 当作跨端承诺：iOS 和多数移动端选择器仍只到分钟。
+不要把原生 `step="1"` 当作跨端承诺：iOS 和多数移动端选择器仍只到分钟。自绘同样适用：时间列加秒列，或文本输入 `HH:mm:ss` + 校验。
 
 ## 复核命令
 

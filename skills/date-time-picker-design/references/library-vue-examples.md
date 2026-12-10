@@ -44,12 +44,14 @@ const shortcuts = [
 
 <template>
   <ElConfigProvider :locale="zhCn">
-    <!-- A：单日期时间（分钟；format 带秒显示秒，步进用 step） -->
+    <!-- A：单日期时间（分钟；format 带秒即出秒列） -->
     <ElDatePicker v-model="single" type="datetime" format="YYYY-MM-DD HH:mm" />
     <!-- B/F：范围 + 快捷项；窄屏用紧凑 format 避免输入被裁切 -->
     <ElDatePicker v-model="range" type="datetimerange" format="MM/DD HH:mm" :shortcuts="shortcuts" />
-    <!-- H：时间范围，30 分钟步进 -->
-    <ElTimePicker is-range format="HH:mm" step="00:30" />
+    <!-- B/F 到秒（日志筛选）：format 带 ss，起止时间编辑器都有秒列；秒列全列，DatePicker 无步进参数 -->
+    <ElDatePicker v-model="range" type="datetimerange" format="YYYY-MM-DD HH:mm:ss" :shortcuts="shortcuts" />
+    <!-- H：时间范围（要限制 30 分钟步进，用 disabled-minutes 返回不可选分钟，没有 step 参数） -->
+    <ElTimePicker is-range format="HH:mm" />
     <!-- I：粒度（只有 month/year，没有 quarter） -->
     <ElDatePicker type="month" format="YYYY-MM" />
     <!-- E：内嵌日历（以展示为主，选择状态自己同步给业务层） -->
@@ -81,6 +83,8 @@ const shortcuts = {
     <NDatePicker v-model:value="single" type="datetime" format="yyyy-MM-dd HH:mm" />
     <!-- B/F：范围 + 快捷项 -->
     <NDatePicker v-model:value="range" type="datetimerange" format="MM/dd HH:mm" :shortcuts="shortcuts" />
+    <!-- B/F 到秒：触发器 format 同步带 ss 才看得见秒（面板时间输入默认就带秒，不带 ss 会出现值带秒但显示不出来） -->
+    <NDatePicker v-model:value="range" type="datetimerange" format="yyyy-MM-dd HH:mm:ss" :shortcuts="shortcuts" />
     <!-- H：两个单个时间字段，minutes 数组限制 30 分钟步进 -->
     <NTimePicker :minutes="[0, 30]" format="HH:mm" placeholder="开始时间" />
     <!-- I：季度粒度 -->
@@ -121,6 +125,8 @@ const { TimeRangePicker } = TimePicker
     <DatePicker v-model:value="single" :show-time="{ format: 'HH:mm' }" format="YYYY-MM-DD HH:mm" />
     <!-- B/F：范围 + presets；窄屏用紧凑 format -->
     <RangePicker v-model:value="range" :presets="presets" :show-time="{ format: 'HH:mm' }" format="MM/DD HH:mm" />
+    <!-- B/F 到秒（日志筛选）：show-time 与 format 同步带秒 -->
+    <RangePicker v-model:value="range" :presets="presets" :show-time="{ format: 'HH:mm:ss' }" format="YYYY-MM-DD HH:mm:ss" />
     <!-- H：时间范围，30 分钟步进 -->
     <TimeRangePicker :minute-step="30" format="HH:mm" />
     <!-- I：季度粒度 -->
@@ -154,6 +160,8 @@ const presetDates = [
   <VueDatePicker v-model="single" :enable-time-picker="true" :formats="{ input: 'yyyy-MM-dd HH:mm' }" :locale="zhCN" :week-start="1" />
   <!-- B：range + multi-calendars="2" 双月；F 稿改成 1 -->
   <VueDatePicker v-model="range" range :multi-calendars="2" :preset-dates="presetDates" :locale="zhCN" :week-start="1" />
+  <!-- B 到秒（日志筛选）：enableSeconds 开秒列，secondsIncrement 定步进，formats.input 带 ss -->
+  <VueDatePicker v-model="range" range :enable-time-picker="true" :time-config="{ is24: true, enableSeconds: true, secondsIncrement: 1 }" :multi-calendars="2" :preset-dates="presetDates" :formats="{ input: 'yyyy-MM-dd HH:mm:ss' }" :locale="zhCN" :week-start="1" />
   <!-- H：time-picker 返回 { hours, minutes }，起止要两个字段 -->
   <VueDatePicker time-picker :time-config="{ is24: true, minutesIncrement: 30 }" :formats="{ input: 'HH:mm' }" :locale="zhCN" />
   <!-- I：季度 -->

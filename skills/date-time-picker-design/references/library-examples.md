@@ -46,6 +46,12 @@ import dayjs from 'dayjs';
   ]}
 />
 
+// B/F 到秒（日志筛选）：showTime 与 format 同步带秒，只改其一会出现面板无秒列或值被截断
+<DatePicker.RangePicker
+  showTime={{ format: 'HH:mm:ss' }}
+  format="YYYY-MM-DD HH:mm:ss"
+/>
+
 // H：仅时间 / 时间范围
 <TimePicker.RangePicker format="HH:mm" />
 <TimePicker format="HH:mm" minuteStep={30} />
@@ -99,6 +105,8 @@ const presets = [
 <DateTimePicker type="range" presets={presets} placeholder="选择时间范围" />
 // A：带秒（默认分钟，按需开启）
 <DateTimePicker withSeconds placeholder="选择日期时间" />
+// B/F 到秒：range 时 withSeconds 对起止共用，valueFormat 定显示口径
+<DateTimePicker type="range" withSeconds valueFormat="YYYY-MM-DD HH:mm:ss" placeholder="选择时间范围" />
 // H：
 <TimeInput label="开始时间" />
 ```
@@ -243,7 +251,7 @@ export function Basic() {
 }
 ```
 
-需要日期时间/秒时用 `granularity` 等属性控制（见官方文档 format options）；范围用同库的 `DateRangePicker`，仅时间用 `TimeField`。
+需要日期时间/秒时用 `granularity` 等属性控制（见官方文档 format options）；范围用同库的 `DateRangePicker`，仅时间用 `TimeField`。范围到秒时给 `DateRangePicker` 加 `granularity="second"`，起止两个分段输入都带秒段，值用 `CalendarDateTime`/`ZonedDateTime`；粒度不匹配的值会被截断到粒度边界，日志筛选的预设值要按秒造。
 
 ## React Aria Components
 
