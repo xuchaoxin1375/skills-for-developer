@@ -14,7 +14,7 @@ python -X utf8 -m http.server <port>
 
 终端会打印访问地址，用浏览器打开即可；端口被占用时换一个端口。
 
-「真实组件」页签需要先构建嵌入工程（React 与 Vue 各一份，默认端口 8791 / 8792）：
+「React/Vue 真实组件」页签需要先构建嵌入工程（React 与 Vue 各一份，默认端口 8791 / 8792）：
 
 ```bash
 cd real-demo
@@ -30,15 +30,15 @@ npm run build
 ## 文件
 
 - `index.html`：九稿总览、React 与 Vue 3 选型速查、共同基线
-- `draft-a.html`：经典表单型，单日期 + 时间列，可切到秒级（推荐默认）— Ant Design / MUI X / shadcn/ui / HeroUI
-- `draft-b.html`：范围筛选型，快捷预设 + 双月日历 + 起止时间 — Ant Design presets / Mantine / HeroUI / shadcn/ui
-- `draft-c.html`：预约时段型，日期条 + 可用时段网格 — DayPicker / shadcn/ui / React Aria
+- `draft-a.html`：经典表单型，单日期 + 时间列，可切到秒级（推荐默认）— Ant Design / MUI X / shadcn/ui / HeroUI；Vue：Element Plus / Naive UI
+- `draft-b.html`：范围筛选型，快捷预设 + 双月日历 + 起止时间 — Ant Design presets / Mantine / HeroUI / shadcn/ui；Vue：Element Plus / Naive UI
+- `draft-c.html`：预约时段型，日期条 + 可用时段网格 — DayPicker / shadcn/ui / React Aria；Vue：VCalendar / Vant
 - `draft-d.html`：原生输入型，date + time 原生控件加自定义外壳；点击整段输入用 `showPicker()` 触发，含分钟/秒精度切换（零依赖兜底）— 浏览器原生
-- `draft-e.html`：内嵌日历型，常驻日历 + 时间侧栏 — DayPicker / MUI X / Ant Design / shadcn/ui
-- `draft-f.html`：紧凑筛选型，工具栏小触发器 + 预设 + 单月日历 — Ant Design presets / Mantine / shadcn/ui
-- `draft-g.html`：滚轮轮盘型，年/月/日/时/分竖滚轮 — MUI X Mobile / Ant Design Mobile
-- `draft-h.html`：仅时间型，开始/结束时间网格 + 时长校验 — Ant Design / MUI X / Mantine / HeroUI
-- `draft-i.html`：月季年粒度型，年/季/月/周周期选择 — Ant Design picker 粒度 / MUI X views
+- `draft-e.html`：内嵌日历型，常驻日历 + 时间侧栏 — DayPicker / MUI X / Ant Design / shadcn/ui；Vue：VCalendar / Element Plus
+- `draft-f.html`：紧凑筛选型，工具栏小触发器 + 预设 + 单月日历 — Ant Design presets / Mantine / shadcn/ui；Vue：Element Plus / Naive UI
+- `draft-g.html`：滚轮轮盘型，年/月/日/时/分竖滚轮 — MUI X Mobile / Ant Design Mobile；Vue：Vant
+- `draft-h.html`：仅时间型，开始/结束时间网格 + 时长校验 — Ant Design / MUI X / Mantine / HeroUI；Vue：Element Plus / Naive UI
+- `draft-i.html`：月季年粒度型，年/季/月/周周期选择 — Ant Design picker 粒度 / MUI X views；Vue：Naive UI / Ant Design Vue quarter
 - `assets/real-demo.js`：九稿共用的「复刻稿 / React / Vue」切换与 iframe 加载逻辑
 - `real-demo/`：React 真实库嵌入工程（真依赖，Vite + React），按 `lib + scene` 渲染单个真实组件；构建与库版本见 [`real-demo/README.md`](real-demo/README.md)
 - `real-demo-vue/`：Vue 3 真实库嵌入工程（真依赖，Vite + Vue），按 `lib + scene` 渲染单个真实组件；构建与库版本见 [`real-demo-vue/README.md`](real-demo-vue/README.md)

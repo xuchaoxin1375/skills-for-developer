@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "真实库嵌入工程：为 prototypes/ 九稿页内的「真实组件」页签提供真实依赖组件。依赖见 package.json，构建与参数见 README.md。",
+  "description": "真实库嵌入工程：为 prototypes/ 九稿页内的「React 真实组件」页签提供真实依赖组件。依赖见 package.json，构建与参数见 README.md。",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 8791",
     "build": "vite build",

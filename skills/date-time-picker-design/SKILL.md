@@ -74,7 +74,7 @@ description: >
 - 移动端弹层改底部面板；不要把 600px 的桌面弹层塞进窄屏。
 - 预约场景不套通用 picker；库存、已约、已过、冲突是另一套状态。
 - 不用专用组件时，部分浏览器（如 Chrome）的原生 date/time 输入只有图标能打开选择器；用 `showPicker()` 让整段输入可点，失败时退回原生行为。
-- 方案与原型要标明来源库，并区分真库接入与复刻参照；shadcn/ui 是组合配方（`Popover + Calendar`）不是单个组件，复刻时不要冒充真库。
+- 方案与原型要标明来源库，并区分真库接入与复刻参照；shadcn/ui 是组合配方（`Popover + Calendar`）不是单个组件，复刻时不要冒充真库；Vue 侧 shadcn-vue 的 Date Picker 同理是 Popover + Calendar 组合（底座 Reka UI）。
 
 ## 按需入口
 

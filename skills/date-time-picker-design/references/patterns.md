@@ -250,22 +250,23 @@
 - 选中态：日期/时间单元格只设 `border-radius` 不够，默认 `line-height` 和 `text-align` 会把数字推到左上；用 flex 居中并看实际截图。
 - 窄屏：除页面横向溢出外，检查输入值是否被裁切；范围控件在窄屏可换紧凑格式（如 `MM/DD HH:mm`）。
 - 真实组件：弹层开合后确认提示与动作恢复；关闭后残留的弹层节点不能让 `:has()` 继续命中。
+- Vue 嵌入：fixed 底部弹层（如 Vant）按弹层自身高度算 iframe 高度，不能按底边无限累加；库升级时先核对类名（如 VueDatePicker v14 是 `dp--*` 不是 `dp__*`），选择器错一位就是静默失效。
 - 整页视觉与对比度验收按 `frontend-qa` / `frontend-design` 的检查项执行，不把结构检查当视觉验收。
 
 ## 原型说明
 
 `references/prototypes/` 下的九份 HTML 稿是交互与视觉方向稿，不是生产实现，每稿页眉都标明来源库（复刻参照）：
 
-- `draft-a.html`：单日期时间（Ant Design / MUI X / shadcn/ui / HeroUI）。
-- `draft-b.html`：范围筛选（Ant Design presets / Mantine / HeroUI / shadcn/ui）。
-- `draft-c.html`：预约时段（DayPicker / shadcn/ui / React Aria）。
+- `draft-a.html`：单日期时间（Ant Design / MUI X / shadcn/ui / HeroUI；Vue：Element Plus / Naive UI）。
+- `draft-b.html`：范围筛选（Ant Design presets / Mantine / HeroUI / shadcn/ui；Vue：Element Plus / Naive UI）。
+- `draft-c.html`：预约时段（DayPicker / shadcn/ui / React Aria；Vue：VCalendar / Vant）。
 - `draft-d.html`：原生输入兜底（浏览器原生，无库依赖）。
-- `draft-e.html`：内嵌日历（DayPicker / MUI X / Ant Design / shadcn/ui）。
-- `draft-f.html`：紧凑筛选（Ant Design presets / Mantine / shadcn/ui）。
-- `draft-g.html`：滚轮轮盘（MUI X Mobile / Ant Design Mobile）。
-- `draft-h.html`：仅时间（Ant Design / MUI X / Mantine / HeroUI）。
-- `draft-i.html`：月季年粒度（Ant Design picker 粒度 / MUI X views）。
+- `draft-e.html`：内嵌日历（DayPicker / MUI X / Ant Design / shadcn/ui；Vue：VCalendar / Element Plus）。
+- `draft-f.html`：紧凑筛选（Ant Design presets / Mantine / shadcn/ui；Vue：Element Plus / Naive UI）。
+- `draft-g.html`：滚轮轮盘（MUI X Mobile / Ant Design Mobile；Vue：Vant）。
+- `draft-h.html`：仅时间（Ant Design / MUI X / Mantine / HeroUI；Vue：Element Plus / Naive UI）。
+- `draft-i.html`：月季年粒度（Ant Design picker 粒度 / MUI X views；Vue：Naive UI / Ant Design Vue quarter）。
 
-按库的最小代码见 [按库实现示例](library-examples.md)；真实依赖的嵌入工程（九稿每页内切「真实组件」即可对照）见 [real-demo](prototypes/real-demo/README.md)。
+按库的最小代码见 React [按库实现示例](library-examples.md) 与 Vue [Vue 按库实现示例](library-vue-examples.md)；真实依赖的嵌入工程（九稿每页内切「React 真实组件 / Vue 真实组件」即可对照）见 [real-demo](prototypes/real-demo/README.md) 与 [real-demo-vue](prototypes/real-demo-vue/README.md)。
 
 原型的顶部切换菜单（当前稿常驻、其余收进下拉）只用于比较多稿，不进入产品实现。稿内数据、库存和提交结果都是演示数据。

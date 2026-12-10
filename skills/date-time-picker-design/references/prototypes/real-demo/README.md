@@ -45,7 +45,7 @@ npm run dev
 - **shadcn/ui 本体**：它不是 npm 组件包，是通过 CLI 生成到仓库的组合代码。本工程按官方配方装同款依赖（Radix Popover + react-day-picker）复现其结构；真实项目里用 `npx shadcn@latest add calendar popover button` 生成官方代码。
 - **Ant Design Mobile**：G 稿用它作移动端参照，但本工程只装桌面 antd；G 页签用 MUI X Mobile 演示，AntD Mobile 的接入路径见 `library-examples.md`。
 - **Fluent UI / Carbon / RSuite**：只在对应生态内有意义；PrimeReact 11 起为 PrimeUI 许可，需商业评估。选型结论见 [`../../library-options.md`](../../library-options.md)，不在此重复引入整套体系。
-- **原生输入（D 稿）**：无依赖，草稿本身就是真实实现，页内「真实组件」页签直接展示原生控件说明。
+- **原生输入（D 稿）**：无依赖，草稿本身就是真实实现，页内「React 真实组件 / Vue 真实组件」页签直接展示原生控件说明。
 - **FullCalendar**：完整排期视图，不在表单控件对照范围。
 
 ## 边界

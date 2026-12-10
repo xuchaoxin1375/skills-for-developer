@@ -169,15 +169,16 @@ C/E 可用，只有日历内核。MIT。Vue 3 版要显式装 `v-calendar@3`（`
 
 ```vue
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Calendar } from 'v-calendar'
 import 'v-calendar/style.css'
 
 const selected = ref(new Date())
-// attributes 给日期打标记/禁用：例如周日不可预约
-const attributes = [
-  { key: 'closed-sunday', dates: { weekdays: 1 }, disabled: true },
-]
+// attributes 给日期打标记：高亮当前选中日
+const attributes = computed(() => [
+  { key: 'selected', highlight: { color: 'green', fillMode: 'solid' }, dates: [selected.value] },
+])
+// 禁用不可预约日期用 disabled-dates 或属性配置，具体写法以官方文档为准
 function onDayClick(day) {
   selected.value = day.date
 }

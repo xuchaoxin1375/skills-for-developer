@@ -267,7 +267,7 @@
         </div>
         <div class="spec-block">
           <h2>成熟组件</h2>
-          <p><strong>Ant Design</strong> <code>DatePicker showTime</code>（format 可带秒）<br><strong>MUI X</strong> <code>DateTimePicker</code>（MIT）<br><strong>react-datepicker</strong> <code>showTimeSelect</code><br><strong>React Aria</strong> <code>DatePicker</code></p>
+          <p><strong>Ant Design</strong> <code>DatePicker showTime</code>（format 可带秒）<br><strong>MUI X</strong> <code>DateTimePicker</code>（MIT）<br><strong>react-datepicker</strong> <code>showTimeSelect</code><br><strong>React Aria</strong> <code>DatePicker</code><br><strong>Vue · Element Plus</strong> <code>ElDatePicker</code>（值是 Date）<br><strong>Vue · Naive UI</strong> <code>NDatePicker</code>（值是时间戳）<br><strong>Vue · Ant Design Vue</strong> <code>DatePicker showTime</code></p>
         </div>
       </aside>
     </div>
@@ -288,7 +288,7 @@
       </div>
       <div class="note">
         <h2>选型判断</h2>
-        <p>如果项目已经用 Ant Design 或 MUI，直接用它自带的 DateTimePicker，不要自绘日历。只有设计系统要求完全自定义时，才用 React Aria / DayPicker 组合。需要秒级时优先用组件库的秒列，不要假设原生 time 的秒跨端一致。</p>
+        <p>如果项目已经用 Ant Design 或 MUI，直接用它自带的 DateTimePicker，不要自绘日历。只有设计系统要求完全自定义时，才用 React Aria / DayPicker 组合。需要秒级时优先用组件库的秒列，不要假设原生 time 的秒跨端一致。Vue 项目对应看 Element Plus / Naive UI / Ant Design Vue，值类型（Date、时间戳、Dayjs）在边界处转换，不要混抄。</p>
       </div>
     </section>
   </main>
