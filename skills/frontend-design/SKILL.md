@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Web/桌面小工具界面设计：设计规格与设计稿、交互链路、信息架构（IA）、对象模型、分类与标签、导航与查找路径、布局栅格、渐进式披露、轻量表单优先页内弹窗以减少不必要跳转、响应式、克制动效、可用性铁律，以及新建/改版时 React/Vue + Tailwind v4 的设计系统落地。凡是新建/改版/美化网页、组件、表单、仪表盘、落地页，或要做信息架构、对象模型、导航分类、标签与查找设计，或提到界面丑、布局乱、适配手机、加载动画、文字/图标难辨、对比度与页面可读性要求时使用，覆盖生成与交付验收两种模式；页面展示源码/配置片段（高亮、行号、复制、长行）也适用；动效技术实现转 web-animation-guide，存量页面缺陷深查与 CI 门禁转 frontend-qa；响应式断点与窄屏收纳细节转 adaptive-responsive-guide；后台控制台整体设计转 admin-console-design。
+description: Web/桌面小工具界面设计：设计规格与设计稿、交互链路、信息架构（IA）、对象模型、分类与标签、导航与查找路径、布局栅格、渐进式披露、轻量表单优先页内弹窗以减少不必要跳转、组合框（可搜索/可输入）、响应式、克制动效、可用性铁律，以及新建/改版时 React/Vue + Tailwind v4 的设计系统落地。凡是新建/改版/美化网页、组件、表单、仪表盘、落地页，或要做信息架构、对象模型、导航分类、标签与查找设计，或提到界面丑、布局乱、适配手机、加载动画、文字/图标难辨、对比度与页面可读性要求时使用，覆盖生成与交付验收两种模式；页面展示源码/配置片段（高亮、行号、复制、长行）也适用；动效技术实现转 web-animation-guide，存量页面缺陷深查与 CI 门禁转 frontend-qa；响应式断点与窄屏收纳细节转 adaptive-responsive-guide；后台控制台整体设计转 admin-console-design。
 ---
 
 ## 前端界面设计
@@ -72,7 +72,7 @@ Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.
 
 ### 步骤4——交互、动效、文案
 
-读 `references/interaction.md`、`references/motion.md`、`references/icons-motion.md`、`references/ux-copy-modals.md`。异步视图必须有加载/空/错/成功态且可恢复；刷新保留旧数据。交互按 [交互链路完整性](references/interaction.md#交互链路完整性) 检查：每条代表任务从入口到退出/恢复闭合，空/错/慢/无权限都有下一步，跨页状态可还原。失败路径按 [问题优先的功能与交互设计](references/problem-first-design.md) 核对“用户看得见问题、点得到动作、动作失败还有归宿”；只显示错误或只给“联系管理员”不算闭合。
+读 `references/interaction.md`、`references/motion.md`、`references/icons-motion.md`、`references/ux-copy-modals.md`。选择控件需要搜索、自由输入或异步候选时，读 [组合框](references/combobox.md)；异步视图必须有加载/空/错/成功态且可恢复；刷新保留旧数据。交互按 [交互链路完整性](references/interaction.md#交互链路完整性) 检查：每条代表任务从入口到退出/恢复闭合，空/错/慢/无权限都有下一步，跨页状态可还原。失败路径按 [问题优先的功能与交互设计](references/problem-first-design.md) 核对“用户看得见问题、点得到动作、动作失败还有归宿”；只显示错误或只给“联系管理员”不算闭合。
 诊断/探测类结论必须标明测量条件（走的是哪条路、相对什么基线），不把 A 路结论用于 B 路决策。
 显示与操作分离：只读状态不做成可点样。
 配置类收进设置入口，操作留独立入口。
