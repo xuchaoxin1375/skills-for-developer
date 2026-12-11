@@ -387,6 +387,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             data, state, detail = None, STATUS_ERROR, str(exc)[:200]
         return data, state, detail, time.time() - tick
 
+    def reset_tab() -> None:
+        """标签页 busy/导航异常时重建，避免后续查询连续秒错。"""
+        nonlocal fixed_tab
+        if not fixed_tab:
+            return
+        close_tab(browse, fixed_tab)
+        fixed_tab = None
+        if args.browser:
+            try:
+                fixed_tab = create_tab(browse, args.browser)
+                log(f"标签页已重建：{fixed_tab}")
+            except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                log(f"标签页重建失败，后续每次开新标签页：{exc}")
+
     try:
         if not args.no_canary:
             log(f"canary：先确认会话可用（site:{canary}）")
@@ -412,6 +426,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 if not retryable or attempt == attempts - 1:
                     break
+                if status == STATUS_ERROR:
+                    reset_tab()
                 log(f"  {domain} 首次结果 {status}，{2 + attempt * 2}s 后重试")
                 time.sleep(2 + attempt * 2)
             if engine.KEEP_EMPTY_ON_ERROR and first_empty and status == STATUS_ERROR:

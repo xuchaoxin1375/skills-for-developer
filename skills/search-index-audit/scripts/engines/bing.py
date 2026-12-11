@@ -102,16 +102,61 @@ const readPage = () => page.evaluate((host) => {
   };
 }, domain);
 
-await page.goto(query, { waitUntil: "domcontentloaded", timeout: Math.min(__NAV_TIMEOUT__, 25000) });
+const safeReadPage = async () => {
+  for (let i = 0; i < 3; i++) {
+    try {
+      return await readPage();
+    } catch (e) {
+      await page.waitForTimeout(1000);
+    }
+  }
+  return {
+    href: location.href,
+    title: document.title,
+    stats: null,
+    urls: [],
+    own: 0,
+    results: 0,
+    nextHref: null,
+    hasNext: false,
+    noResults: false,
+    emptyPage: false,
+    captcha: false,
+    blocked: false,
+  };
+};
 
-let last = await readPage();
+try {
+  await page.goto(query, { waitUntil: "domcontentloaded", timeout: Math.min(__NAV_TIMEOUT__, 25000) });
+} catch (e) {
+  await page.waitForTimeout(1200);
+  try {
+    await page.goto(query, { waitUntil: "domcontentloaded", timeout: 15000 });
+  } catch (e2) {
+    return {
+      error: String(e2),
+      stats: null,
+      urls: [],
+      own: 0,
+      results: 0,
+      hasMore: false,
+      noResults: false,
+      emptyPage: false,
+      captcha: false,
+      blocked: false,
+      keepOpen: true,
+    };
+  }
+}
+
+let last = await safeReadPage();
 const deadline = Date.now() + 12000;
 let stable = 0;
 while (Date.now() < deadline) {
   if (last.captcha || last.blocked) break;
   if ((last.stats || last.noResults || last.emptyPage) && stable >= 1) break;
   await page.waitForTimeout(1000);
-  const current = await readPage();
+  const current = await safeReadPage();
   if (current.href === last.href) stable += 1; else stable = 0;
   last = current;
   if (last.results > 0 && !last.stats && !last.noResults && stable >= 2) break;
@@ -142,7 +187,7 @@ for (let p = 0; p < maxPages; p++) {
   if (p === maxPages - 1 || !nextHref || urls.length >= maxUrls) break;
   await page.goto(nextHref, { waitUntil: "domcontentloaded", timeout: Math.min(__NAV_TIMEOUT__, 25000) });
   await page.waitForTimeout(1500);
-  last = await readPage();
+  last = await safeReadPage();
   if (last.captcha || last.blocked) break;
   results = last.results;
   hasMore = last.hasNext;
