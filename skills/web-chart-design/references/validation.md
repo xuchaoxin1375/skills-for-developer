@@ -94,6 +94,7 @@
 - 图表数 × 系列数 × 点数 × 刷新率过高时，先减少无效更新（隐藏图不更新、只更新可见系列），再考虑显示抽样；抽样不能改变采样语义。
 - 隐藏/显示、侧栏折叠、分图跨列后检查画布宽高与清晰度；0 宽画布、半宽画布都是缺陷。
 - 切页/关闭后确认定时器、ResizeObserver、图表实例已清理。
+- React 图表先区分组件重渲染、图表绘制/数据处理和加载态：重渲染用 React DevTools 的 Highlight updates/Profiler，绘制与长任务用 Performance 面板，Suspense 边界用 Suspense 面板；不要用 React Profiler 的耗时直接代表 ECharts 绘制成本。
 
 ## 常见假通过
 

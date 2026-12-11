@@ -138,6 +138,8 @@ function formatTime(d, stepSec) {
 - 更新频率超过 ~2Hz 且图表数多时，测量 `longtask`、TBT 和实际帧率；极端组合要有上限和提示。
 - 图表实例、ResizeObserver、定时器在页面/组件销毁时清理，避免隐藏页继续跑。
 - 不要用全局 `animationDuration: 0` 掩盖卡顿；先减少无效更新。
+- React 图表“数据没变但整块闪/卡”先分层：组件重渲染用 React DevTools 的 Highlight updates 与 Profiler（开启 “Record why each component rendered”）定位，常见原因是 `option`/`data` 每次渲染新建、父组件状态变化或 `Context` value 变化；图表库内部的 Canvas/SVG 绘制与数据变换看浏览器 Performance 面板，不要全算到 React 头上。
+- React DevTools 的 Profiler 只反映组件渲染；React 调度、长任务、网络与绘制用 Performance 面板同轴看。开发模式有额外检查，StrictMode 下还会双渲染，耗时只看相对值；生产性能用 profiling build（`react-dom/client` 别名到 `react-dom/profiling`）或框架等价开关。
 
 ## 常见 bug 表
 
