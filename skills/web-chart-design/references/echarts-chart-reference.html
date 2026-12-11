@@ -101,6 +101,45 @@
             }
         }
 
+        /* 手机端合图:保持宽图,在容器内左右拖动;分图模式不启用 */
+        .chart-viewport {
+            width: 100%;
+            outline: none;
+        }
+
+        .chart-viewport.is-scrollable {
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+        }
+
+        .chart-viewport.is-scrollable .chart-container {
+            width: 900px;
+            min-width: 900px;
+            height: 380px;
+            min-height: 380px;
+        }
+
+        .chart-viewport.is-scrollable:focus-visible {
+            outline: 2px solid #6366f1;
+            outline-offset: 2px;
+            border-radius: 8px;
+        }
+
+        .chart-viewport.is-scrollable::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .chart-viewport.is-scrollable::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chart-viewport.is-scrollable::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+
         /* 分图/合图切换动画 */
         @keyframes layout-in {
             from {
@@ -674,7 +713,7 @@
                                     class="relative flex items-center gap-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-300 shadow-sm">
                                     <span id="wndPrefix" class="text-xs text-slate-500 whitespace-nowrap">最近</span>
                                     <input id="windowInput" value="" placeholder="如 7 天" onfocus="this.select()"
-                                        aria-describedby="windowInfo"
+                                        aria-label="时间窗口数值" aria-describedby="windowInfo"
                                         class="bg-transparent text-xs outline-none text-slate-700 w-10">
                                     <button id="windowArrow" type="button" aria-label="选择窗口" title="选择窗口预设"
                                         class="flex h-5 w-5 shrink-0 items-center justify-center border-l border-slate-200 text-slate-400 hover:text-indigo-600">
@@ -691,9 +730,9 @@
                                 <div id="windowUnit" role="group" aria-label="时间窗口单位"
                                     class="flex items-center rounded-md bg-slate-100 p-0.5" style="display:none">
                                     <button type="button" data-unit="second" aria-pressed="false"
-                                        class="cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">秒</button>
+                                        class="cursor-pointer rounded px-1 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">秒</button>
                                     <button type="button" data-unit="minute" aria-pressed="true"
-                                        class="cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">分钟</button>
+                                        class="cursor-pointer rounded px-1 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">分钟</button>
                                 </div>
                                 <button type="button" id="windowInfo" aria-label="时间窗口说明" aria-expanded="false"
                                     aria-controls="infoTip"
@@ -822,13 +861,13 @@
                     <div id="collectGroup" class="flex flex-col gap-2 border-t border-slate-200 pt-2">
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                             <span class="text-xs font-semibold text-slate-700">采集频率</span>
-                            <span id="collectIntervalHint" class="text-[11px] text-slate-500">源数据每 5 秒 1 点</span>
+                            <span id="collectIntervalHint" class="text-[11px] text-slate-500">源数据每 1 秒 1 点</span>
                             <span class="text-[11px] text-slate-400 basis-full sm:basis-auto sm:ml-auto">只控制传感器实时采样;网页采集源数据固定 1 秒,聚合粒度决定显示点</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <div
                                 class="relative flex items-center bg-white px-2 py-1 rounded-lg border border-slate-300 shadow-sm">
-                                <input id="collectIntervalInput" type="text" inputmode="decimal" value="5"
+                                <input id="collectIntervalInput" type="text" inputmode="decimal" value="1"
                                     placeholder="如 5" onfocus="this.select()" aria-label="采集间隔(秒/点)"
                                     aria-controls="collectIntervalMenu" aria-expanded="false"
                                     title="可下拉选择,也可直接输入 0.1 秒~24 小时"
@@ -952,7 +991,17 @@
 
         <!-- ECharts 挂载容器 -->
         <div id="chartWrap" class="relative w-full mt-2">
-            <div id="chart" class="chart-container w-full"></div>
+            <!-- 手机端合图:提示宽图可在容器内左右拖动 -->
+            <div id="chartPanHint" class="hidden items-center gap-1 text-[11px] text-slate-500 mb-1">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7l-4 5 4 5M16 7l4 5-4 5"></path>
+                </svg>
+                <span>左右拖动查看完整图表</span>
+            </div>
+            <div id="chartViewport" class="chart-viewport">
+                <div id="chart" class="chart-container w-full"></div>
+            </div>
             <!-- 分图模式/手机端:每个指标一张独立小表(共享时间轴) -->
             <div id="mobileCharts" class="w-full" style="display:none"></div>
             <!-- 分图模式的独立滑条:不属于任何子图 -->
@@ -1206,6 +1255,7 @@
                     sensorWindowSec: sensorWindowSec,
                     crawlWindowSec: crawlWindowSec,
                     sensorGranularity: sensorGranularity,
+                    crawlGranularity: crawlGranularity,
                     usageOpen: usageOpen,
                     scrollMode: customRangeActive
                         ? (preCustomScrollMode != null ? preCustomScrollMode : true)
@@ -1283,33 +1333,33 @@
 
         // 商业营收:指标配置(每个指标一条独立 Y 轴,与曲线开关一一对应)
         const BUSINESS_METRICS = [
-            { name: '营收(USD)', axisName: '营收 ($)', key: 'revenue', type: 'line', yAxisIndex: 0, color: '#ef4444', data: [1200, 1400, 1100, 1800, 2300, 2100, 2500, 2800, 2400, 2900, 3100, 3400, 3200, 3800] },
-            { name: '转化率(%)', axisName: '转化率 (%)', key: 'conversion', type: 'line', yAxisIndex: 1, color: '#f97316', data: [2.1, 2.5, 1.9, 3.2, 3.8, 3.5, 4.1, 4.0, 3.9, 4.5, 4.8, 5.1, 4.9, 5.5] },
-            { name: '尝试次数', axisName: '尝试次数', key: 'attempts', type: 'line', yAxisIndex: 2, color: '#64748b', data: [1500, 1800, 1300, 2200, 2800, 2600, 3100, 3300, 3000, 3600, 3900, 4200, 4000, 4700] },
-            { name: '成单数量', axisName: '成单数量', key: 'orders', type: 'line', yAxisIndex: 3, color: '#10b981', data: [31, 45, 25, 70, 106, 91, 127, 132, 117, 162, 187, 214, 196, 258] },
-            { name: '访客数', axisName: '访客数', key: 'visitors', type: 'line', yAxisIndex: 4, color: '#06b6d4', data: [800, 950, 720, 1100, 1450, 1300, 1600, 1750, 1550, 1900, 2050, 2200, 2100, 2450] },
-            { name: '日活跃站点数', axisName: '站点数', key: 'sites', type: 'line', yAxisIndex: 5, color: '#a855f7', data: [12, 12, 13, 15, 18, 18, 20, 21, 21, 24, 25, 26, 26, 28] }
+            { name: '营收(USD)', axisName: '营收 ($)', axisShort: '营收', key: 'revenue', type: 'line', yAxisIndex: 0, color: '#ef4444', data: [1200, 1400, 1100, 1800, 2300, 2100, 2500, 2800, 2400, 2900, 3100, 3400, 3200, 3800] },
+            { name: '转化率(%)', axisName: '转化率 (%)', axisShort: '转化率', key: 'conversion', type: 'line', yAxisIndex: 1, color: '#f97316', data: [2.1, 2.5, 1.9, 3.2, 3.8, 3.5, 4.1, 4.0, 3.9, 4.5, 4.8, 5.1, 4.9, 5.5] },
+            { name: '尝试次数', axisName: '尝试次数', axisShort: '尝试', key: 'attempts', type: 'line', yAxisIndex: 2, color: '#64748b', data: [1500, 1800, 1300, 2200, 2800, 2600, 3100, 3300, 3000, 3600, 3900, 4200, 4000, 4700] },
+            { name: '成单数量', axisName: '成单数量', axisShort: '成单', key: 'orders', type: 'line', yAxisIndex: 3, color: '#10b981', data: [31, 45, 25, 70, 106, 91, 127, 132, 117, 162, 187, 214, 196, 258] },
+            { name: '访客数', axisName: '访客数', axisShort: '访客', key: 'visitors', type: 'line', yAxisIndex: 4, color: '#06b6d4', data: [800, 950, 720, 1100, 1450, 1300, 1600, 1750, 1550, 1900, 2050, 2200, 2100, 2450] },
+            { name: '日活跃站点数', axisName: '站点数', axisShort: '站点', key: 'sites', type: 'line', yAxisIndex: 5, color: '#a855f7', data: [12, 12, 13, 15, 18, 18, 20, 21, 21, 24, 25, 26, 26, 28] }
         ];
 
-        // 传感器采集:3 个温度探头,同一单位共享一条纵轴;安全区间 2–8 ℃
+        // 传感器采集:3 个温度探头,一条曲线对应一条纵轴;安全区间 2–8 ℃
         const SENSOR_SOURCE_SEC = 5; // 历史回放固定源分辨率(秒)
         const SENSOR_SAFE_MIN = 2;
         const SENSOR_SAFE_MAX = 8;
         const SENSOR_METRICS = [
-            { name: '1号探头', axisName: '温度 (℃)', key: 'probe1', type: 'line', yAxisIndex: 0, color: '#0ea5e9', unit: '℃', min: 1, max: 9.5, base: 4.8, vol: 0.35, agg: 'mean' },
-            { name: '2号探头', axisName: '温度 (℃)', key: 'probe2', type: 'line', yAxisIndex: 0, color: '#14b8a6', unit: '℃', min: 1, max: 9.5, base: 5.4, vol: 0.3, agg: 'mean' },
-            { name: '3号探头', axisName: '温度 (℃)', key: 'probe3', type: 'line', yAxisIndex: 0, color: '#6366f1', unit: '℃', min: 1, max: 9.5, base: 6.2, vol: 0.42, agg: 'mean' }
+            { name: '1号探头', axisName: '1号探头 (℃)', axisShort: '1号', key: 'probe1', type: 'line', yAxisIndex: 0, color: '#0ea5e9', unit: '℃', min: 1, max: 9.5, base: 4.8, vol: 0.35, agg: 'mean' },
+            { name: '2号探头', axisName: '2号探头 (℃)', axisShort: '2号', key: 'probe2', type: 'line', yAxisIndex: 1, color: '#14b8a6', unit: '℃', min: 1, max: 9.5, base: 5.4, vol: 0.3, agg: 'mean' },
+            { name: '3号探头', axisName: '3号探头 (℃)', axisShort: '3号', key: 'probe3', type: 'line', yAxisIndex: 2, color: '#6366f1', unit: '℃', min: 1, max: 9.5, base: 6.2, vol: 0.42, agg: 'mean' }
         ];
 
-        // 网页采集(产品爬虫 + 请求日志):状态计数共享请求数轴,耗时/队列各自独立轴
+        // 网页采集(产品爬虫 + 请求日志):一条曲线对应一条纵轴,状态计数各自独立
         const CRAWL_SOURCE_SEC = 1; // 日志入库源分辨率固定 1 秒,不作为可调控件
         const CRAWL_METRICS = [
-            { name: '2xx 成功页', axisName: '请求数 / 桶', key: 'ok2xx', type: 'line', yAxisIndex: 0, color: '#0ea5e9', unit: '', agg: 'sum', weight: 0.84 },
-            { name: '3xx 跳转', axisName: '请求数 / 桶', key: 'ok3xx', type: 'line', yAxisIndex: 0, color: '#f59e0b', unit: '', agg: 'sum', weight: 0.09 },
-            { name: '4xx 客户端错误', axisName: '请求数 / 桶', key: 'err4xx', type: 'line', yAxisIndex: 0, color: '#f97316', unit: '', agg: 'sum', weight: 0.06 },
-            { name: '5xx 服务端错误', axisName: '请求数 / 桶', key: 'err5xx', type: 'line', yAxisIndex: 0, color: '#ef4444', unit: '', agg: 'sum', weight: 0.01 },
-            { name: '平均耗时', axisName: '耗时 (ms)', key: 'latency', type: 'line', yAxisIndex: 1, color: '#6366f1', unit: 'ms', agg: 'mean', base: 320, vol: 40 },
-            { name: '队列积压', axisName: '队列 (条)', key: 'queue', type: 'line', yAxisIndex: 2, color: '#a855f7', unit: '条', agg: 'mean', base: 42, vol: 8 }
+            { name: '2xx 成功页', axisName: '2xx 成功页 / 桶', axisShort: '2xx', key: 'ok2xx', type: 'line', yAxisIndex: 0, color: '#0ea5e9', unit: '', agg: 'sum', weight: 0.84 },
+            { name: '3xx 跳转', axisName: '3xx 跳转 / 桶', axisShort: '3xx', key: 'ok3xx', type: 'line', yAxisIndex: 1, color: '#f59e0b', unit: '', agg: 'sum', weight: 0.09 },
+            { name: '4xx 客户端错误', axisName: '4xx 客户端错误 / 桶', axisShort: '4xx', key: 'err4xx', type: 'line', yAxisIndex: 2, color: '#f97316', unit: '', agg: 'sum', weight: 0.06 },
+            { name: '5xx 服务端错误', axisName: '5xx 服务端错误 / 桶', axisShort: '5xx', key: 'err5xx', type: 'line', yAxisIndex: 3, color: '#ef4444', unit: '', agg: 'sum', weight: 0.01 },
+            { name: '平均耗时', axisName: '平均耗时 (ms)', axisShort: '耗时', key: 'latency', type: 'line', yAxisIndex: 4, color: '#6366f1', unit: 'ms', agg: 'mean', base: 320, vol: 40 },
+            { name: '队列积压', axisName: '队列积压 (条)', axisShort: '队列', key: 'queue', type: 'line', yAxisIndex: 5, color: '#a855f7', unit: '条', agg: 'mean', base: 42, vol: 8 }
         ];
 
         // 当前场景的工作副本:'business' 商业营收 / 'telemetry' + metricSource 'sensor'|'crawl'
@@ -1339,6 +1389,7 @@
         let sensorGranularity = savedSettings.sensorGranularity === 'minute'
             ? 'minute'
             : (savedSettings.sensorGranularity === 'second' ? 'second' : telemetryGranularity); // 传感器窗口单位,切到网页采集时保留
+        let crawlGranularity = savedSettings.crawlGranularity === 'hour' ? 'hour' : 'minute'; // 网页采集窗口单位:分钟/小时
         if (!Number.isFinite(sensorWindowSec) || sensorWindowSec < 30) sensorWindowSec = 300;
         if (!Number.isFinite(crawlWindowSec) || crawlWindowSec < 60) crawlWindowSec = 1800;
         crawlWindowSec = Math.max(60, Math.min(21600, crawlWindowSec));
@@ -1357,7 +1408,7 @@
         function defaultCollectInterval() {
             if (dataSource === 'business') return 2; // 商业营收按天推进,不使用该值
             if (metricSource === 'crawl') return CRAWL_SOURCE_SEC;
-            return 5;
+            return 1;
         }
         function normalizedCollectInterval(v) {
             const n = Number(v);
@@ -1438,6 +1489,7 @@
         function isBusiness() { return dataSource === 'business'; }
 
         function sensorWindowUnitSec() { return telemetryGranularity === 'minute' ? 60 : 1; }
+        function crawlWindowUnitSec() { return crawlGranularity === 'hour' ? 3600 : 60; }
         function telemetryUnitSeconds() { return isCrawl() ? 1 : sensorWindowUnitSec(); }
         function windowDurationSec() { return telemetryWindow * telemetryUnitSeconds(); }
         function clampWindowValue(n) {
@@ -1470,16 +1522,12 @@
         function telemetryDisplayCount(bucketSec) {
             return Math.max(1, Math.ceil(windowDurationSec() / bucketSec));
         }
-        // 网页采集的请求数轴要写清桶宽;传感器轴名固定温度
+        // 场景副标题随场景/桶宽更新;轴名由 buildYAxisOption 统一生成
         function syncSceneAxisNames() {
             if (!isCrawl() && !isSensor()) return;
             const sub = document.getElementById('pageSubtitle');
             if (isCrawl()) {
                 if (sub) sub.textContent = '爬虫请求日志与采集健康 · 源数据固定 1 秒 · 当前桶宽 ' + bucketLabel(activeBucketSec);
-                const axisIdx = typeof axisIndexes === 'function' ? (axisIndexes()[0] ?? 0) : 0;
-                try {
-                    myChart.setOption({ yAxis: [{ id: 'yAxis' + axisIdx, name: '请求数 / ' + bucketLabel(activeBucketSec) }] });
-                } catch (e) { /* 首次渲染前忽略 */ }
             } else if (sub) {
                 sub.textContent = '3 个温度探头 · 安全区间 ' + SENSOR_SAFE_MIN + '–' + SENSOR_SAFE_MAX + ' ℃ · 实时采样间隔可调';
             }
@@ -1904,13 +1952,7 @@
                 },
                 series: metrics.map(m => ({ name: m.name, data: m.data.slice() }))
             };
-            if (isSensor() || isCrawl()) {
-                const axisIdxs = typeof axisIndexes === 'function' ? axisIndexes() : [0];
-                opt.yAxis = axisIdxs.map((axisIdx, pos) => ({
-                    id: 'yAxis' + axisIdx,
-                    name: pos === 0 ? axisNameFor(axisIdx) : ''
-                }));
-            }
+            opt.yAxis = buildYAxisOption();
             return opt;
         }
 
@@ -1979,38 +2021,71 @@
             return '<div style="font-weight:600;margin-bottom:4px">' + head + '</div>' + lines + noteHtml;
         }
 
-        // 轴按 yAxisIndex 聚合:同单位系列共享一条轴(传感器温度、网页采集状态计数),
-        // 不同单位仍各自独立轴;共享轴用中性色,单系列轴沿用系列色
+        // 一条可见曲线对应一条可见纵轴:轴按系列独立,不共用;隐藏系列时对应轴一起收起
         function axisIndexes() {
-            return Array.from(new Set(metrics.map(m => m.yAxisIndex))).sort((a, b) => a - b);
+            return metrics.map(m => m.yAxisIndex);
         }
         function metricsOnAxis(axisIdx) {
             return metrics.filter(m => m.yAxisIndex === axisIdx);
         }
-        function axisNameFor(axisIdx) {
-            const list = metricsOnAxis(axisIdx);
-            if (!list.length) return '';
-            if (isCrawl()) {
-                if (axisIdx === 0) return '请求数 / ' + bucketLabel(activeBucketSec);
-                if (axisIdx === 1) return '耗时 (ms)';
-                if (axisIdx === 2) return '队列 (条)';
+        function visibleMetrics() {
+            const selected = legendSelectedMap();
+            return metrics.filter(m => selected[m.name] !== false);
+        }
+        function axisNameFor(axisIdx, pos) {
+            const m = metricsOnAxis(axisIdx)[0];
+            if (!m) return '';
+            if (pos === 0) {
+                if (isCrawl() && m.agg === 'sum') return m.name + ' / ' + bucketLabel(activeBucketSec);
+                return m.axisName || m.name;
             }
-            if (isSensor()) return axisIdx === 0 ? '温度 (℃)' : '';
-            return axisIdx === 0 ? (list[0].axisName || '') : '';
+            return m.axisShort || m.name;
         }
         function axisColorFor(axisIdx) {
             const list = metricsOnAxis(axisIdx);
-            return list.length === 1 ? list[0].color : '#64748b';
+            return list.length ? list[0].color : '#64748b';
+        }
+        function axisStep() {
+            return window.innerWidth <= 768 ? 36 : 44;
+        }
+        // 构建全部纵轴(每个系列一条):可见轴按左右分配并紧凑错开,隐藏轴 show:false 不占空间
+        function buildYAxisOption() {
+            const isMobile = window.innerWidth <= 768;
+            const STEP = axisStep();
+            const AXIS_FONT = isMobile ? 10 : 11;
+            const visible = visibleMetrics();
+            return axisIndexes().map(axisIdx => {
+                const m = metricsOnAxis(axisIdx)[0];
+                const pos = m ? visible.findIndex(v => v.name === m.name) : -1;
+                const isVisible = pos >= 0;
+                const isLeft = pos === 0;
+                const showBlank = !isVisible && visible.length === 0 && axisIdx === 0;
+                const color = axisColorFor(axisIdx);
+                return {
+                    id: 'yAxis' + axisIdx,
+                    show: isVisible || showBlank,
+                    position: (isLeft || showBlank) ? 'left' : 'right',
+                    offset: (isLeft || showBlank || pos <= 1) ? 0 : (pos - 1) * STEP,
+                    name: isVisible ? axisNameFor(axisIdx, pos) : '',
+                    nameTextStyle: { fontSize: AXIS_FONT, color, fontWeight: 600 },
+                    axisLine: { show: isVisible || showBlank, lineStyle: { color } },
+                    axisLabel: { show: isVisible, fontSize: AXIS_FONT, color, fontWeight: 600, margin: 6 },
+                    splitLine: isLeft || showBlank ? { show: true, lineStyle: { color: '#f1f5f9' } } : { show: false },
+                    // 显式写 null 清除上一场景遗留的 min/max,避免传感器 0–10 轴带到网页采集/商业营收
+                    min: (isSensor() || isCrawl()) ? 0 : null,
+                    max: isSensor() ? 10 : null
+                };
+            });
         }
 
         // 构建 ECharts Option
         function getOption() {
             const idx = displayIndices();
-            const axisIdxs = axisIndexes();
             return {
                 tooltip: {
                     trigger: 'axis',
                     formatter: bucketTooltipFormatter,
+                    confine: true,
                     backgroundColor: 'rgba(255, 255, 255, 0.95)',
                     borderColor: '#e2e8f0',
                     borderWidth: 1,
@@ -2032,25 +2107,8 @@
                     bottom: 72,
                     top: 52
                 },
-                // 同单位系列共享一条轴;首个轴在左侧,其余在右侧(右侧轴不显示文字标注,靠颜色对应图例)
-                yAxis: axisIdxs.map((axisIdx, pos) => {
-                    const color = axisColorFor(axisIdx);
-                    const axis = {
-                        id: 'yAxis' + axisIdx, // 显式 id:跨重建/合并时按 id 精确匹配,避免内部索引错位
-                        type: 'value',
-                        name: pos === 0 ? axisNameFor(axisIdx) : '',
-                        position: pos === 0 ? 'left' : 'right',
-                        offset: pos === 0 ? 0 : (pos - 1) * 44,
-                        axisLine: { show: true, lineStyle: { color } },
-                        splitLine: pos === 0 ? { lineStyle: { color: '#f1f5f9' } } : { show: false },
-                        nameTextStyle: { fontSize: 11, color, fontWeight: 600 },
-                        axisLabel: { fontSize: 11, color, fontWeight: 600, margin: 6 },
-                        // 显式写 null 清除上一场景遗留的 min/max,避免传感器 0–10 轴带到网页采集/商业营收
-                        min: (isSensor() || isCrawl()) ? 0 : null,
-                        max: isSensor() ? 10 : null
-                    };
-                    return axis;
-                }),
+                // 一条曲线一条纵轴;可见轴按左右分配,隐藏轴不占空间
+                yAxis: buildYAxisOption(),
                 xAxis: {
                     type: 'category',
                     boundaryGap: false,
@@ -2587,55 +2645,24 @@
                     ? '暂无显示曲线,分图/合图暂不可用'
                     : '仅 1 条曲线,分图/合图不生效,当前视图保持不变';
             } else {
-                label.title = '分图模式:每个指标一张独立小表';
+                label.title = window.innerWidth <= 768
+                    ? '手机端建议分图；关闭后主图保持宽图，可左右拖动查看'
+                    : '分图模式:每个指标一张独立小表';
             }
         }
 
-        // 2.5 联动:系列开关按轴聚合;同轴系列全部关闭后对应轴隐藏并紧凑重排
+        // 2.5 联动:一条可见曲线一条可见轴;系列关闭后对应轴隐藏并紧凑重排
         function syncAxisVisibility() {
-            const selected = legendSelectedMap();
             const isMobile = window.innerWidth <= 768;
-            const STEP = isMobile ? 36 : 44;      // 相邻右侧轴间距(彩色加粗数值需留足空间)
-            const AXIS_FONT = isMobile ? 10 : 11;
-            const axes = [];
-            let visibleRight = 0;
-            axisIndexes().forEach((axisIdx, pos) => {
-                const list = metricsOnAxis(axisIdx);
-                const show = list.some(m => selected[m.name] !== false);
-                const color = axisColorFor(axisIdx);
-                const axis = { id: 'yAxis' + axisIdx, show: true, offset: 0 };
-                if (pos === 0) {
-                    // 第一个轴始终显示(即使全部系列关闭):仅保留轴线与网格线,刻度随系列隐藏
-                    axis.name = show ? axisNameFor(axisIdx) : '';
-                    axis.nameTextStyle = { fontSize: AXIS_FONT, color, fontWeight: 600 };
-                    axis.axisLine = { show: true, lineStyle: { color } };
-                    axis.axisLabel = show ? { show: true, fontSize: AXIS_FONT, color, fontWeight: 600, margin: 6 } : { show: false };
-                    axis.splitLine = { show: true, lineStyle: { color: '#f1f5f9' } };
-                } else if (show) {
-                    axis.offset = visibleRight * STEP;
-                    visibleRight++;
-                    axis.name = '';
-                    axis.nameTextStyle = { fontSize: AXIS_FONT, color, fontWeight: 600 };
-                    // 必须显式 show:true,否则此前隐藏时写入的 show:false 会在合并中残留
-                    axis.axisLine = { show: true, lineStyle: { color } };
-                    axis.axisLabel = { show: true, fontSize: AXIS_FONT, color, fontWeight: 600, margin: 6 };
-                    axis.splitLine = { show: false };
-                } else {
-                    axis.name = '';
-                    axis.axisLabel = { show: false };
-                    axis.axisLine = { show: false };
-                    axis.splitLine = { show: false };
-                }
-                axes.push(axis);
-            });
-
-            // 左侧留白固定(首个轴始终显示,并为首刻度标签保留空间);
-            // 右侧留白随可见轴数量收缩,隐藏轴不占任何空间
+            const STEP = axisStep();
+            const visibleCount = visibleMetrics().length;
+            const rightCount = Math.max(0, visibleCount - 1);
+            // 一条可见曲线一条可见轴;隐藏轴 show:false,右侧留白按可见轴数量重算
             myChart.setOption({
-                yAxis: axes,
+                yAxis: buildYAxisOption(),
                 grid: {
                     left: isMobile ? 36 : 50,
-                    right: visibleRight ? visibleRight * STEP + (isMobile ? 24 : 40) : 6
+                    right: rightCount ? rightCount * STEP + (isMobile ? 24 : 40) : 6
                 }
             });
         }
@@ -2678,7 +2705,8 @@
             return seconds + '秒';
         }
         function formatWindowInputNumber() {
-            return String(formatWindowNumber(telemetryWindow));
+            const unitSec = isCrawl() ? crawlWindowUnitSec() : 1;
+            return String(formatWindowNumber(telemetryWindow / unitSec));
         }
         function formatWindowInputValue() {
             if (isBusiness()) return scrollMode ? windowDays + '天' : '全览';
@@ -2701,7 +2729,7 @@
                         const unit = Math.abs(totalSec % 60) < 1e-9 ? 'minute' : 'second';
                         return { sensorSec: totalSec, sensorUnit: unit };
                     }
-                    return { crawlSec: totalSec };
+                    return { crawlSec: totalSec, crawlUnit: totalSec >= 3600 ? 'hour' : 'minute' };
                 }
             }
             const num = parseFloat(s.replace(/,/g, ''));
@@ -2716,8 +2744,10 @@
                 const targetGranularity = targetUnit === 1 ? 'second' : 'minute';
                 return { sensorSec: num * targetUnit, sensorUnit: targetGranularity };
             }
-            // 网页采集:裸数字按分钟理解,也接受秒/小时后缀
-            return { crawlSec: num * (unitSec || 60) };
+            // 网页采集:裸数字按当前可见单位(分钟/小时)理解,也接受秒/分钟/小时后缀
+            const targetUnit = unitSec || crawlWindowUnitSec();
+            const targetGranularity = targetUnit >= 3600 ? 'hour' : 'minute';
+            return { crawlSec: num * targetUnit, crawlUnit: targetGranularity };
         }
 
         function syncModeUI() {
@@ -2895,23 +2925,37 @@
                     windowHint.textContent = '实时滚动窗口;实际范围只读回显,点「调整」改为固定区间';
                 }
             }
-            // 传感器把单位做成组合框内的显式选择;商业/网页采集仍由文本值自带单位
+            // 传感器与网页采集都把单位做成组合框外的显式分段选择;商业营收隐藏
             const unitGroup = document.getElementById('windowUnit');
             if (unitGroup) {
-                const showUnit = isSensor();
+                const showUnit = (isSensor() || isCrawl()) && !customRangeActive;
                 unitGroup.style.display = showUnit ? 'flex' : 'none';
-                unitGroup.querySelectorAll('button[data-unit]').forEach(btn => {
-                    btn.setAttribute('aria-pressed', btn.dataset.unit === telemetryGranularity ? 'true' : 'false');
-                });
+                if (showUnit) {
+                    const options = isSensor()
+                        ? [{ unit: 'second', label: '秒' }, { unit: 'minute', label: '分钟' }]
+                        : [{ unit: 'minute', label: '分钟' }, { unit: 'hour', label: '小时' }];
+                    const activeUnit = isSensor() ? telemetryGranularity : crawlGranularity;
+                    unitGroup.setAttribute('aria-label', isSensor() ? '时间窗口单位：秒或分钟' : '时间窗口单位：分钟或小时');
+                    [...unitGroup.querySelectorAll('button[data-unit]')].forEach((btn, i) => {
+                        const opt = options[i];
+                        if (!opt) {
+                            btn.style.display = 'none';
+                            return;
+                        }
+                        btn.style.display = '';
+                        btn.dataset.unit = opt.unit;
+                        btn.textContent = opt.label;
+                        btn.setAttribute('aria-pressed', opt.unit === activeUnit ? 'true' : 'false');
+                    });
+                }
             }
             wndInput.classList.toggle('w-10', isSensor());
-            wndInput.classList.toggle('w-20', !isSensor());
+            wndInput.classList.toggle('w-11', isCrawl());
+            wndInput.classList.toggle('w-20', isBusiness());
             if (isBusiness()) {
                 wndInput.placeholder = '如 14天';
-            } else if (isSensor()) {
-                wndInput.placeholder = '数值';
             } else {
-                wndInput.placeholder = '如 30分钟';
+                wndInput.placeholder = '数值';
             }
             // 组合框提示:说明单位语义、复合时长和直接输入
             const windowInfo = document.getElementById('windowInfo');
@@ -2922,14 +2966,14 @@
                 } else if (isSensor()) {
                     infoText = '组合框：点「秒 / 分钟」切换单位，再输入数字；也可直接输入 90秒、1分30秒、1.5分钟，组件会自动切换单位。输入后按 Enter 或点击空白处生效。';
                 } else {
-                    infoText = '组合框：可直接输入数值（裸数字按分钟），如 30；也可输入 90秒、2小时，或点箭头选择预设。输入后按 Enter 或点击空白处生效。';
+                    infoText = '组合框：点「分钟 / 小时」切换单位，再输入数字；也可直接输入 90秒、1分30秒、2小时，组件会自动切换单位。输入后按 Enter 或点击空白处生效。';
                 }
                 windowInfo.dataset.tip = infoText;
                 windowInfo.dataset.tipTitle = '时间窗口';
                 windowInfo.setAttribute('aria-label', '时间窗口说明：' + infoText);
             }
             if (forceInput || document.activeElement !== wndInput) {
-                wndInput.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
+                wndInput.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
             }
             syncCollectIntervalUI(); // 窗口变化后同步「窗口约 N 点」提示
             syncCustomRangeUI(); // 自定义区间生效时设置面板内改显示自定义芯片,与「最近」互斥
@@ -2973,8 +3017,16 @@
                     + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
                 return;
             }
-            const crawlValues = [300, 900, 1800, 3600, 10800, 21600];
-            menu.innerHTML = crawlValues.map(v => '<button type="button" data-w="' + v + '">' + formatSecondsWindowLabel(v) + '</button>').join('')
+            const crawlPresets = [
+                { label: '1分钟', value: 60, unit: 'minute' },
+                { label: '5分钟', value: 300, unit: 'minute' },
+                { label: '15分钟', value: 900, unit: 'minute' },
+                { label: '30分钟', value: 1800, unit: 'minute' },
+                { label: '1小时', value: 3600, unit: 'hour' },
+                { label: '3小时', value: 10800, unit: 'hour' },
+                { label: '6小时', value: 21600, unit: 'hour' }
+            ];
+            menu.innerHTML = crawlPresets.map(p => '<button type="button" data-w="' + p.value + '" data-unit="' + p.unit + '">' + p.label + '</button>').join('')
                 + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
         }
         buildWindowMenu();
@@ -3056,7 +3108,7 @@
             const parsed = parseWindowRaw(input.value);
             if (!parsed) {
                 syncWindowUI(); // 非法输入,回退显示
-                input.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
+                input.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
                 return;
             }
             if (parsed.all) selectWindow(0);
@@ -3068,9 +3120,16 @@
                 }
                 selectWindow(parsed.sensorSec / sensorWindowUnitSec());
                 syncWindowUI();
-            } else if (parsed.crawlSec != null) selectWindow(parsed.crawlSec);
-            // 输入后立即归一化:传感器只显示数值(单位在右侧选择),其他场景显示完整值
-            input.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
+            } else if (parsed.crawlSec != null) {
+                if (parsed.crawlUnit && parsed.crawlUnit !== crawlGranularity) {
+                    crawlGranularity = parsed.crawlUnit;
+                    buildWindowMenu();
+                }
+                selectWindow(parsed.crawlSec);
+                syncWindowUI();
+            }
+            // 输入后立即归一化:传感器/网页采集只显示数值(单位在右侧选择),商业显示完整值
+            input.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
         }
         document.getElementById('windowInput').addEventListener('change', commitWindowInput);
 
@@ -3085,7 +3144,7 @@
         if (wndUnitEl) {
             wndUnitEl.addEventListener('click', e => {
                 const btn = e.target.closest('button[data-unit]');
-                if (btn) setSensorWindowUnit(btn.dataset.unit);
+                if (btn) setWindowUnit(btn.dataset.unit);
             });
         }
         wndArrowEl.addEventListener('click', e => {
@@ -3118,10 +3177,15 @@
             const presetUnit = item.dataset.unit;
             if (item.dataset.w === 'all') {
                 selectWindow(0);
-            } else if (presetUnit && isSensor()) {
+            } else if (presetUnit && (isSensor() || isCrawl())) {
                 // 预设自带单位:先切到该单位,再按单位写入数值,避免裸数字落到错误单位
-                if (presetUnit !== telemetryGranularity) {
-                    telemetryGranularity = presetUnit;
+                if (isSensor()) {
+                    if (presetUnit !== telemetryGranularity) {
+                        telemetryGranularity = presetUnit;
+                        buildWindowMenu();
+                    }
+                } else if (presetUnit !== crawlGranularity) {
+                    crawlGranularity = presetUnit;
                     buildWindowMenu();
                 }
                 selectWindow(parseFloat(item.dataset.w));
@@ -3131,7 +3195,7 @@
             }
             // 程序化/键盘选择时输入框可能仍保持焦点,显式回写选中值,避免显示上一个档位
             if (document.activeElement === wndInputEl) {
-                wndInputEl.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
+                wndInputEl.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
             }
             setWindowMenu(false);
         });
@@ -3530,6 +3594,9 @@
                 windowInfo.style.display = active ? 'none' : '';
                 if (active && infoTipTarget === windowInfo) hideInfoTip();
             }
+            // 自定义区间下窗口组合框与单位分段一起隐藏,避免留下无归属的单位按钮
+            const unitGroup = document.getElementById('windowUnit');
+            if (unitGroup && active) unitGroup.style.display = 'none';
             const rangeTitle = document.getElementById('rangeTitle');
             if (rangeTitle) rangeTitle.textContent = active ? '日期时间区间' : '当前范围';
             const combo = document.getElementById('wndCombo');
@@ -3737,22 +3804,34 @@
             advanceTimer = setInterval(advanceChart, ms);
         }
 
-        // 窗口单位切换:秒/分钟(仅传感器实时;切换单位时保持绝对窗口时长不变)
-        function setSensorWindowUnit(unit) {
-            if (!isSensor() || customRangeActive || unit === telemetryGranularity) return;
-            const absSec = windowDurationSec();
-            telemetryGranularity = unit;
-            telemetryWindow = clampWindowValue(absSec / sensorWindowUnitSec());
-            sensorGranularity = unit;
-            sensorWindowSec = windowDurationSec();
-            lastTelWindow = telemetryWindow;
-            genTelemetryData();
-            syncWindowUI(true);
-            buildWindowMenu();
-            rebuildAllCharts(false);
-            restartTimer();
-            setAutoPlaying(true);
-            saveSettings();
+        // 窗口单位切换:传感器 秒/分钟,网页采集 分钟/小时;切换单位时保持绝对窗口时长不变
+        function setWindowUnit(unit) {
+            if (customRangeActive) return;
+            if (isSensor()) {
+                if (unit === telemetryGranularity) return;
+                const absSec = windowDurationSec();
+                telemetryGranularity = unit;
+                telemetryWindow = clampWindowValue(absSec / sensorWindowUnitSec());
+                sensorGranularity = unit;
+                sensorWindowSec = windowDurationSec();
+                lastTelWindow = telemetryWindow;
+                genTelemetryData();
+                syncWindowUI(true);
+                buildWindowMenu();
+                rebuildAllCharts(false);
+                restartTimer();
+                setAutoPlaying(true);
+                saveSettings();
+                return;
+            }
+            if (isCrawl()) {
+                if (unit === crawlGranularity) return;
+                // 网页采集的绝对窗口仍按秒保存,切单位只改变输入显示与预设
+                crawlGranularity = unit;
+                syncWindowUI(true);
+                buildWindowMenu();
+                saveSettings();
+            }
         }
 
         // 页头随场景切换:商业强调日粒度,传感器强调采样,网页采集强调桶宽与状态
@@ -3823,7 +3902,6 @@
 
             if (!targetBusiness) {
                 if (targetMetric === 'crawl') {
-                    telemetryGranularity = 'second';
                     telemetryWindow = clampWindowValue(crawlWindowSec);
                     metrics = CRAWL_METRICS.map(m => ({ ...m, data: [] }));
                 } else {
@@ -4573,10 +4651,61 @@
             el.classList.add('layout-enter');
         }
 
+        // 手机端合图:主图保持 900px 宽,放进可聚焦的横向滚动容器;分图时关闭
+        function syncChartViewport() {
+            const viewport = document.getElementById('chartViewport');
+            const hint = document.getElementById('chartPanHint');
+            if (!viewport || !hint) return;
+            const scrollable = !splitView && window.innerWidth <= 768;
+            const wasScrollable = viewport.classList.contains('is-scrollable');
+            viewport.classList.toggle('is-scrollable', scrollable);
+            hint.style.display = scrollable ? 'flex' : 'none';
+            if (scrollable) {
+                viewport.setAttribute('tabindex', '0');
+                viewport.setAttribute('role', 'region');
+                viewport.setAttribute('aria-label', '时间序列图表，可左右滚动查看完整图表');
+                if (!wasScrollable) viewport.scrollLeft = 0;
+            } else {
+                viewport.removeAttribute('tabindex');
+                viewport.removeAttribute('role');
+                viewport.removeAttribute('aria-label');
+            }
+            // 容器宽度在 254px 与 900px 之间切换,必须让 ECharts 重新测量画布
+            if (scrollable !== wasScrollable && typeof myChart !== 'undefined' && !splitView) {
+                requestAnimationFrame(() => myChart.resize());
+            }
+        }
+
+        // 宽图横向滚动:键盘左右键/Home/End 可达,不把内容只藏在触摸拖动后
+        const chartViewportEl = document.getElementById('chartViewport');
+        if (chartViewportEl) {
+            chartViewportEl.addEventListener('keydown', e => {
+                if (!chartViewportEl.classList.contains('is-scrollable')) return;
+                const step = Math.max(80, Math.round(chartViewportEl.clientWidth * 0.8));
+                if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    chartViewportEl.scrollLeft += step;
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    chartViewportEl.scrollLeft -= step;
+                } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    chartViewportEl.scrollLeft = 0;
+                } else if (e.key === 'End') {
+                    e.preventDefault();
+                    chartViewportEl.scrollLeft = chartViewportEl.scrollWidth;
+                }
+            });
+        }
+
         function applyLayout() {
             const split = shouldSplit();
-            if (split === splitView) return;
+            if (split === splitView) {
+                syncChartViewport();
+                return;
+            }
             splitView = split;
+            syncChartViewport();
             const motion = chartAnimation;
             if (split) {
                 // 分图:构建小表并交错淡入,主图淡出后隐藏
@@ -4836,6 +4965,18 @@
         // 主图(合图):框选放大;分图模式下主图隐藏,由各小表各自提供框选
         enableBoxZoom(chartDom, myChart, document.getElementById('chartWrap'), document.getElementById('chartWrap'));
 
+        // 主图容器尺寸变化(滚动条出现/宽图切换/断点)时自动重测,避免画布比容器宽出滚动条宽度
+        let mainChartResizeRaf = 0;
+        const mainChartResizeObserver = new ResizeObserver(() => {
+            if (mainChartResizeRaf) return;
+            mainChartResizeRaf = requestAnimationFrame(() => {
+                mainChartResizeRaf = 0;
+                if (splitView || chartDom.classList.contains('hidden') || chartDom.clientWidth <= 0) return;
+                myChart.resize();
+            });
+        });
+        mainChartResizeObserver.observe(chartDom);
+
         // 窗口缩放自适应(跨断点时按需重建小表以适配宽/窄屏配置)
         window.addEventListener('resize', () => {
             const wide = window.innerWidth >= GRID_TWO_COL_BP;
@@ -4854,6 +4995,7 @@
                 myChart.resize();
             }
             applyResponsiveGrid();
+            if (!splitView) syncAxisVisibility(); // 跨断点时轴间距/字体/右侧留白一起重算
         });
     </script>
 </body>
