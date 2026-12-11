@@ -31,6 +31,8 @@
 
 代理不通过公开代理列表或搜索获取：公共代理可能记录凭据、篡改内容或随时失效；按[代理登记](proxy-registry.md)使用本机登记、企业代理或询问用户。镜像/加速只解决取回，不修复解析冲突、构建或权限错误。
 
+`npm view <包> version` 这类查询取的是完整 packument（registry 的完整包文档，含版本清单、下载地址与 readme，可能数 MB），再从中取出单个字段；冷缓存、首次 DNS 与代理路线都会放大耗时，单次查询慢不能直接判成镜像故障。先看实际 registry 主机与配置来源（`npm config get registry`、`npm view <包> version --loglevel=http`），再对比绕过代理（`--noproxy <registry-host>` 或临时清空 `HTTP(S)_PROXY`）；npm 会读取环境变量代理，`npm config get proxy` 返回 null 不代表没走代理。只查最新版本时，可请求 registry 的 latest 清单（`https://<registry>/<包>/latest`，scoped 包按 registry 的路径编码规则），通常只有几 KB；已有缓存时 `npm view --offline` 可避免联网，但数据可能过期。镜像是否可用仍按本文件的固定版本索引与包文件两次核验，不用单次元数据查询的耗时下结论。
+
 ## 配置范围与临时覆盖
 
 优先检查项目声明的包管理器（如 `packageManager`、锁文件）及已安装版本，沿用现有工具。无锁文件、无 `packageManager` 约束且可自由选择时，Node.js 优先用 pnpm：安装用 `pnpm install`（有 `pnpm-lock.yaml` 时加 `--frozen-lockfile`），单次执行用 `pnpm dlx <pkg>` 代替 `npx <pkg>`。**全局工具不跟 pnpm 优先**：用 `npm i -g <pkg>`，pnpm 的全局 bin 目录默认不在 PATH（报 `ERR_PNPM_GLOBAL_BIN_DIR_NOT_IN_PATH`），装完还要改 shell 配置才可用，npm 的全局 bin 通常已在 PATH；只有目标环境已配置好 pnpm 全局 bin 或用户明确要求时才用 `pnpm add -g`。有锁文件或已声明工具时沿用现有工具，不删锁换管理器。单次参数优先于修改用户级配置；长期项目设置需要写明用途和适用环境，不能把本机代理地址提交进项目。
