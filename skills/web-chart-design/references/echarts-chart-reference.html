@@ -474,6 +474,88 @@
         input[type="datetime-local"]:focus::-webkit-calendar-picker-indicator {
             opacity: 0.9;
         }
+
+        /* ⓘ 说明浮层:替代原生 title,带标题/正文/箭头,自动翻转并夹取在视口内 */
+        #infoTip {
+            position: fixed;
+            z-index: 9999;
+            width: max-content;
+            max-width: min(320px, calc(100vw - 24px));
+            padding: 10px 12px 11px;
+            border-radius: 10px;
+            background: #0f172a;
+            color: #e2e8f0;
+            box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.5), 0 2px 8px rgba(15, 23, 42, 0.24);
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(4px);
+            transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+        }
+
+        #infoTip.is-open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        #infoTip[data-placement="bottom"] {
+            transform: translateY(-4px);
+        }
+
+        #infoTip[data-placement="bottom"].is-open {
+            transform: translateY(0);
+        }
+
+        .info-tip-head {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .info-tip-head svg {
+            width: 13px;
+            height: 13px;
+            color: #a5b4fc;
+        }
+
+        .info-tip-text {
+            font-size: 12px;
+            line-height: 1.65;
+            color: #cbd5e1;
+            text-wrap: pretty;
+        }
+
+        .info-tip-arrow {
+            position: absolute;
+            left: var(--arrow-x, 50%);
+            width: 9px;
+            height: 9px;
+            margin-left: -4.5px;
+            background: #0f172a;
+            transform: rotate(45deg);
+        }
+
+        /* 20px 视觉图标外扩 6px,触摸/点击命中区约 32px,不挤压相邻控件 */
+        .info-trigger::before {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 9999px;
+        }
+
+        #infoTip[data-placement="top"] .info-tip-arrow {
+            bottom: -4px;
+        }
+
+        #infoTip[data-placement="bottom"] .info-tip-arrow {
+            top: -4px;
+        }
     </style>
 </head>
 
@@ -613,14 +695,15 @@
                                     <button type="button" data-unit="minute" aria-pressed="true"
                                         class="cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">分钟</button>
                                 </div>
-                                <span id="windowInfo" tabindex="0" role="note" aria-label="时间窗口说明"
-                                    class="inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full text-slate-400 transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+                                <button type="button" id="windowInfo" aria-label="时间窗口说明" aria-expanded="false"
+                                    aria-controls="infoTip"
+                                    class="info-trigger relative inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-400 transition-colors hover:bg-slate-100 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
                                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                         aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                     </svg>
-                                </span>
+                                </button>
                                 <!-- 自定义日期时间生效时的模式指示:只显示「自定义区间」和退出,完整起止留在同组输入框与 tooltip -->
                                 <span id="customRangeChip"
                                     class="hidden items-center gap-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200">
@@ -644,14 +727,15 @@
                                 </span>
                                 <span class="inline-flex min-w-0 items-center gap-1">
                                     <span id="rangeDuration" class="whitespace-nowrap text-[11px] text-slate-400"></span>
-                                    <span id="rangeInfo" tabindex="0" role="note" aria-label="时间范围说明"
-                                        class="inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full text-slate-400 transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+                                    <button type="button" id="rangeInfo" aria-label="时间范围说明" aria-expanded="false"
+                                        aria-controls="infoTip" data-tip-placement="bottom"
+                                        class="info-trigger relative inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-400 transition-colors hover:bg-slate-100 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                             aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                         </svg>
-                                    </span>
+                                    </button>
                                 </span>
                                 <button id="rangeEditBtn" type="button" onclick="openCustomDatetimeEditor()"
                                     title="以当前范围为起点调整起止时间;会暂停自动推进"
@@ -1046,6 +1130,19 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- ⓘ 说明浮层:内容由 data-tip / data-tip-title 驱动,固定定位避免被面板裁切 -->
+    <div id="infoTip" role="tooltip" aria-hidden="true" data-placement="top">
+        <div class="info-tip-head">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span id="infoTipTitle">说明</span>
+        </div>
+        <div id="infoTipText" class="info-tip-text"></div>
+        <span class="info-tip-arrow" aria-hidden="true"></span>
     </div>
 
     <script>
@@ -2640,6 +2737,143 @@
             setOn(history, !!customRangeActive);
         }
 
+        // ⓘ 说明浮层:悬停/聚焦预览,点击固定;再次点击、点外部或 Esc 关闭
+        const infoTipEl = document.getElementById('infoTip');
+        const infoTipTitleEl = document.getElementById('infoTipTitle');
+        const infoTipTextEl = document.getElementById('infoTipText');
+        let infoTipTimer = null;
+        let infoTipTarget = null;
+        let infoTipPinned = false;
+
+        function positionInfoTip(target) {
+            if (!infoTipEl) return;
+            const r = target.getBoundingClientRect();
+            const gap = 10;
+            const margin = 8;
+            // 先归零再量尺寸,避免上一次位置影响翻转判断;max-content 宽度不随 left 变化
+            infoTipEl.style.left = '0px';
+            infoTipEl.style.top = '0px';
+            const tw = infoTipEl.offsetWidth;
+            const th = infoTipEl.offsetHeight;
+            const preferred = target.dataset.tipPlacement === 'bottom' ? 'bottom' : 'top';
+            let placement = preferred;
+            let top = placement === 'bottom' ? r.bottom + gap : r.top - th - gap;
+            if (top < margin || top + th > window.innerHeight - margin) {
+                placement = placement === 'bottom' ? 'top' : 'bottom';
+                top = placement === 'bottom' ? r.bottom + gap : r.top - th - gap;
+            }
+            if (top < margin) top = margin;
+            if (top + th > window.innerHeight - margin) {
+                top = Math.max(margin, window.innerHeight - th - margin);
+            }
+            let left = r.left + r.width / 2 - tw / 2;
+            left = Math.max(margin, Math.min(left, window.innerWidth - tw - margin));
+            infoTipEl.style.left = Math.round(left) + 'px';
+            infoTipEl.style.top = Math.round(top) + 'px';
+            infoTipEl.dataset.placement = placement;
+            const arrowX = Math.max(14, Math.min(r.left + r.width / 2 - left, tw - 14));
+            infoTipEl.style.setProperty('--arrow-x', Math.round(arrowX) + 'px');
+        }
+
+        function showInfoTip(target, immediate) {
+            if (!infoTipEl || !target) return;
+            const text = target.dataset.tip;
+            if (!text) return;
+            clearTimeout(infoTipTimer);
+            const open = () => {
+                if (infoTipTarget && infoTipTarget !== target) {
+                    infoTipTarget.setAttribute('aria-expanded', 'false');
+                }
+                infoTipTarget = target;
+                infoTipTitleEl.textContent = target.dataset.tipTitle || '说明';
+                infoTipTextEl.textContent = text;
+                infoTipEl.classList.add('is-open');
+                infoTipEl.setAttribute('aria-hidden', 'false');
+                target.setAttribute('aria-expanded', 'true');
+                positionInfoTip(target);
+                // 聚焦触发的滚动可能晚于 focusin:下一帧与 180ms 后各校正一次
+                requestAnimationFrame(() => {
+                    if (infoTipTarget === target) positionInfoTip(target);
+                });
+                setTimeout(() => {
+                    if (infoTipTarget === target) positionInfoTip(target);
+                }, 180);
+            };
+            if (immediate) open();
+            else infoTipTimer = setTimeout(open, 120);
+        }
+
+        function hideInfoTip() {
+            if (!infoTipEl) return;
+            clearTimeout(infoTipTimer);
+            if (infoTipTarget) infoTipTarget.setAttribute('aria-expanded', 'false');
+            infoTipTarget = null;
+            infoTipPinned = false;
+            infoTipEl.classList.remove('is-open');
+            infoTipEl.setAttribute('aria-hidden', 'true');
+        }
+
+        function toggleInfoTip(target) {
+            if (infoTipPinned && infoTipTarget === target) {
+                hideInfoTip();
+                return;
+            }
+            infoTipPinned = true;
+            if (infoTipTarget !== target || !infoTipEl.classList.contains('is-open')) {
+                showInfoTip(target, true);
+            }
+        }
+
+        document.addEventListener('mouseover', e => {
+            const target = e.target.closest && e.target.closest('[data-tip]');
+            if (target && !target.contains(e.relatedTarget) && !infoTipPinned) showInfoTip(target);
+        });
+        document.addEventListener('mouseout', e => {
+            const target = e.target.closest && e.target.closest('[data-tip]');
+            if (target && !target.contains(e.relatedTarget) && !infoTipPinned) hideInfoTip();
+        });
+        document.addEventListener('focusin', e => {
+            const target = e.target.closest && e.target.closest('[data-tip]');
+            if (!target) return;
+            if (infoTipTarget !== target) infoTipPinned = false;
+            showInfoTip(target, true);
+        });
+        document.addEventListener('focusout', e => {
+            if (e.target.closest && e.target.closest('[data-tip]')) hideInfoTip();
+        });
+        document.addEventListener('click', e => {
+            const target = e.target.closest && e.target.closest('[data-tip]');
+            if (!target) return;
+            e.preventDefault();
+            toggleInfoTip(target);
+        });
+        document.addEventListener('pointerdown', e => {
+            if (!infoTipEl.classList.contains('is-open')) return;
+            if (e.target.closest && e.target.closest('[data-tip]')) return;
+            hideInfoTip();
+        }, true);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') hideInfoTip();
+        });
+        // 滚动/缩放时跟随目标重新定位;目标移出视口再关闭,避免聚焦自动滚动把浮层误关
+        let infoTipRaf = 0;
+        function repositionInfoTip() {
+            infoTipRaf = 0;
+            if (!infoTipEl || !infoTipTarget || !infoTipEl.classList.contains('is-open')) return;
+            const r = infoTipTarget.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
+                hideInfoTip();
+                return;
+            }
+            positionInfoTip(infoTipTarget);
+        }
+        function scheduleInfoTipReposition() {
+            if (infoTipRaf) return;
+            infoTipRaf = requestAnimationFrame(repositionInfoTip);
+        }
+        window.addEventListener('scroll', scheduleInfoTipReposition, true);
+        window.addEventListener('resize', scheduleInfoTipReposition);
+
         function syncWindowUI(forceInput) {
             const isTel = dataSource === 'telemetry';
             const wndFull = document.getElementById('wndFull');
@@ -2690,7 +2924,8 @@
                 } else {
                     infoText = '组合框：可直接输入数值（裸数字按分钟），如 30；也可输入 90秒、2小时，或点箭头选择预设。输入后按 Enter 或点击空白处生效。';
                 }
-                windowInfo.title = infoText;
+                windowInfo.dataset.tip = infoText;
+                windowInfo.dataset.tipTitle = '时间窗口';
                 windowInfo.setAttribute('aria-label', '时间窗口说明：' + infoText);
             }
             if (forceInput || document.activeElement !== wndInput) {
@@ -3074,7 +3309,8 @@
                 } else {
                     infoText = '当前范围共 ' + pointTimes.length + ' 天，按天取点；起止日期按天对齐。';
                 }
-                infoEl.title = infoText;
+                infoEl.dataset.tip = infoText;
+                infoEl.dataset.tipTitle = '范围说明';
                 infoEl.setAttribute('aria-label', '时间范围说明：' + infoText);
             }
             syncCustomRangeUI(); // 设置面板内自定义芯片随首尾点同步(推进滚动时文案随之更新)
@@ -3290,7 +3526,10 @@
             const editBtn = document.getElementById('rangeEditBtn');
             if (editBtn) editBtn.style.display = active ? 'none' : '';
             const windowInfo = document.getElementById('windowInfo');
-            if (windowInfo) windowInfo.style.display = active ? 'none' : '';
+            if (windowInfo) {
+                windowInfo.style.display = active ? 'none' : '';
+                if (active && infoTipTarget === windowInfo) hideInfoTip();
+            }
             const rangeTitle = document.getElementById('rangeTitle');
             if (rangeTitle) rangeTitle.textContent = active ? '日期时间区间' : '当前范围';
             const combo = document.getElementById('wndCombo');
