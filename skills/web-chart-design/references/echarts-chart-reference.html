@@ -26,9 +26,11 @@
   · 网页采集:源样本固定每 1 秒累积,实时/历史都不显示采集频率;桶宽 B 决定
     显示点与新点节奏。状态计数按桶求和,耗时/队列按桶取均值。
   · 顶部「实时 / 历史」只对传感器与网页采集出现:历史由绝对起止区间定义,
-    进入后默认静态暂停;点「继续推进」才按桶宽演示快放。
-  · 窗口/桶宽数字参数用下拉 + 手输;桶宽不能细于源分辨率;实时网页采集的
-    桶宽不能大于窗口;超出渲染预算时拒绝并说明原因,不静默降采样。
+    进入后默认静态暂停;点「继续推进」才按桶宽演示快放。相对窗口在同组
+    只读回显实际起止与跨度,点「调整」才切换为可编辑起止。
+  · 窗口/桶宽数字参数用组合框(下拉 + 手输);传感器窗口用显式秒/分钟单位,
+    支持 30秒/90秒/1分30秒;裸数字按当前可见单位解释。桶宽不能细于源分辨率;
+    实时网页采集的桶宽不能大于窗口;超出渲染预算时拒绝并说明原因,不静默降采样。
 
 【控件按场景显隐】
   · 商业营收:时间窗口/日期区间、分图、图线样式、波动、滚轮;无采集频率、无聚合粒度。
@@ -156,6 +158,18 @@
         }
 
         /* 自定义下拉菜单(窗口 / 采集频率共用) */
+        #windowMenu {
+            max-height: 18rem;
+            overflow-y: auto;
+        }
+
+        #windowUnit button[aria-pressed="true"] {
+            background: #fff;
+            color: #4f46e5;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+            font-weight: 600;
+        }
+
         #windowMenu button,
         #collectIntervalMenu button {
             display: block;
@@ -358,6 +372,52 @@
             gap: 6px 10px;
         }
 
+        /* 时间窗口与当前范围:宽屏并排,窄屏上下堆叠;只读范围用浅底虚线框区别于可编辑输入 */
+        .time-window-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .time-window-main,
+        .time-range-panel {
+            min-width: 0;
+        }
+
+        .time-range-panel {
+            width: 100%;
+            max-width: 36rem;
+        }
+
+        @media (min-width: 960px) {
+            .time-window-layout {
+                flex-direction: row;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 8px 24px;
+            }
+
+            .time-range-panel {
+                flex: 0 1 36rem;
+                width: 36rem;
+            }
+        }
+
+        .date-range-readout-value {
+            min-width: 0;
+            padding: 4px 8px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         .date-range-hint {
             grid-column: 1 / -1;
         }
@@ -467,16 +527,6 @@
                 </button>
                 <button id="btnAutoPlay" onclick="toggleAutoPlay()"
                     class="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 text-indigo-600 text-xs rounded-lg transition-colors border border-slate-200">暂停推进</button>
-                <!-- 窗口单位(仅传感器实时):按秒 / 按分钟 -->
-                <div id="simGroup" class="flex items-center gap-1.5" style="display:none">
-                    <span class="text-xs text-slate-500 whitespace-nowrap">窗口单位</span>
-                    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-                        <button onclick="setSimFrequency(true)" id="freqSec"
-                            class="px-2 py-1 text-xs font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600">秒</button>
-                        <button onclick="setSimFrequency(false)" id="freqMin"
-                            class="px-2 py-1 text-xs font-medium rounded-md transition-all text-slate-600">分钟</button>
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -525,68 +575,107 @@
         <div id="settingsPanel" class="w-full mt-1 mb-1 overflow-hidden">
             <div class="collapse-inner">
                 <div class="border border-slate-200 rounded-lg bg-slate-50/70 p-2.5 flex flex-col gap-2">
-                    <!-- 时间窗口(置于设置面板):商业=全览持续增长 /「最近 N天」滚动;传感器与网页采集=「最近 N秒/分钟/小时」滚动。
-                         自定义日期时间生效期间本组隐藏,原位改为自定义区间芯片;见下方日期时间区间组 -->
-                    <div class="flex flex-col gap-2">
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                            <span class="text-xs font-semibold text-slate-700">时间窗口</span>
-                            <span id="windowHint" class="text-[11px] text-slate-400">实时滚动窗口;切到「历史」后由绝对起止区间定义</span>
-                        </div>
-                        <div id="wndGroup" class="flex flex-wrap items-center gap-2">
-                            <button onclick="selectWindow(0)" id="wndFull"
-                                class="px-3 py-1.5 bg-white text-indigo-600 text-xs font-medium rounded-lg border border-slate-300 shadow-sm">全览</button>
-                            <!-- 自定义下拉(替代原生 datalist,避免双箭头):可下拉选择,也可直接输入数值;末尾含自定义日期时间入口 -->
-                            <div id="wndCombo"
-                                class="relative flex items-center gap-1 bg-white px-3 py-1.5 rounded-lg border border-slate-300 shadow-sm">
-                                <span id="wndPrefix" class="text-xs text-slate-500 whitespace-nowrap">最近</span>
-                                <input id="windowInput" value="" placeholder="如 7 天" onfocus="this.select()"
-                                    class="bg-transparent text-xs outline-none text-slate-700 w-20 pr-6">
-                                <button id="windowArrow" type="button" aria-label="选择窗口"
-                                    class="absolute right-1 flex items-center justify-center w-5 h-5 text-slate-400 hover:text-indigo-600">
-                                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M19 9l-7 7-7-7"></path>
-                                    </svg>
-                                </button>
-                                <div id="windowMenu"
-                                    class="hidden absolute top-full left-0 right-0 mt-1 z-20 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
-                                </div>
+                    <!-- 时间窗口 + 当前范围:宽屏并排(窗口在左,范围为右),窄屏上下堆叠。
+                         相对窗口生效时同组只读回显实际起止;点「调整」进入自定义/历史,同一位置换成可编辑起止。
+                         自定义日期时间生效期间窗口控件隐藏,原位改为自定义区间芯片。 -->
+                    <div class="time-window-layout">
+                        <div class="time-window-main flex flex-col gap-2">
+                            <div class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1.5">
+                                <span class="text-xs font-semibold text-slate-700">时间窗口</span>
+                                <span id="windowHint" class="text-[11px] text-slate-400">实时滚动窗口;实际范围只读回显,点「调整」改为固定区间</span>
                             </div>
-                            <!-- 自定义日期时间生效时的模式指示:只显示「自定义区间」和退出,完整起止留在输入框与 tooltip -->
-                            <span id="customRangeChip"
-                                class="hidden items-center gap-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200">
-                                <span>自定义区间</span>
-                                <button type="button" onclick="exitCustomRange()" aria-label="退出自定义区间"
-                                    title="退出自定义区间,按最近窗口重新锚定"
-                                    class="flex items-center justify-center w-4 h-4 rounded-full hover:bg-indigo-200 text-indigo-500 leading-none">✕</button>
-                            </span>
+                            <div id="wndGroup" class="flex flex-wrap items-center gap-2">
+                                <button onclick="selectWindow(0)" id="wndFull"
+                                    class="px-3 py-1.5 bg-white text-indigo-600 text-xs font-medium rounded-lg border border-slate-300 shadow-sm">全览</button>
+                                <!-- 自定义下拉(替代原生 datalist,避免双箭头):可下拉选择,也可直接输入数值;末尾含自定义日期时间入口 -->
+                                <div id="wndCombo"
+                                    class="relative flex items-center gap-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-300 shadow-sm">
+                                    <span id="wndPrefix" class="text-xs text-slate-500 whitespace-nowrap">最近</span>
+                                    <input id="windowInput" value="" placeholder="如 7 天" onfocus="this.select()"
+                                        aria-describedby="windowInfo"
+                                        class="bg-transparent text-xs outline-none text-slate-700 w-10">
+                                    <button id="windowArrow" type="button" aria-label="选择窗口" title="选择窗口预设"
+                                        class="flex h-5 w-5 shrink-0 items-center justify-center border-l border-slate-200 text-slate-400 hover:text-indigo-600">
+                                        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 9l-7 7-7-7"></path>
+                                        </svg>
+                                    </button>
+                                    <div id="windowMenu"
+                                        class="hidden absolute top-full left-0 right-0 mt-1 z-20 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
+                                    </div>
+                                </div>
+                                <div id="windowUnit" role="group" aria-label="时间窗口单位"
+                                    class="flex items-center rounded-md bg-slate-100 p-0.5" style="display:none">
+                                    <button type="button" data-unit="second" aria-pressed="false"
+                                        class="cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">秒</button>
+                                    <button type="button" data-unit="minute" aria-pressed="true"
+                                        class="cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">分钟</button>
+                                </div>
+                                <span id="windowInfo" tabindex="0" role="note" aria-label="时间窗口说明"
+                                    class="inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full text-slate-400 transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                        aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </span>
+                                <!-- 自定义日期时间生效时的模式指示:只显示「自定义区间」和退出,完整起止留在同组输入框与 tooltip -->
+                                <span id="customRangeChip"
+                                    class="hidden items-center gap-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200">
+                                    <span>自定义区间</span>
+                                    <button type="button" onclick="exitCustomRange()" aria-label="退出自定义区间"
+                                        title="退出自定义区间,按最近窗口重新锚定"
+                                        class="flex items-center justify-center w-4 h-4 rounded-full hover:bg-indigo-200 text-indigo-500 leading-none">✕</button>
+                                </span>
+                            </div>
                         </div>
-                    </div>
-                    <!-- 日期时间区间(两模式共用,置于设置面板;仅自定义生效时显示):内联起止输入 + 精度/跨度提示;
-                         秒级精度(step=1);改起止按绝对区间重建并暂停,与窗口预设/滑条同属一条时间轴 -->
-                    <div id="datetimeGroup" class="flex flex-col gap-2" style="display:none">
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span class="text-xs font-semibold text-slate-700">日期时间区间</span>
-                            <span id="rangePrecisionBadge"
-                                class="inline-flex h-5 items-center rounded border border-slate-200 px-1.5 text-[10px] font-medium text-slate-500"
-                                title="输入精度到秒,按采样间隔对齐端点">
-                                <span id="rangePrecisionText">秒级</span>
-                            </span>
-                            <span id="rangeDuration" class="text-[11px] text-slate-400"></span>
-                        </div>
-                        <div id="dateGroup" class="date-range-grid" style="display:none">
-                            <input type="datetime-local" id="startDate" step="1" value="2026-08-01T00:00:00"
-                                aria-label="开始日期时间" title="开始日期时间(精确到秒);修改后按新区间重建并暂停推进"
-                                onclick="openDatePicker(this)" class="date-range-input">
-                            <!-- 窄屏向下,sm 起向右 -->
-                            <span class="date-range-arrow flex w-6 rotate-90 items-center justify-center text-sm sm:rotate-0"
-                                aria-hidden="true">→</span>
-                            <input type="datetime-local" id="endDate" step="1" value="2026-08-13T00:00:00"
-                                aria-label="结束日期时间" title="结束日期时间(精确到秒);修改后按新区间重建并暂停推进"
-                                onclick="openDatePicker(this)" class="date-range-input">
-                            <span id="rangeHint" class="date-range-hint hidden text-[11px] font-medium text-amber-600"
-                                role="alert"></span>
+                        <!-- 当前范围/日期时间区间:相对窗口下只读回显实际起止与跨度;自定义下切换为可编辑起止。
+                             秒级精度(step=1);改起止按绝对区间重建并暂停,与窗口预设/滑条同属一条时间轴 -->
+                        <div id="rangePanel" class="time-range-panel flex flex-col gap-2" role="group"
+                            aria-labelledby="rangeTitle">
+                            <div class="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1">
+                                <span id="rangeTitle" class="text-xs font-semibold text-slate-700">当前范围</span>
+                                <span id="rangePrecisionBadge"
+                                    class="inline-flex h-5 items-center rounded border border-slate-200 px-1.5 text-[10px] font-medium text-slate-500"
+                                    title="输入精度到秒,按采样间隔对齐端点">
+                                    <span id="rangePrecisionText">秒级</span>
+                                </span>
+                                <span class="inline-flex min-w-0 items-center gap-1">
+                                    <span id="rangeDuration" class="whitespace-nowrap text-[11px] text-slate-400"></span>
+                                    <span id="rangeInfo" tabindex="0" role="note" aria-label="时间范围说明"
+                                        class="inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full text-slate-400 transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                            aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                    </span>
+                                </span>
+                                <button id="rangeEditBtn" type="button" onclick="openCustomDatetimeEditor()"
+                                    title="以当前范围为起点调整起止时间;会暂停自动推进"
+                                    class="ml-auto inline-flex items-center rounded-md border border-indigo-200 bg-white px-2 py-1 text-[11px] font-medium text-indigo-600 transition-colors hover:border-indigo-300 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">调整</button>
+                            </div>
+                            <div id="rangeReadout" class="date-range-grid" role="group" aria-label="当前实际时间范围">
+                                <span id="rangeStartText" class="date-range-readout-value">--</span>
+                                <span class="date-range-arrow flex w-6 rotate-90 items-center justify-center text-sm sm:rotate-0"
+                                    aria-hidden="true">→</span>
+                                <span id="rangeEndText" class="date-range-readout-value">--</span>
+                            </div>
+                            <div id="dateGroup" class="date-range-grid" style="display:none">
+                                <input type="datetime-local" id="startDate" step="1" value="2026-08-01T00:00:00"
+                                    aria-label="开始日期时间" title="开始日期时间(精确到秒);修改后按新区间重建并暂停推进"
+                                    onclick="openDatePicker(this)" class="date-range-input">
+                                <!-- 窄屏向下,sm 起向右 -->
+                                <span class="date-range-arrow flex w-6 rotate-90 items-center justify-center text-sm sm:rotate-0"
+                                    aria-hidden="true">→</span>
+                                <input type="datetime-local" id="endDate" step="1" value="2026-08-13T00:00:00"
+                                    aria-label="结束日期时间" title="结束日期时间(精确到秒);修改后按新区间重建并暂停推进"
+                                    onclick="openDatePicker(this)" class="date-range-input">
+                                <span id="rangeHint" class="date-range-hint hidden text-[11px] font-medium text-amber-600"
+                                    role="alert"></span>
+                            </div>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t border-slate-200 pt-2">
@@ -881,7 +970,10 @@
                                             class="font-medium text-slate-600">网页采集</strong>:采集频率整组隐藏;实时与历史都以聚合粒度为主控,源数据固定 1 秒。</span>
                                 </li>
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>顶部「实时 / 历史」只对传感器与网页采集出现;历史由绝对起止区间定义,日期输入只在该模式下显示。</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>顶部「实时 / 历史」只对传感器与网页采集出现;历史由绝对起止区间定义。相对窗口下同组只读回显实际范围,点「调整」才进入可编辑区间。</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>时间窗口是组合框:传感器先选秒/分钟再输入数字,也可直接输入 90秒/1分30秒;裸数字按右侧单位解释。商业按天、网页采集按分钟解释裸数字。</span>
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>传感器与网页采集历史最多 24 小时;结束时间晚于当前时间或起止不完整时拒绝并恢复当前区间。</span>
@@ -1059,17 +1151,6 @@
             bS.classList.toggle('shadow-sm', smoothMode);
             bS.classList.toggle('text-indigo-600', smoothMode);
             bS.classList.toggle('text-slate-600', !smoothMode);
-            const perSec = telemetryGranularity === 'second';
-            const bF = document.getElementById('freqSec');
-            const bM = document.getElementById('freqMin');
-            bF.classList.toggle('bg-white', perSec);
-            bF.classList.toggle('shadow-sm', perSec);
-            bF.classList.toggle('text-indigo-600', perSec);
-            bF.classList.toggle('text-slate-600', !perSec);
-            bM.classList.toggle('bg-white', !perSec);
-            bM.classList.toggle('shadow-sm', !perSec);
-            bM.classList.toggle('text-indigo-600', !perSec);
-            bM.classList.toggle('text-slate-600', perSec);
             const chk = document.getElementById('chkSplit');
             chk.checked = splitView;
             chk.classList.toggle('opacity-100', true);
@@ -2482,12 +2563,30 @@
         }
         function formatSecondsWindowLabel(sec) {
             if (sec >= 3600) return formatWindowNumber(sec / 3600) + '小时';
-            return formatWindowNumber(sec / 60) + '分钟';
+            const minutes = Math.floor(sec / 60);
+            const seconds = formatWindowNumber(sec - minutes * 60);
+            if (minutes > 0 && seconds > 0) return minutes + '分' + seconds + '秒';
+            if (minutes > 0) return minutes + '分钟';
+            return formatWindowNumber(sec) + '秒';
+        }
+        // 复合时长 x分y秒:自描述单位,供只读摘要和提示使用
+        function formatCompoundDuration(sec) {
+            sec = Math.max(0, Number(sec) || 0);
+            const hours = Math.floor(sec / 3600);
+            const minutes = Math.floor((sec % 3600) / 60);
+            const seconds = formatWindowNumber(sec % 60);
+            if (hours > 0) return hours + '小时' + (minutes ? minutes + '分' : '') + (seconds ? seconds + '秒' : '');
+            if (minutes > 0 && seconds > 0) return minutes + '分' + seconds + '秒';
+            if (minutes > 0) return minutes + '分钟';
+            return seconds + '秒';
+        }
+        function formatWindowInputNumber() {
+            return String(formatWindowNumber(telemetryWindow));
         }
         function formatWindowInputValue() {
             if (isBusiness()) return scrollMode ? windowDays + '天' : '全览';
             if (isSensor()) {
-                return formatWindowNumber(telemetryWindow) + (telemetryGranularity === 'minute' ? '分钟' : '秒');
+                return formatWindowInputNumber() + (telemetryGranularity === 'minute' ? '分钟' : '秒');
             }
             return formatSecondsWindowLabel(telemetryWindow);
         }
@@ -2495,6 +2594,19 @@
             const s = String(raw || '').trim();
             if (!s) return null;
             if (isBusiness() && /全览/.test(s)) return { all: true };
+            // 复合时长 x分y秒:自描述单位,优先于单值解析
+            if (!isBusiness()) {
+                const minMatch = /(\d+(?:\.\d+)?)\s*(?:分钟|分|min|m)/i.exec(s);
+                const secMatch = /(\d+(?:\.\d+)?)\s*(?:秒|s)/i.exec(s);
+                if (minMatch && secMatch) {
+                    const totalSec = parseFloat(minMatch[1]) * 60 + parseFloat(secMatch[1]);
+                    if (isSensor()) {
+                        const unit = Math.abs(totalSec % 60) < 1e-9 ? 'minute' : 'second';
+                        return { sensorSec: totalSec, sensorUnit: unit };
+                    }
+                    return { crawlSec: totalSec };
+                }
+            }
             const num = parseFloat(s.replace(/,/g, ''));
             if (!Number.isFinite(num) || num <= 0) return null;
             if (isBusiness()) return { days: Math.max(1, Math.round(num)) };
@@ -2503,9 +2615,9 @@
             else if (/分钟|分|min/i.test(s)) unitSec = 60;
             else if (/秒|s/i.test(s)) unitSec = 1;
             if (isSensor()) {
-                const currentUnit = sensorWindowUnitSec();
-                const absSec = num * (unitSec || currentUnit);
-                return { sensorValue: absSec / currentUnit };
+                const targetUnit = unitSec || sensorWindowUnitSec();
+                const targetGranularity = targetUnit === 1 ? 'second' : 'minute';
+                return { sensorSec: num * targetUnit, sensorUnit: targetGranularity };
             }
             // 网页采集:裸数字按分钟理解,也接受秒/小时后缀
             return { crawlSec: num * (unitSec || 60) };
@@ -2528,7 +2640,7 @@
             setOn(history, !!customRangeActive);
         }
 
-        function syncWindowUI() {
+        function syncWindowUI(forceInput) {
             const isTel = dataSource === 'telemetry';
             const wndFull = document.getElementById('wndFull');
             wndFull.style.display = isTel ? 'none' : ''; // 传感器/网页采集无「全览」(始终滚动)
@@ -2541,18 +2653,49 @@
             if (wndPrefix) wndPrefix.textContent = (isBusiness() && !scrollMode) ? '窗口' : '最近';
             const windowHint = document.getElementById('windowHint');
             if (windowHint) {
-                windowHint.textContent = isBusiness()
-                    ? '与日期时间区间同一时间轴,最后操作为准'
-                    : '实时滚动窗口;切到「历史」后由绝对起止区间定义';
+                if (isBusiness()) {
+                    windowHint.textContent = '与时间范围同一时间轴,最后操作为准';
+                } else if (customRangeActive) {
+                    windowHint.textContent = '固定区间;退出后恢复实时滚动窗口';
+                } else {
+                    windowHint.textContent = '实时滚动窗口;实际范围只读回显,点「调整」改为固定区间';
+                }
             }
+            // 传感器把单位做成组合框内的显式选择;商业/网页采集仍由文本值自带单位
+            const unitGroup = document.getElementById('windowUnit');
+            if (unitGroup) {
+                const showUnit = isSensor();
+                unitGroup.style.display = showUnit ? 'flex' : 'none';
+                unitGroup.querySelectorAll('button[data-unit]').forEach(btn => {
+                    btn.setAttribute('aria-pressed', btn.dataset.unit === telemetryGranularity ? 'true' : 'false');
+                });
+            }
+            wndInput.classList.toggle('w-10', isSensor());
+            wndInput.classList.toggle('w-20', !isSensor());
             if (isBusiness()) {
                 wndInput.placeholder = '如 14天';
             } else if (isSensor()) {
-                wndInput.placeholder = telemetryGranularity === 'minute' ? '如 5分钟' : '如 60秒';
+                wndInput.placeholder = '数值';
             } else {
                 wndInput.placeholder = '如 30分钟';
             }
-            if (document.activeElement !== wndInput) wndInput.value = formatWindowInputValue();
+            // 组合框提示:说明单位语义、复合时长和直接输入
+            const windowInfo = document.getElementById('windowInfo');
+            if (windowInfo) {
+                let infoText;
+                if (isBusiness()) {
+                    infoText = '组合框：可直接输入天数（裸数字按天），如 7；也可输入 7天/全览，或点箭头选择预设。输入后按 Enter 或点击空白处生效。';
+                } else if (isSensor()) {
+                    infoText = '组合框：点「秒 / 分钟」切换单位，再输入数字；也可直接输入 90秒、1分30秒、1.5分钟，组件会自动切换单位。输入后按 Enter 或点击空白处生效。';
+                } else {
+                    infoText = '组合框：可直接输入数值（裸数字按分钟），如 30；也可输入 90秒、2小时，或点箭头选择预设。输入后按 Enter 或点击空白处生效。';
+                }
+                windowInfo.title = infoText;
+                windowInfo.setAttribute('aria-label', '时间窗口说明：' + infoText);
+            }
+            if (forceInput || document.activeElement !== wndInput) {
+                wndInput.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
+            }
             syncCollectIntervalUI(); // 窗口变化后同步「窗口约 N 点」提示
             syncCustomRangeUI(); // 自定义区间生效时设置面板内改显示自定义芯片,与「最近」互斥
         }
@@ -2569,9 +2712,29 @@
             }
             if (isSensor()) {
                 const perMinute = telemetryGranularity === 'minute';
-                const values = perMinute ? [1, 5, 15, 30, 60] : [30, 60, 300, 900, 1800, 3600];
-                const unit = perMinute ? '分钟' : '秒';
-                menu.innerHTML = values.map(v => '<button type="button" data-w="' + v + '">' + v + unit + '</button>').join('')
+                // 分钟单位也给出秒级档位:值仍按当前单位写入,标签按可读单位显示
+                const presets = perMinute
+                    ? [
+                        { label: '30秒', value: 30, unit: 'second' },
+                        { label: '45秒', value: 45, unit: 'second' },
+                        { label: '1分钟', value: 1, unit: 'minute' },
+                        { label: '90秒', value: 90, unit: 'second' },
+                        { label: '2分钟', value: 2, unit: 'minute' },
+                        { label: '5分钟', value: 5, unit: 'minute' },
+                        { label: '15分钟', value: 15, unit: 'minute' },
+                        { label: '30分钟', value: 30, unit: 'minute' },
+                        { label: '60分钟', value: 60, unit: 'minute' }
+                    ]
+                    : [
+                        { label: '30秒', value: 30, unit: 'second' },
+                        { label: '60秒', value: 60, unit: 'second' },
+                        { label: '90秒', value: 90, unit: 'second' },
+                        { label: '5分钟', value: 5, unit: 'minute' },
+                        { label: '15分钟', value: 15, unit: 'minute' },
+                        { label: '30分钟', value: 30, unit: 'minute' },
+                        { label: '60分钟', value: 60, unit: 'minute' }
+                    ];
+                menu.innerHTML = presets.map(p => '<button type="button" data-w="' + p.value + '" data-unit="' + p.unit + '">' + p.label + '</button>').join('')
                     + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
                 return;
             }
@@ -2653,24 +2816,42 @@
         }
 
         // 下拉选择或自定义填写(支持 "45天" / "60秒" / "30分钟" / "2小时" / "全览")
-        document.getElementById('windowInput').addEventListener('change', () => {
-            const parsed = parseWindowRaw(document.getElementById('windowInput').value);
+        function commitWindowInput() {
+            const input = document.getElementById('windowInput');
+            const parsed = parseWindowRaw(input.value);
             if (!parsed) {
                 syncWindowUI(); // 非法输入,回退显示
+                input.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
                 return;
             }
             if (parsed.all) selectWindow(0);
             else if (parsed.days != null) selectWindow(parsed.days);
-            else if (parsed.sensorValue != null) selectWindow(parsed.sensorValue);
-            else if (parsed.crawlSec != null) selectWindow(parsed.crawlSec);
-        });
+            else if (parsed.sensorSec != null) {
+                if (parsed.sensorUnit && parsed.sensorUnit !== telemetryGranularity) {
+                    telemetryGranularity = parsed.sensorUnit;
+                    buildWindowMenu();
+                }
+                selectWindow(parsed.sensorSec / sensorWindowUnitSec());
+                syncWindowUI();
+            } else if (parsed.crawlSec != null) selectWindow(parsed.crawlSec);
+            // 输入后立即归一化:传感器只显示数值(单位在右侧选择),其他场景显示完整值
+            input.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
+        }
+        document.getElementById('windowInput').addEventListener('change', commitWindowInput);
 
         // 3.5 自定义下拉菜单:点击箭头/输入框展开,选择后收起(仅一个 ▾ 箭头)
         const wndInputEl = document.getElementById('windowInput');
         const wndArrowEl = document.getElementById('windowArrow');
         const wndMenuEl = document.getElementById('windowMenu');
+        const wndUnitEl = document.getElementById('windowUnit');
         function setWindowMenu(open) {
             wndMenuEl.classList.toggle('hidden', !open);
+        }
+        if (wndUnitEl) {
+            wndUnitEl.addEventListener('click', e => {
+                const btn = e.target.closest('button[data-unit]');
+                if (btn) setSensorWindowUnit(btn.dataset.unit);
+            });
         }
         wndArrowEl.addEventListener('click', e => {
             e.stopPropagation();
@@ -2684,6 +2865,10 @@
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 setWindowMenu(true);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                commitWindowInput();
+                setWindowMenu(false);
             }
         });
         wndMenuEl.addEventListener('click', e => {
@@ -2695,10 +2880,23 @@
             }
             const item = e.target.closest('[data-w]');
             if (!item) return;
+            const presetUnit = item.dataset.unit;
             if (item.dataset.w === 'all') {
                 selectWindow(0);
+            } else if (presetUnit && isSensor()) {
+                // 预设自带单位:先切到该单位,再按单位写入数值,避免裸数字落到错误单位
+                if (presetUnit !== telemetryGranularity) {
+                    telemetryGranularity = presetUnit;
+                    buildWindowMenu();
+                }
+                selectWindow(parseFloat(item.dataset.w));
+                syncWindowUI();
             } else {
-                selectWindow(parseInt(item.dataset.w, 10));
+                selectWindow(parseFloat(item.dataset.w));
+            }
+            // 程序化/键盘选择时输入框可能仍保持焦点,显式回写选中值,避免显示上一个档位
+            if (document.activeElement === wndInputEl) {
+                wndInputEl.value = isSensor() ? formatWindowInputNumber() : formatWindowInputValue();
             }
             setWindowMenu(false);
         });
@@ -2820,7 +3018,7 @@
             if (hint) { hint.textContent = ''; hint.classList.add('hidden'); }
         }
 
-        // 起止输入与区间文案始终同步为实际首尾点时刻(pointTimes),不回显未对齐的所选值;
+        // 起止输入、只读范围与区间文案始终同步为实际首尾点时刻(pointTimes),不回显未对齐的所选值;
         // 推进刷新时用户正在编辑的起止输入不被覆盖;应用/恢复区间时传 force=true 强制回写实际端点
         function syncRangeInputsFromPoints(force) {
             if (!pointTimes || !pointTimes.length) return;
@@ -2829,8 +3027,20 @@
             const active = document.activeElement;
             const last = pointTimes[pointTimes.length - 1];
             const endPoint = (dataSource === 'telemetry' && customRangeActive && rangeEndMs != null) ? rangeEndMs : last;
+            const startDisplay = fmtRangeDisplay(pointTimes[0]);
+            const endDisplay = fmtRangeDisplay(endPoint);
             if (force || active !== startEl) startEl.value = fmtRangeInput(pointTimes[0]);
             if (force || active !== endEl) endEl.value = fmtRangeInput(endPoint);
+            // 相对窗口下同组只读回显同一组实际端点;自定义下该区域换成可编辑输入
+            const startTextEl = document.getElementById('rangeStartText');
+            const endTextEl = document.getElementById('rangeEndText');
+            if (startTextEl) startTextEl.textContent = startDisplay;
+            if (endTextEl) endTextEl.textContent = endDisplay;
+            const readoutEl = document.getElementById('rangeReadout');
+            if (readoutEl) {
+                readoutEl.title = startDisplay + ' ~ ' + endDisplay;
+                readoutEl.setAttribute('aria-label', '当前实际时间范围 ' + startDisplay + ' 至 ' + endDisplay + ';点「调整」可编辑');
+            }
             // 历史区间按桶宽覆盖,相对窗口按首尾采样点跨度;推进刷新时用户正在编辑的输入不被覆盖
             const durationEl = document.getElementById('rangeDuration');
             if (durationEl) {
@@ -2839,11 +3049,33 @@
                         const covered = pointTimes.length * activeBucketSec * 1000;
                         durationEl.textContent = pointTimes.length + ' 点 · 覆盖 ' + fmtRangeDuration(covered);
                     } else {
-                        durationEl.textContent = pointTimes.length + ' 点 · 跨度 ' + fmtRangeDuration(last - pointTimes[0]);
+                        durationEl.textContent = pointTimes.length + ' 点 · 窗口 ' + formatWindowInputValue();
                     }
                 } else {
                     durationEl.textContent = '共 ' + pointTimes.length + ' 天';
                 }
+            }
+            // 首末点跨度比窗口时长少一个采样间隔;用 info 提示解释,避免把 14:59 误认为窗口少了 1 秒
+            const infoEl = document.getElementById('rangeInfo');
+            if (infoEl) {
+                let infoText;
+                if (dataSource === 'telemetry') {
+                    const n = pointTimes.length;
+                    const span = last - pointTimes[0];
+                    if (customRangeActive) {
+                        infoText = '区间共 ' + n + ' 点，按 ' + bucketLabel(activeBucketSec) + '/点聚合，覆盖 ' + fmtRangeDuration(n * activeBucketSec * 1000) + '。';
+                    } else {
+                        const perPoint = isCrawl() ? bucketLabel(activeBucketSec) : collectIntervalLabel(collectInterval);
+                        const windowLabel = formatWindowInputValue();
+                        const compound = formatCompoundDuration(windowDurationSec());
+                        const windowDisplay = compound !== windowLabel ? windowLabel + '（' + compound + '）' : windowLabel;
+                        infoText = '窗口 ' + windowDisplay + '，按 ' + perPoint + '/点生成 ' + n + ' 点；首末点之间相隔 ' + (n - 1) + ' 个间隔，首末点跨度为 ' + fmtRangeDuration(span) + '，比窗口时长少一个点间隔。';
+                    }
+                } else {
+                    infoText = '当前范围共 ' + pointTimes.length + ' 天，按天取点；起止日期按天对齐。';
+                }
+                infoEl.title = infoText;
+                infoEl.setAttribute('aria-label', '时间范围说明：' + infoText);
             }
             syncCustomRangeUI(); // 设置面板内自定义芯片随首尾点同步(推进滚动时文案随之更新)
         }
@@ -3041,8 +3273,9 @@
             applyCustomRange();
         }
 
-        // 设置面板内时间窗口控件与自定义区间的互斥呈现:自定义生效时隐藏「全览/最近」并原位显示实际起止芯片,
-        // 日期时间区间组只在自定义生效时显示;文案由 pointTimes 派生,推进滚动时随首尾点同步更新
+        // 设置面板内时间窗口与当前范围联动:相对窗口生效时同组只读回显实际起止,
+        // 点「调整」切到自定义/历史后同一位置换成可编辑起止;自定义生效时窗口控件隐藏并显示自定义区间芯片。
+        // 文案由 pointTimes 派生,推进滚动时随首尾点同步更新。
         function syncCustomRangeUI() {
             syncRangePrecisionUI();
             const chip = document.getElementById('customRangeChip');
@@ -3052,15 +3285,18 @@
             chip.classList.toggle('inline-flex', active);
             const dateGroupEl = document.getElementById('dateGroup');
             if (dateGroupEl) dateGroupEl.style.display = active ? 'grid' : 'none';
-            const datetimeGroupEl = document.getElementById('datetimeGroup');
-            if (datetimeGroupEl) datetimeGroupEl.style.display = active ? '' : 'none';
+            const readoutEl = document.getElementById('rangeReadout');
+            if (readoutEl) readoutEl.style.display = active ? 'none' : '';
+            const editBtn = document.getElementById('rangeEditBtn');
+            if (editBtn) editBtn.style.display = active ? 'none' : '';
+            const windowInfo = document.getElementById('windowInfo');
+            if (windowInfo) windowInfo.style.display = active ? 'none' : '';
+            const rangeTitle = document.getElementById('rangeTitle');
+            if (rangeTitle) rangeTitle.textContent = active ? '日期时间区间' : '当前范围';
             const combo = document.getElementById('wndCombo');
             if (combo) combo.style.display = active ? 'none' : '';
             const full = document.getElementById('wndFull');
             if (full) full.style.display = (active || dataSource === 'telemetry') ? 'none' : '';
-            // 自定义区间用绝对起止,秒/分钟单位只服务传感器实时窗口;自定义期间隐藏
-            const simGroup = document.getElementById('simGroup');
-            if (simGroup) simGroup.style.display = (isSensor() && !active) ? '' : 'none';
             syncModeUI();
             if (active) {
                 // 完整起止只放在 tooltip 中,界面不重复输入框已经显示的时间
@@ -3262,29 +3498,17 @@
             advanceTimer = setInterval(advanceChart, ms);
         }
 
-        // 窗口单位切换:按秒 / 按分钟(仅传感器实时;切换单位时保持绝对窗口时长不变)
-        function setSimFrequency(perSec) {
-            if (!isSensor() || customRangeActive) return;
-            const g = perSec ? 'second' : 'minute';
-            if (g === telemetryGranularity) return;
+        // 窗口单位切换:秒/分钟(仅传感器实时;切换单位时保持绝对窗口时长不变)
+        function setSensorWindowUnit(unit) {
+            if (!isSensor() || customRangeActive || unit === telemetryGranularity) return;
             const absSec = windowDurationSec();
-            telemetryGranularity = g;
-            telemetryWindow = clampWindowValue(absSec / telemetryUnitSeconds());
-            sensorGranularity = g;
+            telemetryGranularity = unit;
+            telemetryWindow = clampWindowValue(absSec / sensorWindowUnitSec());
+            sensorGranularity = unit;
             sensorWindowSec = windowDurationSec();
             lastTelWindow = telemetryWindow;
-            const bS = document.getElementById('freqSec');
-            const bM = document.getElementById('freqMin');
-            bS.classList.toggle('bg-white', perSec);
-            bS.classList.toggle('shadow-sm', perSec);
-            bS.classList.toggle('text-indigo-600', perSec);
-            bS.classList.toggle('text-slate-600', !perSec);
-            bM.classList.toggle('bg-white', !perSec);
-            bM.classList.toggle('shadow-sm', !perSec);
-            bM.classList.toggle('text-indigo-600', !perSec);
-            bM.classList.toggle('text-slate-600', perSec);
             genTelemetryData();
-            syncWindowUI(); // 单位随粒度切换(秒/分钟)
+            syncWindowUI(true);
             buildWindowMenu();
             rebuildAllCharts(false);
             restartTimer();
@@ -3357,8 +3581,6 @@
             act(c, targetMetric === 'crawl');
             document.getElementById('wndGroup').style.display = '';
             document.getElementById('dateGroup').style.display = '';
-            const simGroup = document.getElementById('simGroup');
-            if (simGroup) simGroup.style.display = (!targetBusiness && targetMetric === 'sensor') ? '' : 'none';
 
             if (!targetBusiness) {
                 if (targetMetric === 'crawl') {
@@ -3372,7 +3594,7 @@
                 }
                 lastTelWindow = telemetryWindow;
                 genTelemetryData(); // 实时窗口按源采样/桶宽生成
-                syncWindowUI();
+                syncWindowUI(true); // 场景切换强制回写当前场景的输入格式(传感器数值/其他完整值)
                 buildWindowMenu();
                 syncRangePrecisionUI();
                 syncSettingsUI();
@@ -3380,7 +3602,7 @@
                 metrics = BUSINESS_METRICS.map(m => ({ ...m, data: BASE[m.key].slice() }));
                 today = new Date('2026-08-13');
                 rebuildScrollData(scrollMode ? windowDays : 14);
-                syncWindowUI();
+                syncWindowUI(true);
                 buildWindowMenu();
                 updateRangeDisplay(dates);
             }
