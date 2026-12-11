@@ -30,9 +30,12 @@
 【时间推进机制】
   · 两种窗口模式(combobox 可下拉可自定义):全览=左端锚定持续增长;
     最近N天=固定 N 天窗口自动滑动(左端随窗口前移)
-  · 采集模式(产品数据采集):按「采集频率」的采样间隔推进时间轴并真实等待,
-    窗口时长不变、点数随间隔换算(如 60 秒窗口 + 5 秒/点 ≈ 12 点);
-    窗口控件随秒/分钟单位切换,可下拉或手填;默认仅显示「请求数/秒」指标
+  · 产品采集:实时窗口按「采集频率」的源采样 1:1 推进并真实等待,
+    窗口时长不变、点数 = 窗口时长 ÷ 采样间隔;历史区间改由「聚合粒度」决定桶宽,
+    按桶取均值;窗口控件随秒/分钟单位切换
+  · 请求日志:默认仅显示「200 请求数」,纵轴按当前桶宽写「200 请求数 / 1 小时」等;
+    源样本固定每 1 秒累积且不显示采样控件,实时与历史都由「聚合粒度」按桶求和,
+    实时每满一个桶宽才滚出新点
   · 人工操作优先:拖动滑条/调整起止日期时间即暂停推进并弹醒目提示;
     恢复推进必须手动点击「继续推进」,绝不自动恢复;
     鼠标滚轮缩放只同步窗口、不阻断推进(事件带 batch 区分于滑条拖动)
@@ -48,20 +51,25 @@
   · 滚轮/手动调整过的缩放起点在刷新中保留(左端锚定,右端跟随最新)
   · 曲线入场动画:从天而降(先顶部平线,再 900ms 缓动落下),而非从左到右绘制
 
-【采集频率】
-  · 「采集频率」表示每个采样点之间的时间间隔,同时决定横轴步长与真实新增节奏:
-    如 5 秒/点 → 横轴每 5 秒一个点,每 5 真实秒新增一个点;60 秒窗口约 12 点
-  · 可下拉 0.1/0.5/1/5/30 秒与 1 分钟/1 天,也可手填 0.1 秒~24 小时;
+【采集频率与聚合粒度】
+  · 产品采集的「采集频率」表示源数据每个采样点之间的时间间隔,决定原始样本密度与真实新增节奏:
+    实时窗口图上按 1:1 显示,如 5 秒/点 → 每 5 真实秒新增一个点;历史区间只读显示源分辨率
+  · 「聚合粒度」在产品历史、请求日志实时/历史可调:每个显示点由桶内源样本聚合,自动按观察窗口和目标点数选标准档,
+    也可手动锁定;请求日志按桶求和,产品采集按桶取均值;桶宽不能细于源分辨率
+  · 请求日志源数据固定每 1 秒 1 点,不显示采集频率控件;实时窗口每满一个桶宽才滚出新点,
+    历史区间按桶汇总 200 请求数,轴名随桶宽变化
+  · 产品采集频率可下拉 0.1/0.5/1/5/30 秒与 1 分钟/1 天,也可手填 0.1 秒~24 小时;
     仅在极端值处限制(0.1 秒/点避免高频刷新拖慢页面,24 小时/点避免定时器溢出)
-  · 窗口时长保持不变,点数 = 窗口时长 ÷ 采样间隔(四舍五入,至少 1 点);
-    间隔大于窗口时仅 1 点并提示增大窗口或减小间隔;非整分钟间隔(如 90 秒)横轴显示到秒
-  · 未自定义时跟随窗口单位默认:秒档=1 秒/点,分钟档=1 分钟/点;
-    自定义后各模式沿用同一间隔,持久化保存;仅产品采集模式显示,商业营收按天推进不受影响
-  · 采集频率持久化;切换数据源、调整窗口、滚轮调窗、框选缩放后按窗口时长重新换算点数
+  · 产品实时窗口点数 = 窗口时长 ÷ 源采样间隔(至少 1 点);历史区间点数 = 选中时长 ÷ 桶宽,首尾对齐完整桶
+  · 请求日志实时/历史点数 = 窗口或选中时长 ÷ 桶宽,首尾对齐完整桶;桶宽大于实时窗口时拒绝并提示
+  · 产品采集未自定义时跟随窗口单位默认:秒档=1 秒/点,分钟档=1 分钟/点;自定义后各模式沿用,
+    持久化保存;商业营收按天推进不受影响;请求日志不读取该值
+  · 采集频率持久化;切换数据源、调整窗口、滚轮调窗、框选缩放后按窗口时长重新换算产品实时点数
 
 【数据模拟】
   · 商业营收:按天推进,随机波动幅度 base ±40%(系数=1),偶发大幅跳变(约一成概率放大 2.5~4 倍)
-  · 产品采集:指标内随机游走(幅度 ×1.2 基础),偶发跳变模拟负载突发,均夹在指标范围内
+  · 产品采集:指标内随机游走(幅度 ×1.2 基础),偶发跳变模拟负载突发,均夹在指标范围内;历史桶取均值
+  · 请求日志:先生成源采样区间内的 200 请求数速率,历史桶把 B/S 个源样本求和;轴名随桶宽变化
   · 每条曲线可独立调节波动幅度系数(0.1~5 倍),作用于后续模拟数据,按指标名持久化
 
 【交互细节】
@@ -72,25 +80,32 @@
   · 手机端紧凑化:主图图例缩小(字号/间距/图标),分图胶囊缩小,减少拥挤;
     顶部留白按图例实际占位动态计算(优先取图例视图包围盒,兜底按文字测量估算换行),
     图例与图表之间始终留足边距、绝不重叠
-  · 所有用户设置持久化到 localStorage,刷新自动恢复不重置:数据源/粒度/分图开关/分图X轴/
-    曲线样式/线宽/节点/各曲线波动/采集频率/滚轮调窗开关与步进/窗口模式与天数/
-    采集窗口秒分钟数/设置面板与使用说明折叠状态
+  · 所有用户设置持久化到 localStorage,刷新自动恢复不重置:数据源/产品采集或请求日志/粒度/
+    分图开关/分图X轴/曲线样式/线宽/节点/各曲线波动/采集频率/滚轮调窗开关与步进/窗口模式与天数/
+    采集窗口秒分钟数/设置面板与使用说明折叠状态;聚合粒度自动/手动与自定义区间是会话内状态,
+    刷新回到自动和进入前的实时窗口
   · 页面底部「使用说明」可折叠卡片:曲线开关与分图数量/数据源与时间轴/缩放、推进与采样/
     视图与图例/样式与数据模拟 五组速览(图标+彩色圆点要点),首组跨两列强调核心联动;
     桌面两列宽卡片留白充足不拥挤,原生 details 折叠,箭头随展开旋转,不占用默认布局空间
-  · 日期时间控件(两模式共用同一组,置于设置面板):起止内联输入,不重复展示输入框已有时间;
+  · 日期时间控件(三种数据源共用同一组,置于设置面板):起止内联输入,不重复展示输入框已有时间;
     只保留精度与跨度提示;秒级精度(step=1),点击输入框即可打开选择器(showPicker)。改起止即按绝对区间重建数据并暂停推进,
-    与窗口预设/底部滑条同属一条时间轴、最后操作为准;输入值始终同步为实际首尾点时刻(商业按天对齐
-    当日 00:00、采集按采样间隔对齐到节拍),起>止或不完整时提示并恢复当前区间(不设点数上限)。
+    与窗口预设/底部滑条同属一条时间轴、最后操作为准;输入值始终同步为实际首尾点/桶起点(商业按天对齐
+    当日 00:00、历史区间按聚合桶对齐、实时产品按采样间隔/请求日志按桶边界对齐节拍),起>止或不完整时提示并恢复当前区间。
+  · 聚合粒度:产品历史、请求日志实时/历史都按观察窗口自动选标准桶宽(目标点数按图表宽度约 60–200),
+    桶宽、点数与每点样本数在设置面板显示;可切自动/手动,手动锁定后范围变化只提示不自动改桶;
+    请求日志源样本固定 1 秒、采样控件隐藏,桶宽同时决定实时新点节奏;产品历史采集频率只读,
+    请求日志按桶求和,产品采集按桶取均值;
+    退出自定义区间恢复进入前的实时窗口,避免大区间 × 小桶宽刷新后生成海量点;参考稿桶宽与范围组合超过
+    5000 点或原始样本超过单序列预算时拒绝生成并提示,真实项目应由后端查询/渲染预算限制,不静默降采样
     时间窗口(全览/最近)与日期时间区间同置设置面板:自定义生效期间窗口组隐藏、原位显示
-    「自定义区间 起~止」芯片且日期时间组才可见(✕ 退出后按最近窗口重新锚定并恢复窗口组),
+    「自定义区间 起~止」芯片且日期时间组才可见(✕ 退出后恢复进入前的实时窗口并恢复窗口组),
     避免相对窗口暗示锚定当前时刻而与历史时段冲突;「最近」下拉末尾有「自定义日期时间…」入口直达该组
   · 滑条两端日期时间常驻显示于图表下方,随缩放实时更新(完整 YYYY-MM-DD HH:mm:ss)
   · 底部留白充足:网格底部与滑条之间保留约 20px 空隙,横坐标标签完整可见不贴滑条;
     左侧留白固定为首刻度标签留位(首轴常显),长数值(如 09:30:50)不会被裁切
   · 桌面端鼠标拖拽框选可放大查看细节(合图主图与每个分图小表通用);
     滚轮缩放保留、拖拽平移关闭(避免冲突);分图小表拖拽让位给框选缩放
-  · 自动推进数据上限 200 点(商业)/采集点数=窗口时长÷采样间隔,日期序列保持单调递增
+  · 自动推进数据上限 200 点(商业)/产品采集点数=窗口时长÷采样间隔/请求日志点数=窗口时长÷桶宽,日期序列保持单调递增
   · 分图双列网格断点为 1024px:窗口收窄到 1024 以下及早切回单列,
     避免第二列图表被遮挡(单列时小表高度自动调整 110px)
 ═══════════════════════════════════════════════════════════════════════════════
@@ -430,19 +445,21 @@
                     </svg>
                 </div>
                 <div>
-                    <h2 class="text-lg font-bold text-slate-900">综合趋势曲线</h2>
-                    <p class="text-xs text-slate-500">关键指标对比与历史数据下钻分析</p>
+                    <h2 id="pageTitle" class="text-lg font-bold text-slate-900">商业营收趋势</h2>
+                    <p id="pageSubtitle" class="text-xs text-slate-500">按天对比营收与转化，支持历史区间下钻</p>
                 </div>
             </div>
 
             <!-- 控制组：日期范围与重置 -->
             <div class="flex flex-wrap items-center gap-3 text-sm">
-                <!-- 数据源模式:商业营收 / 产品数据采集 -->
+                <!-- 数据源模式:商业营收 / 产品数据采集 / HTTP 请求日志 -->
                 <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
                     <button onclick="switchDataSource('business')" id="srcBusiness"
                         class="px-3 py-1 text-xs font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600">商业营收</button>
                     <button onclick="switchDataSource('telemetry')" id="srcTelemetry"
                         class="px-3 py-1 text-xs font-medium rounded-md transition-all text-slate-600">产品采集</button>
+                    <button onclick="switchDataSource('request')" id="srcRequest"
+                        class="px-3 py-1 text-xs font-medium rounded-md transition-all text-slate-600">请求日志</button>
                 </div>
 
                 <button onclick="resetChart()"
@@ -613,8 +630,8 @@
                     <div id="collectGroup" class="flex flex-col gap-2 border-t border-slate-200 pt-2">
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                             <span class="text-xs font-semibold text-slate-700">采集频率</span>
-                            <span id="collectIntervalHint" class="text-[11px] text-slate-500">每 1 秒采集 1 点</span>
-                            <span class="text-[11px] text-slate-400 basis-full sm:basis-auto sm:ml-auto">同时决定横轴步长与新增节奏(窗口时长不变)</span>
+                            <span id="collectIntervalHint" class="text-[11px] text-slate-500">源数据每 1 秒 1 点</span>
+                            <span class="text-[11px] text-slate-400 basis-full sm:basis-auto sm:ml-auto">决定原始样本密度与真实新增节奏;图上点数由下方聚合粒度决定</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <div
@@ -644,8 +661,30 @@
                                 </div>
                             </div>
                             <span class="text-xs text-slate-500">秒/点</span>
-                            <span class="text-[11px] text-slate-400">支持 0.1 秒~24 小时,可下拉选择或手填</span>
+                            <span id="collectSupportHint" class="text-[11px] text-slate-400">支持 0.1 秒~24 小时,可下拉选择或手填</span>
                         </div>
+                    </div>
+                    <!-- 聚合粒度:产品采集按源采样 1:1(实时隐藏),请求日志以桶宽为主控;历史区间统一显示 -->
+                    <div id="bucketGroup" class="flex flex-col gap-1 border-t border-slate-200 pt-2"
+                        title="请求日志实时按 1 秒源样本累积,桶宽决定新点节奏;历史区间每个点按桶宽聚合并对齐完整桶。产品采集实时按源采样 1:1,历史区间才显示桶宽">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                            <span class="text-xs font-semibold text-slate-700">聚合粒度</span>
+                            <div id="bucketModeGroup"
+                                class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200"
+                                role="group" aria-label="聚合粒度模式"
+                                title="自动按观察窗口与目标点数选标准档位；手动锁定桶宽，范围变化不自动改">
+                                <button type="button" id="bucketAuto" onclick="setBucketMode('auto')" aria-pressed="true"
+                                    class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-300">自动</button>
+                                <button type="button" id="bucketManual" onclick="setBucketMode('manual')" aria-pressed="false"
+                                    class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-300">手动</button>
+                            </div>
+                            <span id="bucketHint" class="text-[11px] text-slate-500"></span>
+                            <select id="bucketSelect" onchange="setManualBucket(parseFloat(this.value))"
+                                aria-label="手动选择聚合桶宽"
+                                class="hidden bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] text-slate-700 outline-none focus:border-indigo-400">
+                            </select>
+                        </div>
+                        <span id="bucketWarn" class="text-[11px] font-medium text-amber-600" role="status"></span>
                     </div>
                     <div class="text-xs text-slate-400">波动幅度(每条曲线独立,0.1~5 倍):</div>
                     <div id="volRows" class="flex flex-col gap-1 text-xs sm:grid sm:grid-cols-2 sm:gap-x-6"></div>
@@ -769,17 +808,19 @@
                             </div>
                             <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>商业营收按天推进;产品采集按采样间隔真实滚动</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>商业营收按天推进;产品采集按源采样实时滚动;请求日志按固定 1 秒源样本统计,并按当前桶宽汇总 200 请求数</span>
                                 </li>
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「采集频率」决定采样间隔:横轴每 N 秒一个点,也每 N 秒新增一个点;60 秒窗口在
-                                        5 秒间隔下约 12 点</span></li>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>产品实时:采集频率决定源采样,图上按 1:1 显示;产品历史:采集频率只读,聚合粒度决定桶宽;请求日志实时与历史:采集频率整组隐藏,聚合粒度决定桶宽与新点节奏;请求日志按桶求和,产品采集按桶取均值</span></li>
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>窗口可选「全览」持续增长或「最近N天」滚动;采集模式为「最近N秒/分钟」,单位由顶部「窗口
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>窗口可选「全览」持续增长或「最近N天」滚动;采集/请求模式为「最近N秒/分钟」,单位由顶部「窗口
                                         秒/分钟」切换,支持下拉或手填</span>
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>设置面板内的时间窗口(全览/最近)与起止日期时间同一时间轴、最后操作为准;日期时间组仅选「自定义日期时间」时显示</span>
+                                </li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>请求日志与产品历史按观察窗口自动选聚合桶宽(目标点数约 60–200),可切「自动/手动」;手动锁定后范围变化只提示,点「自动」重新推导;请求日志每个点是桶内 200 请求数之和,轴名写清桶宽,实时窗口每满一个桶宽才滚出新点;继续推进为演示快放</span>
                                 </li>
                             </ul>
                         </div>
@@ -799,10 +840,12 @@
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>拖动滑条 /
-                                        修改起止日期时间即暂停推进;日期时间与窗口预设同属一条时间轴(最后操作为准),输入值始终显示实际首尾点时刻;滚轮双向调窗(最近N天 / 采集最近N秒·分钟,步进可调、可关闭),「重置视角」恢复</span></li>
+                                        修改起止日期时间即暂停推进;日期时间与窗口预设同属一条时间轴(最后操作为准),输入值始终显示实际首尾点/桶边界;滚轮双向调窗(最近N天 / 采集最近N秒·分钟,步进可调、可关闭),「重置视角」恢复</span></li>
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「采集频率」可下拉 0.1/0.5/1/5/30 秒与
-                                        1 分钟/1 天,也可手填 0.1 秒~24 小时;窗口时长不变,点数随间隔换算</span></li>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「采集频率」仅产品采集可见:实时可调,历史只读显示源采样分辨率;请求日志源样本固定每 1 秒累积,采样控件整组隐藏</span></li>
+                                <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>产品采集频率可下拉 0.1/0.5/1/5/30 秒与
+                                        1 分钟/1 天,也可手填 0.1 秒~24 小时;产品实时点数随源采样换算,历史桶宽由「聚合粒度」决定;请求日志由「聚合粒度」决定实时新点与历史点数</span></li>
                             </ul>
                         </div>
                         <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
@@ -874,6 +917,7 @@
             try {
                 localStorage.setItem(SETTINGS_KEY, JSON.stringify({
                     dataSource: dataSource,
+                    metricSource: metricSource,
                     granularity: telemetryGranularity,
                     splitMode: splitMode,
                     miniShowX: miniShowX,
@@ -884,10 +928,17 @@
                     showSymbol: showSymbol,
                     collectInterval: collectIntervalCustom ? collectInterval : null,
                     vols: metricVols,
-                    telemetryWindow: telemetryWindow,
+                    // 自定义区间不持久化;刷新后回到进入前的实时窗口,避免大区间 × 小间隔生成海量点
+                    telemetryWindow: customRangeActive
+                        ? (preCustomTelemetryWindow != null ? preCustomTelemetryWindow : 60)
+                        : Math.max(5, Math.min(3600, telemetryWindow)),
                     usageOpen: usageOpen,
-                    scrollMode: scrollMode,
-                    windowDays: windowDays,
+                    scrollMode: customRangeActive
+                        ? (preCustomScrollMode != null ? preCustomScrollMode : true)
+                        : scrollMode,
+                    windowDays: customRangeActive
+                        ? (preCustomWindowDays != null ? preCustomWindowDays : 14)
+                        : windowDays,
                     selection: selMap
                 }));
             } catch (e) { /* 存储不可用时静默 */ }
@@ -957,6 +1008,8 @@
         // 与 dates 一一对应的点时刻(epoch ms):供起止日期时间控件与滑条两端标签显示完整日期时间。
         // 商业模式沿用 generateDates 的 UTC 日历日语义,点时刻为当日 UTC 00:00;采集模式为本机时刻(见 fmtRangeInput)。
         let pointTimes = dates.map(s => Date.parse(s + 'T00:00:00Z'));
+        // 自定义历史区间的右界(不含):起止控件结束值显示实际桶边界,而不是最后一个桶起点
+        let rangeEndMs = null;
         // 自定义日期时间区间是否生效:生效期间设置面板内隐藏「全览/最近」并原位显示自定义区间芯片,
         // 任一预设/重新锚定生成(见 rebuildScrollData、genTelemetryData 无 endMs、selectWindow)即清除
         let customRangeActive = false;
@@ -984,7 +1037,13 @@
             { name: '在线连接数', axisName: '连接数', key: 'conn', type: 'line', yAxisIndex: 5, color: '#a855f7', min: 40, max: 520, base: 200, vol: 35 }
         ];
 
-        // 当前数据源(工作副本):'business' 商业营收 / 'telemetry' 产品采集
+        // 请求日志:历史观察的典型计数指标。每个显示点是桶内 200 请求数之和;
+        // base 表示源采样区间内的平均速率(请求/秒),vol 控制速率波动
+        const REQUEST_METRICS = [
+            { name: '200 请求数', axisName: '200 请求数 / 桶', key: 'ok200', type: 'line', yAxisIndex: 0, color: '#0ea5e9', min: 0, max: 120, base: 12, vol: 3, agg: 'sum' }
+        ];
+
+        // 当前数据源(工作副本):'business' 商业营收 / 'telemetry' 产品采集;metricSource 区分产品采集与请求日志
         let metrics = BUSINESS_METRICS.map(m => ({ ...m, data: m.data.slice() }));
 
         // 基准数据快照(用于快捷范围切换后重建曲线)
@@ -993,9 +1052,12 @@
 
         // 数据源模式与采集粒度状态
         let dataSource = 'business';
+        let metricSource = savedSettings.metricSource === 'request' ? 'request' : 'product';
         let telemetryGranularity = savedSettings.granularity === 'minute' ? 'minute' : 'second'; // 'second' 秒 / 'minute' 分钟
         let telemetryTime = new Date();
-        let telemetryWindow = typeof savedSettings.telemetryWindow === 'number' ? savedSettings.telemetryWindow : 60; // 采集滚动窗口(最近N秒/分钟)
+        let telemetryWindow = typeof savedSettings.telemetryWindow === 'number'
+            ? Math.max(5, Math.min(3600, savedSettings.telemetryWindow))
+            : 60; // 采集滚动窗口(最近N秒/分钟);自定义历史区间的时长不写回这里
         let lastTelWindow = telemetryWindow; // 手动选定的采集窗口基准,滚轮调整后「重置视角」按此恢复
 
         // 采集频率:每个采样点之间的时间间隔(秒),同时决定横轴步长与新增节奏
@@ -1015,6 +1077,107 @@
             if (sec >= 60) return (Math.round(sec / 6) / 10) + ' 分钟';
             return (Math.round(sec * 10) / 10) + ' 秒';
         }
+
+        // 聚合桶宽标签、档位吸附、目标点数与自动选档
+        function bucketLabel(sec) {
+            if (sec >= 86400) return (Math.round(sec / 8640) / 10) + ' 天';
+            if (sec >= 3600) return (Math.round(sec / 360) / 10) + ' 小时';
+            if (sec >= 60) return (Math.round(sec / 6) / 10) + ' 分钟';
+            return (Math.round(sec * 10) / 10) + ' 秒';
+        }
+        function snapBucketSec(sec) {
+            const n = Number(sec);
+            if (!Number.isFinite(n)) return BUCKET_TIERS[BUCKET_TIERS.length - 1];
+            let best = BUCKET_TIERS[0];
+            let bestDiff = Infinity;
+            BUCKET_TIERS.forEach(t => {
+                const diff = Math.abs(t - n);
+                if (diff < bestDiff) { best = t; bestDiff = diff; }
+            });
+            return best;
+        }
+        function bucketTargetPoints() {
+            let width = 0;
+            // 分图时按实际可见小表的宽度算,单张跨满整行与双列各半宽会得到不同目标点数
+            if (splitView && miniCharts.length) {
+                const visible = miniCharts.find(mc => mc.el && mc.el.getBoundingClientRect().width > 0);
+                if (visible) width = visible.el.getBoundingClientRect().width;
+            }
+            if (!width) {
+                const wrap = document.getElementById('chartWrap');
+                width = (chartDom && chartDom.clientWidth) || (wrap && wrap.clientWidth) || (window.innerWidth - 64);
+            }
+            return Math.max(60, Math.min(200, Math.round(Math.max(280, Math.min(1400, width)) / 5)));
+        }
+        function pickAutoBucket(durationSec) {
+            const target = bucketTargetPoints();
+            const source = sourceIntervalSec();
+            const raw = Math.max(source, Math.max(1, durationSec) / target);
+            let idx = BUCKET_TIERS.findIndex(t => t >= raw);
+            if (idx < 0) idx = BUCKET_TIERS.length - 1;
+            let chosen = Math.max(source, BUCKET_TIERS[idx]);
+            // 滞回:旧桶宽仍落在目标点数 0.8~1.25 倍内就保留,避免档位边界来回跳
+            if (autoBucketSec && autoBucketSec >= source && durationSec > 0) {
+                const n = durationSec / autoBucketSec;
+                if (n >= target * 0.8 && n <= target * 1.25 && n <= 300) chosen = autoBucketSec;
+            }
+            // 超过 300 点继续升档,保证自动模式不会把点画爆
+            while (durationSec / chosen > 300 && idx < BUCKET_TIERS.length - 1) {
+                idx++;
+                chosen = Math.max(source, BUCKET_TIERS[idx]);
+            }
+            // 少于 20 点且还有更细档位时降一档,优先保留可读细节
+            if (durationSec / chosen < 20 && idx > 0) {
+                const finer = Math.max(source, BUCKET_TIERS[idx - 1]);
+                if (durationSec / finer <= 300) chosen = finer;
+            }
+            chosen = Math.max(source, chosen);
+            autoBucketSec = chosen;
+            return chosen;
+        }
+        function resolveBucketSec(durationSec) {
+            const source = sourceIntervalSec();
+            if (bucketMode === 'manual') return Math.max(source, snapBucketSec(manualBucketSec));
+            return pickAutoBucket(durationSec);
+        }
+        function sourceIntervalSec() {
+            // 请求日志的源分辨率是日志入库粒度,固定 1 秒,不作为可调控件;
+            // 产品采集才是用户可调的采集频率
+            if (dataSource === 'telemetry' && metricSource === 'request') return REQUEST_SOURCE_SEC;
+            return Math.max(0.1, collectInterval);
+        }
+        function bucketSampleCount(bucketSec) {
+            return Math.max(1, Math.round(bucketSec / sourceIntervalSec()));
+        }
+        function effectiveStepSec() {
+            if (dataSource === 'telemetry') return activeBucketSec;
+            return 86400;
+        }
+        function effectiveSourceSec() {
+            if (dataSource === 'telemetry') return sourceIntervalSec();
+            return 86400;
+        }
+        function telemetryDisplayCount(bucketSec) {
+            return Math.max(1, Math.ceil((telemetryWindow * telemetryUnitSeconds()) / bucketSec));
+        }
+        // 请求日志的纵轴要写清桶宽:200 请求数 / 5 分钟,不能只写请求数
+        function syncRequestAxisName() {
+            if (dataSource !== 'telemetry' || metricSource !== 'request' || !metrics[0]) return;
+            metrics[0].axisName = '200 请求数 / ' + bucketLabel(activeBucketSec);
+            const sub = document.getElementById('pageSubtitle');
+            if (sub) sub.textContent = '按时间桶统计 200 请求数 · 每点 ' + bucketLabel(activeBucketSec) + ' · 轴名随桶宽变化';
+        }
+        // 历史桶边界:分钟级及以上对齐本地日界再按桶宽取整,避免 3/6/12 小时桶落到本地 23:00、02:00;
+        // 秒级仍需按绝对时间取整,保证高频采样节拍稳定
+        function alignBucketDown(ms, stepMs) {
+            if (stepMs >= 60000) {
+                const d = new Date(ms);
+                d.setHours(0, 0, 0, 0);
+                const midnight = d.getTime();
+                return midnight + Math.floor((ms - midnight) / stepMs) * stepMs;
+            }
+            return Math.floor(ms / stepMs) * stepMs;
+        }
         function telemetryUnitSeconds() {
             return telemetryGranularity === 'minute' ? 60 : 1;
         }
@@ -1029,9 +1192,24 @@
             ? normalizedCollectInterval(savedSettings.collectInterval)
             : defaultCollectInterval();
 
+        // 历史区间聚合桶宽:只在自定义日期时间区间生效;实时窗口仍由 collectInterval 决定
+        const BUCKET_TIERS = [1, 5, 10, 30, 60, 300, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 2592000, 7776000, 31536000];
+        const MAX_RENDER_POINTS = 5000; // 参考稿前端合成数据的演示上限,不是业务规则
+        const MAX_RAW_SAMPLES = 1500000; // 单序列原始样本预算,避免 7 天 × 0.1 秒或 30 天 × 1 秒把浏览器算死
+        const REQUEST_SOURCE_SEC = 1; // 请求日志的固定源分辨率(秒),不作为可调控件
+        let liveBucketState = null; // 请求日志实时模式下当前未完成桶的累加器
+        let bucketMode = 'auto';
+        let manualBucketSec = 3600;
+        let manualBucketDirty = false; // 手动档位是否已由用户明确选择
+        let activeBucketSec = collectInterval;
+        let autoBucketSec = null;
+        let preCustomTelemetryWindow = null;
+        let preCustomWindowDays = null;
+        let preCustomScrollMode = null;
+
         // 采集窗口生效:按窗口时长与采样间隔重建数据,并同步全部图表与窗口控件
         function applyTelemetryWindow(n) {
-            telemetryWindow = n;
+            telemetryWindow = Math.max(5, Math.min(3600, n)); // 实时窗口上限 1 小时,避免海量点
             genTelemetryData();
             syncWindowUI(); // 「最近N秒/分钟」输入框同步显示
             myChart.setOption(projectedChartData());
@@ -1042,10 +1220,10 @@
             saveSettings();
         }
 
-        // 遥测时间轴格式:按采样间隔决定精度;跨天窗口补充日期
-        function fmtTime(d) {
+        // 遥测时间轴格式:按有效步长(采样间隔或历史桶宽)决定精度;跨天窗口补充日期
+        function fmtTime(d, stepSec) {
             const p = n => String(n).padStart(2, '0');
-            const step = collectInterval;
+            const step = stepSec || collectInterval;
             const windowSec = telemetryWindow * telemetryUnitSeconds();
             if (windowSec > 86400 || step >= 86400) {
                 return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
@@ -1071,35 +1249,105 @@
             v = Math.max(m.min, Math.min(m.max, v));
             return Math.round(v * 10) / 10;
         }
+        // 一个源采样:仪表指标取瞬时值,请求计数把速率换算成该采样区间内的请求数
+        function nextRawSample(m, prev, sourceSec) {
+            const rate = nextTelemetryVal(m, prev);
+            return {
+                value: m.agg === 'sum' ? Math.round(rate * sourceSec) : rate,
+                last: rate
+            };
+        }
+        // 把 n 个源采样聚合成一个显示桶:计数求和,仪表取均值
+        function aggregateRawSamples(m, lastRaw, n, sourceSec) {
+            let sum = 0;
+            let v = lastRaw;
+            for (let j = 0; j < n; j++) {
+                const s = nextRawSample(m, v, sourceSec);
+                v = s.last;
+                sum += s.value;
+            }
+            return { value: m.agg === 'sum' ? sum : sum / n, last: v };
+        }
 
-        // 按窗口时长与采样间隔生成遥测数据;endMs 不传时锚定当前时刻(窗口预设),
-        // 传了则锚定所选结束时刻(日期时间区间),两种入口共用同一生成路径、最后操作为准
-        function genTelemetryData(endMs) {
-            const stepMs = Math.max(100, Math.round(collectInterval * 1000));
-            const count = telemetryPointCount();
-            const rawEnd = typeof endMs === 'number' ? endMs : new Date().getTime();
-            // 小间隔对齐到采样节拍;大间隔对齐到分钟,避免 24 小时档落到 UTC 零点
-            const anchorMs = stepMs < 3600000
-                ? Math.floor(rawEnd / stepMs) * stepMs
-                : Math.floor(rawEnd / 60000) * 60000;
+        // 按窗口/历史区间生成显示桶:每个显示点由源采样间隔 S 的多个原始样本聚合而来;
+        // 实时产品采集固定 1:1(采集频率主控),请求日志实时按聚合桶宽出新点,历史模式按桶宽求和/取均值
+        function genTelemetryData(endMs, bucketSecInput, startMs) {
+            const custom = typeof endMs === 'number';
+            if (!custom) telemetryWindow = Math.max(5, Math.min(3600, telemetryWindow));
+            const isRequest = dataSource === 'telemetry' && metricSource === 'request';
+            const sourceSec = sourceIntervalSec();
+            const liveDurationSec = telemetryWindow * telemetryUnitSeconds();
+            // 窗口缩小到比手动桶宽还短时,回到自动,避免出现档位表之外的临时桶宽
+            if (!custom && isRequest && bucketMode === 'manual' && manualBucketSec > liveDurationSec + 1e-9) {
+                bucketMode = 'auto';
+                autoBucketSec = null;
+                manualBucketDirty = false;
+            }
+            const bucketSec = custom
+                ? Math.max(sourceSec, bucketSecInput || sourceSec)
+                : (isRequest
+                    ? Math.min(resolveBucketSec(liveDurationSec), Math.max(sourceSec, liveDurationSec))
+                    : sourceSec);
+            const bucketMs = Math.max(100, Math.round(bucketSec * 1000));
+            const sampleCount = bucketSampleCount(bucketSec);
+            const rawEnd = custom ? endMs : new Date().getTime();
+            let count, anchorMs, lastSampleCount = sampleCount;
+            if (custom) {
+                const rawStart = typeof startMs === 'number'
+                    ? startMs
+                    : rawEnd - telemetryWindow * telemetryUnitSeconds() * 1000;
+                const alignedStart = alignBucketDown(rawStart, bucketMs);
+                const alignedEnd = alignBucketDown(rawEnd, bucketMs);
+                count = Math.max(0, Math.round((alignedEnd - alignedStart) / bucketMs));
+                if (count === 0) {
+                    count = 1; // 区间不足一桶:取包含起点的完整桶
+                    anchorMs = alignedStart;
+                    rangeEndMs = alignedStart + bucketMs;
+                } else {
+                    anchorMs = alignedEnd - bucketMs; // 最后一个完整桶的起点
+                    rangeEndMs = alignedEnd; // 结束值是右界(不含)
+                }
+                telemetryWindow = (count * bucketSec) / telemetryUnitSeconds();
+            } else {
+                count = telemetryDisplayCount(bucketSec);
+                anchorMs = alignBucketDown(rawEnd, bucketMs);
+                const elapsed = Math.max(0, rawEnd - anchorMs);
+                lastSampleCount = Math.max(1, Math.floor(elapsed / (sourceSec * 1000)));
+                rangeEndMs = null;
+            }
+            const firstMs = anchorMs - (count - 1) * bucketMs;
             telemetryTime = new Date(anchorMs);
             dates = [];
             pointTimes = [];
-            for (let i = count - 1; i >= 0; i--) {
-                dates.push(fmtTime(new Date(telemetryTime.getTime() - i * stepMs)));
-                pointTimes.push(telemetryTime.getTime() - i * stepMs);
+            metrics.forEach(m => { m.data = []; });
+            const lastRaw = metrics.map(m => m.base);
+            for (let i = 0; i < count; i++) {
+                const bucketStart = firstMs + i * bucketMs;
+                const n = (!custom && i === count - 1) ? lastSampleCount : sampleCount;
+                metrics.forEach((m, mi) => {
+                    const r = aggregateRawSamples(m, lastRaw[mi], n, sourceSec);
+                    lastRaw[mi] = r.last;
+                    m.data.push(Math.round(r.value * 10) / 10);
+                });
+                dates.push(fmtTime(new Date(bucketStart), bucketSec));
+                pointTimes.push(bucketStart);
             }
-            metrics.forEach(m => {
-                m.data = [];
-                let v = m.base;
-                for (let i = 0; i < count; i++) {
-                    v = nextTelemetryVal(m, v);
-                    m.data.push(v);
+            metrics.forEach((m, mi) => { m.rawLast = lastRaw[mi]; });
+            // 请求日志实时:记住当前未完成桶的起点/样本数与累计值,按 1 秒源样本继续累加,
+            // 满一个桶宽后才滚出下一个点
+            liveBucketState = (!custom && isRequest)
+                ? {
+                    bucketSec,
+                    startMs: anchorMs,
+                    count: lastSampleCount,
+                    sums: metrics.map(m => m.data[m.data.length - 1]),
+                    lastRaw: lastRaw.slice()
                 }
-            });
-            // 起止控件始终回显实际首尾点时刻(对齐后可能与所选时刻差一个采样步长);
-            // 无 endMs 的生成都是重新锚定到当前时刻的相对窗口,不再是自定义区间
-            customRangeActive = typeof endMs === 'number';
+                : null;
+            // 起止控件始终回显实际首尾桶起点/右界;无 endMs 的生成重新锚定到当前时刻,不再是自定义区间
+            activeBucketSec = bucketSec;
+            customRangeActive = custom;
+            syncRequestAxisName();
             syncRangeInputsFromPoints(true);
             clearRangeHint();
         }
@@ -1146,15 +1394,46 @@
             const hint = document.getElementById('collectIntervalHint');
             const menu = document.getElementById('collectIntervalMenu');
             const group = document.getElementById('collectGroup');
-            if (group) group.style.display = dataSource === 'telemetry' ? '' : 'none';
+            const arrow = document.getElementById('collectIntervalArrow');
+            const isRequest = dataSource === 'telemetry' && metricSource === 'request';
+            const readOnly = dataSource === 'telemetry' && customRangeActive;
+            const support = document.getElementById('collectSupportHint');
+            // 采集频率是源数据采样:只服务实时产品采集;请求日志的源分辨率固定,整组不显示
+            if (group) group.style.display = (dataSource === 'telemetry' && !isRequest) ? '' : 'none';
             if (!input) return;
             if (document.activeElement !== input) input.value = collectInterval;
+            input.disabled = readOnly || isRequest;
+            input.classList.toggle('opacity-60', readOnly || isRequest);
+            input.title = isRequest
+                ? '请求日志的源数据粒度固定为 1 秒,不在分析界面调整'
+                : (readOnly
+                    ? '历史区间的源数据分辨率由已采集数据决定,不能在观察时修改'
+                    : '实时源采样间隔:决定原始样本密度与真实新增节奏');
+            if (arrow) {
+                arrow.disabled = readOnly || isRequest;
+                arrow.classList.toggle('opacity-40', readOnly || isRequest);
+                arrow.classList.toggle('pointer-events-none', readOnly || isRequest);
+            }
+            if ((readOnly || isRequest) && menu) menu.classList.add('hidden');
+            if (support) {
+                support.textContent = isRequest
+                    ? '请求日志源数据每 1 秒 1 点,固定只读'
+                    : (readOnly
+                        ? '历史源分辨率只读;如需调整请先退出自定义区间'
+                        : '支持 0.1 秒~24 小时,可下拉选择或手填');
+            }
             if (hint) {
-                const points = telemetryPointCount();
-                hint.textContent = '每 ' + collectIntervalLabel(collectInterval) + '采集 1 点 · 窗口约 ' + points + ' 点';
-                if (points <= 1) hint.textContent += ' · 请增大窗口或减小间隔';
-                if (points > 1000) hint.textContent += ' · 点数较多,可能较慢';
-                if (collectInterval < 0.5) hint.textContent += ' · 高频较耗性能';
+                const samples = telemetryPointCount();
+                if (isRequest) {
+                    hint.textContent = '请求日志源数据每 1 秒 1 点（固定,不在分析界面调整）';
+                } else if (readOnly) {
+                    hint.textContent = '历史源数据每 ' + collectIntervalLabel(collectInterval) + ' 1 点（只读，由已采集数据决定）';
+                } else {
+                    hint.textContent = '源数据每 ' + collectIntervalLabel(collectInterval) + ' 1 点 · 窗口内约 ' + samples + ' 个原始样本 · 图上按 1:1 显示';
+                    if (samples <= 1) hint.textContent += ' · 请增大窗口或减小间隔';
+                    if (samples > 1000000) hint.textContent += ' · 原始样本较多,可能较慢';
+                    if (collectInterval < 0.5) hint.textContent += ' · 高频较耗性能';
+                }
             }
             if (menu) {
                 menu.querySelectorAll('[data-interval]').forEach(btn => {
@@ -1165,12 +1444,16 @@
         }
 
         function setCollectInterval(sec) {
+            if (customRangeActive) return; // 历史区间的源分辨率只读
+            if (dataSource === 'telemetry' && metricSource === 'request') return; // 请求日志源分辨率固定
             collectInterval = normalizedCollectInterval(sec);
             collectIntervalCustom = true;
             const input = document.getElementById('collectIntervalInput');
             if (input) input.value = collectInterval;
             if (dataSource === 'telemetry') {
-                // 窗口时长不变,按新间隔重算点数并重建横轴
+                // 源采样变了:自动桶宽重新推导,手动桶宽不能细于新的采样间隔
+                autoBucketSec = null;
+                manualBucketSec = Math.max(collectInterval, manualBucketSec);
                 applyTelemetryWindow(telemetryWindow);
             } else {
                 syncCollectIntervalUI();
@@ -1191,15 +1474,19 @@
             setCollectIntervalMenu(false);
         }
 
-        // 主图数据刷新:时间轴与曲线直接取完整窗口
+        // 主图数据刷新:时间轴与曲线直接取完整窗口;请求日志同步桶宽轴名
         function projectedChartData() {
-            return {
+            const opt = {
                 xAxis: {
                     data: dates.slice(),
                     axisLabel: { interval: axisLabelInterval() }
                 },
                 series: metrics.map(m => ({ name: m.name, data: m.data.slice() }))
             };
+            if (dataSource === 'telemetry' && metricSource === 'request' && metrics[0]) {
+                opt.yAxis = [{ id: 'yAxis0', name: metrics[0].axisName }];
+            }
+            return opt;
         }
 
         function renderChartData() {
@@ -1208,12 +1495,52 @@
             updateZoomLabels();
         }
 
+        // tooltip 头部显示桶起止与聚合口径;实时窗口显示采样时刻,商业按天显示日期
+        function bucketTooltipFormatter(params) {
+            if (!params || !params.length) return '';
+            const i = params[0].dataIndex;
+            const t = pointTimes && pointTimes[i];
+            if (typeof t !== 'number') return '';
+            const step = effectiveStepSec();
+            const source = effectiveSourceSec();
+            const isBucket = customRangeActive
+                || (dataSource === 'telemetry' && metricSource === 'request' && step > source + 1e-9);
+            let head;
+            if (dataSource === 'telemetry') {
+                head = isBucket
+                    ? '桶 ' + fmtRangeDisplay(t) + ' ~ ' + fmtRangeDisplay(t + step * 1000)
+                    : '采样 ' + fmtRangeDisplay(t);
+            } else {
+                head = '日期 ' + fmtRangeDisplay(t);
+            }
+            const lines = params.map(p => p.marker + p.seriesName + ': ' + p.value).join('<br>');
+            let note = '';
+            if (dataSource === 'telemetry') {
+                let samples = bucketSampleCount(step);
+                const inProgress = metricSource === 'request' && !customRangeActive
+                    && liveBucketState && i === pointTimes.length - 1 && liveBucketState.count < samples;
+                if (inProgress) samples = liveBucketState.count;
+                if (metricSource === 'request') {
+                    note = samples > 1
+                        ? '每点 = 桶内 200 请求数之和（' + samples + ' 个 ' + collectIntervalLabel(source) + '样本' + (inProgress ? '，当前桶进行中' : '') + '）'
+                        : '每点 = ' + collectIntervalLabel(source) + '内的 200 请求数' + (inProgress ? '（当前桶进行中）' : '');
+                } else if (customRangeActive) {
+                    note = '每点 = 桶内均值（' + samples + ' 个 ' + collectIntervalLabel(source) + '样本）';
+                }
+            }
+            const noteHtml = note
+                ? '<div style="color:#94a3b8;font-size:11px;margin-top:4px">' + note + '</div>'
+                : '';
+            return '<div style="font-weight:600;margin-bottom:4px">' + head + '</div>' + lines + noteHtml;
+        }
+
         // 构建 ECharts Option
         function getOption() {
             const idx = displayIndices();
             return {
                 tooltip: {
                     trigger: 'axis',
+                    formatter: bucketTooltipFormatter,
                     backgroundColor: 'rgba(255, 255, 255, 0.95)',
                     borderColor: '#e2e8f0',
                     borderWidth: 1,
@@ -1405,7 +1732,7 @@
         function buildVolRows() {
             const box = document.getElementById('volRows');
             box.innerHTML = '';
-            const list = dataSource === 'business' ? BUSINESS_METRICS : TELEMETRY_METRICS;
+            const list = metrics; // 当前数据源的工作指标:商业/产品/请求日志
             const frag = document.createDocumentFragment();
             list.forEach(m => {
                 const row = document.createElement('div');
@@ -1682,6 +2009,7 @@
                 + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
         }
         buildWindowMenu();
+        buildBucketMenu();
 
         // 按最近 days 天重建数据数组(从基准快照,不足时用 nextVal 补齐),并同步全部图表
         function rebuildScrollData(days) {
@@ -1708,6 +2036,10 @@
         }
         function selectWindow(days) {
             customRangeActive = false; // 选用窗口预设即退出自定义日期时间区间
+            preCustomTelemetryWindow = null;
+            preCustomWindowDays = null;
+            preCustomScrollMode = null;
+            autoBucketSec = null;
             if (dataSource === 'telemetry') {
                 // 采集模式:最近 N秒/分钟 滚动窗口(时长为 N,点数由采样间隔换算)
                 telemetryWindow = Math.max(5, Math.min(3600, days || 60));
@@ -1792,6 +2124,11 @@
         // 4. 重置图表视图
         function resetChart() {
             myChart.dispatchAction({ type: 'legendAllSelect' });
+            // 自定义历史区间下“重置视角”只恢复缩放,不退出所选区间或改桶宽
+            if (customRangeActive) {
+                setZoomAll(0, 100);
+                return;
+            }
             // 最近N天被滚轮放大调小后,重置视角即恢复手动设定的窗口天数(仅商业模式)
             if (dataSource === 'business' && scrollMode && windowDays !== lastWindowDays) {
                 windowDays = lastWindowDays;
@@ -1815,6 +2152,7 @@
         // 「最近」下拉的自定义入口:展开设置面板、进入自定义态(显示日期时间区间组并隐藏时间窗口组),聚焦开始时间
         function openCustomDatetimeEditor() {
             const focusStart = () => {
+                rememberPreCustomState();
                 customRangeActive = true;
                 setAutoPlaying(false); // 进入自定义区间编辑即暂停推进,避免编辑期间首尾时刻继续变化
                 showPauseHint();
@@ -1895,14 +2233,23 @@
             const startEl = document.getElementById('startDate');
             const endEl = document.getElementById('endDate');
             const active = document.activeElement;
-            if (force || active !== startEl) startEl.value = fmtRangeInput(pointTimes[0]);
-            if (force || active !== endEl) endEl.value = fmtRangeInput(pointTimes[pointTimes.length - 1]);
             const last = pointTimes[pointTimes.length - 1];
+            const endPoint = (dataSource === 'telemetry' && customRangeActive && rangeEndMs != null) ? rangeEndMs : last;
+            if (force || active !== startEl) startEl.value = fmtRangeInput(pointTimes[0]);
+            if (force || active !== endEl) endEl.value = fmtRangeInput(endPoint);
+            // 历史区间按桶宽覆盖,相对窗口按首尾采样点跨度;推进刷新时用户正在编辑的输入不被覆盖
             const durationEl = document.getElementById('rangeDuration');
             if (durationEl) {
-                durationEl.textContent = dataSource === 'telemetry'
-                    ? pointTimes.length + ' 点 · 跨度 ' + fmtRangeDuration(last - pointTimes[0])
-                    : '共 ' + pointTimes.length + ' 天';
+                if (dataSource === 'telemetry') {
+                    if (customRangeActive) {
+                        const covered = pointTimes.length * activeBucketSec * 1000;
+                        durationEl.textContent = pointTimes.length + ' 点 · 覆盖 ' + fmtRangeDuration(covered);
+                    } else {
+                        durationEl.textContent = pointTimes.length + ' 点 · 跨度 ' + fmtRangeDuration(last - pointTimes[0]);
+                    }
+                } else {
+                    durationEl.textContent = '共 ' + pointTimes.length + ' 天';
+                }
             }
             syncCustomRangeUI(); // 设置面板内自定义芯片随首尾点同步(推进滚动时文案随之更新)
         }
@@ -1915,17 +2262,200 @@
             if (!badge || !text) return;
             text.textContent = isTel ? '秒级' : '按天';
             badge.title = isTel
-                ? '输入精度到秒,按采样间隔对齐端点'
+                ? '输入精度到秒,历史区间按聚合桶对齐端点'
                 : '商业营收按天取点,时间部分只用于确定日期,应用时对齐当日 00:00';
             const suffix = isTel
-                ? '(精确到秒;修改后按新区间重建并暂停推进)'
+                ? '(精确到秒;历史区间按聚合桶对齐端点;修改后重建并暂停推进)'
                 : '(时间部分只用于确定日期,应用时对齐当日 00:00;修改后暂停推进)';
             const startEl = document.getElementById('startDate');
             const endEl = document.getElementById('endDate');
-            startEl.title = '开始日期时间' + suffix;
-            endEl.title = '结束日期时间' + suffix;
+            startEl.title = '开始日期时间(包含)' + suffix;
+            endEl.title = isTel ? '结束日期时间(右界不含)' + suffix : '结束日期时间(包含当日)' + suffix;
             startEl.setAttribute('aria-label', '开始日期时间' + (isTel ? '(精确到秒)' : '(按天取点)'));
-            endEl.setAttribute('aria-label', '结束日期时间' + (isTel ? '(精确到秒)' : '(按天取点)'));
+            endEl.setAttribute('aria-label', '结束日期时间' + (isTel ? '(精确到秒,右界不含)' : '(按天取点,包含当日)'));
+        }
+
+        // 退出自定义区间时恢复进入前的实时窗口;只在第一次进入时记录,避免被自定义时长覆盖
+        function rememberPreCustomState() {
+            if (preCustomTelemetryWindow === null) preCustomTelemetryWindow = telemetryWindow;
+            if (preCustomWindowDays === null) preCustomWindowDays = windowDays;
+            if (preCustomScrollMode === null) preCustomScrollMode = scrollMode;
+        }
+
+        function buildBucketMenu() {
+            const sel = document.getElementById('bucketSelect');
+            if (!sel || sel.options.length) return;
+            sel.innerHTML = BUCKET_TIERS.map(sec => '<option value="' + sec + '">' + bucketLabel(sec) + '/点</option>').join('');
+        }
+
+        function syncBucketModeButtons() {
+            const auto = document.getElementById('bucketAuto');
+            const manual = document.getElementById('bucketManual');
+            [[auto, 'auto'], [manual, 'manual']].forEach(([btn, mode]) => {
+                if (!btn) return;
+                const on = bucketMode === mode;
+                btn.classList.toggle('bg-white', on);
+                btn.classList.toggle('shadow-sm', on);
+                btn.classList.toggle('text-indigo-600', on);
+                btn.classList.toggle('text-slate-600', !on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+
+        // 聚合粒度 UI:源数据按源采样聚合;产品实时按 1:1 隐藏,历史区间显示;
+        // 请求日志实时与历史都以桶宽为主控,采集频率整组隐藏
+        function syncBucketUI() {
+            const group = document.getElementById('bucketGroup');
+            if (!group) return;
+            const isTel = dataSource === 'telemetry';
+            const isRequest = isTel && metricSource === 'request';
+            const active = !!pointTimes && pointTimes.length > 0
+                && (isTel ? (isRequest || customRangeActive) : customRangeActive);
+            group.style.display = active ? '' : 'none';
+            if (!active) {
+                const warn = document.getElementById('bucketWarn');
+                if (warn) warn.textContent = '';
+                return;
+            }
+            const modeGroup = document.getElementById('bucketModeGroup');
+            const select = document.getElementById('bucketSelect');
+            const hint = document.getElementById('bucketHint');
+            const warn = document.getElementById('bucketWarn');
+            if (modeGroup) modeGroup.classList.toggle('hidden', !isTel);
+            if (select) select.classList.toggle('hidden', !isTel);
+            syncBucketModeButtons();
+            if (!isTel) {
+                if (select) select.classList.add('hidden');
+                if (hint) hint.textContent = '按天聚合 · ' + pointTimes.length + ' 天';
+                if (warn) warn.textContent = '';
+                return;
+            }
+            const source = sourceIntervalSec();
+            // 实时请求日志的桶宽不能超过窗口;更粗的桶只会在整段窗口里留下 1 点
+            const liveDuration = telemetryWindow * telemetryUnitSeconds();
+            if (bucketMode === 'manual') {
+                manualBucketSec = Math.max(source, snapBucketSec(manualBucketSec));
+            }
+            if (select) {
+                select.classList.toggle('hidden', bucketMode !== 'manual');
+                select.querySelectorAll('option').forEach(o => {
+                    const v = parseFloat(o.value);
+                    o.disabled = v < source - 1e-9
+                        || (isRequest && !customRangeActive && v > liveDuration + 1e-9);
+                });
+            }
+            const n = pointTimes.length;
+            const pending = customRangeActive && rangeEndMs == null; // 刚打开自定义编辑器、尚未应用
+            const samples = bucketSampleCount(activeBucketSec);
+            if (hint) {
+                if (bucketMode === 'auto') {
+                    hint.textContent = '自动 · ' + bucketLabel(activeBucketSec) + '/点 · ' + n + ' 点';
+                    if (isRequest) {
+                        hint.textContent += samples > 1
+                            ? ' · 每点为 ' + samples + ' 个 1 秒样本的 200 请求数之和'
+                            : ' · 每点为 1 秒内的 200 请求数';
+                        if (n < bucketTargetPoints() * 0.8 && Math.abs(activeBucketSec - source) < 1e-9) {
+                            hint.textContent += ' · 受 1 秒源分辨率限制';
+                        }
+                    } else {
+                        if (samples > 1) hint.textContent += ' · 每点 ' + samples + ' 个 ' + collectIntervalLabel(source) + '样本';
+                        const target = bucketTargetPoints();
+                        if (n < target * 0.8 && Math.abs(activeBucketSec - source) < 1e-9) {
+                            hint.textContent += ' · 受 ' + collectIntervalLabel(source) + '采样限制';
+                        }
+                    }
+                } else if (pending && !manualBucketDirty) {
+                    hint.textContent = '手动 · 待选档位';
+                } else {
+                    hint.textContent = '手动 · ' + bucketLabel(manualBucketSec) + '/点 · ' + n + ' 点';
+                    if (isRequest) {
+                        const mSamples = bucketSampleCount(manualBucketSec);
+                        hint.textContent += mSamples > 1
+                            ? ' · 每点为 ' + mSamples + ' 个 1 秒样本的 200 请求数之和'
+                            : ' · 每点为 1 秒内的 200 请求数';
+                    } else if (samples > 1) {
+                        hint.textContent += ' · 每点 ' + samples + ' 个 ' + collectIntervalLabel(source) + '样本';
+                    }
+                }
+                if (pending) hint.textContent += ' · 应用日期后生效';
+                // 实时请求日志的当前桶尚未满:明确标出,避免最后一点被误读成骤降
+                if (isRequest && !customRangeActive && liveBucketState) {
+                    const expected = bucketSampleCount(activeBucketSec);
+                    if (liveBucketState.count < expected) {
+                        hint.textContent += ' · 末桶进行中 ' + liveBucketState.count + '/' + expected + ' 样本';
+                    }
+                }
+            }
+            if (select && bucketMode === 'manual') select.value = String(manualBucketSec);
+            if (warn) {
+                warn.textContent = n > 300
+                    ? '当前 ' + n + ' 点，超过 300 点性能预警；可恢复自动或放大桶宽'
+                    : (n <= 1 ? '当前窗口不足 2 个桶，仅 1 点；请缩小桶宽或增大窗口' : '');
+            }
+        }
+
+        function setBucketMode(mode) {
+            if (dataSource !== 'telemetry') return;
+            // 产品实时不显示桶宽;请求日志实时与所有历史区间都可切换
+            if (!customRangeActive && metricSource !== 'request') return;
+            if (bucketMode === mode && mode === 'manual') return;
+            if (mode === 'auto') {
+                autoBucketSec = null; // 显式点“自动”时重新推导,不吃旧滞回
+                manualBucketDirty = false;
+            } else {
+                manualBucketSec = snapBucketSec(activeBucketSec);
+                manualBucketDirty = !customRangeActive || rangeEndMs != null; // 已应用区间/实时窗口以当前桶为起点
+            }
+            bucketMode = mode;
+            saveSettings();
+            if (!customRangeActive) {
+                // 请求日志实时:按新桶宽重建当前窗口,保持暂停/推进状态
+                applyTelemetryWindow(telemetryWindow);
+                restartTimer();
+                return;
+            }
+            if (rangeEndMs == null) { syncBucketUI(); return; } // 尚未应用日期:只改模式,不提前提交当前实时区间
+            applyCustomRange();
+        }
+
+        function setManualBucket(sec) {
+            if (dataSource !== 'telemetry') return;
+            if (!customRangeActive && metricSource !== 'request') return;
+            const next = snapBucketSec(sec);
+            // 请求日志实时:桶宽大于窗口时整段只有 1 点,拒绝并保留原值
+            if (!customRangeActive) {
+                const liveDuration = telemetryWindow * telemetryUnitSeconds();
+                if (next > liveDuration + 1e-9) {
+                    const sel = document.getElementById('bucketSelect');
+                    if (sel) sel.value = String(manualBucketSec);
+                    showRangeHint('聚合桶宽不能大于实时窗口 ' + collectIntervalLabel(liveDuration) + '；请缩小桶宽或增大窗口');
+                    return;
+                }
+                manualBucketSec = next;
+                manualBucketDirty = true;
+                bucketMode = 'manual';
+                saveSettings();
+                applyTelemetryWindow(telemetryWindow);
+                restartTimer();
+                return;
+            }
+            const startMs = parseRangeInput(document.getElementById('startDate').value);
+            const endMs = parseRangeInput(document.getElementById('endDate').value);
+            if (startMs !== null && endMs !== null && endMs > startMs) {
+                const need = Math.ceil((endMs - startMs) / 1000 / next);
+                if (need > MAX_RENDER_POINTS) {
+                    const sel = document.getElementById('bucketSelect');
+                    if (sel) sel.value = String(manualBucketSec);
+                    showRangeHint('当前范围按 ' + bucketLabel(next) + '/点需要 ' + need + ' 点，超出演示上限 ' + MAX_RENDER_POINTS + '；请选择更粗的桶宽');
+                    return;
+                }
+            }
+            manualBucketSec = next;
+            manualBucketDirty = true;
+            bucketMode = 'manual';
+            saveSettings();
+            if (rangeEndMs == null) { syncBucketUI(); return; } // 尚未应用日期:只改选择,不提前提交当前实时区间
+            applyCustomRange();
         }
 
         // 设置面板内时间窗口控件与自定义区间的互斥呈现:自定义生效时隐藏「全览/最近」并原位显示实际起止芯片,
@@ -1945,21 +2475,43 @@
             if (combo) combo.style.display = active ? 'none' : '';
             const full = document.getElementById('wndFull');
             if (full) full.style.display = (active || dataSource === 'telemetry') ? 'none' : '';
+            // 自定义区间用绝对起止,秒/分钟单位只服务实时窗口;自定义期间隐藏,避免误切后重建成实时数据
+            const simGroup = document.getElementById('simGroup');
+            if (simGroup) simGroup.style.display = (dataSource === 'telemetry' && !active) ? '' : 'none';
             if (active) {
                 // 完整起止只放在 tooltip 中,界面不重复输入框已经显示的时间
-                chip.title = '自定义区间 ' + fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(pointTimes[pointTimes.length - 1]);
+                const endPoint = (dataSource === 'telemetry' && rangeEndMs != null) ? rangeEndMs : pointTimes[pointTimes.length - 1];
+                chip.title = '自定义区间 ' + fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(endPoint);
             }
+            syncBucketUI(); // 请求日志实时/历史都显示桶宽;产品采集仅历史区间显示
+            syncCollectIntervalUI(); // 请求日志整组隐藏;产品采集历史区间只读显示源分辨率
         }
 
-        // 退出自定义区间:按当前窗口时长重新锚定到数据末端生成相对窗口并恢复推进,设置面板内恢复「最近」显示
+        // 退出自定义区间:恢复进入前的实时窗口并恢复推进,设置面板内恢复「最近」显示
         function exitCustomRange() {
             if (!customRangeActive) return;
             customRangeActive = false;
             if (dataSource === 'telemetry') {
+                const restore = typeof preCustomTelemetryWindow === 'number' ? preCustomTelemetryWindow : 60;
+                telemetryWindow = Math.max(5, Math.min(3600, restore));
+                lastTelWindow = telemetryWindow;
+                // 历史桶宽的手动覆盖不带到实时窗口:请求日志实时重新按窗口自动选桶
+                bucketMode = 'auto';
+                autoBucketSec = null;
+                liveBucketState = null;
                 applyTelemetryWindow(telemetryWindow);
             } else {
-                rebuildScrollData(windowDays);
+                const restoreDays = (typeof preCustomWindowDays === 'number' && preCustomWindowDays > 0) ? preCustomWindowDays : 14;
+                const restoreScroll = typeof preCustomScrollMode === 'boolean' ? preCustomScrollMode : true;
+                scrollMode = restoreScroll;
+                windowDays = restoreDays;
+                lastWindowDays = restoreDays;
+                rebuildScrollData(restoreDays);
+                scrollMode = restoreScroll; // rebuildScrollData 只重建数据,不负责全览/滚动开关
             }
+            preCustomTelemetryWindow = null;
+            preCustomWindowDays = null;
+            preCustomScrollMode = null;
             setAutoPlaying(true);
             syncWindowUI();
             saveSettings();
@@ -1986,13 +2538,37 @@
                 return;
             }
 
+            rememberPreCustomState(); // 退出自定义区间时恢复进入前的实时窗口
+
             if (dataSource === 'telemetry') {
-                // 采集:区间时长换算为窗口时长(同一时间轴入口),锚定结束时刻按采样节拍生成
-                const durationSec = (endMs - startMs) / 1000;
-                const windowSec = Math.max(durationSec, collectInterval);
-                telemetryWindow = windowSec / telemetryUnitSeconds();
-                lastTelWindow = telemetryWindow; // 手动设定,作为「重置视角」恢复基准
-                genTelemetryData(endMs); // 内部同步起止控件并清提示
+                // 历史区间:按观察窗口与目标点数选聚合桶宽;实时采样间隔不参与历史切片
+                const durationSec = Math.max(1, (endMs - startMs) / 1000);
+                let bucketSec;
+                if (bucketMode === 'manual' && !manualBucketDirty) {
+                    // 刚切到手动但还没选档位:先用自动结果作为起点,应用后进入手动锁定
+                    bucketSec = pickAutoBucket(durationSec);
+                    manualBucketSec = bucketSec;
+                    manualBucketDirty = true;
+                } else {
+                    bucketSec = resolveBucketSec(durationSec);
+                }
+                const estimatedPoints = Math.max(1, Math.ceil(durationSec / bucketSec));
+                const estimatedRaw = Math.ceil(durationSec / sourceIntervalSec());
+                if (estimatedRaw > MAX_RAW_SAMPLES) {
+                    const tooMany = metricSource === 'request'
+                        ? '请求日志源分辨率固定为 1 秒,请缩小范围'
+                        : '请缩小范围,或退出历史区间调整采集频率';
+                    showRangeHint('当前范围按 ' + collectIntervalLabel(sourceIntervalSec()) + '源采样需要 ' + estimatedRaw + ' 个原始样本/序列，超出演示上限；' + tooMany);
+                    syncRangeInputsFromPoints(true);
+                    return;
+                }
+                if (estimatedPoints > MAX_RENDER_POINTS) {
+                    showRangeHint('当前范围按 ' + bucketLabel(bucketSec) + '/点需要 ' + estimatedPoints + ' 个显示点，超出演示上限；请放大桶宽');
+                    syncRangeInputsFromPoints(true);
+                    return;
+                }
+                telemetryWindow = durationSec / telemetryUnitSeconds(); // 日期控件定义数据集区间
+                genTelemetryData(endMs, bucketSec, startMs); // 内部按桶边界对齐并同步起止控件
                 myChart.setOption(projectedChartData());
                 updateMiniCharts();
                 setZoomAll(0, 100);
@@ -2069,20 +2645,26 @@
         let advanceTimer = null;
         let programmaticZoom = false;
 
-        // 推进定时器:按「采集频率」每 N 秒新增 1 点;
-        // 产品采集按采样间隔真实等待;商业营收固定 2s/天
+        // 推进定时器:请求日志固定按 1 秒源样本累积(桶宽决定新点),产品采集按可调采样间隔;
+        // 商业营收固定 2s/天
         function restartTimer() {
             clearInterval(advanceTimer);
-            if (!collectIntervalCustom) collectInterval = defaultCollectInterval();
+            if (!collectIntervalCustom && metricSource !== 'request') collectInterval = defaultCollectInterval();
             syncCollectIntervalUI();
-            const ms = dataSource === 'telemetry'
-                ? Math.max(100, Math.round(collectInterval * 1000))
-                : 2000;
+            let ms;
+            if (dataSource === 'telemetry') {
+                ms = Math.max(100, Math.round(
+                    (metricSource === 'request' ? REQUEST_SOURCE_SEC : collectInterval) * 1000
+                ));
+            } else {
+                ms = 2000;
+            }
             advanceTimer = setInterval(advanceChart, ms);
         }
 
-        // 采集粒度切换:按秒 / 按分钟(仅产品采集模式生效)
+        // 采集粒度切换:按秒 / 按分钟(仅产品采集模式、非自定义历史区间生效)
         function setSimFrequency(perSec) {
+            if (customRangeActive) return;
             const g = perSec ? 'second' : 'minute';
             if (dataSource !== 'telemetry') {
                 // 仅在采集模式下生效,此处仅同步高亮
@@ -2120,29 +2702,66 @@
             saveSettings();
         }
 
-        // 数据源模式切换:商业营收 <-> 产品数据采集
+        // 页头随场景切换:请求日志强调 200 计数与桶宽,产品采集强调实时采样
+        function syncDataSourceChrome() {
+            const title = document.getElementById('pageTitle');
+            const sub = document.getElementById('pageSubtitle');
+            if (!title || !sub) return;
+            if (dataSource === 'business') {
+                title.textContent = '商业营收趋势';
+                sub.textContent = '按天对比营收与转化，支持历史区间下钻';
+            } else if (metricSource === 'request') {
+                title.textContent = 'HTTP 200 请求数';
+                sub.textContent = '按时间桶统计 200 请求数；轴名随桶宽变化';
+            } else {
+                title.textContent = '产品指标趋势';
+                sub.textContent = '实时采集按源采样 1:1，历史区间按桶聚合';
+            }
+        }
+
+        // 数据源模式切换:商业营收 / 产品采集 / HTTP 请求日志
         function switchDataSource(src) {
-            if (src === dataSource) return;
-            dataSource = src;
+            const targetBusiness = src === 'business';
+            const targetMetric = src === 'request' ? 'request' : 'product';
+            const targetDataSource = targetBusiness ? 'business' : 'telemetry';
+            if (targetDataSource === dataSource && targetMetric === metricSource) return;
+            // 退出/切换模式前先把实时窗口恢复到安全范围,避免把自定义历史时长当成实时窗口
+            const restoreWindow = customRangeActive
+                ? (preCustomTelemetryWindow != null ? preCustomTelemetryWindow : 60)
+                : telemetryWindow;
+            telemetryWindow = Math.max(5, Math.min(3600, restoreWindow));
+            lastTelWindow = telemetryWindow;
+            dataSource = targetDataSource;
+            metricSource = targetMetric;
+            syncDataSourceChrome();
+            preCustomTelemetryWindow = null;
+            preCustomWindowDays = null;
+            preCustomScrollMode = null;
+            autoBucketSec = null;
+            bucketMode = 'auto';
+            manualBucketDirty = false;
+            liveBucketState = null;
             if (!collectIntervalCustom) collectInterval = defaultCollectInterval();
             syncCollectIntervalUI();
             const b = document.getElementById('srcBusiness');
             const t = document.getElementById('srcTelemetry');
+            const r = document.getElementById('srcRequest');
             const act = (el, on) => {
                 el.classList.toggle('bg-white', on);
                 el.classList.toggle('shadow-sm', on);
                 el.classList.toggle('text-indigo-600', on);
                 el.classList.toggle('text-slate-600', !on);
             };
-            act(b, src === 'business');
-            act(t, src === 'telemetry');
+            act(b, targetBusiness);
+            act(t, !targetBusiness && targetMetric === 'product');
+            act(r, targetMetric === 'request');
             document.getElementById('wndGroup').style.display = ''; // 两种模式都提供「最近N」窗口(天/秒/分钟)
             document.getElementById('dateGroup').style.display = ''; // 起止日期时间两模式共用同一组(采集模式同样可按绝对区间选段)
-            document.getElementById('simGroup').style.display = src === 'telemetry' ? '' : 'none';
+            document.getElementById('simGroup').style.display = targetBusiness ? 'none' : '';
 
-            if (src === 'telemetry') {
-                metrics = TELEMETRY_METRICS.map(m => ({ ...m, data: [] }));
-                genTelemetryData();
+            if (!targetBusiness) {
+                metrics = (targetMetric === 'request' ? REQUEST_METRICS : TELEMETRY_METRICS).map(m => ({ ...m, data: [] }));
+                genTelemetryData(); // 实时窗口按源采样 1:1 生成
                 syncWindowUI(); // 窗口控件切换为「最近N秒/分钟」
                 buildWindowMenu();
             } else {
@@ -2155,9 +2774,11 @@
                 buildWindowMenu();
                 updateRangeDisplay(dates);
             }
-            // 默认图例选中:采集模式仅"请求数/秒",其余模式全选(随 rebuild 原子应用)
+            // 默认图例选中:产品采集仅"请求数/秒",请求日志仅 200 请求数,其余模式全选
             const selMap = {};
-            metrics.forEach(m => { selMap[m.name] = src === 'telemetry' ? m.key === 'qps' : true; });
+            metrics.forEach(m => {
+                selMap[m.name] = targetBusiness ? true : (targetMetric === 'request' ? m.key === 'ok200' : m.key === 'qps');
+            });
             buildVolRows(); // 波动调节行随数据源切换重建
             rebuildAllCharts(true, selMap);
             restartTimer();
@@ -2173,8 +2794,8 @@
             if (resetLegend) {
                 opt.legend = opt.legend || {};
                 opt.legend.selected = selMap || {};
-                // 原子重建图例与坐标轴,避免旧组件携带的 yAxisIndex 等残留导致后续合并错位
-                myChart.setOption(opt, { replaceMerge: ['legend', 'yAxis'] });
+                // 原子重建图例、坐标轴和系列,避免数据源切换后旧系列/旧轴残留(如 6 条产品指标 → 1 条请求数)
+                myChart.setOption(opt, { replaceMerge: ['legend', 'yAxis', 'series'] });
             } else {
                 myChart.setOption(opt);
             }
@@ -2252,6 +2873,15 @@
         }
 
         function onUserZoom(start, end, from) {
+            // 自定义历史区间:缩放/框选只改显示子集,不退出区间、不改桶宽
+            if (customRangeActive) {
+                if (from) {
+                    setAutoPlaying(false);
+                    showPauseHint();
+                }
+                setZoomAll(start, end);
+                return;
+            }
             // 最近N天 + 滚轮/框选放大:窗口调整为对应的天数(滚轮调窗关闭时仅框选生效)
             if (wheelAdjust && (from === 'box' || !from) && dataSource === 'business' && scrollMode) {
                 adaptScrollWindow(start, end);
@@ -2282,6 +2912,8 @@
                     e.stopPropagation();
                     return;
                 }
+                // 自定义历史区间:滚轮交还 ECharts 做显示缩放,不退出区间、不重算桶宽
+                if (customRangeActive) return;
                 const isBiz = dataSource === 'business' && scrollMode;
                 const isTel = dataSource === 'telemetry';
                 if (!isBiz && !isTel) return; // 全览等模式:交还默认滚轮缩放
@@ -2366,19 +2998,101 @@
             if (v) hidePauseHint();
         }
 
-        function advanceChart() {
-            if (!autoPlaying) return;
-            if (dataSource === 'telemetry') {
-                // 产品采集:按采样间隔推进横轴,始终滚动由窗口时长换算出的点数
-                telemetryTime = new Date(telemetryTime.getTime() + Math.max(100, Math.round(collectInterval * 1000)));
-                dates.push(fmtTime(telemetryTime));
-                pointTimes.push(telemetryTime.getTime());
-                metrics.forEach(m => m.data.push(nextTelemetryVal(m, m.data[m.data.length - 1])));
-                const count = telemetryPointCount();
+        // 请求日志实时:每秒累积 1 个源样本;满一个桶宽才滚出新点,桶内数值持续增长。
+        // 桶宽从 1 秒到 1 小时都走同一路径,B=1 时表现为每秒出一个点。
+        function advanceRequestLive() {
+            const stepSec = activeBucketSec;
+            const bucketMs = Math.max(100, Math.round(stepSec * 1000));
+            const n = bucketSampleCount(stepSec);
+            if (!liveBucketState || Math.abs(liveBucketState.bucketSec - stepSec) > 1e-9) {
+                const last = pointTimes.length - 1;
+                const startMs = last >= 0 ? pointTimes[last] : alignBucketDown(Date.now(), bucketMs);
+                liveBucketState = {
+                    bucketSec: stepSec,
+                    startMs,
+                    count: 0,
+                    sums: metrics.map(m => m.data[last] || 0),
+                    lastRaw: metrics.map(m => m.rawLast != null ? m.rawLast : m.base)
+                };
+            }
+            // 当前桶已满:下一拍进入新桶,并把窗口末尾的旧桶滚掉
+            if (liveBucketState.count >= n) {
+                const nextStart = liveBucketState.startMs + bucketMs;
+                liveBucketState.startMs = nextStart;
+                liveBucketState.count = 0;
+                liveBucketState.sums = metrics.map(() => 0);
+                dates.push(fmtTime(new Date(nextStart), stepSec));
+                pointTimes.push(nextStart);
+                metrics.forEach(m => m.data.push(0));
+                const count = telemetryDisplayCount(stepSec);
                 while (dates.length > count) {
                     dates.shift();
                     pointTimes.shift();
                     metrics.forEach(m => m.data.shift());
+                }
+            }
+            metrics.forEach((m, mi) => {
+                const r = nextRawSample(m, liveBucketState.lastRaw[mi], REQUEST_SOURCE_SEC);
+                liveBucketState.lastRaw[mi] = r.last;
+                liveBucketState.sums[mi] += r.value;
+                m.rawLast = r.last;
+                m.data[m.data.length - 1] = Math.round(liveBucketState.sums[mi] * 10) / 10;
+            });
+            liveBucketState.count++;
+            rangeEndMs = null;
+            syncBucketUI(); // 末桶进度进入中,同步桶提示
+            // 保留滚轮/手动调整过的缩放窗口(两端都保留),刷新只让新点汇入
+            const curZoom = myChart.getOption().dataZoom[0];
+            const start = typeof curZoom.start === 'number' ? curZoom.start : 0;
+            const end = typeof curZoom.end === 'number' ? curZoom.end : 100;
+            setZoomAll(start, end);
+        }
+
+        function advanceChart() {
+            if (!autoPlaying) return;
+            if (dataSource === 'telemetry' && metricSource === 'request' && !customRangeActive) {
+                advanceRequestLive();
+            } else if (dataSource === 'telemetry') {
+                // 实时:每个源采样 S 新增一个 1:1 显示点;历史:定时器以桶宽演示快放,
+                // 每个新点仍由 B/S 个源样本聚合,计数求和/仪表取均值
+                let stepSec, lastBucketStart;
+                if (customRangeActive) {
+                    stepSec = activeBucketSec;
+                    telemetryTime = new Date(telemetryTime.getTime() + Math.max(100, Math.round(stepSec * 1000)));
+                    lastBucketStart = alignBucketDown(telemetryTime.getTime(), Math.round(stepSec * 1000));
+                    const n = bucketSampleCount(stepSec);
+                    const src = sourceIntervalSec();
+                    dates.push(fmtTime(new Date(lastBucketStart), stepSec));
+                    pointTimes.push(lastBucketStart);
+                    metrics.forEach(m => {
+                        const r = aggregateRawSamples(m, m.rawLast != null ? m.rawLast : m.base, n, src);
+                        m.rawLast = r.last;
+                        m.data.push(Math.round(r.value * 10) / 10);
+                    });
+                    const count = telemetryDisplayCount(stepSec);
+                    while (dates.length > count) {
+                        dates.shift();
+                        pointTimes.shift();
+                        metrics.forEach(m => m.data.shift());
+                    }
+                    rangeEndMs = lastBucketStart + Math.round(stepSec * 1000);
+                } else {
+                    stepSec = sourceIntervalSec();
+                    telemetryTime = new Date(telemetryTime.getTime() + Math.max(100, Math.round(stepSec * 1000)));
+                    dates.push(fmtTime(telemetryTime, stepSec));
+                    pointTimes.push(telemetryTime.getTime());
+                    metrics.forEach(m => {
+                        const r = nextRawSample(m, m.rawLast != null ? m.rawLast : m.base, stepSec);
+                        m.rawLast = r.last;
+                        m.data.push(Math.round(r.value * 10) / 10);
+                    });
+                    const count = telemetryPointCount();
+                    while (dates.length > count) {
+                        dates.shift();
+                        pointTimes.shift();
+                        metrics.forEach(m => m.data.shift());
+                    }
+                    rangeEndMs = null;
                 }
                 // 保留滚轮/手动调整过的缩放窗口(两端都保留),刷新只让新点汇入,
                 // 不再强制重置回 0-100,避免左缘滚轮放大被下一拍抹掉
@@ -2463,6 +3177,7 @@
                 },
                 tooltip: {
                     trigger: 'axis',
+                    formatter: bucketTooltipFormatter,
                     backgroundColor: 'rgba(255,255,255,0.97)',
                     borderColor: '#e2e8f0',
                     borderWidth: 1,
@@ -2782,9 +3497,13 @@
             restoreLegend(savedSettings.selection);
             syncSettingsUI();
             syncWindowUI();
+            syncDataSourceChrome();
             setAutoPlaying(true);
         } else {
-            switchDataSource('telemetry');
+            const restoreMode = (savedSettings.dataSource === 'request' || savedSettings.metricSource === 'request')
+                ? 'request'
+                : 'telemetry';
+            switchDataSource(restoreMode);
             restoreLegend(savedSettings.selection);
             syncSettingsUI();
         }

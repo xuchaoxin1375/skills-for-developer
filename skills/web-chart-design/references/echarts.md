@@ -73,7 +73,7 @@ requestAnimationFrame(() => {
 
 ### 精度
 
-按采样间隔决定格式（见 [时间轴与采样](time-series.md)）：
+按当前有效点间距决定格式：产品实时采样用 `S`，请求日志实时/历史与产品历史用聚合桶宽 `B`（见 [时间轴与采样](time-series.md)）：
 
 ```js
 function formatTime(d, stepSec) {
@@ -88,7 +88,7 @@ function formatTime(d, stepSec) {
 ### 密度
 
 - 点数 `<= 16` 时用 `interval: 0`，让每个点都有标签。
-- 点数多时用 `interval: 'auto'` + `hideOverlap: true`，但不要因此改变采样间隔的业务含义。
+- 点数多时用 `interval: 'auto'` + `hideOverlap: true`，但不要因此改变当前有效点间距的业务含义。
 - 窄屏优先竖排，而不是自动抽稀：
   ```js
   axisLabel: {
@@ -106,6 +106,13 @@ function formatTime(d, stepSec) {
   ```
   手机竖排时右侧只需十几像素。
 - 标签过长时用 `formatter` 缩短（例如省略小时）只适用于不会产生歧义的场景；优先竖排/滚动，不要把 `HH:MM:SS` 截成 `MM:SS` 后看起来像小时。
+
+### 历史桶的轴与 tooltip
+
+- 分类轴 `data` 用桶起点；桶宽不写进每个标签，避免重复，放在图注、设置面板或轴名。计数指标轴名写 `200 请求数 / 5 分钟`，仪表指标在 tooltip 写均值口径。
+- tooltip 用 `pointTimes[i]` 和桶宽拼出 `[起点, 终点)`，并写明聚合口径；不能只显示桶起点。
+- `dataZoom` 只改可见子集，不重算桶宽；范围变化导致的桶宽重算由日期时间/窗口入口负责。
+- 桶宽改变后直接替换数据并显示加载态，不要做点对点补间动画，避免制造不存在的趋势。
 
 ## 分图 / 合图
 
