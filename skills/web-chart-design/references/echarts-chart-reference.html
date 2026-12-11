@@ -38,13 +38,12 @@
     实时每满一个桶宽才滚出新点
   · 人工操作优先:拖动滑条/调整起止日期时间即暂停推进并弹醒目提示;
     恢复推进必须手动点击「继续推进」,绝不自动恢复;
-    鼠标滚轮缩放只同步窗口、不阻断推进(事件带 batch 区分于滑条拖动)
-  · 最近N天滚轮双向可调(捕获阶段接管,不滚动页面):向上滚窗口天数按比例逐级收窄
+    开启滚轮调窗后,滚轮缩放只同步窗口、不阻断推进(事件带 batch 区分于滑条拖动)
+  · 「滚轮调节窗口」独立成组(开关+步进,置于设置面板末尾,不与其他设置混杂),默认关闭:
+    关闭时彻底拦截滚轮对图表的影响(事件不达 ECharts,页面可正常滚动),步进条置灰;
+    开启后最近N天双向可调(捕获阶段接管,不滚动页面):向上滚窗口天数按比例逐级收窄
     查看细粒度(如 14天 → 11 → 9…),向下滚按同比例放大、不设上限(可突破手动基准);
-    采集模式「最近N秒/分钟」同样双向调节(上限 3600),输入框同步显示;
-    「滚轮调节窗口」独立成组(开关+步进,置于设置面板末尾,不与其他设置混杂),
-    关闭开关即彻底拦截滚轮对图表的影响(事件不达 ECharts,页面可正常滚动),步进条置灰;
-    全览模式保持普通滚轮缩放;
+    采集模式「最近N秒/分钟」同样双向调节(上限 3600),输入框同步显示;全览模式保持普通滚轮缩放;
     「重置视角」一键恢复手动基准;框选放大同样换算窗口(天/秒·分钟);手填天数不限 365
   · 全览/采集模式:缩放窗口两端在推进中均保留(不再强制重置 0-100),
     左缘滚轮放大不会被下一拍抹掉;滚轮/框选/滑条拖动手势互不干扰
@@ -104,7 +103,7 @@
   · 底部留白充足:网格底部与滑条之间保留约 20px 空隙,横坐标标签完整可见不贴滑条;
     左侧留白固定为首刻度标签留位(首轴常显),长数值(如 09:30:50)不会被裁切
   · 桌面端鼠标拖拽框选可放大查看细节(合图主图与每个分图小表通用);
-    滚轮缩放保留、拖拽平移关闭(避免冲突);分图小表拖拽让位给框选缩放
+    滚轮缩放保留(需开启「滚轮调节窗口」)、拖拽平移关闭(避免冲突);分图小表拖拽让位给框选缩放
   · 自动推进数据上限 200 点(商业)/产品采集点数=窗口时长÷采样间隔/请求日志点数=窗口时长÷桶宽,日期序列保持单调递增
   · 分图双列网格断点为 1024px:窗口收窄到 1024 以下及早切回单列,
     避免第二列图表被遮挡(单列时小表高度自动调整 110px)
@@ -692,9 +691,9 @@
                     <div class="flex flex-col gap-2 border-t border-slate-200 pt-2">
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                             <span class="text-xs font-semibold text-slate-700">滚轮调节窗口</span>
-                            <span class="text-[11px] text-slate-400">最近N天:向上滚收窄天数,向下滚放大(无上限)</span>
+                            <span class="text-[11px] text-slate-400">开启后:最近N天向上滚收窄天数,向下滚放大(无上限)</span>
                             <label class="relative inline-flex items-center cursor-pointer ml-auto shrink-0"
-                                title="关闭后滚轮不再影响图表,页面正常滚动">
+                                title="开启后滚轮调节窗口;关闭时滚轮不影响图表,页面正常滚动">
                                 <input type="checkbox" id="chkWheel" class="sr-only peer">
                                 <span
                                     class="w-10 h-5 rounded-full bg-slate-300 peer-checked:bg-indigo-500 transition-colors relative"></span>
@@ -836,11 +835,11 @@
                             </div>
                             <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>合图与分图小表都支持鼠标拖拽框选、滚轮放大细节</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>合图与分图小表都支持鼠标拖拽框选;开启「滚轮调节窗口」后可用滚轮放大细节</span>
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>拖动滑条 /
-                                        修改起止日期时间即暂停推进;日期时间与窗口预设同属一条时间轴(最后操作为准),输入值始终显示实际首尾点/桶边界;滚轮双向调窗(最近N天 / 采集最近N秒·分钟,步进可调、可关闭),「重置视角」恢复</span></li>
+                                        修改起止日期时间即暂停推进;日期时间与窗口预设同属一条时间轴(最后操作为准),输入值始终显示实际首尾点/桶边界;滚轮双向调窗默认关闭,可在设置中开启(最近N天 / 采集最近N秒·分钟,步进可调),「重置视角」恢复</span></li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「采集频率」仅产品采集可见:实时可调,历史只读显示源采样分辨率;请求日志源样本固定每 1 秒累积,采样控件整组隐藏</span></li>
                                 <li class="flex gap-2"><span
@@ -881,7 +880,7 @@
                             </div>
                             <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「设置」面板:分图、折线/曲线、线宽、节点、分图X轴、采集频率(采集模式)、各曲线波动、滚轮调窗</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>「设置」面板:分图、折线/曲线、线宽、节点、分图X轴、采集频率(采集模式)、各曲线波动、滚轮调窗(默认关闭)</span>
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>每条曲线独立调幅(0.1~5
@@ -904,6 +903,9 @@
         const SETTINGS_KEY = 'chartSettings';
         let savedSettings = {};
         try { savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (e) { savedSettings = {}; }
+        // 滚轮调窗默认值由开启改为关闭:旧存档没有迁移标记,统一采用新默认;
+        // 用户之后重新开启会随设置保存,刷新仍保持开启
+        if (!savedSettings.wheelAdjustMigrated) savedSettings.wheelAdjust = false;
 
         function saveSettings() {
             let selMap = {};
@@ -922,6 +924,7 @@
                     splitMode: splitMode,
                     miniShowX: miniShowX,
                     wheelAdjust: wheelAdjust,
+                    wheelAdjustMigrated: true,
                     wheelStep: wheelStep,
                     smoothMode: smoothMode,
                     lineWidth: lineWidth,
@@ -2902,8 +2905,8 @@
         // 滚轮双向调节(捕获阶段接管,阻止页面滚动/与 ECharts 冲突):
         //   商业「最近N天」:向上滚窗口天数按比例逐级收窄,向下滚按同比例放大、不设上限
         //   采集「最近N秒/分钟」:同理逐级调整窗口长度(上限 3600),输入框同步显示
-        //   全览模式交还默认滚轮缩放;步进与开关均可调,关闭后滚轮不再影响图表
-        let wheelAdjust = savedSettings.wheelAdjust !== false;
+        //   全览模式交还默认滚轮缩放;步进与开关均可调,默认关闭,开启后滚轮才影响图表
+        let wheelAdjust = savedSettings.wheelAdjust === true;
         let wheelStep = typeof savedSettings.wheelStep === 'number' ? savedSettings.wheelStep : 0.8;
         function watchWheelAdjust(host) {
             host.addEventListener('wheel', e => {
