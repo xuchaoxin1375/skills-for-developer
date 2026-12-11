@@ -60,9 +60,10 @@
   · 程序化缩放与用户缩放分开,避免刷新/推进时重置用户视角。
   · 滑条两端日期常驻显示;日期输入始终回显实际首尾点/桶边界。
   · 桌面设置面板默认展开、手机默认收起;折叠状态与使用说明展开状态持久化。
-  · 节点/线宽/分图/分图X轴/采集频率(仅传感器)/波动/滚轮收纳在设置面板;
+  · 节点/线宽/分图/分图X轴/动画/采集频率(仅传感器)/波动/滚轮收纳在设置面板;
     点线样式在工具栏常驻。
-  · 实时更新关闭动画;历史加载/场景切换才使用一次性入场动画。
+  · 动画总开关关闭后,图表入场、实时更新与界面过渡立即落终态;开启时可选择
+    落线(默认)/绘制/淡入,样式只作用于一次性入场,实时更新只受总开关控制。
   · 分图双列断点 1024px;桌面主视口 1280,窄屏操作区换行,不出现横向页面滚动。
 
 【与 React 参考稿的关系】
@@ -131,9 +132,32 @@
             animation: layout-out 0.28s ease both;
         }
 
+        /* 绘制入场:从左向右揭开容器;只用于一次性入场,不参与实时更新 */
+        @keyframes chart-reveal {
+            from {
+                clip-path: inset(0 100% 0 0);
+            }
+
+            to {
+                clip-path: inset(0 0 0 0);
+            }
+        }
+
+        .chart-reveal {
+            animation: chart-reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+
+        /* 全局动画开关:关闭后停用界面过渡与关键帧动画,图表动画由 JS 同步关闭 */
+        body.no-animation *,
+        body.no-animation *::before,
+        body.no-animation *::after {
+            animation: none !important;
+            transition: none !important;
+        }
+
         /* 自定义下拉菜单(窗口 / 采集频率共用) */
         #windowMenu button,
-        #collectMenu button {
+        #collectIntervalMenu button {
             display: block;
             width: 100%;
             text-align: left;
@@ -143,12 +167,12 @@
         }
 
         #windowMenu button:hover,
-        #collectMenu button:hover {
+        #collectIntervalMenu button:hover {
             background: #eef2ff;
             color: #4f46e5;
         }
 
-        #collectMenu button.is-active {
+        #collectIntervalMenu button.is-active {
             background: #eef2ff;
             color: #4f46e5;
             font-weight: 600;
@@ -596,6 +620,31 @@
                             <span class="text-slate-600">分图X轴</span>
                         </label>
                     </div>
+                    <!-- 动画:全局开关 + 入场样式;关闭后图表与界面过渡都立即落终态 -->
+                    <div class="flex flex-col gap-2 border-t border-slate-200 pt-2">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+                            <span class="text-xs font-semibold text-slate-700">动画</span>
+                            <label class="flex items-center gap-1.5 cursor-pointer select-none"
+                                title="关闭后图表入场、实时更新与界面过渡都不再播放动画">
+                                <input type="checkbox" id="chkAnimation" class="w-4 h-4 accent-indigo-600" checked>
+                                <span class="text-slate-600">启用</span>
+                            </label>
+                            <div id="animStyleGroup"
+                                class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200"
+                                role="group" aria-label="动画样式" aria-disabled="false">
+                                <button type="button" onclick="setAnimationStyle('drop')" id="animDrop"
+                                    aria-pressed="true" title="曲线从顶部落入"
+                                    class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-300">落线</button>
+                                <button type="button" onclick="setAnimationStyle('draw')" id="animDraw"
+                                    aria-pressed="false" title="从左向右展开"
+                                    class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-300">绘制</button>
+                                <button type="button" onclick="setAnimationStyle('fade')" id="animFade"
+                                    aria-pressed="false" title="整体渐显"
+                                    class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-300">淡入</button>
+                            </div>
+                            <span id="animationHint" class="text-[11px] text-slate-400">落线:曲线从顶部落入;绘制:从左向右展开;淡入:整图渐显</span>
+                        </div>
+                    </div>
                     <!-- 采集频率:仅传感器实时;历史区间只读显示 5 秒源分辨率;网页采集整组隐藏 -->
                     <div id="collectGroup" class="flex flex-col gap-2 border-t border-slate-200 pt-2">
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -856,6 +905,8 @@
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>历史区间默认静态;点「继续推进」才按桶宽演示快放,便于观察聚合变化,不代表真实回放速度。</span></li>
                                 <li class="flex gap-2"><span
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>动画开关关闭后,图表入场、实时更新与界面过渡立即切换;开启时可选「落线 / 绘制 / 淡入」入场样式,实时更新仍保留平滑过渡。</span></li>
+                                <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>传感器演示:开门升温 / 模拟离线各 30 秒;网页采集演示:流量倍率、5xx 注入 / 延迟抖动 90 秒。只影响后续实时数据,历史模式停用。</span></li>
                             </ul>
                         </div>
@@ -918,6 +969,19 @@
         // 用户之后重新开启会随设置保存,刷新仍保持开启
         if (!savedSettings.wheelAdjustMigrated) savedSettings.wheelAdjust = false;
 
+        // 动画偏好:默认跟随系统 reduce 偏好;用户显式开关后以存档为准。
+        // 入场样式只影响场景切换/分图构建等一次性入场,实时更新只受总开关控制。
+        const prefersReducedMotion = window.matchMedia
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let chartAnimation = typeof savedSettings.chartAnimation === 'boolean'
+            ? savedSettings.chartAnimation
+            : !prefersReducedMotion;
+        let animationStyle = (savedSettings.animationStyle === 'draw' || savedSettings.animationStyle === 'fade')
+            ? savedSettings.animationStyle
+            : 'drop';
+        let animationUserSet = typeof savedSettings.chartAnimation === 'boolean';
+        document.body.classList.toggle('no-animation', !chartAnimation);
+
         function saveSettings() {
             let selMap = {};
             try {
@@ -940,6 +1004,8 @@
                     smoothMode: smoothMode,
                     lineWidth: lineWidth,
                     showSymbol: showSymbol,
+                    chartAnimation: chartAnimation,
+                    animationStyle: animationStyle,
                     collectInterval: collectIntervalCustom ? collectInterval : null,
                     vols: metricVols,
                     // 自定义区间不持久化;刷新后回到进入前的实时窗口,避免大区间 × 小间隔生成海量点
@@ -1009,6 +1075,7 @@
             chk.classList.toggle('opacity-100', true);
             updateSplitAvailability();
             syncCollectIntervalUI();
+            syncAnimationUI();
         }
 
         // 生成日期序列（today 随时间推进自动前移）
@@ -1651,6 +1718,8 @@
         // 主图数据刷新:时间轴与曲线直接取完整窗口;传感器/网页采集同步轴名
         function projectedChartData() {
             const opt = {
+                animation: chartAnimation,
+                animationDurationUpdate: chartAnimation ? 300 : 0,
                 xAxis: {
                     data: dates.slice(),
                     axisLabel: { interval: axisLabelInterval() }
@@ -2055,6 +2124,10 @@
             saveSettings();
         });
 
+        document.getElementById('chkAnimation').addEventListener('change', e => {
+            setAnimationEnabled(e.target.checked);
+        });
+
         // 曲线从天而降:先以"顶部平线"瞬时渲染,再动画落回真实数值(替代从左到右绘制)
         function raisedSeries() {
             const idx = displayIndices();
@@ -2066,24 +2139,198 @@
             });
         }
 
-        function dropIn(chart) {
-            chart.setOption({ series: raisedSeries(), animationDuration: 0 });
+        function syncAnimationUI() {
+            const chk = document.getElementById('chkAnimation');
+            if (chk) chk.checked = chartAnimation;
+            const group = document.getElementById('animStyleGroup');
+            if (group) {
+                group.classList.toggle('opacity-40', !chartAnimation);
+                group.classList.toggle('pointer-events-none', !chartAnimation);
+                group.setAttribute('aria-disabled', chartAnimation ? 'false' : 'true');
+            }
+            const styleButtons = { drop: 'animDrop', draw: 'animDraw', fade: 'animFade' };
+            Object.keys(styleButtons).forEach(key => {
+                const btn = document.getElementById(styleButtons[key]);
+                if (!btn) return;
+                const on = animationStyle === key;
+                btn.disabled = !chartAnimation;
+                btn.classList.toggle('bg-white', on && chartAnimation);
+                btn.classList.toggle('shadow-sm', on && chartAnimation);
+                btn.classList.toggle('text-indigo-600', on && chartAnimation);
+                btn.classList.toggle('text-slate-600', !on || !chartAnimation);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                btn.setAttribute('aria-disabled', chartAnimation ? 'false' : 'true');
+            });
+            const hint = document.getElementById('animationHint');
+            if (hint) {
+                hint.textContent = !chartAnimation
+                    ? '动画已关闭:图表入场、实时更新与界面过渡立即切换'
+                    : (animationStyle === 'draw'
+                        ? '绘制:从左向右展开;实时更新仍保留平滑过渡'
+                        : animationStyle === 'fade'
+                            ? '淡入:整图渐显;实时更新仍保留平滑过渡'
+                            : '落线:曲线从顶部落入;实时更新仍保留平滑过渡');
+            }
+        }
+
+        function applyAnimationPreference(persist) {
+            document.body.classList.toggle('no-animation', !chartAnimation);
+            if (!chartAnimation) {
+                document.querySelectorAll('.chart-reveal, .layout-enter, .layout-out').forEach(el => {
+                    el.classList.remove('chart-reveal', 'layout-enter', 'layout-out');
+                });
+            }
+            syncAnimationUI();
+            const opt = {
+                animation: chartAnimation,
+                animationDurationUpdate: chartAnimation ? 300 : 0
+            };
+            try { myChart.setOption(opt); } catch (e) { /* 图表尚未渲染 */ }
+            miniCharts.forEach(mc => mc.chart.setOption(opt));
+            if (sliderChart) sliderChart.setOption({ animation: chartAnimation });
+            if (persist) saveSettings();
+        }
+
+        function revealChart(chart) {
+            if (!chartAnimation) return;
+            const el = chart && chart.getDom ? chart.getDom() : null;
+            if (!el) return;
+            el.classList.remove('chart-reveal');
+            void el.offsetWidth;
+            el.classList.add('chart-reveal');
+        }
+
+        function clearReveal(chart) {
+            const el = chart && chart.getDom ? chart.getDom() : null;
+            if (el) el.classList.remove('chart-reveal');
+        }
+
+        function replayEntryAnimation() {
+            if (!chartAnimation) return;
+            if (splitView) {
+                miniCharts.forEach((mc, i) => animateMiniEntry(mc, i));
+            } else {
+                dropIn(myChart);
+            }
+        }
+
+        function setAnimationEnabled(v) {
+            chartAnimation = !!v;
+            animationUserSet = true;
+            applyAnimationPreference(false);
+            if (!chartAnimation) {
+                try { myChart.getZr().animation.stop(); } catch (e) { /* 无进行中动画 */ }
+                miniCharts.forEach(mc => {
+                    try { mc.chart.getZr().animation.stop(); } catch (e) { /* 无进行中动画 */ }
+                });
+            }
+            renderChartData(); // 关闭时立即落终态;开启时保持当前数据
+            saveSettings();
+            if (chartAnimation) replayEntryAnimation();
+        }
+
+        function setAnimationStyle(style) {
+            if (!chartAnimation) return;
+            if (style !== 'drop' && style !== 'draw' && style !== 'fade') return;
+            animationStyle = style;
+            applyAnimationPreference(false);
+            saveSettings();
+            replayEntryAnimation();
+        }
+
+        function animateMiniEntry(mc, i) {
+            if (!chartAnimation) return;
+            mc.el.classList.remove('chart-reveal');
+            const opt = miniOption(mc.m, i, miniShowX);
+            animateEnter(mc.row);
+            animateEnter(mc.sw);
+            if (animationStyle === 'draw') {
+                opt.animationDuration = 0;
+                mc.chart.setOption(opt);
+                setTimeout(() => revealChart(mc.chart), 30 + i * 45);
+                return;
+            }
+            if (animationStyle === 'fade') {
+                opt.animationDuration = 0;
+                mc.chart.setOption(opt);
+                return;
+            }
+            const data = displayData(mc.m);
+            const top = data.reduce((max, v) => (
+                typeof v === 'number' && Number.isFinite(v) ? Math.max(max, v) : max
+            ), 0);
+            opt.series[0].data = data.map(v => typeof v === 'number' ? top : null);
+            opt.animationDuration = 0;
+            opt.animationDurationUpdate = 0;
+            mc.chart.setOption(opt);
             setTimeout(() => {
-                const idx = displayIndices();
+                mc.chart.setOption({
+                    animationDurationUpdate: 800,
+                    animationEasingUpdate: 'cubicOut',
+                    series: [{ name: mc.m.name, type: 'line', data: displayData(mc.m) }]
+                });
+            }, 60 + i * 45);
+        }
+
+        function dropIn(chart) {
+            const idx = displayIndices();
+            const finalSeries = metrics.map(m => seriesItem(m, displayData(m, idx)));
+            if (!chartAnimation) {
+                clearReveal(chart);
                 chart.setOption({
+                    animation: false,
+                    animationDuration: 0,
+                    animationDurationUpdate: 0,
+                    series: finalSeries
+                });
+                return;
+            }
+            if (animationStyle === 'draw') {
+                chart.setOption({ animationDuration: 0, series: finalSeries });
+                revealChart(chart);
+                return;
+            }
+            if (animationStyle === 'fade') {
+                clearReveal(chart);
+                chart.setOption({ animationDuration: 0, series: finalSeries });
+                animateEnter(chart.getDom());
+                return;
+            }
+            clearReveal(chart);
+            chart.setOption({
+                animation: true,
+                series: raisedSeries(),
+                animationDuration: 0,
+                animationDurationUpdate: 0
+            });
+            setTimeout(() => {
+                chart.setOption({
+                    animation: true,
                     animationDurationUpdate: 900,
                     animationEasingUpdate: 'cubicOut',
-                    series: metrics.map(m => seriesItem(m, displayData(m, idx)))
+                    series: finalSeries
                 });
             }, 50);
         }
 
-        // 初始渲染:先悬于图表顶部,再从天而降
+        // 初始渲染:按当前动画偏好选择落线/绘制/淡入/关闭
         const firstOpt = getOption();
-        firstOpt.series = raisedSeries();
         firstOpt.animationDuration = 0;
-        myChart.setOption(firstOpt);
-        setTimeout(() => dropIn(myChart), 50);
+        firstOpt.animationDurationUpdate = 0;
+        if (!chartAnimation) {
+            firstOpt.animation = false;
+            myChart.setOption(firstOpt);
+        } else if (animationStyle === 'draw') {
+            myChart.setOption(firstOpt);
+            revealChart(myChart);
+        } else if (animationStyle === 'fade') {
+            myChart.setOption(firstOpt);
+            animateEnter(chartDom);
+        } else {
+            firstOpt.series = raisedSeries();
+            myChart.setOption(firstOpt);
+            setTimeout(() => dropIn(myChart), 50);
+        }
 
         // 2. 交互逻辑：批量选择/反选控制
         function toggleAllSeries(status) {
@@ -3157,6 +3404,8 @@
         function rebuildAllCharts(resetLegend, selMap) {
             const opt = getOption();
             opt.animationDuration = 0;
+            opt.animationDurationUpdate = chartAnimation ? 300 : 0;
+            if (!chartAnimation) opt.animation = false;
             if (resetLegend) {
                 opt.legend = opt.legend || {};
                 opt.legend.selected = selMap || {};
@@ -3165,7 +3414,16 @@
             } else {
                 myChart.setOption(opt);
             }
-            setTimeout(() => dropIn(myChart), 60);
+            // 主图可见时才在这里播放入场;分图模式下由 buildMiniCharts 逐张处理
+            if (chartAnimation && !splitView) {
+                if (animationStyle === 'drop') {
+                    setTimeout(() => dropIn(myChart), 60);
+                } else if (animationStyle === 'draw') {
+                    revealChart(myChart);
+                } else if (animationStyle === 'fade') {
+                    animateEnter(chartDom);
+                }
+            }
             syncAxisVisibility();
             updateSplitAvailability();
             syncAllCheckbox();
@@ -3714,14 +3972,18 @@
                 sw.className = 'mini-switch';
                 sw.innerHTML = '<span class="dot" style="background:' + m.color + '"></span>' + m.name;
                 sw.addEventListener('click', () => toggleMini(m.key));
-                sw.style.animationDelay = (i * 45) + 'ms';
-                sw.classList.add('layout-enter');
+                if (chartAnimation) {
+                    sw.style.animationDelay = (i * 45) + 'ms';
+                    sw.classList.add('layout-enter');
+                }
                 swHost.appendChild(sw);
 
                 const row = document.createElement('div');
                 row.className = 'mini-row';
-                row.style.animationDelay = (i * 45) + 'ms';
-                row.classList.add('layout-enter');
+                if (chartAnimation) {
+                    row.style.animationDelay = (i * 45) + 'ms';
+                    row.classList.add('layout-enter');
+                }
                 const chartEl = document.createElement('div');
                 chartEl.className = 'mini-chart' + (i === metrics.length - 1 ? ' last' : '');
                 row.appendChild(chartEl);
@@ -3734,19 +3996,37 @@
                     c.resize({ width: chartEl.clientWidth, height: chartEl.clientHeight });
                 });
                 ro.observe(chartEl);
-                // 小表同样从天而降(配合行交错入场,错落下落);x轴标签完全由「分图X轴」开关控制
+                // 小表入场:落线/绘制/淡入;实时更新只受总开关控制
                 const baseOpt = miniOption(m, i, miniShowX);
-                const initialData = displayData(m);
-                baseOpt.series[0].data = initialData.map(() => Math.max(...initialData));
-                baseOpt.animationDuration = 0;
-                c.setOption(baseOpt);
-                setTimeout(() => {
-                    c.setOption({
-                        animationDurationUpdate: 800,
-                        animationEasingUpdate: 'cubicOut',
-                        series: [{ name: m.name, type: 'line', data: displayData(m) }]
-                    });
-                }, 60 + i * 45);
+                if (!chartAnimation) {
+                    baseOpt.animation = false;
+                    baseOpt.animationDuration = 0;
+                    baseOpt.animationDurationUpdate = 0;
+                    c.setOption(baseOpt);
+                } else if (animationStyle === 'draw') {
+                    baseOpt.animationDuration = 0;
+                    c.setOption(baseOpt);
+                    setTimeout(() => revealChart(c), 30 + i * 45);
+                } else if (animationStyle === 'fade') {
+                    baseOpt.animationDuration = 0;
+                    c.setOption(baseOpt);
+                } else {
+                    const initialData = displayData(m);
+                    const top = initialData.reduce((max, v) => (
+                        typeof v === 'number' && Number.isFinite(v) ? Math.max(max, v) : max
+                    ), 0);
+                    baseOpt.series[0].data = initialData.map(v => typeof v === 'number' ? top : null);
+                    baseOpt.animationDuration = 0;
+                    baseOpt.animationDurationUpdate = 0;
+                    c.setOption(baseOpt);
+                    setTimeout(() => {
+                        c.setOption({
+                            animationDurationUpdate: 800,
+                            animationEasingUpdate: 'cubicOut',
+                            series: [{ name: m.name, type: 'line', data: displayData(m) }]
+                        });
+                    }, 60 + i * 45);
+                }
                 c.on('datazoom', e => {
                     if (programmaticZoom) return;
                     const o = c.getOption();
@@ -3762,6 +4042,7 @@
             sliderEl.style.display = '';
             sliderChart = echarts.init(sliderEl, null, { devicePixelRatio: 2 });
             sliderChart.setOption({
+                animation: chartAnimation,
                 grid: { left: 44, right: 10, top: 0, bottom: 0 },
                 xAxis: { type: 'category', show: false, data: displayDates() },
                 dataZoom: [{
@@ -3825,6 +4106,7 @@
 
         // 动画辅助:重放进入动画
         function animateEnter(el) {
+            if (!chartAnimation || !el) return;
             el.classList.remove('layout-enter');
             void el.offsetWidth;
             el.classList.add('layout-enter');
@@ -3834,32 +4116,44 @@
             const split = shouldSplit();
             if (split === splitView) return;
             splitView = split;
+            const motion = chartAnimation;
             if (split) {
                 // 分图:构建小表并交错淡入,主图淡出后隐藏
                 buildMiniCharts();
-                chartDom.classList.add('layout-out');
-                setTimeout(() => {
+                if (motion) {
+                    chartDom.classList.add('layout-out');
+                    setTimeout(() => {
+                        chartDom.classList.add('hidden');
+                        chartDom.classList.remove('layout-out');
+                    }, 280);
+                } else {
                     chartDom.classList.add('hidden');
                     chartDom.classList.remove('layout-out');
-                }, 280);
+                }
             } else {
-                // 合图:主图淡入并再次从天而降,小表淡出后销毁
+                // 合图:主图淡入并再次播放入场,小表淡出后销毁
                 chartDom.classList.remove('hidden');
-                animateEnter(chartDom);
-                setTimeout(() => myChart.resize(), 60);
+                if (motion) animateEnter(chartDom);
+                setTimeout(() => myChart.resize(), motion ? 60 : 0);
                 setTimeout(() => {
                     applyResponsiveGrid(); // 主图可见后按图例重算顶部留白
                     dropIn(myChart);
-                }, 200);
+                }, motion ? 200 : 0);
                 const host = document.getElementById('mobileCharts');
                 const swHost = document.getElementById('miniSwitches');
-                host.classList.add('layout-out');
-                swHost.classList.add('layout-out');
-                setTimeout(() => {
+                if (motion) {
+                    host.classList.add('layout-out');
+                    swHost.classList.add('layout-out');
+                    setTimeout(() => {
+                        destroyMiniCharts(true);
+                        host.classList.remove('layout-out');
+                        swHost.classList.remove('layout-out');
+                    }, 280);
+                } else {
                     destroyMiniCharts(true);
                     host.classList.remove('layout-out');
                     swHost.classList.remove('layout-out');
-                }, 280);
+                }
             }
             const chkSplit = document.getElementById('chkSplit');
             if (chkSplit) chkSplit.checked = split;
@@ -3932,6 +4226,8 @@
                 mc.row.classList.toggle('single-visible', single);
                 mc.sw.classList.toggle('off', !show);
                 const miniOpt = {
+                    animation: chartAnimation,
+                    animationDurationUpdate: chartAnimation ? 300 : 0,
                     xAxis: { data: xData },
                     series: [{ name: mc.m.name, type: 'line', data: displayData(mc.m, idx) }]
                 };
@@ -3985,6 +4281,7 @@
                 return rows * (fontSize + 9) + 4;
             } catch (e) { return 0; }
         }
+        applyAnimationPreference(false);
         applyResponsiveGrid();
         applyLayout();
         // 恢复场景偏好(默认传感器采集),随后恢复图例选中与控件状态
@@ -4008,6 +4305,17 @@
         }
         updateSplitAvailability();
         saveSettings();
+
+        // 系统 reduce 偏好变化时,只在用户尚未显式选择过动画开关时跟随
+        const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        if (motionQuery && motionQuery.addEventListener) {
+            motionQuery.addEventListener('change', e => {
+                if (animationUserSet) return;
+                chartAnimation = !e.matches;
+                applyAnimationPreference(false);
+                renderChartData();
+            });
+        }
 
         // 8. 鼠标拖拽框选放大(合图主图与分图小表通用):划一段区间 → 缩放窗口
         function enableBoxZoom(hostEl, chart, hostWrap, overlayParent) {
