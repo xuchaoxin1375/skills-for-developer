@@ -19,13 +19,22 @@
 
 CSV 是追加写入：中断续跑时，`fallback`、`captcha`、`consent`、`forbidden`、`error` 的域名会再写一行。同一域名出现多行时，取 `checked_at` 最新且状态为 `indexed`/`no_results` 的一行作为结论。
 
+## 两轮制与行数
+
+第一轮每个域名只查一次；0 结果/降级进入第二轮，第一轮结束后统一复核。因此同一域名可能出现多行：
+
+- 第一轮一行（首查结果）
+- 第二轮一行（复核结果；可能升级为 `indexed`，也可能仍是 `no_results`/`fallback`）
+
+最终统计与导出都按 `checked_at` 最新的**终态**行，不按 CSV 行数。复核页面异常时，Bing 会保留首次 0 结果，不会让一个临时错误覆盖已确认的终态。
+
 ## 状态与终态
 
 | 状态 | 含义 | 是否终态 | 续跑行为 |
 | --- | --- | --- | --- |
 | `indexed` | 有收录，统计值可解析 | 是 | 跳过 |
-| `no_results` | 明确无收录，`indexed_approx=0` | 是 | 跳过；加 `--retry-empty` 重新确认 |
-| `fallback` | Bing 返回了无关站点，不能当结论 | 否 | 自动重查 |
+| `no_results` | 明确无收录，`indexed_approx=0` | 是 | 跳过；加 `--retry-empty` 重新确认；首轮 0 结果会进第二轮复核 |
+| `fallback` | Bing 返回了无关站点，不能当结论 | 否 | 自动重查；首轮降级会进第二轮复核 |
 | `captcha` | 人机验证/流量异常页 | 否 | 人工处理后重查 |
 | `consent` | Google 同意页 | 否 | 人工处理后重查 |
 | `forbidden` | 403/拒绝访问 | 否 | 等冷却或换 profile 后重查 |

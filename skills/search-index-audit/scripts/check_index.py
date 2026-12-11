@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
@@ -241,6 +242,22 @@ def output_health(csv_path: Path) -> tuple[int, int]:
     return len(latest), missing
 
 
+def latest_status_counts(csv_path: Path, domains: Sequence[str]) -> Counter[str]:
+    """按每个域名最新一行统计状态，避免把重试行重复计数。"""
+    if not csv_path.exists():
+        return Counter()
+    latest: dict[str, dict[str, str]] = {}
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            domain = row.get("domain")
+            if not domain:
+                continue
+            prev = latest.get(domain)
+            if prev is None or row.get("checked_at", "") >= prev.get("checked_at", ""):
+                latest[domain] = row
+    return Counter(latest[d]["status"] for d in domains if d in latest)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="check_index.py",
@@ -289,9 +306,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-canary", action="store_true",
                         help="跳过 canary 检查（会话被降级时可能把无关结果写成收录）")
     parser.add_argument("--retries", type=int, default=1, metavar="N",
-                        help="失败、降级或 0 结果时在同一轮内重试 N 次（默认 1）")
+                        help="第二轮复核次数；超时/JS 错误仍即时重试 N 次（默认 1）")
+    parser.add_argument("--second-pass-wait", type=float, default=30.0, metavar="SEC",
+                        help="第一轮结束到第二轮的额外等待秒数（默认 30）")
+    parser.add_argument("--no-second-pass", action="store_true",
+                        help="关闭第二轮；0 结果/降级只保留第一轮结论")
     parser.add_argument("--no-confirm-empty", action="store_true",
-                        help="0 结果不重试，直接记 no_results")
+                        help="0 结果不进第二轮，直接记 no_results")
     parser.add_argument("--retry-empty", action="store_true",
                         help="续跑时把 no_results 也当待查，重新确认（怀疑降级时用）")
     parser.add_argument("--dry-run", action="store_true",
@@ -353,7 +374,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     log(f"开始查询 {len(pending)} 个域名（{engine.NAME}）→ {output}"
         f"（每域最多 {args.pages} 页，间隔 {min_delay:g}-{max_delay:g}s）")
     started = time.time()
-    counts = {status: 0 for status in engine.STATUSES}
     temp_dir = Path(tempfile.mkdtemp(prefix=f"{engine.NAME}-index-"))
     exit_code = 0
     fixed_tab: str | None = None
@@ -401,6 +421,27 @@ def main(argv: Sequence[str] | None = None) -> int:
             except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
                 log(f"标签页重建失败，后续每次开新标签页：{exc}")
 
+    def run_query(domain: str, seq: int, max_attempts: int,
+                  retry_statuses: frozenset[str]) -> tuple[dict[str, Any] | None, str, str, float]:
+        """执行查询；只对 retry_statuses 中的状态在同一轮内重试。"""
+        payload: dict[str, Any] | None = None
+        status, note, elapsed = STATUS_ERROR, "", 0.0
+        first_empty: tuple[dict[str, Any] | None, str, str, float] | None = None
+        for attempt in range(max(1, max_attempts)):
+            payload, status, note, elapsed = query(domain, seq * 10 + attempt)
+            if status == STATUS_NONE and first_empty is None:
+                first_empty = (payload, status, note, elapsed)
+            if status not in retry_statuses or attempt == max_attempts - 1:
+                break
+            if status == STATUS_ERROR:
+                reset_tab()
+            log(f"  {domain} 结果 {status}，{2 + attempt * 2}s 后重试")
+            time.sleep(2 + attempt * 2)
+        if engine.KEEP_EMPTY_ON_ERROR and first_empty and status == STATUS_ERROR:
+            payload, status, note, elapsed = first_empty
+            note = f"{note}（复核页面异常，保留首次 0 结果）" if note else "复核页面异常，保留首次 0 结果"
+        return payload, status, note, elapsed
+
     try:
         if not args.no_canary:
             log(f"canary：先确认会话可用（site:{canary}）")
@@ -412,34 +453,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 2
             log(f"canary 通过（{canary_approx} 条）")
 
+        deferred: list[tuple[str, str]] = []
+        first_attempts = max(1, args.retries + 1)
         for index, domain in enumerate(pending, start=1):
-            attempts = max(1, args.retries + 1)
-            payload: dict[str, Any] | None = None
-            status, note, elapsed = STATUS_ERROR, "", 0.0
-            first_empty: tuple[dict[str, Any] | None, str, str, float] | None = None
-            for attempt in range(attempts):
-                payload, status, note, elapsed = query(domain, index * 10 + attempt)
-                if status == STATUS_NONE and first_empty is None:
-                    first_empty = (payload, status, note, elapsed)
-                retryable = status in engine.RETRYABLE_STATUSES or (
-                    status == STATUS_NONE and not args.no_confirm_empty
-                )
-                if not retryable or attempt == attempts - 1:
-                    break
-                if status == STATUS_ERROR:
-                    reset_tab()
-                log(f"  {domain} 首次结果 {status}，{2 + attempt * 2}s 后重试")
-                time.sleep(2 + attempt * 2)
-            if engine.KEEP_EMPTY_ON_ERROR and first_empty and status == STATUS_ERROR:
-                payload, status, note, elapsed = first_empty
-                note = f"{note}（复核页面异常，保留首次 0 结果）" if note else "复核页面异常，保留首次 0 结果"
+            payload, status, note, elapsed = run_query(
+                domain, index, first_attempts, engine.IMMEDIATE_RETRY_STATUSES
+            )
             row = make_row(domain, payload, status, note, elapsed, args.max_urls, args.with_urls,
                            engine.parse_approx)
             write_row(output, row, fields)
-            counts[status] = counts.get(status, 0) + 1
-            attempt_note = "" if attempt == 0 else f" [重试 {attempt} 次]"
             log(f"{index}/{len(pending)} {domain} → {status}"
-                f" {row['indexed_text'] or '-'} ({elapsed:.1f}s){attempt_note}")
+                f" {row['indexed_text'] or '-'} ({elapsed:.1f}s)")
+
+            if (status in engine.DEFERRED_RETRY_STATUSES
+                    and not (status == STATUS_NONE and args.no_confirm_empty)
+                    and args.retries > 0
+                    and not args.no_second_pass):
+                deferred.append((domain, status))
 
             if status in engine.STOP_STATUSES:
                 tab_hint = ""
@@ -450,6 +480,35 @@ def main(argv: Sequence[str] | None = None) -> int:
                 break
             if index < len(pending) and not args.no_delay and max_delay > 0:
                 time.sleep(random.uniform(min_delay, max_delay))
+
+        if deferred and not args.no_second_pass and exit_code == 0:
+            wait = max(0.0, args.second_pass_wait)
+            log(f"第一轮结束：{len(deferred)} 个 0 结果/降级待复核，等待 {wait:g}s 后第二轮")
+            if wait:
+                time.sleep(wait)
+            for sindex, (domain, original_status) in enumerate(deferred, start=1):
+                payload, status, note, elapsed = run_query(
+                    domain, 100000 + sindex, max(1, args.retries),
+                    engine.IMMEDIATE_RETRY_STATUSES | engine.DEFERRED_RETRY_STATUSES,
+                )
+                if original_status == STATUS_NONE and status == STATUS_ERROR:
+                    log(f"第二轮 {sindex}/{len(deferred)} {domain} → 复核异常，保留首次 0 结果")
+                    continue
+                row = make_row(domain, payload, status, note, elapsed, args.max_urls, args.with_urls,
+                               engine.parse_approx)
+                write_row(output, row, fields)
+                log(f"第二轮 {sindex}/{len(deferred)} {domain} → {status}"
+                    f" {row['indexed_text'] or '-'} ({elapsed:.1f}s)")
+
+                if status in engine.STOP_STATUSES:
+                    tab_hint = ""
+                    if payload and payload.get("_tab"):
+                        tab_hint = f"（验证页保留在标签页 {payload['_tab']}）"
+                    log(f"第二轮已停止{tab_hint}：浏览器里处理验证，或等冷却后再加 --resume 续跑")
+                    exit_code = 2
+                    break
+                if sindex < len(deferred) and not args.no_delay and max_delay > 0:
+                    time.sleep(random.uniform(min_delay, max_delay))
     except KeyboardInterrupt:
         log("已中断；加 --resume 续跑")
         exit_code = 130
@@ -461,7 +520,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     elapsed_total = time.time() - started
     unique, missing = output_health(output)
     log(f"校验：CSV 唯一域名 {unique} 个，终态缺收录值 {missing} 个")
-    summary = " ".join(f"{status}={counts.get(status, 0)}" for status in engine.STATUSES)
+    final_counts = latest_status_counts(output, domains)
+    summary = " ".join(f"{status}={final_counts.get(status, 0)}" for status in engine.STATUSES)
     log(f"完成：{summary} 总耗时 {elapsed_total / 60:.1f} 分钟 → {output}")
     return exit_code
 

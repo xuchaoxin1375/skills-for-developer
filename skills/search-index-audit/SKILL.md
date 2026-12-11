@@ -78,8 +78,10 @@ python -X utf8 scripts/check_index.py --engine bing -i <domains.txt> -o <bing.cs
 | `--pages` | 每个域名最多抓 N 页结果 | 1 |
 | `--with-urls` | 在 CSV 里额外写入 `sample_urls` 列 | 关闭（默认不写 URL） |
 | `--max-urls` | 每个域名最多记录 N 条 URL，仅在 `--with-urls` 时生效 | 30 |
-| `--retries` | 失败、降级或 0 结果时在同一轮内重试 N 次 | 1 |
-| `--no-confirm-empty` | 0 结果不重试，直接记 `no_results` | 关闭（默认复核一次） |
+| `--retries` | 第二轮复核次数；超时/JS 错误仍即时重试 N 次 | 1 |
+| `--second-pass-wait` | 第一轮结束到第二轮的额外等待秒数 | 30 |
+| `--no-second-pass` | 关闭第二轮；0 结果/降级只保留第一轮结论 | 关闭 |
+| `--no-confirm-empty` | 0 结果不进第二轮，直接记 `no_results` | 关闭 |
 | `--retry-empty` | 续跑时把 `no_results` 也当待查，重新确认 | 关闭 |
 | `--min-delay` / `--max-delay` | 两次查询的随机间隔秒数 | Google 4 / 9；Bing 3 / 6 |
 | `--timeout-ms` | 单次浏览器脚本超时 | 45000 |
@@ -95,8 +97,11 @@ python -X utf8 scripts/check_index.py --engine bing -i <domains.txt> -o <bing.cs
 流程建议：
 
 - 先 `--limit 5` 试跑，确认输出与浏览器行为正常再全量
-- 失败、降级和 0 结果默认都会在同一轮内复核一次；历史数据要复核 0 结果时加 `--retry-empty`
+- 默认两轮：第一轮每个域名只查一次，0 结果/降级先放过；第一轮结束后等待 `--second-pass-wait` 秒，再统一复核这些域名。超时/JS 错误仍在第一轮即时重试，因为它们通常是临时故障
+- 0 结果不要隔 2 秒重试：如果是风控，2 秒不足以恢复，反而拖慢第一轮；第二轮的间隔来自第一轮的自然耗时加额外等待
+- 历史数据要复核 0 结果时加 `--resume --retry-empty`
 - 每轮结束会打一行校验：`CSV 唯一域名 N 个，终态缺收录值 M 个`。M 不为 0 说明还有域名没拿到结论，用 `--resume` 补齐
+- 最终统计按每个域名最新终态计数，不按 CSV 行数；重试和复核会追加多行，不会重复计数
 - 导出最终表（每个域名一行）时保持清单顺序，不按域名或其他字段重排
 - Google 全量时保持 4–9 秒间隔；Bing 保持 3–6 秒。151 个域名约 15–35 分钟
 - 中断或验证码后先人工在浏览器处理，再 `--resume` 续跑，不要重跑已完成部分
@@ -135,6 +140,8 @@ python -X utf8 scripts/check_index.py --engine bing -i <domains.txt> -o <bing.cs
 - Bing 对 `count=50` 会走降级路径：同一个域名先后返回电影、数独等完全无关的结果，统计行仍是百万级。查询 URL 只保留 `?q=site:domain`
 - Bing 无收录域名通常明确显示 `There are no results for site:...`，此时没有 `.sb_count`；少数只显示 "Searches you might like"、没有统计行，脚本用页面结构识别后同样写 0。两者都比降级页面可靠
 - 两个引擎都不要并发多标签页；同一出口、同一会话串行跑完。批量任务的真实瓶颈是验证码处置速度，不是单次查询耗时
+- 0 结果/降级默认进第二轮，不在同一个域名上隔 2 秒重试。风控型 0 结果需要更长的时间窗口；第一轮跑完其他域名后，间隔通常已有几分钟，再加 `--second-pass-wait` 的等待
+- 超时、JS 异常等临时故障仍在第一轮即时重试，避免一个偶发错误让域名留到第二轮甚至丢失
 
 ## 限制与失败处理
 
@@ -162,6 +169,7 @@ python -X utf8 scripts/check_index.py --engine bing -i <domains.txt> -o <bing.cs
 - Google 单域名跑通：CSV 出现一行，`status=indexed`，`indexed_approx` 非空
 - Bing 单域名跑通：CSV 出现一行，`status=indexed`，`indexed_approx` 非空
 - 零收录路径跑通：给一个不存在的域名，`status=no_results`、`indexed_approx=0`
+- 两轮制跑通：默认配置下不存在的域名写两行（首查+复核），最终统计只计 1 个 `no_results`；`--no-second-pass` 时只写一行
 - Bing 降级路径跑通：查询结果与目标域名无关时 `status=fallback`，不被写成收录
 - 异常路径跑通：给不存在的输入文件返回 1；`browse` 不可用时返回 1 并提示
 - 批量续跑：重复执行 `--resume` 不重复写入已有结论的域名

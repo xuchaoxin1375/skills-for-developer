@@ -7,8 +7,9 @@
 - **结果会被裁剪**：大站的 `site:` 通常只返回有限条，真实收录量可能高一个数量级。
 - **结果链接是跳转链接**：标题链接是 `https://www.bing.com/ck/a?...&u=a1...`，真实 URL 在 `u` 参数的 base64url 里；判读来源优先看 `cite`。
 - **不要加 `count=50`**：实测会触发降级路径，同一个域名先后返回电影、数独、色情等完全无关的结果，统计行仍是百万级。
-- **无收录有明确提示**：`There are no results for site:example.com`，同时没有 `.sb_count`。
-- **无收录也可能没有提示**：少数域名只显示 "Searches you might like" / "Related searches"，没有 `.sb_count`，也没有 `li.b_algo` 结果；脚本用 `#b_results`、搜索框回显和空结果条目一起识别为 `no_results`。
+- **无结果有明确提示**：`There are no results for site:example.com`，同时没有 `.sb_count`。
+- **无结果也可能没有提示**：少数域名只显示 "Searches you might like" / "Related searches"，没有 `.sb_count`，也没有 `li.b_algo` 结果；脚本用 `#b_results`、搜索框回显和空结果条目一起识别为 `no_results`。
+- **0 结果/降级默认进第二轮**：第一轮先查完其他域名，结束后再统一复核。风控型假 0 需要更长的时间窗口，隔 2 秒重试没有意义。
 - **降级没有提示**：页面有统计行、有结果条目，但 `cite` 全部来自其他域名。这是最危险的形态，必须校验域名。
 
 ## 三种典型形态
