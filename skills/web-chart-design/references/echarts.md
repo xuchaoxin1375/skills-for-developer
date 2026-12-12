@@ -1,6 +1,6 @@
 # ECharts 实现
 
-面向时间序列、多系列、多轴、分图/合图的常见实现。示例只说明机制，不绑定项目。完整可运行副本见 [echarts-chart-reference.html](echarts-chart-reference.html)；它保留业务文案与 CDN 依赖，规则以本 skill 正文为准。要复用参考稿的组件和交互，先读 [参考稿组件与交互](reference-components.md)。
+面向时间序列、多系列、多轴、分图/合图的常见实现。示例只说明机制，不绑定项目。完整可运行工程见 [React 参考实现](react-dashboard/README.md)；规则以本 skill 正文与参考稿设计说明为准。要复用参考稿的组件和交互，先读 [参考稿组件与交互](reference-components.md)。
 
 ## 生命周期与 setOption
 
@@ -16,6 +16,26 @@
 - 只在新增/重建组件时用 `replaceMerge`；普通数据刷新用 `setOption`，避免无谓重建。
 - 容器销毁前 `dispose()`；组件卸载时清理定时器、ResizeObserver 和事件监听。
 - 在 React 等声明式框架里，合图/分图等条件分支若共用同一位置的容器节点，框架可能复用同一 DOM 节点，ECharts 初始化又会写入命令式子节点，随后框架删除该节点时报 `removeChild` 并让整页进错误边界。模式切换的容器用不同 `key` 强制换节点（或常驻同一节点只切显隐）；`echarts.init` 只对专属空容器调用，不要对会挂框架子节点的容器初始化。
+
+## 按需引入与 React 封装
+
+完整参考实现见 [EChart.tsx](react-dashboard/src/components/EChart.tsx)；核心约定：
+
+```ts
+import * as echarts from 'echarts/core';
+import { BarChart, LineChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, DataZoomComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, DataZoomComponent, CanvasRenderer]);
+```
+
+- 统一在一个模块注册图表与组件，业务组件不要各自 `echarts.use`；新增类型时在注册处补齐，避免运行时报“未注册”。
+- 一个薄封装组件负责 init、`setOption`、`ResizeObserver`、事件绑定和 `dispose`；业务组件只构造 `option`。
+- `option` 用 `useMemo` 按数据/状态派生；事件回调和最新 option 放进 ref，避免每次渲染重新绑定事件。
+- 容器 `clientWidth/clientHeight` 为 0 时跳过 resize；等布局恢复后由 `ResizeObserver` 补上。
+- StrictMode 下 effect 会执行两次，init/dispose 一次属预期；清理必须完整，切页后不能残留实例或事件。
+- 图表容器加 `role="img"` 与中文 `aria-label`，描述当前系列、时间范围和阈值；关键数据另给文字摘要或表格。
 
 ## 隐藏容器与 resize
 
@@ -45,11 +65,12 @@ requestAnimationFrame(() => {
 ## 多轴
 
 - 每个系列显式写 `yAxisIndex`，不要依赖数组顺序。
-- 不同量级/单位优先分图；合图最多 2–3 个轴，轴颜色与系列一致。
-- 隐藏轴时同时清掉 `name`、`axisLine.show`、`axisLabel.show`、`splitLine.show`，避免占位和残影。
-- 右侧多轴用 `offset` 错开；轴数量变化后重新计算 `grid.right`。
+- 不同量级/单位优先分图；需要同图对照时，每个系列一条独立 Y 轴，轴名、刻度色、轴线与系列颜色一致。经典左右双轴只用于 2 个系列，不把 4 条曲线硬塞进左右两个轴。
+- 独立轴可以按左右两侧分配并用 `offset` 错开（如第 1、3 条在左，第 2、4 条在右）；隐藏系列时同步隐藏对应轴并重算 `grid.left/right`，不要留下孤轴。
+- 轴数量变化后重新计算 `grid.right`；右侧多轴用 `offset` 错开，轴标签字体在窄屏可降到 9–10px。
 - 轴名和单位放在轴标题或图例旁，不要让用户猜颜色对应关系。
-- 曲线与纵轴数量严格对应：一条可见曲线对应一条纵轴，轴数等于可见系列数，不共用、不留孤轴（关掉一条曲线即收起其轴）；轴名用系列名、刻度色用系列色，滑条填充跟随第一条可见系列。若为量纲一致确实共用分组轴，代表色与轴名也必须跟随第一条可见系列派生，不得写死在首个系列上。验收时逐条关闭每个系列并数轴确认，只看默认全开状态会漏掉错位与残留孤轴。
+- 曲线与纵轴数量严格对应：一条可见曲线对应一条可见纵轴，轴数等于可见系列数，不共用、不留孤轴；轴名用系列名、刻度色用系列色。验收时逐条关闭每个系列并数轴确认，只看默认全开状态会漏掉错位与残留孤轴。
+- 合图/分图/柱状或系列数量变化属于结构性切换：优先用框架 `key` 重建图表实例，或至少重建 `series/xAxis/yAxis/grid`；不要在旧结构上反复 `setOption` 合并。没有系列的空 grid/xAxis 不要保留，ECharts 6 在渲染空轴时会抛 `Cannot read properties of undefined (reading 'group')`。
 
 ## dataZoom
 
@@ -73,7 +94,7 @@ requestAnimationFrame(() => {
 
 ### 精度
 
-按当前有效点间距决定格式：产品实时采样用 `S`，请求日志实时/历史与产品历史用聚合桶宽 `B`（见 [时间轴与采样](time-series.md)）：
+按当前有效点间距决定格式：传感器实时采样用 `S`，请求日志实时/历史与传感器历史用聚合桶宽 `B`（见 [时间轴与采样](time-series.md)）：
 
 ```js
 function formatTime(d, stepSec) {
@@ -109,7 +130,7 @@ function formatTime(d, stepSec) {
 
 ### 历史桶的轴与 tooltip
 
-- 分类轴 `data` 用桶起点；桶宽不写进每个标签，避免重复，放在图注、设置面板或轴名。计数指标轴名写 `200 请求数 / 5 分钟`，仪表指标在 tooltip 写均值口径。
+- 分类轴 `data` 用桶起点；桶宽不写进每个标签，避免重复，放在图注或轴名。计数指标轴名写 `请求数 / 5 分钟`，传感器指标在 tooltip 写均值口径，延迟指标写 P95 口径。
 - tooltip 用 `pointTimes[i]` 和桶宽拼出 `[起点, 终点)`，并写明聚合口径；不能只显示桶起点。
 - `dataZoom` 只改可见子集，不重算桶宽；范围变化导致的桶宽重算由日期时间/窗口入口负责。
 - 桶宽改变后直接替换数据并显示加载态，不要做点对点补间动画，避免制造不存在的趋势。
@@ -117,12 +138,16 @@ function formatTime(d, stepSec) {
 ## 分图 / 合图
 
 - 共享同一份 `dates + series.data`，不要为每张图复制一套独立数据源。
-- 维护一个 `visibleSeries` 状态源：图例、胶囊、设置面板都读写它。
-- 分图模式下，主图隐藏；合图模式下，分图隐藏。切换时：
+- 维护一个 `visibleSeries` 状态源：图例、分段控制、图表都读写它。
+- 分图模式下，每条可见曲线一张小图（多 grid），各自一个 y 轴；共享 x 轴与 dataZoom。横轴标签只放最底部一张图，节省高度；图表高度按可见系列数动态计算。
+- 合图模式下，每条曲线一条独立 y 轴，轴色与系列一致；左右两侧分配并用 `offset` 错开。
+- 柱状只作为可选视图；堆叠柱共享一个计数轴，不与多轴折线混用。
+- 分图/合图/柱状切换、系列数量变化、P95 显隐都属于结构性变化：
   1. 更新布局与可见性；
-  2. 重新测量容器；
-  3. 对每张图 `resize`；
-  4. 再 `setOption` 数据。
+  2. 用框架 `key` 重建图表实例，或显式重建 `grid/xAxis/yAxis/series`；
+  3. 重新测量容器并 resize；
+  4. 再应用数据。
+- 不要保留没有系列的空 grid/xAxis：空轴会让 ECharts 6 在 `CartesianAxisView.render` 抛错，整页空白。
 - 单条可见系列时，分图/合图没有意义：禁用开关并给出可见原因；不要让它“可点但无变化”。
 - 单张分图跨满整行；两张以上再按断点双列。
 - 分图小表的横轴标签默认可以关闭；开启时按上面的竖排/留白规则处理。
@@ -154,3 +179,5 @@ function formatTime(d, stepSec) {
 | 90 秒标签跳 1–2 分钟 | 非整分钟用了 `HH:MM` | 显示秒 |
 | 图表切页后 CPU 继续跑 | 定时器/ResizeObserver 未清理 | 销毁时清理并 `dispose` |
 | 多图同时刷新卡顿 | 每 tick 更新所有图/全量 option | 只更新可见图与必要字段，测量长任务 |
+| 切换分图/合图/柱状后整页空白 | 旧结构上合并 option，留下空 grid/xAxis | 用 `key` 重建实例；只为有系列的 grid 建轴 |
+| 隐藏系列后轴错位/孤轴 | 轴索引固定、未重算 offset/grid | 按可见系列重建轴，重算 `grid.left/right` |

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "requirements": [
+    {
+      "id": "node",
+      "kind": "runtime",
+      "name": "node",
+      "minVersion": "20.19",
+      "required": false,
+      "hint": "运行 React 参考实现需要 Node.js 20.19+；只阅读图表规则不需要启动项目。"
+    },
+    {
+      "id": "pnpm",
+      "kind": "runtime",
+      "name": "pnpm",
+      "required": false,
+      "hint": "React 参考实现按 packageManager 使用 pnpm；没有 pnpm 时先按 nodejs-runtime-setup 安装，不默认改用 npm。"
+    }
+  ]
+}

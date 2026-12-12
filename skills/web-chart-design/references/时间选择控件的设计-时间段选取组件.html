@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日志请求分析 · 时间范围选择器设计</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#182230;--muted:#778396;--line:#e7ebf1;--blue:#5269e8;--blue2:#eef1ff;--green:#18a879;--shadow:0 10px 30px rgba(23,36,67,.06)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}.top{height:62px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 34px;gap:30px}.brand{font-weight:750;font-size:16px;display:flex;align-items:center;gap:10px}.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#6c7eff,#4c51d9);display:grid;place-items:center;color:white;font-weight:800}.nav{display:flex;gap:25px;color:#778396}.nav .active{color:#303b51;font-weight:650}.topright{margin-left:auto;color:var(--muted);font-size:12px}.shell{max-width:1240px;margin:28px auto;padding:0 24px}.crumb{font-size:12px;color:#9aa4b3;margin-bottom:8px}.heading{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px}.heading h1{font-size:24px;margin:0 0 4px;letter-spacing:-.4px}.subtitle{color:var(--muted);font-size:13px}.actions{display:flex;gap:9px}.btn{background:white;border:1px solid var(--line);padding:9px 13px;border-radius:8px;color:#445066;font-weight:600;font-size:12px}.btn.primary{color:white;background:var(--blue);border-color:var(--blue)}.toolbar{background:white;border:1px solid var(--line);border-radius:12px;padding:15px 17px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);flex-wrap:wrap}.range-label{font-weight:650;color:#39465b;margin-right:3px}
+/* ── 折叠式时间选择器 ── */
+.range-picker{position:relative}
+.range-trigger{display:flex;align-items:center;gap:8px;height:36px;padding:0 13px;border:1px solid #dfe4ec;border-radius:8px;background:white;font-size:12.5px;font-weight:650;color:#34415a;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.range-trigger:hover{border-color:#aeb8ff}
+.range-trigger.open{border-color:var(--blue);box-shadow:0 0 0 3px #5269e81f}
+.range-trigger>svg{color:#7280d8;flex:none}
+.range-trigger .caret{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:#f4f6fa;color:#9aa4b3;flex:none;transition:background .15s,color .15s}
+.range-trigger:hover .caret,.range-trigger.open .caret{background:#eef1ff;color:#5269e8}
+.range-trigger .caret svg{width:12px;height:12px;transition:transform .18s ease}
+.range-trigger.open .caret svg{transform:rotate(180deg)}
+.popover{position:absolute;top:calc(100% + 8px);left:0;width:min(356px,calc(100vw - 44px));background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(23,36,67,.16);padding:14px;z-index:60;animation:pop .14s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.popover .tabs{display:grid;grid-template-columns:1fr 1fr;background:#f4f6fa;padding:3px;border-radius:8px;gap:2px}
+.tab{border:0;background:transparent;padding:6px 11px;border-radius:6px;color:#738096;font-size:12px;font-weight:600;cursor:pointer}
+.tab.active{background:white;color:#34415a;box-shadow:0 1px 3px #17244318}
+.group-label{font-size:10.5px;color:#9aa4b3;font-weight:600;margin:13px 2px 7px;letter-spacing:.4px}
+.preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.preset{padding:7px 4px;border-radius:7px;border:1px solid var(--line);background:white;color:#5c687b;font-size:11.5px;text-align:center;cursor:pointer;transition:.12s}
+.preset:hover{border-color:#aeb8ff;color:var(--blue)}
+.preset.selected{background:var(--blue2);border-color:#cbd1ff;color:#465de1;font-weight:700}
+.custom{display:flex;align-items:center;gap:7px}
+.num,.unit{height:34px;border:1px solid #dfe4ec;border-radius:7px;background:#fff;color:#34415a;padding:0 9px;font-size:12px}
+.num{width:80px}.unit{flex:1}
+.go{height:34px;border:0;background:#edf0ff;color:#4b60d8;padding:0 15px;border-radius:7px;font-weight:700;cursor:pointer;font-size:12px;transition:.12s}
+.go:hover{background:#e0e5ff}
+.date{border:1px solid #dfe4ec;border-radius:7px;padding:0 9px;color:#506078;font-size:12px}
+.date.full,.go.full{width:100%;height:34px}
+.go.full{margin-top:12px}
+.pop-hint{font-size:10.5px;color:#98a3b3;margin-top:11px;line-height:1.55}
+.err{margin-top:11px;background:#fdeeee;border:1px solid #f4d7d7;color:#c25252;border-radius:8px;padding:8px 10px;font-size:11px}
+.righttools{margin-left:auto;display:flex;align-items:center;gap:13px;color:#667388;font-size:12px}
+.refresh{display:flex;gap:6px;align-items:center}.refresh input{accent-color:var(--blue)}
+.divider{height:25px;border-left:1px solid var(--line);margin:0 3px}
+.time-note{color:#8490a1;font-size:11px;margin:10px 3px 18px}.time-note strong{color:#4d5bd3}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card,.chartbox,.lower{background:white;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.card{padding:16px 18px}.metric-title{color:#758196;font-size:12px;display:flex;justify-content:space-between}.metric{font-size:26px;font-weight:720;letter-spacing:-.5px;margin:9px 0 2px}.delta{font-size:11px;color:var(--green)}.delta.down{color:#d77a39}
+.chartbox{padding:19px 20px;margin-top:14px}.chart-head{display:flex;justify-content:space-between;align-items:flex-start}.chart-head h2{font-size:15px;margin:0}.chart-head p{margin:4px 0;color:var(--muted);font-size:11px}.legend{display:flex;gap:14px;color:#7a8798;font-size:11px}.dot{width:7px;height:7px;background:#6074ed;border-radius:50%;display:inline-block;margin-right:5px}.dot.orange{background:#f2a15d}
+.chart{height:180px;margin-top:15px;position:relative;border-bottom:1px solid #e9edf4;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,#edf0f5 44px)}
+.chart svg{width:100%;height:100%;overflow:visible}
+.axis{display:flex;justify-content:space-between;font-size:10px;color:#9ba5b3;padding-top:7px}
+.lower{margin-top:14px;padding:17px 20px;display:grid;grid-template-columns:1.2fr 1fr;gap:22px}.lower h3{font-size:13px;margin:0 0 10px}
+.table{width:100%;border-collapse:collapse;font-size:11px}.table th{text-align:left;color:#939eae;font-weight:500;border-bottom:1px solid var(--line);padding:7px 4px}.table td{padding:8px 4px;border-bottom:1px solid #f0f2f6}.status{color:#168b69;background:#e8f7f2;border-radius:10px;padding:2px 7px}
+.design{margin-top:30px}.section-title{font-size:18px;margin:0 0 5px}.section-desc{color:var(--muted);font-size:12px;margin:0 0 15px}
+.ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.idea{background:white;border:1px solid var(--line);border-radius:11px;padding:16px 17px}.idea .numtag{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:7px;background:#eef0ff;color:#5669df;font-weight:750;font-size:11px;margin-bottom:9px}.idea h3{font-size:13px;margin:0 0 5px}.idea p{font-size:11px;color:#758196;margin:0}
+.tip{margin-top:13px;background:#edf3ff;border:1px solid #dfe8ff;border-radius:10px;padding:13px 16px;color:#53627c;font-size:11px}.tip b{color:#354fba}
+.hidden{display:none}
+.toast{position:fixed;right:22px;bottom:22px;background:#1f2a3b;color:white;padding:10px 15px;border-radius:9px;box-shadow:var(--shadow);font-size:12px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.lower{grid-template-columns:1fr}.righttools{margin-left:0}.ideas{grid-template-columns:1fr}.toolbar{gap:8px}.heading{align-items:flex-start;gap:12px;flex-direction:column}.top{padding:0 18px}.nav{gap:12px}.topright{display:none}}
+@media(max-width:560px){.shell{padding:0 14px;margin-top:20px}.top{gap:13px}.nav{font-size:11px}.toolbar{padding:12px}.divider{display:none}.cards{gap:9px}.card{padding:13px}.metric{font-size:22px}.custom{flex-wrap:wrap}.righttools{width:100%;justify-content:space-between}.chartbox{padding:15px}.chart{height:145px}.range-picker{flex:1}.range-trigger{width:100%;justify-content:space-between}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="logo">↗</span>Traceview</div><nav class="nav"><span>总览</span><span class="active">请求分析</span><span>日志</span><span>告警</span></nav><div class="topright">工作区：production　⌄　　● 系统正常</div></header>
+<main class="shell">
+<div class="crumb">可观测性　/　请求分析</div>
+<div class="heading"><div><h1>请求分析</h1><div class="subtitle">查看请求量、延迟与错误趋势</div></div><div class="actions"><button class="btn" type="button">⬇ 导出</button><button class="btn primary" type="button">＋ 添加筛选</button></div></div>
+
+<div class="toolbar">
+  <span class="range-label">时间范围</span>
+  <!-- 折叠式选择器：默认只露出一个触发按钮，点击后弹出面板 -->
+  <div class="range-picker" id="rangePicker">
+    <button class="range-trigger" id="rangeTrigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="rangePopover">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.6" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.4V8l2.4 1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="triggerLabel">最近 15 分钟</span>
+      <span class="caret" aria-hidden="true">
+        <svg fill="none" viewBox="0 0 12 12"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </button>
+    <div class="popover" id="rangePopover" role="dialog" aria-label="选择时间范围" hidden>
+      <div class="tabs"><button class="tab active" id="relativeTab" type="button">相对时间</button><button class="tab" id="absoluteTab" type="button">绝对时间</button></div>
+      <div id="relativeControls">
+        <div class="group-label">快速选择</div>
+        <div class="preset-grid">
+          <button class="preset" type="button" data-value="30" data-unit="second">最近 30 秒</button>
+          <button class="preset" type="button" data-value="1" data-unit="minute">最近 1 分钟</button>
+          <button class="preset" type="button" data-value="5" data-unit="minute">最近 5 分钟</button>
+          <button class="preset selected" type="button" data-value="15" data-unit="minute">最近 15 分钟</button>
+          <button class="preset" type="button" data-value="30" data-unit="minute">最近 30 分钟</button>
+          <button class="preset" type="button" data-value="1" data-unit="hour">最近 1 小时</button>
+          <button class="preset" type="button" data-value="6" data-unit="hour">最近 6 小时</button>
+          <button class="preset" type="button" data-value="12" data-unit="hour">最近 12 小时</button>
+          <button class="preset" type="button" data-value="24" data-unit="hour">最近 24 小时</button>
+          <button class="preset" type="button" data-value="3" data-unit="day">最近 3 天</button>
+          <button class="preset" type="button" data-value="7" data-unit="day">最近 7 天</button>
+          <button class="preset" type="button" data-value="30" data-unit="day">最近 30 天</button>
+        </div>
+        <div class="group-label">自定义长度</div>
+        <div class="custom"><input class="num" id="amount" type="number" value="15" min="1" step="1" aria-label="时间长度"><select class="unit" id="unit" aria-label="时间单位"><option value="second">秒</option><option value="minute" selected>分钟</option><option value="hour">小时</option><option value="day">天</option></select><button class="go" id="apply" type="button">应用</button></div>
+        <div class="pop-hint">相对窗口以“现在”为终点，自动刷新时会持续向前滚动。</div>
+      </div>
+      <div id="absoluteControls" class="hidden">
+        <div class="group-label">快速区间</div>
+        <div class="preset-grid">
+          <button class="preset abs-quick" type="button" data-k="today">今天</button>
+          <button class="preset abs-quick" type="button" data-k="yesterday">昨天</button>
+          <button class="preset abs-quick" type="button" data-k="week">本周</button>
+        </div>
+        <div class="group-label">开始时间</div>
+        <input class="date full" id="fromDate" type="datetime-local">
+        <div class="group-label">结束时间</div>
+        <input class="date full" id="toDate" type="datetime-local">
+        <button class="go full" id="applyAbs" type="button">应用</button>
+        <div class="pop-hint">绝对时间适合复盘与对比：窗口固定，不随自动刷新移动。</div>
+      </div>
+      <div class="err" id="popErr" hidden></div>
+    </div>
+  </div>
+  <div class="righttools"><label class="refresh"><input id="autoRefresh" type="checkbox" checked> 自动刷新</label><span id="refreshRate">每 30 秒</span><span class="divider"></span><span>时区：浏览器本地时间 ⌄</span></div>
+</div>
+<div class="time-note" id="timeNote">查询窗口：<strong>最近 15 分钟</strong>　·　聚合粒度：1 分钟　·　自动刷新时，相对窗口会持续向前滚动</div>
+
+<section class="cards">
+<div class="card"><div class="metric-title">请求总量 <span>ⓘ</span></div><div class="metric" id="metricReq">128,430</div><div class="delta">↑ 12.8% <span style="color:#97a1ae">较上一周期</span></div></div>
+<div class="card"><div class="metric-title">平均响应时间 <span>ⓘ</span></div><div class="metric">142<span style="font-size:14px;font-weight:550"> ms</span></div><div class="delta">↓ 4.2% <span style="color:#97a1ae">较上一周期</span></div></div>
+<div class="card"><div class="metric-title">错误率 <span>ⓘ</span></div><div class="metric">0.84<span style="font-size:14px;font-weight:550">%</span></div><div class="delta down">↑ 0.12 pp <span style="color:#97a1ae">较上一周期</span></div></div>
+<div class="card"><div class="metric-title">P95 响应时间 <span>ⓘ</span></div><div class="metric">386<span style="font-size:14px;font-weight:550"> ms</span></div><div class="delta">↓ 2.1% <span style="color:#97a1ae">较上一周期</span></div></div>
+</section>
+
+<section class="chartbox"><div class="chart-head"><div><h2>请求量趋势</h2><p id="chartSubtitle">按 1 分钟 聚合 · 最近 15 分钟</p></div><div class="legend"><span><i class="dot"></i>成功请求</span><span><i class="dot orange"></i>错误请求</span></div></div><div class="chart"><svg viewBox="0 0 1000 180" preserveAspectRatio="none" aria-label="请求量趋势图"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6276ee" stop-opacity=".20"/><stop offset="1" stop-color="#6276ee" stop-opacity="0"/></linearGradient></defs><path d="M0 135 C35 128 45 145 78 118 S126 124 158 104 S198 114 230 91 S272 105 305 83 S350 91 382 67 S425 86 458 70 S505 82 536 48 S580 62 614 59 S651 78 690 44 S735 57 768 36 S810 57 845 41 S890 51 920 25 S965 39 1000 15 L1000 180 L0 180Z" fill="url(#fill)"/><path d="M0 135 C35 128 45 145 78 118 S126 124 158 104 S198 114 230 91 S272 105 305 83 S350 91 382 67 S425 86 458 70 S505 82 536 48 S580 62 614 59 S651 78 690 44 S735 57 768 36 S810 57 845 41 S890 51 920 25 S965 39 1000 15" fill="none" stroke="#6276ee" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M0 165 C70 164 83 158 130 163 S200 162 255 158 S340 167 400 159 S490 160 550 156 S620 164 690 156 S770 160 830 153 S900 158 1000 151" fill="none" stroke="#f2a15d" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div><div class="axis"><span>窗口开始</span><span>25%</span><span>50%</span><span>75%</span><span>现在</span></div></section>
+
+<section class="lower"><div><h3>热门路由</h3><table class="table"><thead><tr><th>路由</th><th>请求数</th><th>错误率</th></tr></thead><tbody><tr><td>/api/v2/orders</td><td>32,840</td><td>0.42%</td></tr><tr><td>/api/v1/search</td><td>24,119</td><td>1.08%</td></tr><tr><td>/api/v2/users</td><td>18,604</td><td>0.16%</td></tr></tbody></table></div><div><h3>时间范围体验要点</h3><table class="table"><tbody><tr><td>最近 15 分钟</td><td><span class="status">实时排障</span></td></tr><tr><td>最近 24 小时</td><td>日常趋势</td></tr><tr><td>自定义时间段</td><td>复盘 / 对比</td></tr></tbody></table></div></section>
+
+<section class="design"><h2 class="section-title">时间选择器：设计思路（折叠式）</h2><p class="section-desc">选项再多，也只占用工具栏上一个按钮的位置。</p><div class="ideas">
+<article class="idea"><span class="numtag">01</span><h3>默认折叠，状态常显</h3><p>全部快捷窗口收进下拉面板，工具栏只保留一个触发按钮，按钮文案始终显示当前生效范围（如「最近 15 分钟」）。选项可以放心给多，不挤占界面；选定后面板自动收起，状态立刻回到按钮上。</p></article>
+<article class="idea"><span class="numtag">02</span><h3>面板内用页签分层</h3><p>“相对时间”与“绝对时间”在面板内用页签分开：预设网格 + 自定义长度供实时观测；固定起止时间与「今天 / 昨天 / 本周」供复盘。两种语义各自记忆输入，互不混淆。</p></article>
+<article class="idea"><span class="numtag">03</span><h3>校验就近，约束透明</h3><p>非法输入与超限跨度（如最大 30 天）直接在面板底部提示，而不是原生 alert 或悄悄截断；应用后同步展示聚合粒度，让用户预见查询成本。</p></article>
+</div><div class="tip"><b>成熟方案参照：</b>“单个触发按钮 + 弹出面板（预设网格 + 自定义 + 绝对时间页签）”正是 Grafana / Datadog / Kibana 时间选择器的通用模式。若项目已有设计系统，用 Popover/Dropdown 组合 Button、SegmentedControl、DatePicker 即可自行拼装；需要完整日历与时区时，把成熟组件（Ant Design DatePicker.RangePicker、MUI X Date Range Picker、React Aria DatePicker 等）嵌入面板，再补上相对时间语义。关键不在控件本身，而在统一时间语义、就近校验、URL 可分享（from / to / refresh 参数）与性能反馈。</div></section>
+</main><div class="toast" id="toast">时间范围已更新</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const picker=$('rangePicker'),trigger=$('rangeTrigger'),popover=$('rangePopover'),errBox=$('popErr');
+const amount=$('amount'),unit=$('unit'),note=$('timeNote'),sub=$('chartSubtitle'),label=$('triggerLabel'),toast=$('toast');
+const names={second:'秒',minute:'分钟',hour:'小时',day:'天'};
+const FACT={second:1,minute:60,hour:3600,day:86400};
+const MAX_SECONDS=30*86400;
+
+/* ── 面板开合 ── */
+function setPop(open){popover.hidden=!open;trigger.classList.toggle('open',open);trigger.setAttribute('aria-expanded',String(open));if(!open)hideErr()}
+trigger.addEventListener('click',()=>setPop(popover.hidden));
+document.addEventListener('click',e=>{if(!picker.contains(e.target))setPop(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popover.hidden){setPop(false);trigger.focus()}});
+function showErr(m){errBox.textContent=m;errBox.hidden=false}
+function hideErr(){errBox.hidden=true}
+function toastMsg(m){toast.textContent=m;toast.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>toast.classList.remove('show'),1800)}
+
+/* ── 页签切换（不关闭面板） ── */
+function switchMode(m){$('relativeTab').classList.toggle('active',m==='relative');$('absoluteTab').classList.toggle('active',m==='absolute');$('relativeControls').classList.toggle('hidden',m!=='relative');$('absoluteControls').classList.toggle('hidden',m!=='absolute');hideErr()}
+$('relativeTab').onclick=()=>switchMode('relative');
+$('absoluteTab').onclick=()=>switchMode('absolute');
+
+/* ── 相对时间 ── */
+function granularity(secs){return secs<=3600?'1 分钟':secs<=86400?'5 分钟':secs<=7*86400?'1 小时':'6 小时'}
+function applyRelative(n,u,close){
+  n=Math.floor(Number(n));
+  if(!Number.isFinite(n)||n<1){showErr('请输入大于 0 的整数');return}
+  if(n*FACT[u]>MAX_SECONDS){showErr('单次查询最长 30 天，请缩短范围或分段查询');return}
+  hideErr();
+  amount.value=n;unit.value=u;
+  document.querySelectorAll('.preset[data-value]').forEach(b=>b.classList.toggle('selected',+b.dataset.value===n&&b.dataset.unit===u));
+  const secs=n*FACT[u],text=`最近 ${n} ${names[u]}`,g=granularity(secs);
+  label.textContent=text;
+  note.innerHTML=`查询窗口：<strong>${text}</strong>　·　聚合粒度：${g}　·　自动刷新时，相对窗口会持续向前滚动`;
+  sub.textContent=`按 ${g} 聚合 · ${text}`;
+  $('metricReq').textContent=secs<=900?'128,430':secs<=3600?'215,813':secs<=21600?'1,294,880':secs<=86400?'5,184,209':secs<=7*86400?'36,290,462':'82,447,130';
+  toastMsg('时间范围已更新：'+text);
+  if(close!==false)setPop(false);
+}
+document.querySelectorAll('.preset[data-value]').forEach(b=>b.addEventListener('click',()=>applyRelative(+b.dataset.value,b.dataset.unit)));
+$('apply').onclick=()=>applyRelative(amount.value,unit.value);
+amount.addEventListener('keydown',e=>{if(e.key==='Enter')applyRelative(amount.value,unit.value)});
+
+/* ── 绝对时间 ── */
+const pad=v=>String(v).padStart(2,'0');
+const toInput=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const mdhm=d=>`${pad(d.getMonth()+1)}-${pad(d.getDate())} ${hm(d)}`;
+function applyAbsolute(){
+  const f=new Date($('fromDate').value),t=new Date($('toDate').value);
+  if(isNaN(f)||isNaN(t)){showErr('请填写完整的开始与结束时间');return}
+  if(t<=f){showErr('结束时间必须晚于开始时间');return}
+  if((t-f)/1000>MAX_SECONDS){showErr('单次查询最长 30 天，请缩短范围或分段查询');return}
+  hideErr();
+  const g=granularity((t-f)/1000);
+  const short=f.toDateString()===t.toDateString()?`${mdhm(f)} → ${hm(t)}`:`${mdhm(f)} → ${mdhm(t)}`;
+  label.textContent=short;
+  note.innerHTML=`查询窗口：<strong>${f.toLocaleString()} 至 ${t.toLocaleString()}</strong>　·　聚合粒度：${g}　·　固定时间段，自动刷新不会移动窗口`;
+  sub.textContent=`按 ${g} 聚合 · 固定时间段`;
+  toastMsg('时间范围已更新：'+short);
+  setPop(false);
+}
+$('applyAbs').onclick=applyAbsolute;
+document.querySelectorAll('.abs-quick').forEach(b=>b.addEventListener('click',()=>{
+  const now=new Date(),sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+  let f,t=now;const k=b.dataset.k;
+  if(k==='today'){f=sod(now)}
+  else if(k==='yesterday'){f=sod(now-864e5);t=sod(now)}
+  else{f=sod(now-((now.getDay()+6)%7)*864e5)}
+  $('fromDate').value=toInput(f);$('toDate').value=toInput(t);
+  applyAbsolute();
+}));
+
+/* ── 初始值 & 其他 ── */
+const now=new Date();
+$('toDate').value=toInput(now);
+$('fromDate').value=toInput(new Date(now.getTime()-15*60000));
+$('autoRefresh').onchange=e=>{$('refreshRate').textContent=e.target.checked?'每 30 秒':'已暂停'};
+})();
+</script>
+</body></html>

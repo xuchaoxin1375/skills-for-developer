@@ -23,14 +23,18 @@
     窗口只改展示范围,不改变采集。S > W 时只有 1 点,提示增大窗口或减小间隔。
   · 传感器历史:源分辨率固定 5 秒;聚合桶宽 B 是唯一主控,桶内取有效样本均值,
     断线缺口保留 null(connectNulls:false),不补 0;首/末桶按实际覆盖时长聚合。
-  · 网页采集:源样本固定每 1 秒累积,实时/历史都不显示采集频率;桶宽 B 决定
+  · 网页采集:源样本固定每 1 秒累积,实时/历史都不显示采集频率;窗口支持 10 秒–6 小时,桶宽 B 决定
     显示点与新点节奏。状态计数按桶求和,耗时/队列按桶取均值。
-  · 顶部「实时 / 历史」只对传感器与网页采集出现:历史由绝对起止区间定义,
-    进入后默认静态暂停;点「继续推进」才按桶宽演示快放。相对窗口在同组
-    只读回显实际起止与跨度,点「调整」才切换为可编辑起止。
-  · 窗口/桶宽数字参数用组合框(下拉 + 手输);传感器窗口用显式秒/分钟单位,
-    支持 30秒/90秒/1分30秒;裸数字按当前可见单位解释。桶宽不能细于源分辨率;
-    实时网页采集的桶宽不能大于窗口;超出渲染预算时拒绝并说明原因,不静默降采样。
+  · 顶部「实时 / 历史」只对传感器与网页采集出现:历史由精确起止区间定义,
+    进入后默认静态暂停;点「继续推进」才按桶宽演示快放。
+  · 时间范围用设置面板内的单触发器 + 弹层:触发器常显当前范围与实际起止,
+    弹层分「最近 / 精确区间」;最近页签按秒/分钟/小时/天分组预设,也可输入
+    自定义时长;精确页签保留起止草稿,点「应用区间」才生效并按桶边界回写端点。
+    切换页签只改编辑态,不自动应用;相对预设点选即应用。桶宽用标准档下拉,
+    不能细于源分辨率。
+    聚合粒度控件在自动模式只读回显当前桶(如「30 秒/桶」),手动模式换成下拉并
+    标明锁定;旁边同时显示桶数与目标。实时网页采集的桶宽不能大于窗口;超出
+    渲染预算时拒绝并说明原因,不静默降采样。
 
 【控件按场景显隐】
   · 商业营收:时间窗口/日期区间、分图、图线样式、波动、滚轮;无采集频率、无聚合粒度。
@@ -196,20 +200,7 @@
             transition: none !important;
         }
 
-        /* 自定义下拉菜单(窗口 / 采集频率共用) */
-        #windowMenu {
-            max-height: 18rem;
-            overflow-y: auto;
-        }
-
-        #windowUnit button[aria-pressed="true"] {
-            background: #fff;
-            color: #4f46e5;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-            font-weight: 600;
-        }
-
-        #windowMenu button,
+        /* 采集频率下拉菜单 */
         #collectIntervalMenu button {
             display: block;
             width: 100%;
@@ -219,7 +210,6 @@
             color: #475569;
         }
 
-        #windowMenu button:hover,
         #collectIntervalMenu button:hover {
             background: #eef2ff;
             color: #4f46e5;
@@ -403,102 +393,526 @@
             animation: hint-in 0.25s ease;
         }
 
-        /* 自定义日期时间区间:内联起止输入,不再重复展示时间;只保留精度与跨度提示 */
-        .date-range-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
+        /* 时间范围选择器:设置面板内单触发器 + 弹层;弹层挂到 body,避免被折叠面板裁切 */
+        .range-trigger {
+            display: inline-flex;
             align-items: center;
-            gap: 6px 10px;
-        }
-
-        /* 时间窗口与当前范围:宽屏并排,窄屏上下堆叠;只读范围用浅底虚线框区别于可编辑输入 */
-        .time-window-layout {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .time-window-main,
-        .time-range-panel {
-            min-width: 0;
-        }
-
-        .time-range-panel {
-            width: 100%;
-            max-width: 36rem;
-        }
-
-        @media (min-width: 960px) {
-            .time-window-layout {
-                flex-direction: row;
-                align-items: flex-start;
-                justify-content: space-between;
-                gap: 8px 24px;
-            }
-
-            .time-range-panel {
-                flex: 0 1 36rem;
-                width: 36rem;
-            }
-        }
-
-        .date-range-readout-value {
-            min-width: 0;
-            padding: 4px 8px;
-            border: 1px dashed #cbd5e1;
-            border-radius: 6px;
-            background: #f8fafc;
-            color: #475569;
-            font-size: 13px;
-            font-weight: 500;
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .date-range-hint {
-            grid-column: 1 / -1;
-        }
-
-        .date-range-arrow {
-            color: #cbd5e1;
-            transition: color 0.15s ease;
-        }
-
-        .date-range-grid:focus-within .date-range-arrow {
-            color: #818cf8;
-        }
-
-        .date-range-input {
-            width: 100%;
-            min-width: 0;
-            border: 0;
-            border-bottom: 1px solid #e2e8f0;
-            border-radius: 0;
-            background: transparent;
-            padding: 5px 2px;
-            font-size: 13px;
-            font-weight: 500;
-            font-variant-numeric: tabular-nums;
+            gap: 7px;
+            min-height: 36px;
+            max-width: 100%;
+            padding: 0 10px;
+            border: 1px solid #dfe4ec;
+            border-radius: 8px;
+            background: #fff;
             color: #334155;
-            outline: none;
+            text-align: left;
+            cursor: pointer;
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        .date-range-input:hover {
-            border-bottom-color: #cbd5e1;
+        .range-trigger:hover {
+            border-color: #a5b4fc;
         }
 
-        .date-range-input:focus {
-            border-bottom-color: #6366f1;
-            box-shadow: 0 1px 0 0 #6366f1;
+        .range-trigger[aria-expanded="true"] {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+        }
+
+        .range-trigger:focus-visible {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .range-trigger-icon {
+            color: #818cf8;
+            flex: none;
+        }
+
+        .range-trigger-main {
+            font-size: 12.5px;
+            font-weight: 650;
+            line-height: 1.2;
+            color: #334155;
+            white-space: nowrap;
+        }
+
+        /* 触发器保持单行;实际起止与点数/桶数放到同一行的只读摘要里 */
+        .range-meta {
+            display: inline-flex;
+            min-width: 0;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px 6px;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #64748b;
+        }
+
+        .range-meta-range {
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: anywhere;
+        }
+
+        .range-meta-detail {
+            color: #64748b;
+            white-space: nowrap;
+        }
+
+        .range-meta-detail:not(:empty)::before {
+            content: "·";
+            margin-right: 6px;
+            color: #94a3b8;
+        }
+
+        .range-precision-chip {
+            display: inline-flex;
+            height: 18px;
+            align-items: center;
+            padding: 0 5px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            color: #64748b;
+            font-size: 10px;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .range-all-btn {
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            background: #fff;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+        }
+
+        .range-all-btn:hover {
+            border-color: #a5b4fc;
+            color: #4f46e5;
+        }
+
+        .range-all-btn[aria-pressed="true"] {
+            border-color: #c7d2fe;
+            background: #eef2ff;
+            color: #4338ca;
+        }
+
+        .range-trigger-caret-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            flex: none;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #64748b;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .range-trigger:hover .range-trigger-caret-wrap,
+        .range-trigger[aria-expanded="true"] .range-trigger-caret-wrap {
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+
+        .range-trigger-caret {
+            width: 12px;
+            height: 12px;
+            transition: transform 0.18s ease;
+        }
+
+        .range-trigger[aria-expanded="true"] .range-trigger-caret {
+            transform: rotate(180deg);
+        }
+
+        .range-popover {
+            position: fixed;
+            z-index: 80;
+            width: min(380px, calc(100vw - 24px));
+            max-height: min(600px, calc(100dvh - 24px));
+            overflow-y: auto;
+            padding: 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+            animation: range-pop 0.14s ease-out;
+        }
+
+        @keyframes range-pop {
+            from {
+                opacity: 0;
+                transform: translateY(-4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .range-popover[hidden] {
+            display: none;
+        }
+
+        .range-popover-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .range-popover-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .range-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+        }
+
+        .range-close:hover {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .range-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+            padding: 3px;
+            border-radius: 8px;
+            background: #f1f5f9;
+        }
+
+        .range-tab {
+            border: 0;
+            border-radius: 6px;
+            padding: 6px 10px;
+            background: transparent;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .range-tab[aria-selected="true"] {
+            background: #fff;
+            color: #334155;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+        }
+
+        .range-tab:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 1px;
+        }
+
+        .range-group-label {
+            margin: 13px 2px 7px;
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            color: #64748b;
+        }
+
+        .range-preset-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .range-preset {
+            min-height: 38px;
+            padding: 6px 4px;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            background: #fff;
+            color: #5b6779;
+            font-size: 11.5px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+        }
+
+        .range-preset:hover {
+            border-color: #a5b4fc;
+            color: #4f46e5;
+        }
+
+        .range-preset[aria-pressed="true"] {
+            border-color: #c7d2fe;
+            background: #eef2ff;
+            color: #4338ca;
+            font-weight: 700;
+        }
+
+        .range-preset-wide {
+            grid-column: 1 / -1;
+        }
+
+        .range-preset:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 1px;
+        }
+
+        .range-custom {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .range-custom input,
+        .range-custom select {
+            height: 38px;
+            min-width: 0;
+            border: 1px solid #dfe4ec;
+            border-radius: 7px;
+            background: #fff;
+            padding: 0 9px;
+            color: #334155;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .range-custom input:focus,
+        .range-custom select:focus {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+        }
+
+        .range-custom input {
+            width: 84px;
+        }
+
+        .range-custom select {
+            flex: 1;
+        }
+
+        .range-apply {
+            height: 38px;
+            padding: 0 14px;
+            border: 0;
+            border-radius: 7px;
+            background: #eef2ff;
+            color: #4f46e5;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .range-apply:hover {
+            background: #e0e7ff;
+        }
+
+        .range-apply:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 1px;
+        }
+
+        .range-preview {
+            min-height: 16px;
+            margin-top: 9px;
+            font-size: 10.5px;
+            line-height: 1.55;
+            color: #64748b;
+        }
+
+        .range-preview strong {
+            color: #4338ca;
+            font-weight: 600;
+        }
+
+        .range-error {
+            margin-top: 9px;
+            padding: 7px 9px;
+            border: 1px solid #fecaca;
+            border-radius: 7px;
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .range-panel-hint {
+            margin-top: 10px;
+            font-size: 10.5px;
+            line-height: 1.55;
+            color: #64748b;
+        }
+
+        .range-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 8px 10px;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            background: #fffbeb;
+            color: #92400e;
+            font-size: 11px;
+        }
+
+        .range-banner[hidden] {
+            display: none;
+        }
+
+        .range-banner button {
+            border: 0;
+            background: transparent;
+            color: #b45309;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .range-date {
+            width: 100%;
+            height: 38px;
+            border: 1px solid #dfe4ec;
+            border-radius: 7px;
+            background: #fff;
+            padding: 0 9px;
+            color: #334155;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            outline: none;
+        }
+
+        .range-date:focus {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+        }
+
+        .range-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .range-actions .range-apply {
+            flex: 1;
+        }
+
+        .range-secondary {
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            background: #fff;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .range-secondary:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
+
+        .range-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            background: rgba(15, 23, 42, 0.3);
+        }
+
+        .range-backdrop[hidden] {
+            display: none;
         }
 
         @media (min-width: 640px) {
-            .date-range-grid {
-                grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-                max-width: 36rem;
+            .range-backdrop {
+                display: none !important;
+            }
+        }
+
+        @media (max-width: 639px) {
+            .range-popover {
+                left: 12px !important;
+                right: 12px;
+                top: auto !important;
+                bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+                width: auto;
+                max-height: 86dvh;
+                border-radius: 14px;
+                padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+            }
+
+            .range-tab {
+                min-height: 44px;
+            }
+
+            .range-preset {
+                min-height: 44px;
+            }
+
+            .range-close {
+                width: 44px;
+                height: 44px;
+            }
+
+            .range-custom input,
+            .range-custom select,
+            .range-apply,
+            .range-date,
+            .range-secondary {
+                height: 44px;
+            }
+
+            .range-trigger {
+                min-height: 44px;
+            }
+
+            .range-all-btn {
+                height: 44px;
+            }
+
+            .range-precision-chip {
+                display: none;
+            }
+
+            .range-custom {
+                flex-wrap: wrap;
+            }
+
+            .range-custom input {
+                flex: 1 1 90px;
+                width: auto;
+            }
+
+            .range-custom select {
+                flex: 1 1 90px;
+            }
+
+            .range-apply {
+                flex: 0 0 auto;
+            }
+
+            body.range-sheet-open {
+                overflow: hidden;
             }
         }
 
@@ -696,110 +1110,42 @@
         <div id="settingsPanel" class="w-full mt-1 mb-1 overflow-hidden">
             <div class="collapse-inner">
                 <div class="border border-slate-200 rounded-lg bg-slate-50/70 p-2.5 flex flex-col gap-2">
-                    <!-- 时间窗口 + 当前范围:宽屏并排(窗口在左,范围为右),窄屏上下堆叠。
-                         相对窗口生效时同组只读回显实际起止;点「调整」进入自定义/历史,同一位置换成可编辑起止。
-                         自定义日期时间生效期间窗口控件隐藏,原位改为自定义区间芯片。 -->
-                    <div class="time-window-layout">
-                        <div class="time-window-main flex flex-col gap-2">
-                            <div class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1.5">
-                                <span class="text-xs font-semibold text-slate-700">时间窗口</span>
-                                <span id="windowHint" class="text-[11px] text-slate-400">实时滚动窗口;实际范围只读回显,点「调整」改为固定区间</span>
-                            </div>
-                            <div id="wndGroup" class="flex flex-wrap items-center gap-2">
-                                <button onclick="selectWindow(0)" id="wndFull"
-                                    class="px-3 py-1.5 bg-white text-indigo-600 text-xs font-medium rounded-lg border border-slate-300 shadow-sm">全览</button>
-                                <!-- 自定义下拉(替代原生 datalist,避免双箭头):可下拉选择,也可直接输入数值;末尾含自定义日期时间入口 -->
-                                <div id="wndCombo"
-                                    class="relative flex items-center gap-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-300 shadow-sm">
-                                    <span id="wndPrefix" class="text-xs text-slate-500 whitespace-nowrap">最近</span>
-                                    <input id="windowInput" value="" placeholder="如 7 天" onfocus="this.select()"
-                                        aria-label="时间窗口数值" aria-describedby="windowInfo"
-                                        class="bg-transparent text-xs outline-none text-slate-700 w-10">
-                                    <button id="windowArrow" type="button" aria-label="选择窗口" title="选择窗口预设"
-                                        class="flex h-5 w-5 shrink-0 items-center justify-center border-l border-slate-200 text-slate-400 hover:text-indigo-600">
-                                        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M19 9l-7 7-7-7"></path>
-                                        </svg>
-                                    </button>
-                                    <div id="windowMenu"
-                                        class="hidden absolute top-full left-0 right-0 mt-1 z-20 bg-white border border-slate-200 rounded-lg shadow-lg py-1">
-                                    </div>
-                                </div>
-                                <div id="windowUnit" role="group" aria-label="时间窗口单位"
-                                    class="flex items-center rounded-md bg-slate-100 p-0.5" style="display:none">
-                                    <button type="button" data-unit="second" aria-pressed="false"
-                                        class="cursor-pointer rounded px-1 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">秒</button>
-                                    <button type="button" data-unit="minute" aria-pressed="true"
-                                        class="cursor-pointer rounded px-1 py-0.5 text-[10px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">分钟</button>
-                                </div>
-                                <button type="button" id="windowInfo" aria-label="时间窗口说明" aria-expanded="false"
-                                    aria-controls="infoTip"
-                                    class="info-trigger relative inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-400 transition-colors hover:bg-slate-100 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
-                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                        aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
-                                </button>
-                                <!-- 自定义日期时间生效时的模式指示:只显示「自定义区间」和退出,完整起止留在同组输入框与 tooltip -->
-                                <span id="customRangeChip"
-                                    class="hidden items-center gap-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-indigo-200">
-                                    <span>自定义区间</span>
-                                    <button type="button" onclick="exitCustomRange()" aria-label="退出自定义区间"
-                                        title="退出自定义区间,按最近窗口重新锚定"
-                                        class="flex items-center justify-center w-4 h-4 rounded-full hover:bg-indigo-200 text-indigo-500 leading-none">✕</button>
-                                </span>
-                            </div>
-                        </div>
-                        <!-- 当前范围/日期时间区间:相对窗口下只读回显实际起止与跨度;自定义下切换为可编辑起止。
-                             秒级精度(step=1);改起止按绝对区间重建并暂停,与窗口预设/滑条同属一条时间轴 -->
-                        <div id="rangePanel" class="time-range-panel flex flex-col gap-2" role="group"
-                            aria-labelledby="rangeTitle">
-                            <div class="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1">
-                                <span id="rangeTitle" class="text-xs font-semibold text-slate-700">当前范围</span>
-                                <span id="rangePrecisionBadge"
-                                    class="inline-flex h-5 items-center rounded border border-slate-200 px-1.5 text-[10px] font-medium text-slate-500"
-                                    title="输入精度到秒,按采样间隔对齐端点">
-                                    <span id="rangePrecisionText">秒级</span>
-                                </span>
-                                <span class="inline-flex min-w-0 items-center gap-1">
-                                    <span id="rangeDuration" class="whitespace-nowrap text-[11px] text-slate-400"></span>
-                                    <button type="button" id="rangeInfo" aria-label="时间范围说明" aria-expanded="false"
-                                        aria-controls="infoTip" data-tip-placement="bottom"
-                                        class="info-trigger relative inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-400 transition-colors hover:bg-slate-100 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
-                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                        </svg>
-                                    </button>
-                                </span>
-                                <button id="rangeEditBtn" type="button" onclick="openCustomDatetimeEditor()"
-                                    title="以当前范围为起点调整起止时间;会暂停自动推进"
-                                    class="ml-auto inline-flex items-center rounded-md border border-indigo-200 bg-white px-2 py-1 text-[11px] font-medium text-indigo-600 transition-colors hover:border-indigo-300 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">调整</button>
-                            </div>
-                            <div id="rangeReadout" class="date-range-grid" role="group" aria-label="当前实际时间范围">
-                                <span id="rangeStartText" class="date-range-readout-value">--</span>
-                                <span class="date-range-arrow flex w-6 rotate-90 items-center justify-center text-sm sm:rotate-0"
-                                    aria-hidden="true">→</span>
-                                <span id="rangeEndText" class="date-range-readout-value">--</span>
-                            </div>
-                            <div id="dateGroup" class="date-range-grid" style="display:none">
-                                <input type="datetime-local" id="startDate" step="1" value="2026-08-01T00:00:00"
-                                    aria-label="开始日期时间" title="开始日期时间(精确到秒);修改后按新区间重建并暂停推进"
-                                    onclick="openDatePicker(this)" class="date-range-input">
-                                <!-- 窄屏向下,sm 起向右 -->
-                                <span class="date-range-arrow flex w-6 rotate-90 items-center justify-center text-sm sm:rotate-0"
-                                    aria-hidden="true">→</span>
-                                <input type="datetime-local" id="endDate" step="1" value="2026-08-13T00:00:00"
-                                    aria-label="结束日期时间" title="结束日期时间(精确到秒);修改后按新区间重建并暂停推进"
-                                    onclick="openDatePicker(this)" class="date-range-input">
-                                <span id="rangeHint" class="date-range-hint hidden text-[11px] font-medium text-amber-600"
-                                    role="alert"></span>
-                            </div>
-                        </div>
+                    <!-- 时间范围:设置面板内单触发器 + 弹层;相对窗口与精确区间互斥,弹层挂到 body 避免被折叠面板裁切 -->
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span class="text-xs font-semibold text-slate-700">时间范围</span>
+                        <button id="rangeTrigger" type="button" aria-haspopup="dialog" aria-expanded="false"
+                            aria-controls="rangePopover" class="range-trigger" title="点击调整时间范围">
+                            <svg class="range-trigger-icon h-3.5 w-3.5" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                    d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span id="rangeTriggerMain" class="range-trigger-main">最近 --</span>
+                            <span class="range-trigger-caret-wrap" aria-hidden="true">
+                                <svg class="range-trigger-caret" fill="none" viewBox="0 0 12 12">
+                                    <path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6"
+                                        stroke-linecap="round" stroke-linejoin="round"></path>
+                                </svg>
+                            </span>
+                        </button>
+                        <button type="button" id="rangeAllBtn" class="range-all-btn" aria-pressed="false"
+                            style="display:none">全览</button>
+                        <button type="button" id="windowInfo" aria-label="时间范围说明" aria-expanded="false"
+                            aria-controls="infoTip"
+                            class="info-trigger relative inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-400 transition-colors hover:bg-slate-100 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </button>
+                        <span id="rangeMeta" class="range-meta">
+                            <span id="rangeMetaRange" class="range-meta-range">等待数据</span>
+                            <span id="rangeMetaDetail" class="range-meta-detail"></span>
+                            <span id="rangePrecisionChip" class="range-precision-chip">秒级</span>
+                        </span>
+                        <span id="rangeInlineHint" class="hidden w-full text-[11px] font-medium text-amber-600"
+                            role="status"></span>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t border-slate-200 pt-2">
                         <label id="splitToggleLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
@@ -897,24 +1243,44 @@
                     <!-- 聚合粒度:传感器历史 + 网页采集实时/历史;传感器实时按 1:1 隐藏 -->
                     <div id="bucketGroup" class="flex flex-col gap-1 border-t border-slate-200 pt-2"
                         title="传感器历史按 5 秒源数据聚合,桶内取均值;网页采集按 1 秒源样本聚合,状态计数求和、耗时/队列取均值。传感器实时按源采样 1:1,不显示桶宽">
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="text-xs font-semibold text-slate-700">聚合粒度</span>
-                            <div id="bucketModeGroup"
-                                class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200"
-                                role="group" aria-label="聚合粒度模式"
-                                title="自动按观察窗口与目标点数选标准档位；手动锁定桶宽，范围变化不自动改">
-                                <button type="button" id="bucketAuto" onclick="setBucketMode('auto')" aria-pressed="true"
-                                    class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-300">自动</button>
-                                <button type="button" id="bucketManual" onclick="setBucketMode('manual')" aria-pressed="false"
-                                    class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-300">手动</button>
+                        <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-semibold text-slate-700">聚合粒度</span>
+                                <div id="bucketModeGroup"
+                                    class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200"
+                                    role="group" aria-label="聚合粒度模式"
+                                    title="自动按观察窗口与目标点数选标准档位；手动锁定桶宽，范围变化不自动改">
+                                    <button type="button" id="bucketAuto" onclick="setBucketMode('auto')" aria-pressed="true"
+                                        class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-300">自动</button>
+                                    <button type="button" id="bucketManual" onclick="setBucketMode('manual')" aria-pressed="false"
+                                        class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-300">手动</button>
+                                </div>
                             </div>
-                            <span id="bucketHint" class="text-[11px] text-slate-500"></span>
-                            <select id="bucketSelect" onchange="setManualBucket(parseFloat(this.value))"
-                                aria-label="手动选择聚合桶宽"
-                                class="hidden bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] text-slate-700 outline-none focus:border-indigo-400">
-                            </select>
+                            <div class="flex flex-col gap-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-[11px] font-medium text-slate-500">桶宽</span>
+                                    <span id="bucketAutoValue"
+                                        title="自动模式按选中范围与图表宽度选择标准桶宽"
+                                        class="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-dashed border-indigo-200 bg-indigo-50/60 px-2.5">
+                                        <span id="bucketAutoText" class="text-[11px] font-semibold text-slate-700 tabular-nums"></span>
+                                        <span class="text-[10px] font-medium text-indigo-600">自动</span>
+                                    </span>
+                                    <select id="bucketSelect" onchange="setManualBucket(parseFloat(this.value))"
+                                        aria-label="手动选择聚合桶宽"
+                                        class="hidden bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] text-slate-700 outline-none focus:border-indigo-400">
+                                    </select>
+                                </div>
+                                <span id="bucketHint" class="text-[10px] text-slate-500"></span>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <div class="flex items-baseline gap-1.5">
+                                    <span class="text-[11px] font-medium text-slate-500">桶数</span>
+                                    <span id="bucketCount" class="text-[11px] font-semibold text-slate-700 tabular-nums"></span>
+                                </div>
+                                <span id="bucketTarget" class="text-[10px] text-slate-500"></span>
+                            </div>
                         </div>
-                        <span id="bucketWarn" class="text-[11px] font-medium text-amber-600" role="status"></span>
+                        <span id="bucketWarn" class="text-[10px] font-medium text-amber-600" role="status"></span>
                     </div>
                     <!-- 传感器演示注入:只影响后续实时采样,不改写已生成数据 -->
                     <div id="sensorDemoGroup" class="flex flex-col gap-2 border-t border-slate-200 pt-2" style="display:none">
@@ -1103,10 +1469,10 @@
                                             class="font-medium text-slate-600">网页采集</strong>:采集频率整组隐藏;实时与历史都以聚合粒度为主控,源数据固定 1 秒。</span>
                                 </li>
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>顶部「实时 / 历史」只对传感器与网页采集出现;历史由绝对起止区间定义。相对窗口下同组只读回显实际范围,点「调整」才进入可编辑区间。</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>顶部「实时 / 历史」只对传感器与网页采集出现;历史由精确起止区间定义。时间范围在设置面板内用单触发器 + 弹层:触发器常显当前范围与实际起止,弹层分「最近 / 精确区间」,切换页签不会自动应用。</span>
                                 </li>
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>时间窗口是组合框:传感器先选秒/分钟再输入数字,也可直接输入 90秒/1分30秒;裸数字按右侧单位解释。商业按天、网页采集按分钟解释裸数字。</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>相对页签的预设按秒/分钟/小时/天分组,点选即应用;自定义时长按可见单位解释,切单位不会静默换算数字。精确页签应用后才暂停并回写实际桶边界。</span>
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>传感器与网页采集历史最多 24 小时;结束时间晚于当前时间或起止不完整时拒绝并恢复当前区间。</span>
@@ -1194,6 +1560,61 @@
         <span class="info-tip-arrow" aria-hidden="true"></span>
     </div>
 
+    <!-- 时间范围弹层:portal 到 body,避免设置面板 overflow-hidden 裁切;窄屏改底部抽屉 -->
+    <div id="rangeBackdrop" class="range-backdrop" hidden></div>
+    <div id="rangePopover" class="range-popover" role="dialog" aria-modal="false"
+        aria-labelledby="rangePopoverTitle" hidden>
+        <div class="range-popover-head">
+            <span id="rangePopoverTitle" class="range-popover-title">时间范围</span>
+            <button id="rangeClose" type="button" aria-label="关闭时间范围面板" class="range-close">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="range-tabs" role="tablist" aria-label="时间范围模式">
+            <button id="rangeTabRelative" class="range-tab" type="button" role="tab"
+                aria-selected="true" aria-controls="rangePanelRelative" tabindex="0">最近</button>
+            <button id="rangeTabAbsolute" class="range-tab" type="button" role="tab"
+                aria-selected="false" aria-controls="rangePanelAbsolute" tabindex="-1">精确区间</button>
+        </div>
+        <div id="rangeCustomBanner" class="range-banner" hidden>
+            <span>当前为固定区间</span>
+            <button id="rangeBackLive" type="button">返回最近</button>
+        </div>
+        <div id="rangePanelRelative" role="tabpanel" aria-labelledby="rangeTabRelative">
+            <div id="rangePresetGroups"></div>
+            <div class="range-group-label">自定义时长</div>
+            <div class="range-custom">
+                <input id="rangeAmount" type="text" inputmode="decimal" autocomplete="off"
+                    aria-label="自定义时长数值" placeholder="数值">
+                <select id="rangeUnit" aria-label="自定义时长单位"></select>
+                <button id="rangeApplyRelative" class="range-apply" type="button">应用</button>
+            </div>
+            <div id="rangePreview" class="range-preview"></div>
+            <div id="rangeRelativeError" class="range-error hidden" role="alert"></div>
+            <div class="range-panel-hint">相对窗口以“现在”为终点，自动刷新时会持续向前滚动。</div>
+        </div>
+        <div id="rangePanelAbsolute" role="tabpanel" aria-labelledby="rangeTabAbsolute" hidden>
+            <div class="range-group-label">快速区间</div>
+            <div id="rangeQuickRanges" class="range-preset-grid"></div>
+            <div class="range-group-label">开始时间</div>
+            <input id="startDate" type="datetime-local" step="1" class="range-date"
+                aria-label="开始日期时间" onclick="openDatePicker(this)">
+            <div class="range-group-label">结束时间</div>
+            <input id="endDate" type="datetime-local" step="1" class="range-date"
+                aria-label="结束日期时间" onclick="openDatePicker(this)">
+            <div id="rangeAbsolutePreview" class="range-preview"></div>
+            <div class="range-actions">
+                <button id="rangeApplyAbsolute" class="range-apply" type="button">应用区间</button>
+            </div>
+            <div id="rangeHint" class="range-error hidden" role="alert"></div>
+            <div id="rangePrecisionNote" class="range-panel-hint"></div>
+            <div class="range-panel-hint">固定区间不随刷新移动；应用后暂停自动推进。</div>
+        </div>
+    </div>
+
     <script>
         // 1. 初始化数据与图表实例
         const chartDom = document.getElementById('chart');
@@ -1250,12 +1671,11 @@
                     telemetryWindow: customRangeActive
                         ? (preCustomTelemetryWindow != null ? preCustomTelemetryWindow : (metricSource === 'crawl' ? 1800 : 5))
                         : (metricSource === 'crawl'
-                            ? Math.max(60, Math.min(21600, telemetryWindow))
+                            ? Math.max(10, Math.min(21600, telemetryWindow))
                             : Math.max(5, Math.min(3600, telemetryWindow))),
                     sensorWindowSec: sensorWindowSec,
                     crawlWindowSec: crawlWindowSec,
                     sensorGranularity: sensorGranularity,
-                    crawlGranularity: crawlGranularity,
                     usageOpen: usageOpen,
                     scrollMode: customRangeActive
                         ? (preCustomScrollMode != null ? preCustomScrollMode : true)
@@ -1324,7 +1744,7 @@
         let pointTimes = dates.map(s => Date.parse(s + 'T00:00:00Z'));
         // 自定义历史区间的右界(不含):起止控件结束值显示实际桶边界,而不是最后一个桶起点
         let rangeEndMs = null;
-        // 自定义日期时间区间是否生效:生效期间设置面板内隐藏「全览/最近」并原位显示自定义区间芯片,
+        // 精确区间是否生效:固定区间时触发器主行显示「固定区间」并出现「返回最近」,
         // 任一预设/重新锚定生成(见 rebuildScrollData、genTelemetryData 无 endMs、selectWindow)即清除
         let customRangeActive = false;
         function timesForBusinessDates(list) {
@@ -1377,7 +1797,7 @@
         let telemetryWindow = typeof savedSettings.telemetryWindow === 'number'
             ? savedSettings.telemetryWindow
             : (metricSource === 'crawl' ? 1800 : (telemetryGranularity === 'minute' ? 5 : 300)); // 传感器按当前窗口单位;网页采集固定秒
-        if (metricSource === 'crawl') telemetryWindow = Math.max(60, Math.min(21600, telemetryWindow));
+        if (metricSource === 'crawl') telemetryWindow = Math.max(10, Math.min(21600, telemetryWindow));
         let lastTelWindow = telemetryWindow; // 手动选定的窗口基准,滚轮调整后「重置视角」按此恢复
         // 传感器窗口统一按绝对秒保存,避免切换秒/分钟单位或场景时把 5 分钟当成 5 秒
         let sensorWindowSec = typeof savedSettings.sensorWindowSec === 'number'
@@ -1389,10 +1809,9 @@
         let sensorGranularity = savedSettings.sensorGranularity === 'minute'
             ? 'minute'
             : (savedSettings.sensorGranularity === 'second' ? 'second' : telemetryGranularity); // 传感器窗口单位,切到网页采集时保留
-        let crawlGranularity = savedSettings.crawlGranularity === 'hour' ? 'hour' : 'minute'; // 网页采集窗口单位:分钟/小时
         if (!Number.isFinite(sensorWindowSec) || sensorWindowSec < 30) sensorWindowSec = 300;
-        if (!Number.isFinite(crawlWindowSec) || crawlWindowSec < 60) crawlWindowSec = 1800;
-        crawlWindowSec = Math.max(60, Math.min(21600, crawlWindowSec));
+        if (!Number.isFinite(crawlWindowSec) || crawlWindowSec < 10) crawlWindowSec = 1800;
+        crawlWindowSec = Math.max(10, Math.min(21600, crawlWindowSec));
 
         // 网页采集的共享模拟状态:总请求速率 + 平均耗时 + 队列积压
         let crawlState = { rate: 120, latency: 320, queue: 42 };
@@ -1489,11 +1908,10 @@
         function isBusiness() { return dataSource === 'business'; }
 
         function sensorWindowUnitSec() { return telemetryGranularity === 'minute' ? 60 : 1; }
-        function crawlWindowUnitSec() { return crawlGranularity === 'hour' ? 3600 : 60; }
         function telemetryUnitSeconds() { return isCrawl() ? 1 : sensorWindowUnitSec(); }
         function windowDurationSec() { return telemetryWindow * telemetryUnitSeconds(); }
         function clampWindowValue(n) {
-            if (isCrawl()) return Math.max(60, Math.min(21600, n));
+            if (isCrawl()) return Math.max(10, Math.min(21600, n));
             const unit = telemetryUnitSeconds();
             return Math.max(5 / unit, Math.min(3600 / unit, n));
         }
@@ -1568,7 +1986,12 @@
         let preCustomTelemetryWindow = null;
         let preCustomWindowDays = null;
         let preCustomScrollMode = null;
+        let preCustomRangeSec = null; // 进入固定区间前的相对窗口绝对秒数,供相对页签草稿与返回最近使用
         let customEditorRequest = 0;
+        // 时间范围弹层状态:页签、草稿是否被用户改过;草稿未改时随当前范围同步,改过后不被推进覆盖
+        let rangeTab = 'relative';
+        let rangeRelativeDirty = false;
+        let rangeAbsoluteDirty = false;
 
         // 采集窗口生效:按窗口时长与采样/桶宽重建数据,并同步全部图表与窗口控件
         function applyTelemetryWindow(n) {
@@ -2681,12 +3104,16 @@
         updateSplitAvailability();
         syncAllCheckbox();
 
-        // 3. 窗口选择:商业=天数/全览;传感器=当前窗口单位;网页采集=秒(显示为分钟/小时)
+        // 3. 窗口选择:商业=天数/全览;传感器与网页采集=当前窗口单位(秒/分钟/小时)
         function formatWindowNumber(v) {
             return parseFloat(Number(v).toFixed(4));
         }
         function formatSecondsWindowLabel(sec) {
-            if (sec >= 3600) return formatWindowNumber(sec / 3600) + '小时';
+            if (sec >= 3600) {
+                // 非整小时用自描述复合时长,避免 1.5小时 / 1.5分钟 这类换算歧义
+                if (Math.abs(sec % 3600) < 1e-9) return formatWindowNumber(sec / 3600) + '小时';
+                return formatCompoundDuration(sec);
+            }
             const minutes = Math.floor(sec / 60);
             const seconds = formatWindowNumber(sec - minutes * 60);
             if (minutes > 0 && seconds > 0) return minutes + '分' + seconds + '秒';
@@ -2704,50 +3131,11 @@
             if (minutes > 0) return minutes + '分钟';
             return seconds + '秒';
         }
-        function formatWindowInputNumber() {
-            const unitSec = isCrawl() ? crawlWindowUnitSec() : 1;
-            return String(formatWindowNumber(telemetryWindow / unitSec));
-        }
         function formatWindowInputValue() {
             if (isBusiness()) return scrollMode ? windowDays + '天' : '全览';
-            if (isSensor()) {
-                return formatWindowInputNumber() + (telemetryGranularity === 'minute' ? '分钟' : '秒');
-            }
+            // 触发器用自描述时长;90 秒显示 1分30秒,不随内部单位显示成 1.5分钟
+            if (isSensor()) return formatSecondsWindowLabel(windowDurationSec());
             return formatSecondsWindowLabel(telemetryWindow);
-        }
-        function parseWindowRaw(raw) {
-            const s = String(raw || '').trim();
-            if (!s) return null;
-            if (isBusiness() && /全览/.test(s)) return { all: true };
-            // 复合时长 x分y秒:自描述单位,优先于单值解析
-            if (!isBusiness()) {
-                const minMatch = /(\d+(?:\.\d+)?)\s*(?:分钟|分|min|m)/i.exec(s);
-                const secMatch = /(\d+(?:\.\d+)?)\s*(?:秒|s)/i.exec(s);
-                if (minMatch && secMatch) {
-                    const totalSec = parseFloat(minMatch[1]) * 60 + parseFloat(secMatch[1]);
-                    if (isSensor()) {
-                        const unit = Math.abs(totalSec % 60) < 1e-9 ? 'minute' : 'second';
-                        return { sensorSec: totalSec, sensorUnit: unit };
-                    }
-                    return { crawlSec: totalSec, crawlUnit: totalSec >= 3600 ? 'hour' : 'minute' };
-                }
-            }
-            const num = parseFloat(s.replace(/,/g, ''));
-            if (!Number.isFinite(num) || num <= 0) return null;
-            if (isBusiness()) return { days: Math.max(1, Math.round(num)) };
-            let unitSec = null;
-            if (/小时|时|h/i.test(s)) unitSec = 3600;
-            else if (/分钟|分|min/i.test(s)) unitSec = 60;
-            else if (/秒|s/i.test(s)) unitSec = 1;
-            if (isSensor()) {
-                const targetUnit = unitSec || sensorWindowUnitSec();
-                const targetGranularity = targetUnit === 1 ? 'second' : 'minute';
-                return { sensorSec: num * targetUnit, sensorUnit: targetGranularity };
-            }
-            // 网页采集:裸数字按当前可见单位(分钟/小时)理解,也接受秒/分钟/小时后缀
-            const targetUnit = unitSec || crawlWindowUnitSec();
-            const targetGranularity = targetUnit >= 3600 ? 'hour' : 'minute';
-            return { crawlSec: num * targetUnit, crawlUnit: targetGranularity };
         }
 
         function syncModeUI() {
@@ -2904,132 +3292,202 @@
         window.addEventListener('scroll', scheduleInfoTipReposition, true);
         window.addEventListener('resize', scheduleInfoTipReposition);
 
-        function syncWindowUI(forceInput) {
-            const isTel = dataSource === 'telemetry';
-            const wndFull = document.getElementById('wndFull');
-            wndFull.style.display = isTel ? 'none' : ''; // 传感器/网页采集无「全览」(始终滚动)
-            wndFull.classList.toggle('bg-white', !scrollMode);
-            wndFull.classList.toggle('shadow-sm', !scrollMode);
-            wndFull.classList.toggle('text-indigo-600', !scrollMode);
-            wndFull.classList.toggle('text-slate-600', scrollMode);
-            const wndInput = document.getElementById('windowInput');
-            const wndPrefix = document.getElementById('wndPrefix');
-            if (wndPrefix) wndPrefix.textContent = (isBusiness() && !scrollMode) ? '窗口' : '最近';
-            const windowHint = document.getElementById('windowHint');
-            if (windowHint) {
-                if (isBusiness()) {
-                    windowHint.textContent = '与时间范围同一时间轴,最后操作为准';
-                } else if (customRangeActive) {
-                    windowHint.textContent = '固定区间;退出后恢复实时滚动窗口';
-                } else {
-                    windowHint.textContent = '实时滚动窗口;实际范围只读回显,点「调整」改为固定区间';
-                }
-            }
-            // 传感器与网页采集都把单位做成组合框外的显式分段选择;商业营收隐藏
-            const unitGroup = document.getElementById('windowUnit');
-            if (unitGroup) {
-                const showUnit = (isSensor() || isCrawl()) && !customRangeActive;
-                unitGroup.style.display = showUnit ? 'flex' : 'none';
-                if (showUnit) {
-                    const options = isSensor()
-                        ? [{ unit: 'second', label: '秒' }, { unit: 'minute', label: '分钟' }]
-                        : [{ unit: 'minute', label: '分钟' }, { unit: 'hour', label: '小时' }];
-                    const activeUnit = isSensor() ? telemetryGranularity : crawlGranularity;
-                    unitGroup.setAttribute('aria-label', isSensor() ? '时间窗口单位：秒或分钟' : '时间窗口单位：分钟或小时');
-                    [...unitGroup.querySelectorAll('button[data-unit]')].forEach((btn, i) => {
-                        const opt = options[i];
-                        if (!opt) {
-                            btn.style.display = 'none';
-                            return;
-                        }
-                        btn.style.display = '';
-                        btn.dataset.unit = opt.unit;
-                        btn.textContent = opt.label;
-                        btn.setAttribute('aria-pressed', opt.unit === activeUnit ? 'true' : 'false');
-                    });
-                }
-            }
-            wndInput.classList.toggle('w-10', isSensor());
-            wndInput.classList.toggle('w-11', isCrawl());
-            wndInput.classList.toggle('w-20', isBusiness());
+        // 时间范围触发器保持单行:主行是当前范围,实际起止与点数/桶数放在同一行的只读摘要里。
+        // 两处都由 pointTimes 派生,推进刷新时一起更新,不覆盖用户正在编辑的弹层草稿。
+        function shortRangeDisplay(ms) {
+            const d = new Date(ms);
+            const p = n => String(n).padStart(2, '0');
             if (isBusiness()) {
-                wndInput.placeholder = '如 14天';
-            } else {
-                wndInput.placeholder = '数值';
+                return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
             }
-            // 组合框提示:说明单位语义、复合时长和直接输入
-            const windowInfo = document.getElementById('windowInfo');
-            if (windowInfo) {
-                let infoText;
-                if (isBusiness()) {
-                    infoText = '组合框：可直接输入天数（裸数字按天），如 7；也可输入 7天/全览，或点箭头选择预设。输入后按 Enter 或点击空白处生效。';
-                } else if (isSensor()) {
-                    infoText = '组合框：点「秒 / 分钟」切换单位，再输入数字；也可直接输入 90秒、1分30秒、1.5分钟，组件会自动切换单位。输入后按 Enter 或点击空白处生效。';
-                } else {
-                    infoText = '组合框：点「分钟 / 小时」切换单位，再输入数字；也可直接输入 90秒、1分30秒、2小时，组件会自动切换单位。输入后按 Enter 或点击空白处生效。';
-                }
-                windowInfo.dataset.tip = infoText;
-                windowInfo.dataset.tipTitle = '时间窗口';
-                windowInfo.setAttribute('aria-label', '时间窗口说明：' + infoText);
-            }
-            if (forceInput || document.activeElement !== wndInput) {
-                wndInput.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
-            }
-            syncCollectIntervalUI(); // 窗口变化后同步「窗口约 N 点」提示
-            syncCustomRangeUI(); // 自定义区间生效时设置面板内改显示自定义芯片,与「最近」互斥
+            return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
         }
 
-        // 窗口下拉菜单项随场景重建:商业=天数(含全览),传感器=秒/分钟,网页采集=分钟/小时
-        function buildWindowMenu() {
-            const menu = document.getElementById('windowMenu');
-            if (isBusiness()) {
-                const values = [7, 14, 30, 60, 90];
-                menu.innerHTML = values.map(v => '<button type="button" data-w="' + v + '">' + v + '天</button>').join('')
-                    + '<button type="button" data-w="all">全览</button>'
-                    + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
-                return;
+        function updateRangeTrigger() {
+            const main = document.getElementById('rangeTriggerMain');
+            const metaRange = document.getElementById('rangeMetaRange');
+            const metaDetail = document.getElementById('rangeMetaDetail');
+            const trigger = document.getElementById('rangeTrigger');
+            if (!main || !metaRange || !metaDetail || !trigger) return;
+            let mainText;
+            if (customRangeActive) {
+                mainText = '固定区间';
+            } else if (isBusiness()) {
+                mainText = scrollMode ? '最近 ' + windowDays + ' 天' : '全览';
+            } else {
+                mainText = '最近 ' + formatWindowInputValue();
             }
-            if (isSensor()) {
-                const perMinute = telemetryGranularity === 'minute';
-                // 分钟单位也给出秒级档位:值仍按当前单位写入,标签按可读单位显示
-                const presets = perMinute
-                    ? [
-                        { label: '30秒', value: 30, unit: 'second' },
-                        { label: '45秒', value: 45, unit: 'second' },
-                        { label: '1分钟', value: 1, unit: 'minute' },
-                        { label: '90秒', value: 90, unit: 'second' },
-                        { label: '2分钟', value: 2, unit: 'minute' },
-                        { label: '5分钟', value: 5, unit: 'minute' },
-                        { label: '15分钟', value: 15, unit: 'minute' },
-                        { label: '30分钟', value: 30, unit: 'minute' },
-                        { label: '60分钟', value: 60, unit: 'minute' }
-                    ]
-                    : [
-                        { label: '30秒', value: 30, unit: 'second' },
-                        { label: '60秒', value: 60, unit: 'second' },
-                        { label: '90秒', value: 90, unit: 'second' },
-                        { label: '5分钟', value: 5, unit: 'minute' },
-                        { label: '15分钟', value: 15, unit: 'minute' },
-                        { label: '30分钟', value: 30, unit: 'minute' },
-                        { label: '60分钟', value: 60, unit: 'minute' }
-                    ];
-                menu.innerHTML = presets.map(p => '<button type="button" data-w="' + p.value + '" data-unit="' + p.unit + '">' + p.label + '</button>').join('')
-                    + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
-                return;
+            const start = pointTimes && pointTimes.length ? pointTimes[0] : null;
+            const end = pointTimes && pointTimes.length
+                ? ((dataSource === 'telemetry' && customRangeActive && rangeEndMs != null) ? rangeEndMs : pointTimes[pointTimes.length - 1])
+                : null;
+            const rangeText = start != null && end != null
+                ? shortRangeDisplay(start) + ' → ' + shortRangeDisplay(end)
+                : '等待数据';
+            let detail = '';
+            if (pointTimes && pointTimes.length) {
+                if (isBusiness()) {
+                    detail = '共 ' + pointTimes.length + ' 天' + (customRangeActive ? ' · 固定' : '');
+                } else if (customRangeActive) {
+                    detail = pointTimes.length + ' 个桶 · 静态';
+                } else if (isCrawl()) {
+                    detail = pointTimes.length + ' 个桶 · 实时';
+                } else {
+                    detail = pointTimes.length + ' 点 · 秒级';
+                }
             }
-            const crawlPresets = [
-                { label: '1分钟', value: 60, unit: 'minute' },
-                { label: '5分钟', value: 300, unit: 'minute' },
-                { label: '15分钟', value: 900, unit: 'minute' },
-                { label: '30分钟', value: 1800, unit: 'minute' },
-                { label: '1小时', value: 3600, unit: 'hour' },
-                { label: '3小时', value: 10800, unit: 'hour' },
-                { label: '6小时', value: 21600, unit: 'hour' }
-            ];
-            menu.innerHTML = crawlPresets.map(p => '<button type="button" data-w="' + p.value + '" data-unit="' + p.unit + '">' + p.label + '</button>').join('')
-                + '<button type="button" data-custom-datetime="1">自定义日期时间…</button>';
+            main.textContent = mainText;
+            metaRange.textContent = rangeText;
+            metaDetail.textContent = detail;
+            trigger.setAttribute('aria-label', '时间范围：' + mainText + '，' + rangeText + (detail ? '，' + detail : '') + '；点击调整');
         }
-        buildWindowMenu();
+
+        function updateRangeInfoTip() {
+            const windowInfo = document.getElementById('windowInfo');
+            if (!windowInfo) return;
+            const n = pointTimes ? pointTimes.length : 0;
+            let infoText;
+            if (isBusiness()) {
+                infoText = '当前范围共 ' + n + ' 天，按天取点；全览或最近 N 天只改变展示窗口，起止日期按天对齐。点触发器可选择最近窗口或精确起止区间。';
+            } else if (customRangeActive) {
+                infoText = '固定区间共 ' + n + ' 个桶，按 ' + bucketLabel(activeBucketSec) + '/桶聚合，覆盖 ' +
+                    fmtRangeDuration(n * activeBucketSec * 1000) + '；不随自动刷新移动，点「返回最近」恢复滚动窗口。';
+            } else if (isCrawl()) {
+                infoText = '窗口 ' + formatWindowInputValue() + '，按 ' + bucketLabel(activeBucketSec) + '/桶生成 ' + n +
+                    ' 个点；首末点相隔 ' + Math.max(0, n - 1) + ' 个间隔。源数据固定 1 秒，聚合桶宽在下方单独设置。';
+            } else {
+                infoText = '窗口 ' + formatWindowInputValue() + '，按 ' + collectIntervalLabel(collectInterval) + '/点生成 ' + n +
+                    ' 点；首末点跨度比窗口时长少一个点间隔。点触发器可切换最近窗口或精确起止。';
+            }
+            windowInfo.dataset.tip = infoText;
+            windowInfo.dataset.tipTitle = '时间范围';
+            windowInfo.setAttribute('aria-label', '时间范围说明：' + infoText);
+        }
+
+        function syncWindowUI(forceInput) {
+            const presetHost = document.getElementById('rangePresetGroups');
+            if (presetHost && !presetHost.children.length) buildRangePresets();
+            const unitEl = document.getElementById('rangeUnit');
+            if (unitEl && !unitEl.options.length) buildRangeUnitOptions();
+            updateRangeTrigger();
+            updateRangePresetSelected();
+            updateRangeInfoTip();
+            const pop = document.getElementById('rangePopover');
+            if (pop && !pop.hidden) {
+                if (rangeTab === 'relative' && (forceInput || !rangeRelativeDirty)) fillRelativeDraft(forceInput);
+                else if (rangeTab === 'absolute' && !rangeAbsoluteDirty) fillAbsoluteDraft(forceInput);
+            }
+            syncCollectIntervalUI(); // 窗口变化后同步「窗口约 N 点」提示
+            syncCustomRangeUI(); // 固定区间时更新触发器与「返回最近」入口
+        }
+
+        // 相对预设按尺度分组:商业=天,传感器=秒/分钟,网页采集=秒/分钟/小时
+        function buildRangePresets() {
+            const host = document.getElementById('rangePresetGroups');
+            if (!host) return;
+            let groups;
+            if (isBusiness()) {
+                groups = [{
+                    label: '天',
+                    items: [7, 14, 30, 60, 90].map(d => ({ label: d + ' 天', days: d }))
+                }];
+            } else if (isSensor()) {
+                groups = [
+                    { label: '秒', items: [30, 45, 60, 90].map(sec => ({ label: sec + ' 秒', sec })) },
+                    { label: '分钟', items: [2, 5, 15, 30, 60].map(m => ({ label: m + ' 分钟', sec: m * 60 })) }
+                ];
+            } else {
+                groups = [
+                    { label: '秒', items: [10, 30, 90].map(sec => ({ label: sec + ' 秒', sec })) },
+                    { label: '分钟', items: [1, 5, 15, 30].map(m => ({ label: m + ' 分钟', sec: m * 60 })) },
+                    { label: '小时', items: [1, 3, 6].map(h => ({ label: h + ' 小时', sec: h * 3600 })) }
+                ];
+            }
+            let html = groups.map(g => {
+                const buttons = g.items.map(item => {
+                    const attr = item.days != null
+                        ? 'data-range-days="' + item.days + '"'
+                        : 'data-range-sec="' + item.sec + '"';
+                    return '<button type="button" class="range-preset" ' + attr + ' aria-pressed="false">' + item.label + '</button>';
+                }).join('');
+                return '<div class="range-group-label">' + g.label + '</div><div class="range-preset-grid">' + buttons + '</div>';
+            }).join('');
+            if (isBusiness()) {
+                html += '<div class="range-preset-grid" style="margin-top:6px"><button type="button" class="range-preset range-preset-wide" data-range-all="1" aria-pressed="false">全览</button></div>';
+            }
+            host.innerHTML = html;
+            updateRangePresetSelected();
+        }
+
+        function buildRangeUnitOptions() {
+            const sel = document.getElementById('rangeUnit');
+            if (!sel) return;
+            const options = isBusiness()
+                ? [[86400, '天']]
+                : (isSensor() ? [[1, '秒'], [60, '分钟']] : [[1, '秒'], [60, '分钟'], [3600, '小时']]);
+            sel.innerHTML = options.map(([v, label]) => '<option value="' + v + '">' + label + '</option>').join('');
+        }
+
+        function buildRangeQuickRanges() {
+            const host = document.getElementById('rangeQuickRanges');
+            if (!host) return;
+            let items;
+            if (isBusiness()) {
+                items = [
+                    { key: 'today', label: '今天' },
+                    { key: 'yesterday', label: '昨天' },
+                    { key: 'week', label: '本周' }
+                ];
+            } else if (isCrawl()) {
+                items = [
+                    { key: '15m', label: '最近 15 分钟', sec: 900 },
+                    { key: '1h', label: '最近 1 小时', sec: 3600 },
+                    { key: '6h', label: '最近 6 小时', sec: 21600 }
+                ];
+            } else {
+                items = [
+                    { key: '5m', label: '最近 5 分钟', sec: 300 },
+                    { key: '15m', label: '最近 15 分钟', sec: 900 },
+                    { key: '1h', label: '最近 1 小时', sec: 3600 }
+                ];
+            }
+            host.innerHTML = items.map(item => {
+                const attr = item.sec != null
+                    ? 'data-quick-sec="' + item.sec + '"'
+                    : 'data-quick-key="' + item.key + '"';
+                return '<button type="button" class="range-preset" ' + attr + '>' + item.label + '</button>';
+            }).join('');
+        }
+
+        function updateRangePresetSelected() {
+            const buttons = document.querySelectorAll('#rangePresetGroups [data-range-sec], #rangePresetGroups [data-range-days], #rangePresetGroups [data-range-all]');
+            if (!buttons.length) return;
+            let activeSec = null;
+            let activeDays = null;
+            if (isBusiness()) {
+                if (!customRangeActive && !scrollMode) activeDays = 'all';
+                else activeDays = customRangeActive ? preCustomWindowDays : windowDays;
+            } else {
+                activeSec = customRangeActive ? preCustomRangeSec : windowDurationSec();
+            }
+            buttons.forEach(btn => {
+                let on = false;
+                if (btn.dataset.rangeAll != null) on = activeDays === 'all';
+                else if (btn.dataset.rangeDays != null) on = activeDays != null && Number(btn.dataset.rangeDays) === Number(activeDays);
+                else if (btn.dataset.rangeSec != null) on = activeSec != null && Math.abs(Number(btn.dataset.rangeSec) - activeSec) < 0.5;
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+
+        // 场景切换时整体重建弹层里的预设、单位与快速区间,并用当前状态回填草稿
+        function rebuildRangePickerControls() {
+            buildRangePresets();
+            buildRangeQuickRanges();
+            buildRangeUnitOptions();
+            fillRelativeDraft(true);
+            updateAbsolutePreview();
+        }
+
         buildBucketMenu();
 
         // 按最近 days 天重建数据数组(从基准快照,不足时用 nextVal 补齐),并同步全部图表
@@ -3060,6 +3518,10 @@
             preCustomTelemetryWindow = null;
             preCustomWindowDays = null;
             preCustomScrollMode = null;
+            preCustomRangeSec = null;
+            rangeAbsoluteDirty = false;
+            rangeRelativeDirty = false;
+            rangeTab = 'relative';
             autoBucketSec = null;
             if (dataSource === 'telemetry') {
                 // 传感器:value 是当前窗口单位;网页采集:value 是秒
@@ -3102,109 +3564,499 @@
             syncModeUI();
         }
 
-        // 下拉选择或自定义填写(支持 "45天" / "60秒" / "30分钟" / "2小时" / "全览")
-        function commitWindowInput() {
-            const input = document.getElementById('windowInput');
-            const parsed = parseWindowRaw(input.value);
-            if (!parsed) {
-                syncWindowUI(); // 非法输入,回退显示
-                input.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
+        // ── 时间范围弹层:相对/精确区间共用一套状态,页签只改编辑态,点预设或应用才生效 ──
+        function showRangeError(where, message) {
+            if (where === 'relative') {
+                const el = document.getElementById('rangeRelativeError');
+                if (!el) return;
+                el.textContent = message;
+                el.classList.remove('hidden');
                 return;
             }
-            if (parsed.all) selectWindow(0);
-            else if (parsed.days != null) selectWindow(parsed.days);
-            else if (parsed.sensorSec != null) {
-                if (parsed.sensorUnit && parsed.sensorUnit !== telemetryGranularity) {
-                    telemetryGranularity = parsed.sensorUnit;
-                    buildWindowMenu();
-                }
-                selectWindow(parsed.sensorSec / sensorWindowUnitSec());
-                syncWindowUI();
-            } else if (parsed.crawlSec != null) {
-                if (parsed.crawlUnit && parsed.crawlUnit !== crawlGranularity) {
-                    crawlGranularity = parsed.crawlUnit;
-                    buildWindowMenu();
-                }
-                selectWindow(parsed.crawlSec);
-                syncWindowUI();
-            }
-            // 输入后立即归一化:传感器/网页采集只显示数值(单位在右侧选择),商业显示完整值
-            input.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
+            showRangeHint(message);
         }
-        document.getElementById('windowInput').addEventListener('change', commitWindowInput);
 
-        // 3.5 自定义下拉菜单:点击箭头/输入框展开,选择后收起(仅一个 ▾ 箭头)
-        const wndInputEl = document.getElementById('windowInput');
-        const wndArrowEl = document.getElementById('windowArrow');
-        const wndMenuEl = document.getElementById('windowMenu');
-        const wndUnitEl = document.getElementById('windowUnit');
-        function setWindowMenu(open) {
-            wndMenuEl.classList.toggle('hidden', !open);
+        function clearRangeError(where) {
+            if (where === 'relative') {
+                const el = document.getElementById('rangeRelativeError');
+                if (el) {
+                    el.textContent = '';
+                    el.classList.add('hidden');
+                }
+                return;
+            }
+            clearRangeHint();
         }
-        if (wndUnitEl) {
-            wndUnitEl.addEventListener('click', e => {
-                const btn = e.target.closest('button[data-unit]');
-                if (btn) setWindowUnit(btn.dataset.unit);
+
+        function fillRelativeDraft(force) {
+            if (!force && rangeRelativeDirty) return;
+            const amountEl = document.getElementById('rangeAmount');
+            const unitEl = document.getElementById('rangeUnit');
+            if (!amountEl || !unitEl) return;
+            let amount;
+            let unit;
+            if (isBusiness()) {
+                // 全览时窗口天数没有“当前时长”语义,沿用最近一次窗口天数作为自定义草稿
+                const days = customRangeActive
+                    ? (preCustomWindowDays || windowDays || 14)
+                    : (windowDays || 14);
+                amount = Math.max(1, Math.round(days));
+                unit = 86400;
+            } else {
+                let sec = customRangeActive && preCustomRangeSec != null
+                    ? preCustomRangeSec
+                    : windowDurationSec();
+                sec = Math.max(1, sec);
+                if (isSensor()) {
+                    unit = sec >= 60 && Math.abs(sec / 60 - Math.round(sec / 60)) < 1e-9 ? 60 : 1;
+                } else {
+                    unit = sec >= 3600 && Math.abs(sec % 3600) < 1e-9
+                        ? 3600
+                        : (sec >= 60 && Math.abs(sec % 60) < 1e-9 ? 60 : 1);
+                }
+                amount = sec / unit;
+            }
+            amountEl.value = String(formatWindowNumber(amount));
+            unitEl.value = String(unit);
+            rangeRelativeDirty = false;
+            updateRangePreview();
+        }
+
+        // 与 pickAutoBucket 同一套档位,但不读写 autoBucketSec,避免预览提前改变生效桶宽
+        function estimateBucketSec(durationSec, sourceOverride) {
+            const target = bucketTargetPoints();
+            const source = sourceOverride || sourceIntervalSec();
+            const raw = Math.max(source, Math.max(1, durationSec) / target);
+            let idx = BUCKET_TIERS.findIndex(t => t >= raw);
+            if (idx < 0) idx = BUCKET_TIERS.length - 1;
+            let chosen = Math.max(source, BUCKET_TIERS[idx]);
+            while (durationSec / chosen > 300 && idx < BUCKET_TIERS.length - 1) {
+                idx++;
+                chosen = Math.max(source, BUCKET_TIERS[idx]);
+            }
+            if (durationSec / chosen < 20 && idx > 0) {
+                const finer = Math.max(source, BUCKET_TIERS[idx - 1]);
+                if (durationSec / finer <= 300) chosen = finer;
+            }
+            return chosen;
+        }
+
+        function updateRangePreview() {
+            const preview = document.getElementById('rangePreview');
+            const amountEl = document.getElementById('rangeAmount');
+            const unitEl = document.getElementById('rangeUnit');
+            if (!preview || !amountEl || !unitEl) return;
+            if (isBusiness()) {
+                const n = Math.round(Number(amountEl.value));
+                if (!Number.isFinite(n) || n < 1) {
+                    preview.textContent = '输入天数后预览查询范围与桶数。';
+                    return;
+                }
+                let text = '= <strong>' + n + ' 天</strong> · 按天聚合 · ' + n + ' 个桶';
+                if (n > 366) text += ' · 超过 366 天上限';
+                preview.innerHTML = text;
+                return;
+            }
+            const n = Number(amountEl.value);
+            const unitSec = Number(unitEl.value);
+            if (!Number.isFinite(n) || n <= 0 || !Number.isFinite(unitSec) || unitSec <= 0) {
+                preview.textContent = '输入时长后预览查询范围与桶数。';
+                return;
+            }
+            const sec = n * unitSec;
+            let step;
+            let unit;
+            let mode;
+            if (isSensor()) {
+                // 相对页签最终回到传感器实时,“桶”就是采样间隔,预览按点而不是聚合桶表达
+                step = Math.max(0.1, collectInterval);
+                unit = '点';
+                mode = '按当前采样间隔';
+            } else {
+                const source = isSensor() ? SENSOR_SOURCE_SEC : CRAWL_SOURCE_SEC;
+                step = bucketMode === 'manual'
+                    ? Math.max(source, snapBucketSec(manualBucketSec))
+                    : estimateBucketSec(sec);
+                unit = '桶';
+                mode = '聚合';
+            }
+            const count = Math.max(1, Math.ceil(sec / step));
+            let text = '= <strong>' + formatSecondsWindowLabel(sec) + '</strong> · ' +
+                bucketLabel(step) + '/' + unit + ' · ' + count + ' 个' + unit;
+            const min = isCrawl() ? 10 : 5;
+            const max = isCrawl() ? 21600 : 3600;
+            if (sec < min - 1e-6) text += ' · 低于 ' + min + ' 秒下限';
+            else if (sec > max + 1e-6) text += ' · 超过 ' + (isCrawl() ? '6 小时' : '1 小时') + ' 上限';
+            preview.innerHTML = text;
+        }
+
+        function validateRelativeDraft() {
+            const amountEl = document.getElementById('rangeAmount');
+            const unitEl = document.getElementById('rangeUnit');
+            if (!amountEl || !unitEl) return { ok: false, message: '时间范围控件未就绪' };
+            if (isBusiness()) {
+                const n = Math.round(Number(amountEl.value));
+                if (!Number.isFinite(n) || n < 1) return { ok: false, message: '请输入大于 0 的天数' };
+                if (n > 366) return { ok: false, message: '演示最多 366 天，请缩短范围或分段查询' };
+                return { ok: true, days: n };
+            }
+            const n = Number(amountEl.value);
+            const unitSec = Number(unitEl.value);
+            if (!Number.isFinite(n) || n <= 0) return { ok: false, message: '请输入大于 0 的时长' };
+            if (!Number.isFinite(unitSec) || unitSec <= 0) return { ok: false, message: '请选择时间单位' };
+            const sec = n * unitSec;
+            const min = isCrawl() ? 10 : 5;
+            const max = isCrawl() ? 21600 : 3600;
+            if (sec < min - 1e-6) {
+                return { ok: false, message: '最短 ' + min + ' 秒，请增大时长或切换更小单位' };
+            }
+            if (sec > max + 1e-6) {
+                return { ok: false, message: '最长 ' + (isCrawl() ? '6 小时' : '1 小时') + '，请缩短范围' };
+            }
+            return { ok: true, sec, unitSec };
+        }
+
+        function applyRangePresetSec(sec) {
+            if (!Number.isFinite(sec) || sec <= 0) return;
+            if (isSensor()) {
+                const unit = sec >= 60 && Math.abs(sec % 60) < 1e-9 ? 'minute' : 'second';
+                telemetryGranularity = unit;
+                sensorGranularity = unit;
+                selectWindow(sec / sensorWindowUnitSec());
+            } else if (isCrawl()) {
+                // 网页采集窗口内部始终按秒保存;触发器文案按秒/分/时自描述,不维护全局单位
+                selectWindow(sec);
+            }
+        }
+
+        function applyRelativeRange() {
+            clearRangeHint();
+            const valid = validateRelativeDraft();
+            if (!valid.ok) {
+                showRangeError('relative', valid.message);
+                return;
+            }
+            clearRangeError('relative');
+            if (valid.days != null) {
+                selectWindow(valid.days);
+            } else if (valid.sec != null) {
+                applyRangePresetSec(valid.sec);
+            }
+            rangeTab = 'relative';
+            rangeRelativeDirty = false;
+            rangeAbsoluteDirty = false;
+            syncWindowUI(true);
+            closeRangePopover(true);
+        }
+
+        function fillAbsoluteDraft(force) {
+            if (!force && rangeAbsoluteDirty) return;
+            if (!pointTimes || !pointTimes.length) return;
+            syncRangeInputsFromPoints(true);
+            rangeAbsoluteDirty = false;
+            updateAbsolutePreview();
+        }
+
+        function updateAbsolutePreview() {
+            const preview = document.getElementById('rangeAbsolutePreview');
+            const startEl = document.getElementById('startDate');
+            const endEl = document.getElementById('endDate');
+            if (!preview || !startEl || !endEl) return;
+            const startMs = parseRangeInput(startEl.value);
+            const endMs = parseRangeInput(endEl.value);
+            if (startMs == null || endMs == null) {
+                preview.textContent = '填写完整起止时间后预览查询范围。';
+                return;
+            }
+            if (endMs <= startMs) {
+                preview.textContent = '结束时间需晚于开始时间。';
+                return;
+            }
+            if (isBusiness()) {
+                const startDay = Date.parse(startEl.value.slice(0, 10) + 'T00:00:00Z');
+                const endDay = Date.parse(endEl.value.slice(0, 10) + 'T00:00:00Z');
+                const days = Math.max(1, Math.round((endDay - startDay) / 86400000) + 1);
+                preview.innerHTML = '= <strong>' + days + ' 天</strong> · 按天聚合 · ' + days + ' 个桶';
+                return;
+            }
+            const sec = Math.max(1, (endMs - startMs) / 1000);
+            const source = isSensor() ? SENSOR_SOURCE_SEC : CRAWL_SOURCE_SEC;
+            const bucket = bucketMode === 'manual'
+                ? Math.max(source, snapBucketSec(manualBucketSec))
+                : estimateBucketSec(sec, source);
+            const count = Math.max(1, Math.ceil(sec / bucket));
+            let text = '= <strong>' + formatSecondsWindowLabel(sec) + '</strong> · ' +
+                bucketLabel(bucket) + '/桶 · ' + count + ' 个桶';
+            if (sec > 24 * 3600 + 1) text += ' · 超过 24 小时上限';
+            if (endMs > Date.now() + 60000) text += ' · 结束时间晚于当前时间';
+            preview.innerHTML = text;
+        }
+
+        function applyAbsoluteRange() {
+            clearRangeHint();
+            if (applyCustomRange()) {
+                rangeAbsoluteDirty = false;
+                rangeRelativeDirty = false;
+                closeRangePopover(true);
+            }
+        }
+
+        function updateRangeBackButton() {
+            const banner = document.getElementById('rangeCustomBanner');
+            if (!banner) return;
+            banner.hidden = !customRangeActive;
+        }
+
+        function syncRangeTabUI() {
+            const relTab = document.getElementById('rangeTabRelative');
+            const absTab = document.getElementById('rangeTabAbsolute');
+            const relPanel = document.getElementById('rangePanelRelative');
+            const absPanel = document.getElementById('rangePanelAbsolute');
+            if (!relTab || !absTab || !relPanel || !absPanel) return;
+            const isRel = rangeTab !== 'absolute';
+            relTab.setAttribute('aria-selected', String(isRel));
+            absTab.setAttribute('aria-selected', String(!isRel));
+            relTab.tabIndex = isRel ? 0 : -1;
+            absTab.tabIndex = isRel ? -1 : 0;
+            relPanel.hidden = !isRel;
+            absPanel.hidden = isRel;
+            updateRangeBackButton();
+        }
+
+        function setRangeTab(tab, focus) {
+            rangeTab = tab === 'absolute' ? 'absolute' : 'relative';
+            syncRangeTabUI();
+            if (rangeTab === 'absolute') {
+                clearRangeError('relative');
+                if (!rangeAbsoluteDirty) fillAbsoluteDraft(true);
+            } else {
+                clearRangeHint();
+                if (!rangeRelativeDirty) fillRelativeDraft(true);
+            }
+            if (focus) {
+                const el = document.getElementById(rangeTab === 'absolute' ? 'rangeTabAbsolute' : 'rangeTabRelative');
+                if (el) el.focus({ preventScroll: true });
+            }
+        }
+
+        function positionRangePopover() {
+            const pop = document.getElementById('rangePopover');
+            const trigger = document.getElementById('rangeTrigger');
+            if (!pop || !trigger || pop.hidden) return;
+            if (window.innerWidth < 640) {
+                pop.style.left = '';
+                pop.style.top = '';
+                return;
+            }
+            const r = trigger.getBoundingClientRect();
+            const pw = pop.offsetWidth || 380;
+            const ph = pop.offsetHeight || 0;
+            const margin = 12;
+            const gap = 8;
+            let left = Math.max(margin, Math.min(r.left, window.innerWidth - pw - margin));
+            let top = r.bottom + gap;
+            if (top + ph > window.innerHeight - margin) {
+                const above = r.top - ph - gap;
+                top = above >= margin ? above : Math.max(margin, window.innerHeight - ph - margin);
+            }
+            pop.style.left = Math.round(left) + 'px';
+            pop.style.top = Math.round(top) + 'px';
+        }
+
+        function openRangePopover(tab) {
+            const pop = document.getElementById('rangePopover');
+            const trigger = document.getElementById('rangeTrigger');
+            if (!pop || !trigger) return;
+            rangeTab = tab === 'absolute' ? 'absolute' : 'relative';
+            syncRangeTabUI();
+            if (rangeTab === 'absolute') {
+                clearRangeError('relative');
+                if (!rangeAbsoluteDirty) fillAbsoluteDraft(true);
+            } else {
+                clearRangeHint();
+                if (!rangeRelativeDirty) fillRelativeDraft(true);
+            }
+            pop.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            const mobile = window.matchMedia('(max-width: 639px)').matches;
+            pop.setAttribute('aria-modal', mobile ? 'true' : 'false');
+            const backdrop = document.getElementById('rangeBackdrop');
+            if (backdrop) backdrop.hidden = !mobile;
+            document.body.classList.toggle('range-sheet-open', mobile);
+            positionRangePopover();
+            requestAnimationFrame(() => {
+                positionRangePopover();
+                const el = document.getElementById(rangeTab === 'absolute' ? 'rangeTabAbsolute' : 'rangeTabRelative');
+                if (el) el.focus({ preventScroll: true });
             });
         }
-        wndArrowEl.addEventListener('click', e => {
-            e.stopPropagation();
-            setWindowMenu(wndMenuEl.classList.contains('hidden'));
+
+        function closeRangePopover(returnFocus) {
+            const pop = document.getElementById('rangePopover');
+            const trigger = document.getElementById('rangeTrigger');
+            if (!pop || !trigger) return;
+            pop.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            pop.setAttribute('aria-modal', 'false');
+            const backdrop = document.getElementById('rangeBackdrop');
+            if (backdrop) backdrop.hidden = true;
+            document.body.classList.remove('range-sheet-open');
+            if (returnFocus) trigger.focus({ preventScroll: true });
+        }
+
+        // 触发器 / 页签 / 预设 / 自定义时长 / 精确区间事件
+        const rangeTriggerEl = document.getElementById('rangeTrigger');
+        const rangePopoverEl = document.getElementById('rangePopover');
+        const rangeBackdropEl = document.getElementById('rangeBackdrop');
+        const rangeTabRelativeEl = document.getElementById('rangeTabRelative');
+        const rangeTabAbsoluteEl = document.getElementById('rangeTabAbsolute');
+        const rangePresetHost = document.getElementById('rangePresetGroups');
+        const rangeQuickHost = document.getElementById('rangeQuickRanges');
+        const rangeAmountEl = document.getElementById('rangeAmount');
+        const rangeUnitEl = document.getElementById('rangeUnit');
+        const rangeStartEl = document.getElementById('startDate');
+        const rangeEndEl = document.getElementById('endDate');
+
+        if (rangeTriggerEl) {
+            rangeTriggerEl.addEventListener('click', () => {
+                if (rangePopoverEl.hidden) openRangePopover(rangeTab);
+                else closeRangePopover(true);
+            });
+        }
+        document.getElementById('rangeAllBtn')?.addEventListener('click', () => {
+            selectWindow(0);
+            syncWindowUI(true);
         });
-        wndInputEl.addEventListener('click', e => {
-            e.stopPropagation();
-            setWindowMenu(true);
+        document.getElementById('rangeClose')?.addEventListener('click', () => closeRangePopover(true));
+        rangeBackdropEl?.addEventListener('click', () => closeRangePopover(true));
+        rangeTabRelativeEl?.addEventListener('click', () => setRangeTab('relative'));
+        rangeTabAbsoluteEl?.addEventListener('click', () => setRangeTab('absolute'));
+        [rangeTabRelativeEl, rangeTabAbsoluteEl].forEach(tab => {
+            tab?.addEventListener('keydown', e => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+                e.preventDefault();
+                const next = e.key === 'ArrowLeft' || e.key === 'Home' ? 'relative' : 'absolute';
+                setRangeTab(next, true);
+            });
         });
-        wndInputEl.addEventListener('keydown', e => {
-            if (e.key === 'ArrowDown') {
+        rangePresetHost?.addEventListener('click', e => {
+            const btn = e.target.closest('button[data-range-sec], button[data-range-days], button[data-range-all]');
+            if (!btn) return;
+            clearRangeHint();
+            if (btn.dataset.rangeAll != null) selectWindow(0);
+            else if (btn.dataset.rangeDays != null) selectWindow(Number(btn.dataset.rangeDays));
+            else applyRangePresetSec(Number(btn.dataset.rangeSec));
+            rangeTab = 'relative';
+            rangeRelativeDirty = false;
+            rangeAbsoluteDirty = false;
+            syncWindowUI(true);
+            closeRangePopover(true);
+        });
+        rangeQuickHost?.addEventListener('click', e => {
+            const btn = e.target.closest('button[data-quick-key], button[data-quick-sec]');
+            if (!btn) return;
+            const now = Date.now();
+            if (btn.dataset.quickKey) {
+                const key = btn.dataset.quickKey;
+                const dayMs = 86400000;
+                const d = new Date(now);
+                const todayStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+                let startMs;
+                let endMs;
+                if (key === 'today') {
+                    startMs = todayStart;
+                    endMs = todayStart;
+                } else if (key === 'yesterday') {
+                    startMs = todayStart - dayMs;
+                    endMs = startMs;
+                } else {
+                    const mondayOffset = (d.getUTCDay() + 6) % 7;
+                    startMs = todayStart - mondayOffset * dayMs;
+                    endMs = todayStart;
+                }
+                rangeStartEl.value = fmtRangeInput(startMs);
+                rangeEndEl.value = fmtRangeInput(endMs);
+            } else {
+                const sec = Number(btn.dataset.quickSec);
+                rangeStartEl.value = fmtRangeInput(now - sec * 1000);
+                rangeEndEl.value = fmtRangeInput(now);
+            }
+            rangeAbsoluteDirty = true;
+            clearRangeHint();
+            updateAbsolutePreview();
+        });
+        document.getElementById('rangeApplyRelative')?.addEventListener('click', applyRelativeRange);
+        document.getElementById('rangeApplyAbsolute')?.addEventListener('click', applyAbsoluteRange);
+        document.getElementById('rangeBackLive')?.addEventListener('click', () => {
+            exitCustomRange();
+            rangeTab = 'relative';
+            rangeAbsoluteDirty = false;
+            rangeRelativeDirty = false;
+            fillRelativeDraft(true);
+            syncRangeTabUI();
+        });
+        rangeAmountEl?.addEventListener('input', () => {
+            rangeRelativeDirty = true;
+            clearRangeError('relative');
+            updateRangePreview();
+        });
+        rangeAmountEl?.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
                 e.preventDefault();
-                setWindowMenu(true);
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                commitWindowInput();
-                setWindowMenu(false);
+                applyRelativeRange();
             }
         });
-        wndMenuEl.addEventListener('click', e => {
-            const customItem = e.target.closest('[data-custom-datetime]');
-            if (customItem) {
-                setWindowMenu(false);
-                openCustomDatetimeEditor(); // 直达设置面板内的起止日期时间组
+        rangeUnitEl?.addEventListener('change', () => {
+            // 单位是可见参数:切单位只重新解释同一个数值,不静默换算数字
+            rangeRelativeDirty = true;
+            clearRangeError('relative');
+            updateRangePreview();
+        });
+        [rangeStartEl, rangeEndEl].forEach(el => {
+            el?.addEventListener('input', () => {
+                rangeAbsoluteDirty = true;
+                clearRangeHint();
+                updateAbsolutePreview();
+            });
+        });
+        document.addEventListener('pointerdown', e => {
+            if (!rangePopoverEl || rangePopoverEl.hidden) return;
+            if (e.target.closest && (e.target.closest('#rangePopover') || e.target.closest('#rangeTrigger'))) return;
+            closeRangePopover(false);
+        }, true);
+        document.addEventListener('keydown', e => {
+            if (!rangePopoverEl || rangePopoverEl.hidden) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeRangePopover(true);
                 return;
             }
-            const item = e.target.closest('[data-w]');
-            if (!item) return;
-            const presetUnit = item.dataset.unit;
-            if (item.dataset.w === 'all') {
-                selectWindow(0);
-            } else if (presetUnit && (isSensor() || isCrawl())) {
-                // 预设自带单位:先切到该单位,再按单位写入数值,避免裸数字落到错误单位
-                if (isSensor()) {
-                    if (presetUnit !== telemetryGranularity) {
-                        telemetryGranularity = presetUnit;
-                        buildWindowMenu();
-                    }
-                } else if (presetUnit !== crawlGranularity) {
-                    crawlGranularity = presetUnit;
-                    buildWindowMenu();
-                }
-                selectWindow(parseFloat(item.dataset.w));
-                syncWindowUI();
-            } else {
-                selectWindow(parseFloat(item.dataset.w));
+            // 窄屏抽屉是模态的:Tab 在弹层内循环,关闭后焦点回到触发器
+            if (e.key !== 'Tab' || window.innerWidth >= 640) return;
+            const focusables = [...rangePopoverEl.querySelectorAll('button, input, select, [tabindex]:not([tabindex="-1"])')]
+                .filter(el => !el.disabled && el.offsetParent !== null);
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
             }
-            // 程序化/键盘选择时输入框可能仍保持焦点,显式回写选中值,避免显示上一个档位
-            if (document.activeElement === wndInputEl) {
-                wndInputEl.value = isBusiness() ? formatWindowInputValue() : formatWindowInputNumber();
-            }
-            setWindowMenu(false);
         });
-        document.addEventListener('click', e => {
-            if (!e.target.closest('#windowArrow, #windowInput, #windowMenu')) setWindowMenu(false);
+        window.addEventListener('resize', () => {
+            if (!rangePopoverEl || rangePopoverEl.hidden) return;
+            const mobile = window.innerWidth < 640;
+            rangePopoverEl.setAttribute('aria-modal', mobile ? 'true' : 'false');
+            if (rangeBackdropEl) rangeBackdropEl.hidden = !mobile;
+            document.body.classList.toggle('range-sheet-open', mobile);
+            positionRangePopover();
         });
-        wndInputEl.addEventListener('blur', () => {
-            setTimeout(() => setWindowMenu(false), 150);
-        });
+        window.addEventListener('scroll', () => {
+            if (rangePopoverEl && !rangePopoverEl.hidden) positionRangePopover();
+        }, true);
 
         // 4. 重置图表视图
         function resetChart() {
@@ -3226,7 +4078,7 @@
             }
         }
 
-        // 5. 日期时间范围显示与自定义区间联动(两模式共用同一组起止控件)
+        // 5. 时间范围触发器与精确区间联动(两个页签共用同一组起止状态)
         // 点击输入任意位置即打开选择器(无需精确点图标);不支持 showPicker 时退化为默认行为
         function openDatePicker(el) {
             try {
@@ -3234,7 +4086,7 @@
             } catch (e) { /* 已打开或浏览器不支持:忽略 */ }
         }
 
-        // 「最近」下拉的自定义入口:展开设置面板、进入自定义态(显示日期时间区间组并隐藏时间窗口组),聚焦开始时间
+        // 「历史」入口:展开设置面板,按当前首尾进入固定区间并打开弹层的精确页签
         function openCustomDatetimeEditor() {
             const requestId = ++customEditorRequest;
             customRangeActive = true; // 立即切换模式高亮;数据在 focusStart 中按当前首尾生成
@@ -3245,14 +4097,19 @@
                 customRangeActive = true;
                 setAutoPlaying(false); // 进入自定义区间编辑即暂停推进,避免编辑期间首尾时刻继续变化
                 showPauseHint();
-                syncRangeInputsFromPoints(true); // 回写当前首尾点并同步芯片/区间组可见性
-                applyCustomRange(); // 立即按当前首尾生成静态历史区间,避免「历史」仍持续推进
+                syncRangeInputsFromPoints(true); // 回写当前首尾点并同步触发器文案
+                const applied = applyCustomRange(); // 立即按当前首尾生成静态历史区间,避免「历史」仍持续推进
+                if (!applied) {
+                    // 预算/校验失败时不要把界面留在“历史已生效”的错误状态
+                    customRangeActive = false;
+                    syncModeUI();
+                    updateRangeTrigger();
+                }
                 syncRangeInputsFromPoints(true);
+                rangeAbsoluteDirty = false;
+                openRangePopover('absolute');
                 const el = document.getElementById('startDate');
-                const group = document.getElementById('dateGroup');
-                if (group) group.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                el.focus({ preventScroll: true });
-                openDatePicker(el);
+                if (el) requestAnimationFrame(() => el.focus({ preventScroll: true }));
             };
             if (!settingsOpen) {
                 settingsOpen = true;
@@ -3309,15 +4166,25 @@
 
         function showRangeHint(text) {
             const hint = document.getElementById('rangeHint');
-            hint.textContent = text;
-            hint.classList.remove('hidden');
+            if (hint) {
+                hint.textContent = text;
+                hint.classList.remove('hidden');
+            }
+            // 弹层关闭时(如手动桶宽与实时窗口冲突)把同一条错误镜像到触发器下方,避免提示只留在隐藏面板里
+            const inline = document.getElementById('rangeInlineHint');
+            if (inline) {
+                inline.textContent = text;
+                inline.classList.remove('hidden');
+            }
         }
         function clearRangeHint() {
             const hint = document.getElementById('rangeHint');
             if (hint) { hint.textContent = ''; hint.classList.add('hidden'); }
+            const inline = document.getElementById('rangeInlineHint');
+            if (inline) { inline.textContent = ''; inline.classList.add('hidden'); }
         }
 
-        // 起止输入、只读范围与区间文案始终同步为实际首尾点时刻(pointTimes),不回显未对齐的所选值;
+        // 起止草稿与触发器文案始终同步为实际首尾点时刻(pointTimes),不回显未对齐的所选值;
         // 推进刷新时用户正在编辑的起止输入不被覆盖;应用/恢复区间时传 force=true 强制回写实际端点
         function syncRangeInputsFromPoints(force) {
             if (!pointTimes || !pointTimes.length) return;
@@ -3326,79 +4193,42 @@
             const active = document.activeElement;
             const last = pointTimes[pointTimes.length - 1];
             const endPoint = (dataSource === 'telemetry' && customRangeActive && rangeEndMs != null) ? rangeEndMs : last;
-            const startDisplay = fmtRangeDisplay(pointTimes[0]);
-            const endDisplay = fmtRangeDisplay(endPoint);
-            if (force || active !== startEl) startEl.value = fmtRangeInput(pointTimes[0]);
-            if (force || active !== endEl) endEl.value = fmtRangeInput(endPoint);
-            // 相对窗口下同组只读回显同一组实际端点;自定义下该区域换成可编辑输入
-            const startTextEl = document.getElementById('rangeStartText');
-            const endTextEl = document.getElementById('rangeEndText');
-            if (startTextEl) startTextEl.textContent = startDisplay;
-            if (endTextEl) endTextEl.textContent = endDisplay;
-            const readoutEl = document.getElementById('rangeReadout');
-            if (readoutEl) {
-                readoutEl.title = startDisplay + ' ~ ' + endDisplay;
-                readoutEl.setAttribute('aria-label', '当前实际时间范围 ' + startDisplay + ' 至 ' + endDisplay + ';点「调整」可编辑');
+            // 用户改过的精确区间草稿不随推进刷新覆盖;force 仅用于应用/恢复后的强制回写
+            if (startEl && (force || (!rangeAbsoluteDirty && active !== startEl))) {
+                startEl.value = fmtRangeInput(pointTimes[0]);
             }
-            // 历史区间按桶宽覆盖,相对窗口按首尾采样点跨度;推进刷新时用户正在编辑的输入不被覆盖
-            const durationEl = document.getElementById('rangeDuration');
-            if (durationEl) {
-                if (dataSource === 'telemetry') {
-                    if (customRangeActive) {
-                        const covered = pointTimes.length * activeBucketSec * 1000;
-                        durationEl.textContent = pointTimes.length + ' 点 · 覆盖 ' + fmtRangeDuration(covered);
-                    } else {
-                        durationEl.textContent = pointTimes.length + ' 点 · 窗口 ' + formatWindowInputValue();
-                    }
-                } else {
-                    durationEl.textContent = '共 ' + pointTimes.length + ' 天';
-                }
+            if (endEl && (force || (!rangeAbsoluteDirty && active !== endEl))) {
+                endEl.value = fmtRangeInput(endPoint);
             }
-            // 首末点跨度比窗口时长少一个采样间隔;用 info 提示解释,避免把 14:59 误认为窗口少了 1 秒
-            const infoEl = document.getElementById('rangeInfo');
-            if (infoEl) {
-                let infoText;
-                if (dataSource === 'telemetry') {
-                    const n = pointTimes.length;
-                    const span = last - pointTimes[0];
-                    if (customRangeActive) {
-                        infoText = '区间共 ' + n + ' 点，按 ' + bucketLabel(activeBucketSec) + '/点聚合，覆盖 ' + fmtRangeDuration(n * activeBucketSec * 1000) + '。';
-                    } else {
-                        const perPoint = isCrawl() ? bucketLabel(activeBucketSec) : collectIntervalLabel(collectInterval);
-                        const windowLabel = formatWindowInputValue();
-                        const compound = formatCompoundDuration(windowDurationSec());
-                        const windowDisplay = compound !== windowLabel ? windowLabel + '（' + compound + '）' : windowLabel;
-                        infoText = '窗口 ' + windowDisplay + '，按 ' + perPoint + '/点生成 ' + n + ' 点；首末点之间相隔 ' + (n - 1) + ' 个间隔，首末点跨度为 ' + fmtRangeDuration(span) + '，比窗口时长少一个点间隔。';
-                    }
-                } else {
-                    infoText = '当前范围共 ' + pointTimes.length + ' 天，按天取点；起止日期按天对齐。';
-                }
-                infoEl.dataset.tip = infoText;
-                infoEl.dataset.tipTitle = '范围说明';
-                infoEl.setAttribute('aria-label', '时间范围说明：' + infoText);
+            updateRangeTrigger();
+            const pop = document.getElementById('rangePopover');
+            if (pop && !pop.hidden && rangeTab === 'absolute' && (force || !rangeAbsoluteDirty)) {
+                updateAbsolutePreview();
             }
-            syncCustomRangeUI(); // 设置面板内自定义芯片随首尾点同步(推进滚动时文案随之更新)
+            syncCustomRangeUI();
         }
 
-        // 精度标识与输入提示随场景切换:传感器/网页采集秒级,商业按天取点
+        // 精度提示与输入提示随场景切换:传感器/网页采集秒级,商业按天取点
         function syncRangePrecisionUI() {
             const isTel = dataSource === 'telemetry';
-            const badge = document.getElementById('rangePrecisionBadge');
-            const text = document.getElementById('rangePrecisionText');
-            if (!badge || !text) return;
-            text.textContent = isTel ? '秒级' : '按天';
-            badge.title = isTel
-                ? (isCrawl()
-                    ? '输入精度到秒,网页采集按 1 秒源数据聚合并对齐桶边界'
-                    : '输入精度到秒,传感器历史按 5 秒源分辨率对齐')
-                : '商业营收按天取点,时间部分只用于确定日期,应用时对齐当日 00:00';
+            const chip = document.getElementById('rangePrecisionChip');
+            if (chip) chip.textContent = isTel ? '秒级' : '按天';
+            const note = document.getElementById('rangePrecisionNote');
+            if (note) {
+                note.textContent = isTel
+                    ? (isCrawl()
+                        ? '秒级精度 · 网页采集按 1 秒源数据聚合，端点按桶边界对齐。'
+                        : '秒级精度 · 传感器历史按 5 秒源分辨率对齐，端点按桶边界对齐。')
+                    : '按天取点 · 时间部分只用于确定日期，应用时对齐当日 00:00。';
+            }
             const suffix = isTel
                 ? (isCrawl()
-                    ? '(精确到秒;历史区间按 1 秒源数据聚合;修改后重建并暂停推进)'
-                    : '(精确到秒;历史区间按 5 秒源分辨率聚合;修改后重建并暂停推进)')
-                : '(时间部分只用于确定日期,应用时对齐当日 00:00;修改后暂停推进)';
+                    ? '(精确到秒;历史区间按 1 秒源数据聚合;应用后暂停推进)'
+                    : '(精确到秒;历史区间按 5 秒源分辨率聚合;应用后暂停推进)')
+                : '(时间部分只用于确定日期,应用时对齐当日 00:00;应用后暂停推进)';
             const startEl = document.getElementById('startDate');
             const endEl = document.getElementById('endDate');
+            if (!startEl || !endEl) return;
             startEl.title = '开始日期时间(包含)' + suffix;
             endEl.title = isTel ? '结束日期时间(右界不含)' + suffix : '结束日期时间(包含当日)' + suffix;
             startEl.setAttribute('aria-label', '开始日期时间' + (isTel ? '(精确到秒)' : '(按天取点)'));
@@ -3410,12 +4240,17 @@
             if (preCustomTelemetryWindow === null) preCustomTelemetryWindow = telemetryWindow;
             if (preCustomWindowDays === null) preCustomWindowDays = windowDays;
             if (preCustomScrollMode === null) preCustomScrollMode = scrollMode;
+            if (preCustomRangeSec === null) {
+                preCustomRangeSec = dataSource === 'telemetry'
+                    ? Math.max(1, windowDurationSec())
+                    : Math.max(1, windowDays) * 86400;
+            }
         }
 
         function buildBucketMenu() {
             const sel = document.getElementById('bucketSelect');
             if (!sel || sel.options.length) return;
-            sel.innerHTML = BUCKET_TIERS.map(sec => '<option value="' + sec + '">' + bucketLabel(sec) + '/点</option>').join('');
+            sel.innerHTML = BUCKET_TIERS.map(sec => '<option value="' + sec + '">' + bucketLabel(sec) + '/桶</option>').join('');
         }
 
         function syncBucketModeButtons() {
@@ -3446,6 +4281,10 @@
             }
             const modeGroup = document.getElementById('bucketModeGroup');
             const select = document.getElementById('bucketSelect');
+            const autoValue = document.getElementById('bucketAutoValue');
+            const autoText = document.getElementById('bucketAutoText');
+            const countEl = document.getElementById('bucketCount');
+            const targetEl = document.getElementById('bucketTarget');
             const hint = document.getElementById('bucketHint');
             const warn = document.getElementById('bucketWarn');
             if (modeGroup) modeGroup.classList.remove('hidden');
@@ -3467,32 +4306,32 @@
             }
             const n = pointTimes.length;
             const pending = customRangeActive && rangeEndMs == null; // 刚打开自定义编辑器、尚未应用
+            const target = bucketTargetPoints();
             const samples = bucketSampleCount(activeBucketSec);
+            const manualSamples = bucketSampleCount(manualBucketSec);
+            if (autoValue) autoValue.style.display = bucketMode === 'auto' ? 'inline-flex' : 'none';
+            if (autoText) autoText.textContent = bucketLabel(activeBucketSec) + '/桶';
+            if (countEl) countEl.textContent = String(n);
+            if (targetEl) targetEl.textContent = '目标约 ' + target + ' 桶';
             if (hint) {
                 if (bucketMode === 'auto') {
-                    hint.textContent = '自动 · ' + bucketLabel(activeBucketSec) + '/点 · ' + n + ' 点';
-                    if (isCrawl()) {
-                        hint.textContent += ' · 每点为 ' + samples + ' 个 1 秒样本；状态计数求和，耗时/队列取均值';
-                        if (n < bucketTargetPoints() * 0.8 && Math.abs(activeBucketSec - source) < 1e-9) {
-                            hint.textContent += ' · 受 1 秒源分辨率限制';
-                        }
-                    } else {
-                        hint.textContent += ' · 每点为 ' + samples + ' 个 5 秒源样本的均值';
-                        const target = bucketTargetPoints();
-                        if (n < target * 0.8 && Math.abs(activeBucketSec - source) < 1e-9) {
-                            hint.textContent += ' · 受 5 秒源分辨率限制';
-                        }
+                    hint.textContent = '随选中范围自动调整';
+                    if (samples > 1) {
+                        hint.textContent += isCrawl()
+                            ? ' · 每桶 ' + samples + ' 个 1 秒样本'
+                            : ' · 每桶 ' + samples + ' 个 5 秒样本的均值';
+                    }
+                    if (n < target * 0.8 && Math.abs(activeBucketSec - source) < 1e-9) {
+                        hint.textContent += ' · 受 ' + source + ' 秒源分辨率限制';
                     }
                 } else if (pending && !manualBucketDirty) {
                     hint.textContent = '手动 · 待选档位';
                 } else {
-                    hint.textContent = '手动 · ' + bucketLabel(manualBucketSec) + '/点 · ' + n + ' 点';
-                    if (isCrawl()) {
-                        const mSamples = bucketSampleCount(manualBucketSec);
-                        hint.textContent += ' · 每点为 ' + mSamples + ' 个 1 秒样本；状态计数求和，耗时/队列取均值';
-                    } else {
-                        const mSamples = bucketSampleCount(manualBucketSec);
-                        hint.textContent += ' · 每点为 ' + mSamples + ' 个 5 秒源样本的均值';
+                    hint.textContent = '手动锁定';
+                    if (manualSamples > 1) {
+                        hint.textContent += isCrawl()
+                            ? ' · 每桶 ' + manualSamples + ' 个 1 秒样本'
+                            : ' · 每桶 ' + manualSamples + ' 个 5 秒样本的均值';
                     }
                 }
                 if (pending) hint.textContent += ' · 应用日期后生效';
@@ -3507,14 +4346,16 @@
             if (select && bucketMode === 'manual') select.value = String(manualBucketSec);
             if (warn) {
                 warn.textContent = n > 300
-                    ? '当前 ' + n + ' 点，超过 300 点性能预警；可恢复自动或放大桶宽'
-                    : (n <= 1 ? '当前窗口不足 2 个桶，仅 1 点；请缩小桶宽或增大窗口' : '');
+                    ? '当前 ' + n + ' 个桶，超过 300 个桶的交互预警；' +
+                        (bucketMode === 'manual' ? '可增大桶宽或切回自动。' : '可缩小范围或增大桶宽。')
+                    : (n <= 1 ? '当前范围不足 2 个桶，仅 1 个桶；请缩小桶宽或增大窗口' : '');
             }
         }
 
         function setBucketMode(mode) {
             if (!((isSensor() && customRangeActive) || isCrawl())) return;
             if (bucketMode === mode && mode === 'manual') return;
+            clearRangeHint();
             if (mode === 'auto') {
                 autoBucketSec = null; // 显式点“自动”时重新推导,不吃旧滞回
                 manualBucketDirty = false;
@@ -3536,6 +4377,7 @@
 
         function setManualBucket(sec) {
             if (!((isSensor() && customRangeActive) || isCrawl())) return;
+            clearRangeHint();
             const next = snapBucketSec(sec);
             // 网页采集实时:桶宽大于窗口时整段只有 1 点,拒绝并保留原值
             if (!customRangeActive) {
@@ -3561,7 +4403,7 @@
                 if (need > MAX_RENDER_POINTS) {
                     const sel = document.getElementById('bucketSelect');
                     if (sel) sel.value = String(manualBucketSec);
-                    showRangeHint('当前范围按 ' + bucketLabel(next) + '/点需要 ' + need + ' 点，超出演示上限 ' + MAX_RENDER_POINTS + '；请选择更粗的桶宽');
+                    showRangeHint('当前范围按 ' + bucketLabel(next) + '/桶需要 ' + need + ' 个桶，超出演示上限 ' + MAX_RENDER_POINTS + '；请选择更粗的桶宽');
                     return;
                 }
             }
@@ -3573,42 +4415,22 @@
             applyCustomRange();
         }
 
-        // 设置面板内时间窗口与当前范围联动:相对窗口生效时同组只读回显实际起止,
-        // 点「调整」切到自定义/历史后同一位置换成可编辑起止;自定义生效时窗口控件隐藏并显示自定义区间芯片。
+        // 时间范围联动:触发器主/副行、固定区间横幅、桶宽与场景演示控件都从同一状态派生。
         // 文案由 pointTimes 派生,推进滚动时随首尾点同步更新。
         function syncCustomRangeUI() {
             syncRangePrecisionUI();
-            const chip = document.getElementById('customRangeChip');
-            if (!chip) return;
             const active = !!customRangeActive && pointTimes && pointTimes.length > 0;
-            chip.classList.toggle('hidden', !active);
-            chip.classList.toggle('inline-flex', active);
-            const dateGroupEl = document.getElementById('dateGroup');
-            if (dateGroupEl) dateGroupEl.style.display = active ? 'grid' : 'none';
-            const readoutEl = document.getElementById('rangeReadout');
-            if (readoutEl) readoutEl.style.display = active ? 'none' : '';
-            const editBtn = document.getElementById('rangeEditBtn');
-            if (editBtn) editBtn.style.display = active ? 'none' : '';
-            const windowInfo = document.getElementById('windowInfo');
-            if (windowInfo) {
-                windowInfo.style.display = active ? 'none' : '';
-                if (active && infoTipTarget === windowInfo) hideInfoTip();
+            updateRangeTrigger();
+            updateRangeBackButton();
+            const allBtn = document.getElementById('rangeAllBtn');
+            if (allBtn) {
+                const all = isBusiness() && !customRangeActive && !scrollMode;
+                // 全览生效时触发器已写「全览」,不再并排一个重复按钮;只在相对窗口/固定区间时露出快捷入口
+                allBtn.style.display = (isBusiness() && !all) ? '' : 'none';
+                allBtn.setAttribute('aria-pressed', 'false');
             }
-            // 自定义区间下窗口组合框与单位分段一起隐藏,避免留下无归属的单位按钮
-            const unitGroup = document.getElementById('windowUnit');
-            if (unitGroup && active) unitGroup.style.display = 'none';
-            const rangeTitle = document.getElementById('rangeTitle');
-            if (rangeTitle) rangeTitle.textContent = active ? '日期时间区间' : '当前范围';
-            const combo = document.getElementById('wndCombo');
-            if (combo) combo.style.display = active ? 'none' : '';
-            const full = document.getElementById('wndFull');
-            if (full) full.style.display = (active || dataSource === 'telemetry') ? 'none' : '';
             syncModeUI();
-            if (active) {
-                // 完整起止只放在 tooltip 中,界面不重复输入框已经显示的时间
-                const endPoint = (dataSource === 'telemetry' && rangeEndMs != null) ? rangeEndMs : pointTimes[pointTimes.length - 1];
-                chip.title = '自定义区间 ' + fmtRangeDisplay(pointTimes[0]) + ' ~ ' + fmtRangeDisplay(endPoint);
-            }
+            syncRangeTabUI();
             syncBucketUI(); // 传感器历史 + 网页采集实时/历史显示桶宽
             syncCollectIntervalUI(); // 传感器实时才显示采集频率
             syncDemoUI(); // 场景演示控制只在对应场景显示,历史模式停用
@@ -3642,6 +4464,10 @@
             preCustomTelemetryWindow = null;
             preCustomWindowDays = null;
             preCustomScrollMode = null;
+            preCustomRangeSec = null;
+            rangeAbsoluteDirty = false;
+            rangeRelativeDirty = false;
+            rangeTab = 'relative';
             setAutoPlaying(true);
             syncWindowUI();
             saveSettings();
@@ -3653,30 +4479,31 @@
         }
 
         function applyCustomRange() {
+            clearRangeHint();
             const startEl = document.getElementById('startDate');
             const endEl = document.getElementById('endDate');
             const startMs = parseRangeInput(startEl.value);
             const endMs = parseRangeInput(endEl.value);
             if (startMs === null || endMs === null) {
-                showRangeHint('开始/结束日期时间不完整,已恢复为当前区间');
-                syncRangeInputsFromPoints(true);
-                return;
+                showRangeHint('开始/结束日期时间不完整，请补全后再应用');
+                return false;
             }
             if (startMs > endMs) {
-                showRangeHint('开始时间不能晚于结束时间,已恢复为当前区间');
-                syncRangeInputsFromPoints(true);
-                return;
+                showRangeHint('开始时间不能晚于结束时间，请调整后再应用');
+                return false;
+            }
+            if (dataSource === 'business' && (endMs - startMs) / 86400000 > 366) {
+                showRangeHint('演示最多 366 天，请缩小范围或分段查询');
+                return false;
             }
             if (dataSource === 'telemetry') {
                 if (endMs > Date.now() + 60000) {
-                    showRangeHint('结束时间不能晚于当前时间,已恢复为当前区间');
-                    syncRangeInputsFromPoints(true);
-                    return;
+                    showRangeHint('结束时间不能晚于当前时间，请调整后再应用');
+                    return false;
                 }
                 if (endMs - startMs > 24 * 3600 * 1000 + 1000) {
-                    showRangeHint('历史区间最多 24 小时,请缩小范围');
-                    syncRangeInputsFromPoints(true);
-                    return;
+                    showRangeHint('历史区间最多 24 小时，请缩小范围');
+                    return false;
                 }
             }
 
@@ -3701,20 +4528,18 @@
                         ? '网页采集源分辨率固定为 1 秒,请缩小范围'
                         : '请缩小范围;传感器历史源分辨率固定为 5 秒';
                     showRangeHint('当前范围按 ' + collectIntervalLabel(sourceIntervalSec()) + '源采样需要 ' + estimatedRaw + ' 个原始样本/序列，超出演示上限；' + tooMany);
-                    syncRangeInputsFromPoints(true);
-                    return;
+                    return false;
                 }
                 if (estimatedPoints > MAX_RENDER_POINTS) {
-                    showRangeHint('当前范围按 ' + bucketLabel(bucketSec) + '/点需要 ' + estimatedPoints + ' 个显示点，超出演示上限；请放大桶宽');
-                    syncRangeInputsFromPoints(true);
-                    return;
+                    showRangeHint('当前范围按 ' + bucketLabel(bucketSec) + '/桶需要 ' + estimatedPoints + ' 个桶，超出演示上限；请放大桶宽');
+                    return false;
                 }
                 telemetryWindow = durationSec / telemetryUnitSeconds(); // 日期控件定义数据集区间
                 genTelemetryData(endMs, bucketSec, startMs); // 内部按桶边界对齐并同步起止控件
                 myChart.setOption(projectedChartData());
                 updateMiniCharts();
                 setZoomAll(0, 100);
-                syncWindowUI(); // 窗口输入框同步显示换算后的时长
+                syncWindowUI(); // 窗口与触发器同步显示换算后的时长
                 updateZoomLabels();
             } else {
                 // 商业:按天取点——时刻只决定包含哪一天,实际端点对齐当日 00:00(UTC 日历日)
@@ -3728,13 +4553,12 @@
                     cur.setUTCDate(cur.getUTCDate() + 1);
                 }
                 if (!list.length) { // 理论上已被起>止校验挡住,仅作兜底
-                    showRangeHint('开始/结束日期时间不完整,已恢复为当前区间');
-                    syncRangeInputsFromPoints(true);
-                    return;
+                    showRangeHint('开始/结束日期时间不完整，请补全后再应用');
+                    return false;
                 }
                 dates = list;
                 pointTimes = timesForBusinessDates(list);
-                customRangeActive = true; // 设置面板内随即改显示自定义区间芯片(经下方 syncWindowUI 生效)
+                customRangeActive = true; // 固定区间生效;触发器与横幅随 syncWindowUI 更新
                 today = new Date(list[list.length - 1]); // 时间轴与所选结束日期对齐
                 windowDays = list.length;   // 自定义范围同样定义窗口宽度
                 lastWindowDays = list.length; // 手动设定,作为滚轮放大后的恢复基准
@@ -3757,14 +4581,12 @@
                 clearRangeHint();
                 updateZoomLabels();
             }
+            rangeAbsoluteDirty = false;
             setAutoPlaying(false); // 人工调整日期时间后自动推进让位
             showPauseHint();
             saveSettings();
+            return true;
         }
-
-        document.getElementById('startDate').addEventListener('change', applyCustomRange);
-        document.getElementById('endDate').addEventListener('change', applyCustomRange);
-        updateRangeDisplay(dates);
 
         // 5.5 滑条两端日期时间常驻显示(随缩放实时更新):完整日期时间,不只显示类别标签
         function updateZoomLabels() {
@@ -3802,36 +4624,6 @@
                 ms = 1000;
             }
             advanceTimer = setInterval(advanceChart, ms);
-        }
-
-        // 窗口单位切换:传感器 秒/分钟,网页采集 分钟/小时;切换单位时保持绝对窗口时长不变
-        function setWindowUnit(unit) {
-            if (customRangeActive) return;
-            if (isSensor()) {
-                if (unit === telemetryGranularity) return;
-                const absSec = windowDurationSec();
-                telemetryGranularity = unit;
-                telemetryWindow = clampWindowValue(absSec / sensorWindowUnitSec());
-                sensorGranularity = unit;
-                sensorWindowSec = windowDurationSec();
-                lastTelWindow = telemetryWindow;
-                genTelemetryData();
-                syncWindowUI(true);
-                buildWindowMenu();
-                rebuildAllCharts(false);
-                restartTimer();
-                setAutoPlaying(true);
-                saveSettings();
-                return;
-            }
-            if (isCrawl()) {
-                if (unit === crawlGranularity) return;
-                // 网页采集的绝对窗口仍按秒保存,切单位只改变输入显示与预设
-                crawlGranularity = unit;
-                syncWindowUI(true);
-                buildWindowMenu();
-                saveSettings();
-            }
         }
 
         // 页头随场景切换:商业强调日粒度,传感器强调采样,网页采集强调桶宽与状态
@@ -3878,6 +4670,11 @@
             preCustomTelemetryWindow = null;
             preCustomWindowDays = null;
             preCustomScrollMode = null;
+            preCustomRangeSec = null;
+            rangeAbsoluteDirty = false;
+            rangeRelativeDirty = false;
+            rangeTab = 'relative';
+            closeRangePopover(false);
             autoBucketSec = null;
             bucketMode = 'auto';
             manualBucketDirty = false;
@@ -3897,8 +4694,6 @@
             act(b, targetBusiness);
             act(s, !targetBusiness && targetMetric === 'sensor');
             act(c, targetMetric === 'crawl');
-            document.getElementById('wndGroup').style.display = '';
-            document.getElementById('dateGroup').style.display = '';
 
             if (!targetBusiness) {
                 if (targetMetric === 'crawl') {
@@ -3910,17 +4705,17 @@
                     metrics = SENSOR_METRICS.map(m => ({ ...m, data: [] }));
                 }
                 lastTelWindow = telemetryWindow;
+                rebuildRangePickerControls();
                 genTelemetryData(); // 实时窗口按源采样/桶宽生成
                 syncWindowUI(true); // 场景切换强制回写当前场景的输入格式(传感器数值/其他完整值)
-                buildWindowMenu();
                 syncRangePrecisionUI();
                 syncSettingsUI();
             } else {
                 metrics = BUSINESS_METRICS.map(m => ({ ...m, data: BASE[m.key].slice() }));
                 today = new Date('2026-08-13');
+                rebuildRangePickerControls();
                 rebuildScrollData(scrollMode ? windowDays : 14);
                 syncWindowUI(true);
-                buildWindowMenu();
                 updateRangeDisplay(dates);
             }
             // 默认图例选中:商业/传感器全选;网页采集默认隐藏队列,保留状态与耗时
@@ -4749,6 +5544,16 @@
             if (chkSplit) chkSplit.checked = split;
         }
 
+        // 分图/合图切换会改变单张图的目标点数;自动桶宽需要按新宽度重新推导
+        function refreshAutoBucketForLayout() {
+            if (bucketMode !== 'auto') return;
+            if (isCrawl()) {
+                if (customRangeActive) applyCustomRange();
+                else applyTelemetryWindow(telemetryWindow);
+            } else if (isSensor() && customRangeActive) {
+                applyCustomRange();
+            }
+        }
         function toggleSplitView() {
             if (visibleSeriesCount() <= 1) {
                 updateSplitAvailability();
@@ -4756,6 +5561,7 @@
             }
             splitMode = !splitMode;
             applyLayout();
+            refreshAutoBucketForLayout();
             saveSettings();
         }
         document.getElementById('chkSplit').addEventListener('change', e => {
@@ -4767,6 +5573,7 @@
             }
             splitMode = e.target.checked;
             applyLayout();
+            refreshAutoBucketForLayout();
             saveSettings();
         });
 
