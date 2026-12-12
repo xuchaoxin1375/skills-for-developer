@@ -54,8 +54,9 @@
 【聚合与数据模拟】
   · 商业营收:按天随机波动,偶发大幅跳变;历史区间从基准快照重建。
   · 传感器:随机游走 + 均值回归 + 偶发波动,夹在探头量程内;历史桶取均值。
-  · 网页采集:总请求速率带均值回归,按权重拆成 2xx/3xx/4xx/5xx,状态计数之和
-    等于总请求数;耗时/队列带均值回归,桶内取均值。
+  · 网页采集:总请求速率带均值回归;2xx/3xx/4xx 按权重分摊剩余请求,5xx 用独立
+    故障率模拟(慢漂移 + 偶发脉冲),状态计数之和等于总请求数;耗时/队列带均值
+    回归,桶内取均值。
   · 演示注入只影响后续实时数据,不回填已生成点;传感器:开门升温/离线 30 秒;
     网页采集:流量倍率、5xx/延迟注入 90 秒。历史模式停用。
   · 所有数据为模拟数据,仅用于演示图表交互;分析偏好持久化,演示参数不持久化。
@@ -2019,6 +2020,7 @@
             { name: '2xx 成功页', axisName: '2xx 成功页 / 桶', axisShort: '2xx', key: 'ok2xx', type: 'line', yAxisIndex: 0, color: '#0ea5e9', unit: '', agg: 'sum', weight: 0.84 },
             { name: '3xx 跳转', axisName: '3xx 跳转 / 桶', axisShort: '3xx', key: 'ok3xx', type: 'line', yAxisIndex: 1, color: '#f59e0b', unit: '', agg: 'sum', weight: 0.09 },
             { name: '4xx 客户端错误', axisName: '4xx 客户端错误 / 桶', axisShort: '4xx', key: 'err4xx', type: 'line', yAxisIndex: 2, color: '#f97316', unit: '', agg: 'sum', weight: 0.06 },
+            // 5xx 的 weight 是基线占比,由独立故障率模拟使用,不参与其余状态的权重分摊
             { name: '5xx 服务端错误', axisName: '5xx 服务端错误 / 桶', axisShort: '5xx', key: 'err5xx', type: 'line', yAxisIndex: 3, color: '#ef4444', unit: '', agg: 'sum', weight: 0.01 },
             { name: '平均耗时', axisName: '平均耗时 (ms)', axisShort: '耗时', key: 'latency', type: 'line', yAxisIndex: 4, color: '#6366f1', unit: 'ms', agg: 'mean', base: 320, vol: 40 },
             { name: '队列积压', axisName: '队列积压 (条)', axisShort: '队列', key: 'queue', type: 'line', yAxisIndex: 5, color: '#a855f7', unit: '条', agg: 'mean', base: 42, vol: 8 }
@@ -2055,8 +2057,17 @@
         if (!Number.isFinite(crawlWindowSec) || crawlWindowSec < 10) crawlWindowSec = 1800;
         crawlWindowSec = Math.max(10, Math.min(21600, crawlWindowSec));
 
-        // 网页采集的共享模拟状态:总请求速率 + 平均耗时 + 队列积压
-        let crawlState = { rate: 120, latency: 320, queue: 42 };
+        // 5xx 基线占比取自指标定义:独立漂移,不随总请求按固定比例缩放
+        const CRAWL_5XX_BASE_SHARE = CRAWL_METRICS.find(m => m.key === 'err5xx').weight;
+
+        // 网页采集的共享模拟状态:总请求速率 + 平均耗时 + 队列积压 + 5xx 故障率
+        let crawlState = {
+            rate: 120,
+            latency: 320,
+            queue: 42,
+            err5xxBase: CRAWL_5XX_BASE_SHARE,
+            err5xxPulse: 0
+        };
         // 场景演示注入状态(不持久化)
         let sensorDoorUntil = 0;
         let sensorOfflineUntil = 0;
@@ -2308,10 +2319,16 @@
         }
 
         function resetCrawlState() {
-            crawlState = { rate: 120, latency: 320, queue: 42 };
+            crawlState = {
+                rate: 120,
+                latency: 320,
+                queue: 42,
+                err5xxBase: CRAWL_5XX_BASE_SHARE,
+                err5xxPulse: 0
+            };
         }
-        // 网页采集的单个 1 秒源样本:总请求速率按权重拆成状态计数,状态计数之和等于总请求数;
-        // 耗时与队列是同一时刻的仪表值,桶内取均值
+        // 网页采集的单个 1 秒源样本:2xx/3xx/4xx 分摊剩余请求,5xx 独立按故障率抽取;
+        // 状态计数之和等于总请求数;耗时与队列是同一时刻的仪表值,桶内取均值
         function nextCrawlSample(state, sourceSec, useDemo) {
             const now = Date.now();
             let baseRate = state.rate + (120 - state.rate) * 0.03 + (Math.random() - 0.5) * 2 * (state.rate * 0.06);
@@ -2326,34 +2343,45 @@
                 queue = Math.min(280, queue * 1.5);
             }
             const total = Math.max(0, Math.round(rate * sourceSec));
-            const statusMetrics = CRAWL_METRICS.filter(m => m.weight != null);
-            let weights = statusMetrics.map(m => m.weight * getVol(m.name));
+
+            // 5xx 独立模拟:基线占比做慢漂移,偶发脉冲单独叠加,不能把脉冲累加回基线。
+            // 若只按总请求乘固定权重,1% 的 5xx 在 30 秒桶里只有 ±2 的波动,曲线看起来是平的。
+            let err5xxBase = Number.isFinite(state.err5xxBase)
+                ? state.err5xxBase
+                : CRAWL_5XX_BASE_SHARE;
+            err5xxBase += (CRAWL_5XX_BASE_SHARE - err5xxBase) * 0.06
+                + (Math.random() - 0.5) * 2 * 0.0016;
+            let err5xxPulse = Math.max(0, state.err5xxPulse || 0);
+            if (err5xxPulse === 0 && Math.random() < 0.00025) {
+                err5xxPulse = 0.02 + Math.random() * 0.015; // 偶发小幅抖动;大幅故障留给注入按钮
+            }
+            err5xxPulse = err5xxPulse < 0.0005 ? 0 : err5xxPulse * 0.94;
+            let err5xxShare = Math.max(0.0005, Math.min(0.05, err5xxBase + err5xxPulse));
+            if (useDemo && now < crawl5xxUntil) err5xxShare = Math.max(err5xxShare, 0.12);
+
+            const share5xx = Math.min(0.6, err5xxShare * getVol('5xx 服务端错误'));
+            const count5xx = Math.min(total, Math.floor(total * share5xx + Math.random()));
+
+            // 其余状态按各自权重分摊剩余请求,保证四类计数之和等于总请求数
+            const otherMetrics = CRAWL_METRICS.filter(m => m.weight != null && m.key !== 'err5xx');
+            let weights = otherMetrics.map(m => m.weight * getVol(m.name));
             const sumW = weights.reduce((a, b) => a + b, 0) || 1;
             weights = weights.map(w => w / sumW);
-            if (useDemo && now < crawl5xxUntil) {
-                const i5 = statusMetrics.findIndex(m => m.key === 'err5xx');
-                const i2 = statusMetrics.findIndex(m => m.key === 'ok2xx');
-                if (i5 >= 0 && i2 >= 0) {
-                    const boost = Math.min(0.2, weights[i5] + 0.12);
-                    const delta = boost - weights[i5];
-                    weights[i5] = boost;
-                    weights[i2] = Math.max(0.01, weights[i2] - delta);
-                }
-            }
-            const raw = weights.map(w => total * w);
+            const rest = total - count5xx;
+            const raw = weights.map(w => rest * w);
             const counts = raw.map(v => Math.floor(v));
-            let remainder = total - counts.reduce((a, b) => a + b, 0);
+            let remainder = rest - counts.reduce((a, b) => a + b, 0);
             const order = raw
                 .map((v, i) => ({ i, frac: v - Math.floor(v) }))
                 .sort((a, b) => b.frac - a.frac);
             for (let k = 0; k < remainder; k++) counts[order[k % order.length].i]++;
-            const countMap = {};
-            statusMetrics.forEach((m, i) => { countMap[m.key] = counts[i]; });
+            const countMap = { err5xx: count5xx };
+            otherMetrics.forEach((m, i) => { countMap[m.key] = counts[i]; });
             return {
                 counts: countMap,
                 latency: Math.round(latency * 10) / 10,
                 queue: Math.round(queue * 10) / 10,
-                state: { rate: baseRate, latency, queue }
+                state: { rate: baseRate, latency, queue, err5xxBase, err5xxPulse }
             };
         }
         function aggregateCrawlSamples(state, n, sourceSec, useDemo) {
