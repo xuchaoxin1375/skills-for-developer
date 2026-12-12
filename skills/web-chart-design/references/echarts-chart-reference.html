@@ -1381,12 +1381,19 @@
                             role="status"></span>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t border-slate-200 pt-2">
-                        <label id="splitToggleLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
-                            title="分图模式:每个指标一张独立小表(默认开启)">
-                            <input type="checkbox" id="chkSplit" class="w-4 h-4 accent-indigo-600"
-                                aria-describedby="splitHint">
-                            <span class="text-slate-600">分图</span>
-                        </label>
+                        <div id="splitControls" class="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+                            <label id="splitToggleLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
+                                title="分图模式:每个指标一张独立小表(默认开启)">
+                                <input type="checkbox" id="chkSplit" class="w-4 h-4 accent-indigo-600"
+                                    aria-describedby="splitHint">
+                                <span class="text-slate-600">分图</span>
+                            </label>
+                            <label id="miniXLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
+                                style="display:none" title="仅分图模式可调；开启后每个分图各自显示横坐标刻度">
+                                <input type="checkbox" id="chkMiniX" class="w-4 h-4 accent-indigo-600">
+                                <span class="text-slate-600">分图X轴</span>
+                            </label>
+                        </div>
                         <span id="splitHint" class="hidden items-center gap-1 text-[11px] text-amber-600"
                             role="status" aria-live="polite">
                             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
@@ -1396,21 +1403,18 @@
                             </svg>
                             <span id="splitHintText"></span>
                         </span>
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                            <input type="checkbox" id="chkSymbol" class="w-4 h-4 accent-indigo-600" checked>
-                            <span class="text-slate-600">节点</span>
-                        </label>
-                        <label class="flex items-center gap-1.5">
-                            <span class="text-slate-600">线宽</span>
-                            <input type="range" id="lineWidthRange" min="1" max="5" step="0.5" value="1"
-                                class="w-24 accent-indigo-600">
-                            <span id="lineWidthVal" class="text-slate-500 w-6">1</span>
-                        </label>
-                        <label id="miniXLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
-                            style="display:none" title="仅分图模式可调；开启后每个分图各自显示横坐标刻度">
-                            <input type="checkbox" id="chkMiniX" class="w-4 h-4 accent-indigo-600">
-                            <span class="text-slate-600">分图X轴</span>
-                        </label>
+                        <div id="lineStyleControls" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                                <input type="checkbox" id="chkSymbol" class="w-4 h-4 accent-indigo-600" checked>
+                                <span class="text-slate-600">节点</span>
+                            </label>
+                            <label class="flex items-center gap-1.5">
+                                <span class="text-slate-600">线宽</span>
+                                <input type="range" id="lineWidthRange" min="1" max="5" step="0.5" value="1"
+                                    class="w-24 accent-indigo-600">
+                                <span id="lineWidthVal" class="text-slate-500 w-6">1</span>
+                            </label>
+                        </div>
                     </div>
                     <!-- 动画:全局开关 + 入场样式;关闭后图表与界面过渡都立即落终态 -->
                     <div class="flex flex-col gap-2 border-t border-slate-200 pt-2">
