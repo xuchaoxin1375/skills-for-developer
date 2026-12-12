@@ -400,6 +400,29 @@
 
         /* 手机端紧凑化:图例胶囊与容器更小,减少拥挤 */
         @media (max-width: 768px) {
+            /* 窄屏分图先保纵轴:沿用 84px 高度和 5 档刻度会把标签挤在一起 */
+            .mini-chart {
+                height: 104px;
+            }
+
+            .mini-chart.last {
+                height: 124px;
+            }
+
+            /* 开启逐图横轴时,竖排时间标签要占约 48px;给小表加高,别压扁纵轴 */
+            #mobileCharts.show-x .mini-chart {
+                height: 132px;
+            }
+
+            #mobileCharts.show-x .mini-chart.last {
+                height: 152px;
+            }
+
+            #mobileCharts.show-x > .mini-row.single-visible .mini-chart,
+            #mobileCharts.show-x > .mini-row.single-visible .mini-chart.last {
+                height: clamp(180px, 30vh, 260px);
+            }
+
             .mini-switches {
                 gap: 4px;
             }
@@ -6025,8 +6048,9 @@
         function miniOption(m, i, showX) {
             // 小表不再挂载滑条:滑条独立于图表网格下方统一提供
             const mobileX = window.innerWidth <= 768;
+            const narrowY = window.innerWidth < GRID_TWO_COL_BP;
             return {
-                grid: { left: 44, right: miniRightPad(showX), top: 8, bottom: showX ? (mobileX ? 48 : 26) : 4 },
+                grid: { left: 44, right: miniRightPad(showX), top: 8, bottom: showX ? (mobileX ? 48 : 26) : (narrowY ? 6 : 4) },
                 xAxis: {
                     type: 'category',
                     boundaryGap: false,
@@ -6039,9 +6063,11 @@
                     type: 'value',
                     min: isSensor() || isCrawl() ? 0 : null,
                     max: isSensor() ? 10 : null,
+                    // 窄屏小表空间有限:减少档位并隐藏仍会重叠的标签,不靠缩小字号硬塞
+                    splitNumber: narrowY ? 3 : 5,
                     axisLine: { show: true, lineStyle: { color: m.color, width: 1.5 } },
                     axisTick: { show: false },
-                    axisLabel: { fontSize: 10, color: m.color, fontWeight: 600, margin: 6 },
+                    axisLabel: { fontSize: 10, color: m.color, fontWeight: 600, margin: 6, hideOverlap: narrowY },
                     splitLine: { lineStyle: { color: '#f1f5f9', width: 1 } }
                 },
                 tooltip: {
@@ -6086,6 +6112,7 @@
             const swHost = document.getElementById('miniSwitches');
             host.style.display = '';
             swHost.style.display = '';
+            host.classList.toggle('show-x', miniShowX);
             host.innerHTML = '';
             swHost.innerHTML = '';
             // 全选/反选与曲线胶囊同组:分图/手机端不必滚回顶部操作
@@ -6233,7 +6260,8 @@
         let splitMode = typeof savedSettings.splitMode === 'boolean' ? savedSettings.splitMode : true;
         let miniShowX = !!savedSettings.miniShowX; // 分图X轴开关:各分图自己显示横坐标标签
         let splitView = false; // 初始取反,保证首次 applyLayout 按 shouldSplit() 构建
-        let lastWide = window.innerWidth > 768;
+        let lastWide = window.innerWidth >= GRID_TWO_COL_BP;
+        let lastMiniMobile = window.innerWidth <= 768;
 
         function shouldSplit() {
             return splitMode;
@@ -6384,11 +6412,18 @@
         function applyMiniShowX() {
             if (!miniCharts.length) return;
             const mobileX = window.innerWidth <= 768;
+            const narrowY = window.innerWidth < GRID_TWO_COL_BP;
+            document.getElementById('mobileCharts').classList.toggle('show-x', miniShowX);
             miniCharts.forEach(mc => {
                 const showX = miniShowX;
                 mc.chart.setOption({
-                    grid: { bottom: showX ? (mobileX ? 48 : 26) : 4, right: miniRightPad(showX) },
-                    xAxis: { axisLabel: showX ? { show: true, color: '#64748b', fontSize: 10, interval: axisLabelInterval(), margin: 10, rotate: mobileX ? 90 : 0, hideOverlap: true } : { show: false } }
+                    grid: { bottom: showX ? (mobileX ? 48 : 26) : (narrowY ? 6 : 4), right: miniRightPad(showX) },
+                    xAxis: { axisLabel: showX ? { show: true, color: '#64748b', fontSize: 10, interval: axisLabelInterval(), margin: 10, rotate: mobileX ? 90 : 0, hideOverlap: true } : { show: false } },
+                    yAxis: { splitNumber: narrowY ? 3 : 5, axisLabel: { hideOverlap: narrowY } }
+                });
+                // 小表高度随 show-x 变化;显式重测,避免只等 ResizeObserver
+                requestAnimationFrame(() => {
+                    if (mc.el.clientHeight > 0) mc.chart.resize({ width: mc.el.clientWidth, height: mc.el.clientHeight });
                 });
             });
         }
@@ -6598,6 +6633,11 @@
                 }
             }
             applyLayout();
+            const miniMobile = window.innerWidth <= 768;
+            if (miniMobile !== lastMiniMobile) {
+                lastMiniMobile = miniMobile;
+                applyMiniShowX(); // 手机/桌面分图X轴方向、小表高度与底部留白一起切换
+            }
             if (miniCharts.length) {
                 miniCharts.forEach(mc => mc.chart.resize());
                 if (sliderChart) sliderChart.resize();
