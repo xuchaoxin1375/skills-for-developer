@@ -48,7 +48,8 @@
   · 分图:每个指标一张独立小表(共享时间轴,宽扁比例),默认开启;
     仅 1 条可见系列时分图/合图停用并说明,当前视图保持不变。
   · 合图:同单位系列共享轴,不同单位各自独立轴;隐藏系列时同步收起对应轴。
-  · 图例、常驻胶囊区、「全部/反选」共用同一选中状态;隐藏系列可随时找回。
+  · 图例、常驻胶囊区、「全选/反选」共用同一选中状态;分图/手机端把批量开关
+    并入曲线胶囊行,顶部不再重复;隐藏系列可随时找回。
   · 只剩一张分图时跨满整行,不留半屏空白;分图X轴开关只在分图模式出现,
     就地更新,不重建图表;隐藏时保留开关状态。
 
@@ -275,6 +276,64 @@
             text-decoration: line-through;
         }
 
+        /* 全选/反选与曲线胶囊同组:分图/手机端不必滚回顶部操作 */
+        .mini-switch-batch {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            padding-right: 2px;
+        }
+
+        .mini-switch-batch::after {
+            content: "";
+            width: 1px;
+            height: 16px;
+            margin-left: 2px;
+            background: #e2e8f0;
+        }
+
+        .mini-switch-batch-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .mini-switch-all {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: #475569;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .mini-switch-all input {
+            width: 14px;
+            height: 14px;
+            accent-color: #4f46e5;
+        }
+
+        .mini-switch-invert {
+            padding: 2px 8px;
+            font-size: 11px;
+            color: #475569;
+            background: #f1f5f9;
+            border-radius: 6px;
+            transition: background-color 0.15s;
+        }
+
+        .mini-switch-invert:hover {
+            background: #e2e8f0;
+        }
+
+        .mini-switch-invert:focus-visible,
+        .mini-switch-all input:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 1px;
+        }
+
         .mini-row {
             margin: 0;
             min-width: 0;
@@ -348,6 +407,14 @@
             .mini-switch .dot {
                 width: 7px;
                 height: 7px;
+            }
+
+            .mini-switch-batch {
+                gap: 6px;
+            }
+
+            .mini-switch-batch-label {
+                display: none;
             }
         }
 
@@ -1301,13 +1368,15 @@
         <!-- 批量选择与提示 -->
         <div class="flex flex-wrap items-center justify-between gap-2 mt-4 mb-2 text-xs text-slate-500">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium text-slate-600">图例控制：</span>
-                <label class="flex items-center gap-1.5 cursor-pointer select-none">
-                    <input type="checkbox" id="chkAll" class="w-4 h-4 accent-indigo-600" checked>
-                    <span class="text-slate-600">全部</span>
-                </label>
-                <button onclick="invertSeries()"
-                    class="px-2.5 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded transition-colors">反选</button>
+                <div id="legendBatchGroup" class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium text-slate-600">曲线开关：</span>
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="chkAll" class="w-4 h-4 accent-indigo-600" checked>
+                        <span class="text-slate-600">全选</span>
+                    </label>
+                    <button id="btnInvert" onclick="invertSeries()"
+                        class="px-2.5 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded transition-colors">反选</button>
+                </div>
                 <!-- 图线样式:折线 / 曲线 -->
                 <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                     <button onclick="setLineStyle(false)" id="styleLine"
@@ -1762,7 +1831,7 @@
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>同单位系列共享纵轴:传感器 3 个探头共享温度轴;网页采集 2xx/3xx/4xx/5xx 共享请求数轴,耗时/队列各自独立轴。</span>
                                 </li>
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>分图模式下每个指标一张小表;仅 1 条可见曲线时停用分图/合图;顶部图例、全部/反选与胶囊区共用同一状态源。</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>分图模式下每个指标一张小表;仅 1 条可见曲线时停用分图/合图;顶部图例、全选/反选与胶囊区共用同一状态源,分图/手机端批量开关并入胶囊行。</span>
                                 </li>
                             </ul>
                         </div>
@@ -3288,15 +3357,18 @@
             syncAxisVisibility();
         }
 
-        // 2.2 全部复选框(三态):全选=勾选,全不选=不勾选,部分=半选
+        // 2.2 全选复选框(三态):全选=勾选,全不选=不勾选,部分=半选
         function syncAllCheckbox() {
             const o = myChart.getOption();
             const sel = (o.legend && o.legend[0] && o.legend[0].selected) || {};
             const allSelected = metrics.every(m => sel[m.name] !== false);
             const anySelected = metrics.some(m => sel[m.name] !== false);
-            const chk = document.getElementById('chkAll');
-            chk.checked = allSelected;
-            chk.indeterminate = !allSelected && anySelected;
+            ['chkAll', 'chkAllMini'].forEach(id => {
+                const chk = document.getElementById(id);
+                if (!chk) return;
+                chk.checked = allSelected;
+                chk.indeterminate = !allSelected && anySelected;
+            });
         }
 
         document.getElementById('chkAll').addEventListener('change', e => {
@@ -3356,6 +3428,31 @@
                 if (splitToggle && !splitToggle.disabled) splitToggle.focus();
             }
             label.style.display = show ? '' : 'none';
+        }
+
+        // 批量开关跟随曲线胶囊:分图/手机端并入胶囊行,顶部不再重复;切换时交接焦点
+        function syncLegendBatchVisibility(isSplit) {
+            const group = document.getElementById('legendBatchGroup');
+            if (!group) return;
+            const split = typeof isSplit === 'boolean' ? isSplit : splitView;
+            const mini = document.getElementById('miniSwitches');
+            const active = document.activeElement;
+            if (!split && mini && mini.contains(active)) {
+                const target = active.classList.contains('mini-switch-invert')
+                    ? document.getElementById('btnInvert')
+                    : document.getElementById('chkAll');
+                requestAnimationFrame(() => target?.focus());
+            }
+            if (split && group.contains(active)) {
+                const wasInvert = active.id === 'btnInvert';
+                requestAnimationFrame(() => {
+                    const target = wasInvert
+                        ? document.querySelector('#miniSwitches .mini-switch-invert')
+                        : document.getElementById('chkAllMini');
+                    target?.focus();
+                });
+            }
+            group.style.display = split ? 'none' : '';
         }
 
         // 2.5 联动:一条可见曲线一条可见轴;系列关闭后对应轴隐藏并紧凑重排
@@ -5603,6 +5700,19 @@
             swHost.style.display = '';
             host.innerHTML = '';
             swHost.innerHTML = '';
+            // 全选/反选与曲线胶囊同组:分图/手机端不必滚回顶部操作
+            const batch = document.createElement('div');
+            batch.className = 'mini-switch-batch';
+            batch.setAttribute('role', 'group');
+            batch.setAttribute('aria-label', '曲线批量开关');
+            batch.innerHTML =
+                '<span class="mini-switch-batch-label">曲线开关：</span>' +
+                '<label class="mini-switch-all"><input type="checkbox" id="chkAllMini"><span>全选</span></label>' +
+                '<button type="button" class="mini-switch-invert">反选</button>';
+            swHost.appendChild(batch);
+            batch.querySelector('#chkAllMini').addEventListener('change', e => toggleAllSeries(e.target.checked));
+            batch.querySelector('.mini-switch-invert').addEventListener('click', invertSeries);
+            syncAllCheckbox();
             metrics.forEach((m, i) => { // 独立开关区:常驻显示,不随图表隐藏
                 const sw = document.createElement('button');
                 sw.type = 'button';
@@ -5799,6 +5909,7 @@
         function applyLayout() {
             const split = shouldSplit();
             syncMiniXVisibility(split);
+            syncLegendBatchVisibility(split);
             if (split === splitView) {
                 syncChartViewport();
                 return;
