@@ -17,7 +17,7 @@
 
 - React 19 + TypeScript + Vite
 - Tailwind CSS v4
-- ECharts 6，按需注册 `LineChart`、`BarChart`、`Grid`、`Tooltip`、`DataZoom`、`MarkLine`、`MarkArea`、`AxisPointer`
+- ECharts 6.1，按需注册 `LineChart`、`BarChart`、`Grid`、`Tooltip`、`DataZoom`、`MarkLine`、`MarkArea`、`AxisPointer`
 - Vitest
 
 ## 运行

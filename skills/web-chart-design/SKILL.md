@@ -159,12 +159,14 @@ description: >
 - **只在分图模式生效的控件**（分图X轴等）随分图显隐：在分图开关旁成组出现，合图时隐藏或真禁用并说明前置条件，隐藏时保留设置；不要让它常驻可点却无效果，也不要排到无关字段之后。
 - 单张分图跨满整行，避免半屏空白；显隐或跨列变化后重新测量并 resize。
 - 窄屏分图先保纵轴可读：移动端每张小表留约 64px 以上绘图区，纵轴刻度按可用高度降密度，相邻标签间距至少约 15px，仍重叠时隐藏；开启逐图横轴时给小表加高，不要把桌面小表高度和 5 档刻度直接搬到手机。不要靠缩小字号或压扁绘图区硬塞刻度。
+- 窄屏合图有多条独立纵轴时，先量绘图区宽度：右侧轴留白把绘图区压到容器约 60% 以下时，改用可聚焦的横向滚动容器保留可读绘图区，并给左右拖动提示与键盘 `←/→`、`Home/End`；不要用压缩绘图区硬塞轴标签。
 - 系列开关、图例、分图胶囊共用同一选中状态；全选/反选紧跟系列开关成组，分图/手机端把开关移到图表上方时批量操作跟着走，不同时保留两套常驻入口；隐藏的系列要能随时找回。
 
 ## ECharts 实现要点
 
 详细代码与坑位见 [ECharts 实现](references/echarts.md)。要复用完整参考稿前，先读 [参考稿组件与交互](references/reference-components.md)：它把页签外壳、图表卡、图例、时间控制、暂停提示和状态联动拆开，避免整页复制示例业务逻辑。先记住几条：
 
+- ECharts 6 会为轴名/标签预留外部空间，多右轴合图在窄容器先量绘图区；缩到不可读时用可聚焦横向滚动，不要靠压扁绘图区硬塞。升级 v6 先做主题、轴标签、tooltip 与柱形边缘回归，迁移项见 [ECharts 实现](references/echarts.md)。
 - `setOption` 默认合并，重建图例/轴时用 `replaceMerge` 清掉残留的 `yAxisIndex`、`show` 等字段。
 - 分图/合图/柱状或系列数量变化属于结构性切换：用 `key` 重建图表容器，或至少重建轴与 grid；不要在旧结构上反复合并。结构切换后不要保留没有系列的空 grid/xAxis，ECharts 6 会在渲染空轴时报错。
 - 每个系列独立纵轴时，轴名、刻度色和轴线与系列一致；隐藏系列时同步隐藏轴并重算 `grid.left/right`，不要留下孤轴。
@@ -202,5 +204,5 @@ description: >
 - [ECharts 实现](references/echarts.md)：setOption、resize、多轴、dataZoom、标签、性能与常见 bug。
 - [参考稿组件与交互](references/reference-components.md)：页签外壳、图表卡、图例、时间控制、暂停提示的组件拆分、状态归属、交互顺序和复用边界。
 - [图表验收](references/validation.md)：验收矩阵、视口与性能证据、常见假通过。
-- [React 参考实现](references/react-dashboard/README.md)：传感器采集与请求日志双场景，React 19 + TypeScript + Vite + Tailwind v4 + ECharts 6，含设计说明、状态模型与单测。
-- [单文件 HTML 参考稿（商业营收 / 传感器采集 / 网页采集）](references/echarts-chart-reference.html)：无构建环境下直接查看 ECharts 多轴、分图、时间控件与场景化设置面板；规则仍以本 skill 与 React 参考稿为准。
+- [React 参考实现](references/react-dashboard/README.md)：传感器采集与请求日志双场景，React 19 + TypeScript + Vite + Tailwind v4 + ECharts 6.1，含设计说明、状态模型与单测。
+- [单文件 HTML 参考稿（商业营收 / 传感器采集 / 网页采集）](references/echarts-chart-reference.html)：无构建环境下直接查看 ECharts 6.1.0 多轴、分图、时间控件与场景化设置面板；规则仍以本 skill 与 React 参考稿为准。

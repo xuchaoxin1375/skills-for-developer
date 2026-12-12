@@ -154,6 +154,13 @@ function formatTime(d, stepSec) {
 - 移动端分图小表不要把桌面 84px 高度和 5 档纵轴刻度直接沿用：`≤768px` 小表约 104px（末张 124px），开启逐图横轴时约 132/152px；`<1024px` 单列时 `yAxis.splitNumber = 3`、`axisLabel.hideOverlap = true`。`grid.bottom` 无横轴时窄屏 6px、桌面 4px；有横轴时手机 48px、其余 26px。
 - 跨 768px（横轴方向与小表高度）和 1024px（纵轴档位与双列）断点要重新下发相关配置，再显式 resize；只调用 `resize()` 会让旧的 5 档刻度或 48px 底部留白留在新布局里。
 
+## ECharts 6 升级兼容
+
+- 6.0 的默认主题、组件默认位置和轴标签/轴名防溢出策略都变了。升级先跑主题、legend、grid、轴标签、dataZoom 与 tooltip 截图；要保留旧观感可加载 `echarts/theme/v5` 并以 `init(el, 'v5')` 初始化，但不要把它当成长期默认。
+- `grid.outerBoundsMode` 默认 `auto`，会为轴名/标签预留空间；多右轴或窄容器可能把绘图区压得很窄。先量 `grid` rect：绘图区不足容器约 60% 时，让合图进入可聚焦的横向滚动容器，或显式设 `outerBoundsMode:'none'` 并自算 `grid.right`，不能两边都不管。
+- 切换场景、重建图例/轴或 `replaceMerge` 系列前先 `dispatchAction({type:'hideTip'})`；ECharts 6 在 tooltip 仍引用被移除的 series 时会抛 `getDataParams` 的 TypeError（v5 不一定复现）。
+- 6.1 的破坏性变化：`tooltip.valueFormatter` 第二参改为 `rawDataIndex`；`axis.startValue` 不再隐式充当 `min`；bar/pictorialBar/candlestick/boxplot 默认不溢出 grid，旧行为用 `containShape:false` 恢复。自定义 tooltip formatter 不受第一项影响，但用到上述 API 的项目要逐项核对。
+
 ## 性能
 
 按 `点数 × 系列数 × 每秒刷新次数 × 图表数` 估算工作量。

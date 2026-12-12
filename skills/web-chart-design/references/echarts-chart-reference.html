@@ -1,6 +1,7 @@
 <!--
 ═══════════════════════════════════════════════════════════════════════════════
   综合趋势图表 · 设计要点总结
+  运行时:Apache ECharts 6.1.0(CDN 固定版本);升级时先跑主题、轴标签与 tooltip 回归。
 
 【场景与主问题】
   · 商业营收:按天推进的多指标趋势,演示多轴合图/分图与历史区间下钻。
@@ -52,6 +53,7 @@
     并入曲线胶囊行,顶部不再重复;隐藏系列可随时找回。
   · 只剩一张分图时跨满整行,不留半屏空白;分图X轴开关只在分图模式出现,
     就地更新,不重建图表;隐藏时保留开关状态。
+  · 合图在容器不足 900px 时进入可聚焦横向滚动;多右轴不再硬挤绘图区。
 
 【聚合与数据模拟】
   · 商业营收:按天随机波动,偶发大幅跳变;历史区间从基准快照重建。
@@ -65,6 +67,7 @@
 
 【交互细节】
   · 合图与分图小表都支持框选放大;「滚轮调节窗口」默认关闭,开启后按当前窗口收放。
+  · 切场景/重建系列前先关闭 tooltip,避免 ECharts 6 保留旧 series 引用后更新报错。
   · 拖动滑条/改日期/框选会暂停推进并提示;恢复必须显式点「继续推进」。
   · 程序化缩放与用户缩放分开,避免刷新/推进时重置用户视角。
   · 滑条两端日期常驻显示;日期输入始终回显实际首尾点/桶边界。
@@ -93,7 +96,7 @@
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Apache ECharts CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
     <style>
         /* 模态锁滚动时保留滚动条槽,避免背景内容横向跳动 */
         html {
@@ -2943,6 +2946,11 @@
             return opt;
         }
 
+        function hideMainTip() {
+            // ECharts 6 在 tooltip 仍打开时替换系列,会让旧 series 的 getDataParams 失效
+            try { myChart.dispatchAction({ type: 'hideTip' }); } catch (e) { /* 尚未完成初始化 */ }
+        }
+
         function renderChartData() {
             myChart.setOption(projectedChartData());
             updateMiniCharts();
@@ -3843,6 +3851,7 @@
 
         // 2.5 联动:一条可见曲线一条可见轴;系列关闭后对应轴隐藏并紧凑重排
         function syncAxisVisibility() {
+            hideMainTip();
             const isMobile = window.innerWidth <= 768;
             const STEP = axisStep();
             const visibleCount = visibleMetrics().length;
@@ -5547,6 +5556,7 @@
         // 切换数据源/粒度后整体重建主图与小表;
         // resetLegend=true 时用 replaceMerge 原子重建图例并应用传入的选中表(selMap),避免残留/竞态
         function rebuildAllCharts(resetLegend, selMap) {
+            hideMainTip();
             const opt = getOption();
             opt.animationDuration = 0;
             opt.animationDurationUpdate = chartAnimation ? 300 : 0;
@@ -6237,6 +6247,8 @@
             miniCharts.forEach(mc => {
                 clearTimeout(mc.resizeTimer);
                 if (mc.ro) mc.ro.disconnect();
+                // 关闭小表 tooltip 后再销毁,避免 ECharts 6 保留旧 series 引用
+                try { mc.chart.dispatchAction({ type: 'hideTip' }); } catch (e) { /* 已销毁 */ }
                 mc.chart.dispose();
             });
             miniCharts = [];
@@ -6275,12 +6287,13 @@
             el.classList.add('layout-enter');
         }
 
-        // 手机端合图:主图保持 900px 宽,放进可聚焦的横向滚动容器;分图时关闭
+        // 窄屏合图:主图保持 900px 宽,放进可聚焦的横向滚动容器;分图时关闭。
+        // 用容器实际宽度而非固定手机断点:769–1023px 多右轴同样会被 ECharts 6 的自动留白压窄。
         function syncChartViewport() {
             const viewport = document.getElementById('chartViewport');
             const hint = document.getElementById('chartPanHint');
             if (!viewport || !hint) return;
-            const scrollable = !splitView && window.innerWidth <= 768;
+            const scrollable = !splitView && viewport.clientWidth < 900;
             const wasScrollable = viewport.classList.contains('is-scrollable');
             viewport.classList.toggle('is-scrollable', scrollable);
             hint.style.display = scrollable ? 'flex' : 'none';
@@ -6323,6 +6336,7 @@
         }
 
         function applyLayout() {
+            hideMainTip();
             const split = shouldSplit();
             syncMiniXVisibility(split);
             syncLegendBatchVisibility(split);
