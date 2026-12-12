@@ -41,8 +41,8 @@
   · 传感器实时:采集频率可调,聚合粒度隐藏;历史:采集频率只读为 5 秒,聚合粒度出现。
   · 网页采集:采集频率整组隐藏,聚合粒度在实时/历史都显示;历史模式演示注入停用。
   · 采集频率只控制传感器实时采样;网页采集源数据固定 1 秒,不把采集侧参数塞进日志分析。
-  · 控件超过 5–6 个时收进可折叠「设置」面板;首屏只留场景切换、实时/历史、窗口/区间、
-    暂停与系列开关。
+  · 控件超过 5–6 个时收进「设置」面板:桌面内联折叠,手机底部弹窗;首屏只留场景切换、
+    实时/历史、窗口/区间、暂停与系列开关。
 
 【视图与图例】
   · 分图:每个指标一张独立小表(共享时间轴,宽扁比例),默认开启;
@@ -68,7 +68,8 @@
   · 拖动滑条/改日期/框选会暂停推进并提示;恢复必须显式点「继续推进」。
   · 程序化缩放与用户缩放分开,避免刷新/推进时重置用户视角。
   · 滑条两端日期常驻显示;日期输入始终回显实际首尾点/桶边界。
-  · 桌面设置面板默认展开、手机默认收起;折叠状态与使用说明展开状态持久化。
+  · 桌面设置面板内联折叠,手机改为底部弹窗,长内容不把图表推走;使用说明展开状态持久化。
+  · 手机设置弹窗内的时间范围用非模态浮层:不叠第二层遮罩,Esc 先关范围再关设置,焦点回触发器。
   · 节点/线宽/分图/分图X轴/动画/采集频率(仅传感器)/波动/滚轮收纳在设置面板;
     点线样式在工具栏常驻。
   · 动画总开关关闭后,图表入场、实时更新与界面过渡立即落终态;开启时可选择
@@ -94,6 +95,11 @@
     <!-- Apache ECharts CDN -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <style>
+        /* 模态锁滚动时保留滚动条槽,避免背景内容横向跳动 */
+        html {
+            scrollbar-gutter: stable;
+        }
+
         /* 针对多轴重叠与提示样式的定制 */
         .chart-container {
             height: clamp(440px, 58vh, 620px);
@@ -439,6 +445,155 @@
             overflow: hidden;
         }
 
+        /* 手机端长设置面板:改为底部弹窗,避免内联展开把图表推出一屏 */
+        #settingsPanel[hidden] {
+            display: none !important;
+        }
+
+        .settings-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(15, 23, 42, 0.42);
+        }
+
+        .settings-backdrop[hidden] {
+            display: none;
+        }
+
+        .settings-sheet-head {
+            display: none;
+        }
+
+        .settings-sheet-grab {
+            width: 36px;
+            height: 4px;
+            margin: 8px auto 2px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+        }
+
+        .settings-sheet-headrow {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 4px 18px 12px;
+        }
+
+        .settings-sheet-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .settings-sheet-desc {
+            margin-top: 3px;
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .settings-sheet-close {
+            display: inline-flex;
+            flex: none;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border: 0;
+            border-radius: 10px;
+            background: #f1f5f9;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .settings-sheet-close:hover {
+            background: #e2e8f0;
+        }
+
+        .settings-sheet-close:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 1px;
+        }
+
+        @media (min-width: 768px) {
+            .settings-backdrop {
+                display: none !important;
+            }
+        }
+
+        @media (max-width: 767px) {
+            #settingsPanel.is-sheet {
+                position: fixed;
+                left: 12px;
+                right: 12px;
+                bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                z-index: 65;
+                display: flex;
+                flex-direction: column;
+                width: auto;
+                max-height: 92vh;
+                max-height: min(92dvh, calc(100dvh - 24px - env(safe-area-inset-bottom, 0px)));
+                margin: 0;
+                border-radius: 18px;
+                background: #fff;
+                box-shadow: 0 -18px 44px rgba(15, 23, 42, 0.24);
+                grid-template-rows: none;
+                opacity: 1;
+                overflow: hidden;
+                animation: settings-sheet-in 0.22s ease-out;
+            }
+
+            #settingsPanel.is-sheet>.collapse-inner {
+                flex: 1 1 auto;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            #settingsPanel.is-sheet .settings-sheet-head {
+                display: block;
+                flex: none;
+                background: #fff;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            #settingsPanel.is-sheet .settings-card {
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+                border: 0;
+                border-radius: 0;
+                background: transparent;
+                padding: 12px 18px 16px;
+            }
+
+            #settingsPanel.is-sheet .settings-card:focus-visible {
+                outline: 2px solid #a5b4fc;
+                outline-offset: -2px;
+            }
+
+            body.settings-sheet-open {
+                overflow: hidden;
+            }
+        }
+
+        @keyframes settings-sheet-in {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
         /* 使用说明卡片展开时箭头旋转 */
         #usageCard.open #usageCaret {
             transform: rotate(180deg);
@@ -629,6 +784,13 @@
 
         .range-popover[hidden] {
             display: none;
+        }
+
+        /* 设置弹窗内再开时间范围:非模态浮层,不叠第二层遮罩 */
+        .range-popover.is-nested {
+            width: min(360px, calc(100vw - 24px));
+            max-height: min(62dvh, 520px);
+            border-radius: 12px;
         }
 
         .range-popover-head {
@@ -1120,7 +1282,8 @@
 
         @container (max-width: 560px) {
             .bucket-row {
-                flex-direction: column;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
                 align-items: stretch;
                 gap: 6px;
             }
@@ -1130,16 +1293,32 @@
             }
 
             .bucket-item {
-                justify-content: space-between;
+                justify-content: flex-start;
                 width: 100%;
             }
 
             .bucket-item-head {
                 justify-content: flex-start;
+                grid-column: 1 / -1;
             }
 
             .bucket-note {
                 margin-top: 8px;
+            }
+        }
+
+        /* 中等窄容器:组头独占一行,桶宽与桶数在同一行;再窄才逐项堆叠 */
+        @container (min-width: 260px) and (max-width: 560px) {
+            .bucket-row {
+                grid-template-columns: max-content max-content;
+                column-gap: 14px;
+                row-gap: 6px;
+                justify-content: start;
+                align-items: center;
+            }
+
+            .bucket-item {
+                width: auto;
             }
         }
 
@@ -1150,7 +1329,7 @@
         }
 
         @media (max-width: 639px) {
-            .range-popover {
+            body.range-sheet-open .range-popover {
                 left: 12px !important;
                 right: 12px;
                 top: auto !important;
@@ -1385,7 +1564,8 @@
                         class="px-2 py-0.5 text-xs font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600">曲线</button>
                 </div>
                 <!-- 下拉展开式设置按钮:图标+文字随状态切换,箭头旋转(新样式) -->
-                <button onclick="toggleSettingsPanel()"
+                <button id="btnSettings" onclick="toggleSettingsPanel()" aria-controls="settingsPanel"
+                    aria-expanded="false"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-100 rounded-lg transition active:scale-95">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -1408,10 +1588,27 @@
             </div>
         </div>
 
-        <!-- 显示与波动设置面板:平滑展开/收起动画(桌面默认展开,手机默认收起) -->
-        <div id="settingsPanel" class="w-full mt-1 mb-1 overflow-hidden">
+        <!-- 显示与波动设置面板:桌面内联折叠;手机为底部弹窗,长内容不推走图表 -->
+        <div id="settingsPanel" class="w-full mt-1 mb-1 overflow-hidden" tabindex="-1">
             <div class="collapse-inner">
-                <div class="border border-slate-200 rounded-lg bg-slate-50/70 p-2.5 flex flex-col gap-2">
+                <div id="settingsSheetHead" class="settings-sheet-head">
+                    <span class="settings-sheet-grab" aria-hidden="true"></span>
+                    <div class="settings-sheet-headrow">
+                        <div>
+                            <h2 id="settingsSheetTitle" class="settings-sheet-title">图表设置</h2>
+                            <p id="settingsSheetDesc" class="settings-sheet-desc">修改即时生效,关闭后保留当前设置</p>
+                        </div>
+                        <button type="button" id="settingsSheetClose" class="settings-sheet-close"
+                            aria-label="关闭设置面板">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="settingsCard" class="settings-card border border-slate-200 rounded-lg bg-slate-50/70 p-2.5 flex flex-col gap-2">
                     <!-- 时间范围:设置面板内单触发器 + 弹层;相对窗口与精确区间互斥,弹层挂到 body 避免被折叠面板裁切 -->
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <span class="text-xs font-semibold text-slate-700">时间范围</span>
@@ -1665,6 +1862,9 @@
                 </div>
             </div>
         </div>
+
+        <!-- 手机端设置弹窗遮罩:点遮罩关闭,避免长面板把图表推走 -->
+        <div id="settingsBackdrop" class="settings-backdrop" hidden aria-hidden="true"></div>
 
         <!-- 手机端:曲线开关独立区域(即使全部关闭也能找回) -->
         <div id="miniSwitches" class="mini-switches w-full mt-2" style="display:none"></div>
@@ -3013,23 +3213,186 @@
             }
         });
 
-        // 设置面板折叠:桌面默认展开,手机默认收起(缓解手机端拥挤);
-        // 折叠/展开状态持久化,刷新后保持;未手动过时随窗口断点
-        let settingsOpen = typeof savedSettings.settingsOpen === 'boolean' ? savedSettings.settingsOpen : (window.innerWidth >= 768);
+        // 设置面板:桌面内联折叠;手机改为底部弹窗,避免长面板把图表推走。
+        // 桌面折叠状态保留在内存;手机弹窗是临时层,不写回 settingsOpen。
+        const SETTINGS_SHEET_MAX = 767;
+        let settingsOpen = typeof savedSettings.settingsOpen === 'boolean' ? savedSettings.settingsOpen : (window.innerWidth > SETTINGS_SHEET_MAX);
         let settingsUserToggled = typeof savedSettings.settingsOpen === 'boolean';
-        function applySettingsPanel() {
-            document.getElementById('settingsPanel').classList.toggle('open', settingsOpen);
-            document.getElementById('btnSettingsText').textContent = settingsOpen ? '收起设置面板' : '高级参数设置';
-            document.getElementById('btnSettingsArrow').classList.toggle('rotate-180', settingsOpen);
+        let settingsSheetOpen = false;
+        let settingsReturnFocus = null;
+        let settingsWasSheetMode = window.innerWidth <= SETTINGS_SHEET_MAX;
+
+        function isSettingsSheetMode() {
+            return window.innerWidth <= SETTINGS_SHEET_MAX;
         }
+
+        function applySettingsPanel() {
+            const panel = document.getElementById('settingsPanel');
+            const backdrop = document.getElementById('settingsBackdrop');
+            const btn = document.getElementById('btnSettings');
+            const text = document.getElementById('btnSettingsText');
+            const arrow = document.getElementById('btnSettingsArrow');
+            if (!panel || !btn || !text || !arrow) return;
+            const mobile = isSettingsSheetMode();
+            const card = panel.querySelector('.settings-card');
+            if (mobile) {
+                panel.classList.add('is-sheet');
+                panel.classList.remove('open');
+                panel.hidden = !settingsSheetOpen;
+                if (card) {
+                    card.setAttribute('tabindex', '0');
+                    card.setAttribute('role', 'region');
+                    card.setAttribute('aria-label', '图表设置选项');
+                }
+                if (settingsSheetOpen) {
+                    panel.setAttribute('role', 'dialog');
+                    panel.setAttribute('aria-modal', 'true');
+                    panel.setAttribute('aria-labelledby', 'settingsSheetTitle');
+                    panel.setAttribute('aria-describedby', 'settingsSheetDesc');
+                } else {
+                    panel.removeAttribute('role');
+                    panel.removeAttribute('aria-modal');
+                    panel.removeAttribute('aria-labelledby');
+                    panel.removeAttribute('aria-describedby');
+                }
+                if (backdrop) backdrop.hidden = !settingsSheetOpen;
+                document.body.classList.toggle('settings-sheet-open', settingsSheetOpen);
+                btn.setAttribute('aria-haspopup', 'dialog');
+                btn.setAttribute('aria-expanded', String(settingsSheetOpen));
+                text.textContent = '高级参数设置';
+                arrow.classList.remove('rotate-180');
+            } else {
+                settingsSheetOpen = false;
+                panel.classList.remove('is-sheet');
+                panel.hidden = false;
+                panel.classList.toggle('open', settingsOpen);
+                if (card) {
+                    card.removeAttribute('tabindex');
+                    card.removeAttribute('role');
+                    card.removeAttribute('aria-label');
+                }
+                panel.removeAttribute('role');
+                panel.removeAttribute('aria-modal');
+                panel.removeAttribute('aria-labelledby');
+                panel.removeAttribute('aria-describedby');
+                if (backdrop) backdrop.hidden = true;
+                document.body.classList.remove('settings-sheet-open');
+                btn.removeAttribute('aria-haspopup');
+                btn.setAttribute('aria-expanded', String(settingsOpen));
+                text.textContent = settingsOpen ? '收起设置面板' : '高级参数设置';
+                arrow.classList.toggle('rotate-180', settingsOpen);
+            }
+        }
+
         function toggleSettingsPanel() {
+            if (isSettingsSheetMode()) {
+                if (settingsSheetOpen) closeSettingsSheet(true);
+                else openSettingsSheet();
+                return;
+            }
             settingsUserToggled = true;
             settingsOpen = !settingsOpen;
             applySettingsPanel();
         }
+
+        function openSettingsSheet() {
+            if (!isSettingsSheetMode() || settingsSheetOpen) return;
+            settingsReturnFocus = document.getElementById('btnSettings');
+            settingsSheetOpen = true;
+            applySettingsPanel();
+            const focusClose = () => {
+                if (!settingsSheetOpen) return;
+                const panel = document.getElementById('settingsPanel');
+                const close = document.getElementById('settingsSheetClose');
+                if (panel && close && !panel.contains(document.activeElement)) {
+                    close.focus({ preventScroll: true });
+                }
+            };
+            requestAnimationFrame(focusClose);
+            setTimeout(focusClose, 120);
+        }
+
+        function closeSettingsSheet(returnFocus) {
+            if (!settingsSheetOpen) return;
+            const pop = document.getElementById('rangePopover');
+            if (pop && !pop.hidden) closeRangePopover(false);
+            settingsSheetOpen = false;
+            applySettingsPanel();
+            if (returnFocus !== false) {
+                const fallback = document.getElementById('btnSettings');
+                const target = settingsReturnFocus && document.contains(settingsReturnFocus) && settingsReturnFocus.offsetParent !== null
+                    ? settingsReturnFocus
+                    : fallback;
+                target?.focus({ preventScroll: true });
+            }
+            settingsReturnFocus = null;
+        }
+
+        // 长面板:Esc/遮罩/关闭键结束;Tab 在弹窗内循环,关闭后焦点回触发按钮
+        document.getElementById('settingsBackdrop')?.addEventListener('click', () => closeSettingsSheet(true));
+        document.getElementById('settingsSheetClose')?.addEventListener('click', () => closeSettingsSheet(true));
+        document.getElementById('settingsPanel')?.addEventListener('keydown', e => {
+            if (!settingsSheetOpen || e.key !== 'Tab') return;
+            const pop = document.getElementById('rangePopover');
+            if (pop && !pop.hidden) return; // 内层范围浮层自行管理键盘
+            const panel = document.getElementById('settingsPanel');
+            const focusables = [...panel.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+                .filter(el => !el.disabled && el.offsetParent !== null);
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (document.activeElement === panel) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+            } else if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
+        document.addEventListener('keydown', e => {
+            if (!settingsSheetOpen || e.key !== 'Escape') return;
+            const pop = document.getElementById('rangePopover');
+            if (pop && !pop.hidden) return; // Esc 先关内层范围浮层
+            e.preventDefault();
+            closeSettingsSheet(true);
+        });
+
+        // 设置正文是受限滚动区:聚焦它时用 PageUp/PageDown、方向键和 Home/End 滚动
+        document.getElementById('settingsCard')?.addEventListener('keydown', e => {
+            const card = e.currentTarget;
+            if (!settingsSheetOpen || e.target !== card) return;
+            if (!['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+            e.preventDefault();
+            const page = Math.max(80, Math.round(card.clientHeight * 0.8));
+            if (e.key === 'PageDown') card.scrollTop += page;
+            else if (e.key === 'PageUp') card.scrollTop -= page;
+            else if (e.key === 'Home') card.scrollTop = 0;
+            else if (e.key === 'End') card.scrollTop = card.scrollHeight;
+            else if (e.key === 'ArrowDown') card.scrollTop += 40;
+            else if (e.key === 'ArrowUp') card.scrollTop -= 40;
+        });
+
         window.addEventListener('resize', () => {
+            const mobile = isSettingsSheetMode();
+            if (mobile !== settingsWasSheetMode) {
+                settingsWasSheetMode = mobile;
+                const panel = document.getElementById('settingsPanel');
+                const hadFocus = !!panel && panel.contains(document.activeElement);
+                const sheetWasOpen = settingsSheetOpen;
+                if (!mobile && settingsSheetOpen) closeSettingsSheet(false);
+                applySettingsPanel();
+                if (hadFocus || (!mobile && sheetWasOpen)) {
+                    const btn = document.getElementById('btnSettings');
+                    btn?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                    btn?.focus({ preventScroll: true });
+                }
+                return;
+            }
             if (!settingsUserToggled) {
-                settingsOpen = window.innerWidth >= 768;
+                settingsOpen = !mobile;
                 applySettingsPanel();
             }
         });
@@ -4224,7 +4587,7 @@
             const pop = document.getElementById('rangePopover');
             const trigger = document.getElementById('rangeTrigger');
             if (!pop || !trigger || pop.hidden) return;
-            if (window.innerWidth < 640) {
+            if (window.innerWidth < 640 && !pop.classList.contains('is-nested')) {
                 pop.style.left = '';
                 pop.style.top = '';
                 return;
@@ -4244,10 +4607,27 @@
             pop.style.top = Math.round(top) + 'px';
         }
 
-        function openRangePopover(tab) {
+        let rangeReturnFocus = null;
+
+        // 设置弹窗内再开范围选择器时用非模态浮层,保持单模态层;手机独立打开仍是底部弹层
+        function syncRangePopoverMode() {
+            const pop = document.getElementById('rangePopover');
+            if (!pop || pop.hidden) return;
+            const mobile = window.matchMedia('(max-width: 639px)').matches;
+            const nested = mobile && settingsSheetOpen;
+            pop.classList.toggle('is-nested', nested);
+            pop.setAttribute('aria-modal', mobile && !nested ? 'true' : 'false');
+            const backdrop = document.getElementById('rangeBackdrop');
+            if (backdrop) backdrop.hidden = !mobile || nested;
+            document.body.classList.toggle('range-sheet-open', mobile && !nested);
+            positionRangePopover();
+        }
+
+        function openRangePopover(tab, returnFocusEl) {
             const pop = document.getElementById('rangePopover');
             const trigger = document.getElementById('rangeTrigger');
             if (!pop || !trigger) return;
+            rangeReturnFocus = returnFocusEl || trigger;
             rangeTab = tab === 'absolute' ? 'absolute' : 'relative';
             syncRangeTabUI();
             if (rangeTab === 'absolute') {
@@ -4259,14 +4639,9 @@
             }
             pop.hidden = false;
             trigger.setAttribute('aria-expanded', 'true');
-            const mobile = window.matchMedia('(max-width: 639px)').matches;
-            pop.setAttribute('aria-modal', mobile ? 'true' : 'false');
-            const backdrop = document.getElementById('rangeBackdrop');
-            if (backdrop) backdrop.hidden = !mobile;
-            document.body.classList.toggle('range-sheet-open', mobile);
-            positionRangePopover();
+            syncRangePopoverMode();
             requestAnimationFrame(() => {
-                positionRangePopover();
+                syncRangePopoverMode();
                 const el = document.getElementById(rangeTab === 'absolute' ? 'rangeTabAbsolute' : 'rangeTabRelative');
                 if (el) el.focus({ preventScroll: true });
             });
@@ -4277,12 +4652,21 @@
             const trigger = document.getElementById('rangeTrigger');
             if (!pop || !trigger) return;
             pop.hidden = true;
+            pop.classList.remove('is-nested');
             trigger.setAttribute('aria-expanded', 'false');
             pop.setAttribute('aria-modal', 'false');
             const backdrop = document.getElementById('rangeBackdrop');
             if (backdrop) backdrop.hidden = true;
             document.body.classList.remove('range-sheet-open');
-            if (returnFocus) trigger.focus({ preventScroll: true });
+            const fallback = document.getElementById('btnSettings');
+            const target = rangeReturnFocus && document.contains(rangeReturnFocus) && rangeReturnFocus.offsetParent !== null
+                ? rangeReturnFocus
+                : (trigger.offsetParent !== null ? trigger : fallback);
+            rangeReturnFocus = null;
+            if (returnFocus) {
+                target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                target?.focus({ preventScroll: true });
+            }
         }
 
         // 触发器 / 页签 / 预设 / 自定义时长 / 精确区间事件
@@ -4429,12 +4813,12 @@
         });
         window.addEventListener('resize', () => {
             if (!rangePopoverEl || rangePopoverEl.hidden) return;
-            const mobile = window.innerWidth < 640;
-            rangePopoverEl.setAttribute('aria-modal', mobile ? 'true' : 'false');
-            if (rangeBackdropEl) rangeBackdropEl.hidden = !mobile;
-            document.body.classList.toggle('range-sheet-open', mobile);
-            positionRangePopover();
+            syncRangePopoverMode();
         });
+        // 设置弹窗正文滚动时,内层范围浮层跟随触发按钮重新定位
+        document.querySelector('#settingsPanel .settings-card')?.addEventListener('scroll', () => {
+            if (rangePopoverEl && !rangePopoverEl.hidden) positionRangePopover();
+        }, { passive: true });
         window.addEventListener('scroll', () => {
             if (rangePopoverEl && !rangePopoverEl.hidden) positionRangePopover();
         }, true);
@@ -4467,9 +4851,10 @@
             } catch (e) { /* 已打开或浏览器不支持:忽略 */ }
         }
 
-        // 「历史」入口:展开设置面板,按当前首尾进入固定区间并打开弹层的精确页签
+        // 「历史」入口:桌面展开设置面板,手机直接打开时间范围弹层,再进入精确页签
         function openCustomDatetimeEditor() {
             const requestId = ++customEditorRequest;
+            const mobileSheet = isSettingsSheetMode();
             customRangeActive = true; // 立即切换模式高亮;数据在 focusStart 中按当前首尾生成
             syncModeUI();
             const focusStart = () => {
@@ -4488,11 +4873,14 @@
                 }
                 syncRangeInputsFromPoints(true);
                 rangeAbsoluteDirty = false;
-                openRangePopover('absolute');
+                openRangePopover('absolute', mobileSheet ? document.getElementById('modeHistory') : null);
                 const el = document.getElementById('startDate');
                 if (el) requestAnimationFrame(() => el.focus({ preventScroll: true }));
             };
-            if (!settingsOpen) {
+            if (mobileSheet) {
+                // 手机端:不再先铺开长设置面板;时间范围本身就是底部弹层
+                setTimeout(focusStart, 0);
+            } else if (!settingsOpen) {
                 settingsOpen = true;
                 settingsUserToggled = true;
                 applySettingsPanel();
