@@ -26,7 +26,7 @@
 | 外壳 | `AppShell`、`ScenarioTabs` | 顶栏、场景页签、`aria` 关系；切换时卸载非活动场景 |
 | 图表 | `EChart` | ECharts 薄封装：init 一次、`setOption`、`ResizeObserver`、事件绑定、卸载 dispose |
 | 卡片 | `ChartCard`、`KpiCard` | 图表卡标题/工具栏/footer；KPI 标签、数值、说明与阈值状态 |
-| 控件 | `SegmentedControl`、`SelectControl`、`TimeValueControl`、`BucketControl`、`DateTimeRange`、`ActionButton`、`SeriesLegend` | 分段选择（≤3 项）、下拉、时间值组合框（预设 + 输入 + 单位）、桶宽（自动只读回显 / 手动输入）、绝对区间、动作按钮、系列开关 |
+| 控件 | `SegmentedControl`、`SelectControl`、`TimeValueControl`、`BucketControl`、`DateTimeRange`、`ActionButton`、`SeriesLegend` | 分段选择（≤3 项）、下拉、时间值组合框（预设 + 输入 + 单位）、桶宽（自动回显可直接改 / 手动输入）、绝对区间、动作按钮、系列开关 |
 | 状态与提示 | `StatusPill`、`PauseHint`、`EmptyState`、`UsageNotes` | 状态徽标、暂停提示、空态、口径与使用说明 |
 | 场景 | `SensorScene`、`RequestLogScene` | 场景头、KPI、工具栏、图表、明细表/告警、演示控制台、说明 |
 | 演示 | `DemoConsole`、`SensorDemoControls`、`RequestLogDemoControls` | 只影响后续模拟数据，标注“仅演示” |
@@ -71,7 +71,7 @@ flowchart TD
 - 请求日志历史：固定起止区间，按完整桶对齐；源样本固定 1 秒，桶宽可自动或手动输入，最多回看 24 小时。
 - 数值型时间参数用 `TimeValueControl`：预设下拉 + 数值输入 + 秒/分钟/小时切换；组件层校验最小/最大，业务层再校验点数预算。不要把 4 个以上档位摊成一排按钮。
 - 单文件 HTML 参考稿把时间范围收成设置面板内的单触发器 + 弹层：触发器保持单行显示当前范围，旁边只读摘要显示实际起止、点数/桶数与秒级/按天标识；弹层用「最近 / 精确区间」两个页签，最近页签的预设按秒/分钟/小时/天分组，精确页签保留起止草稿并在应用后回写实际桶边界；聚合桶宽仍在下方独立控件。聚合粒度按「组头模式 + 桶宽/桶数字段 + 共享脚注」排：宽面板用单行定义式，窄于约 560px 堆叠成设置行；常规说明不挂在单个字段下。末桶进度用共享脚注前的胶囊 + 进度轨，显示 `已收/应到`；胶囊常驻，满桶后归零进入下一桶，不整颗消失/出现，也不再拼进静态说明。
-- 自动桶宽用 `BucketControl`：控件内只读回显当前桶（如 `30 秒/桶 · 自动`），写“随选中范围自动调整”，并随区间变化更新；手动模式在同一位置换成输入，写“手动锁定”。桶数用“N 个桶”，目标用“约 N 桶”，不要把桶数混写成“点”。
+- 自动桶宽用 `BucketControl`：控件内回显当前桶（如 `30 秒/桶`），写“随选中范围自动调整 · 改桶宽即转手动”，并随区间变化更新；控件保持可编辑，用户改值即切到手动并写“手动锁定”，不要要求先切手动再选值。桶数用“N 个桶”，目标用“约 N 桶”，不要把桶数混写成“点”。
 - 不要把“采集频率”和“聚合桶宽”并排成两个同等重要的主控，也不要把采集侧参数塞进请求日志分析界面。
 
 ## 状态归属
@@ -83,7 +83,7 @@ flowchart TD
 | `mode`（实时/历史） | 场景 reducer | 否 | 切换后显示对应控件；历史区间与实时窗口互斥 |
 | `windowSec` / `samplingSec` | 传感器 reducer | 是 | `S` 只影响实时；窗口×采样受 1200 点预算限制，非法组合自动收敛 |
 | `historyRange` | 传感器 reducer | 否 | 绝对起止区间，5 秒对齐，右界不含；刷新后回到实时 |
-| `bucketMode` / `manualBucketSec` | 场景 reducer | 是 | 自动按目标点数选档；自动转手动沿用当前自动桶；手动锁定后范围变化只提示 |
+| `bucketMode` / `manualBucketSec` | 场景 reducer | 是 | 自动按目标点数选档；自动模式下直接改桶宽即转手动并沿用新值；手动锁定后范围变化只提示 |
 | `visibleProbes` / `viewMode` | 传感器 reducer | 是 | `< 2` 条可见系列时强制合并并禁用分屏 |
 | `visibleStatuses` / `showP95` / `viewMode` | 请求日志 reducer | 是 | 图例与控制共用一份状态；分图/合图/柱状是结构化视图；至少保留一个状态类 |
 | `paused` | 场景 reducer | 否 | 暂停只冻结展示，后台引擎继续推进 |
@@ -136,6 +136,7 @@ flowchart LR
 - 「柱状」：状态堆叠柱共享一个请求数轴，适合看构成；柱状不是默认视图。
 - 三种视图的切换属于结构性变化，图表容器用 `key` 重建，避免 `setOption` 合并出旧轴/空 grid；没有系列的空 grid/xAxis 不要保留。
 - 分图高度随可见状态数和 P95 显隐变化；窄屏优先分图，保证每张小图有足够的绘图宽度。
+- 只在分图模式生效的控件（如单文件参考稿的「分图X轴」）随分图显隐；合图下不常驻可点无效果，隐藏时保留开关状态。
 
 ### 缩放与暂停
 

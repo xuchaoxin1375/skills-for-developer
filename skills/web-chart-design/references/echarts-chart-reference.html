@@ -32,9 +32,9 @@
     自定义时长;精确页签保留起止草稿,点「应用区间」才生效并按桶边界回写端点。
     切换页签只改编辑态,不自动应用;相对预设点选即应用。桶宽用标准档下拉,
     不能细于源分辨率。
-    聚合粒度控件在自动模式只读回显当前桶(如「30 秒/桶」),手动模式换成下拉并
-    标明锁定;旁边同时显示桶数与目标。实时网页采集的桶宽不能大于窗口;超出
-    渲染预算时拒绝并说明原因,不静默降采样。
+    聚合粒度控件在自动模式也用可编辑下拉回显当前桶(如「30 秒/桶」),改值即
+    转手动并标明锁定;旁边同时显示桶数与目标。实时网页采集的桶宽不能大于
+    窗口;超出渲染预算时拒绝并说明原因,不静默降采样。
 
 【控件按场景显隐】
   · 商业营收:时间窗口/日期区间、分图、图线样式、波动、滚轮;无采集频率、无聚合粒度。
@@ -49,7 +49,8 @@
     仅 1 条可见系列时分图/合图停用并说明,当前视图保持不变。
   · 合图:同单位系列共享轴,不同单位各自独立轴;隐藏系列时同步收起对应轴。
   · 图例、常驻胶囊区、「全部/反选」共用同一选中状态;隐藏系列可随时找回。
-  · 只剩一张分图时跨满整行,不留半屏空白;分图X轴开关就地更新,不重建图表。
+  · 只剩一张分图时跨满整行,不留半屏空白;分图X轴开关只在分图模式出现,
+    就地更新,不重建图表;隐藏时保留开关状态。
 
 【聚合与数据模拟】
   · 商业营收:按天随机波动,偶发大幅跳变;历史区间从基准快照重建。
@@ -1405,7 +1406,8 @@
                                 class="w-24 accent-indigo-600">
                             <span id="lineWidthVal" class="text-slate-500 w-6">1</span>
                         </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer select-none" title="开启后每个分图各自显示横坐标刻度">
+                        <label id="miniXLabel" class="flex items-center gap-1.5 cursor-pointer select-none"
+                            style="display:none" title="仅分图模式可调；开启后每个分图各自显示横坐标刻度">
                             <input type="checkbox" id="chkMiniX" class="w-4 h-4 accent-indigo-600">
                             <span class="text-slate-600">分图X轴</span>
                         </label>
@@ -1481,7 +1483,7 @@
                                 <div id="bucketModeGroup"
                                     class="flex items-center bg-slate-100 rounded-lg border border-slate-200"
                                     role="group" aria-label="聚合粒度模式" aria-describedby="bucketHint"
-                                    title="自动按观察窗口与目标点数选标准档位；手动锁定桶宽，范围变化不自动改">
+                                    title="自动按观察窗口与目标点数选标准档位；直接改桶宽会转为手动锁定，范围变化不再自动改">
                                     <button type="button" id="bucketAuto" onclick="setBucketMode('auto')" aria-pressed="true"
                                         class="text-[11px] font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-300">自动</button>
                                     <button type="button" id="bucketManual" onclick="setBucketMode('manual')" aria-pressed="false"
@@ -1491,14 +1493,10 @@
                             <span class="bucket-divider" aria-hidden="true"></span>
                             <div class="bucket-item">
                                 <span class="bucket-label">桶宽</span>
-                                <span id="bucketAutoValue"
-                                    title="自动模式按选中范围与图表宽度选择标准桶宽"
-                                    class="inline-flex h-[30px] items-center rounded-lg border border-dashed border-indigo-200 bg-indigo-50/60 px-2.5">
-                                    <span id="bucketAutoText" class="text-[11px] font-semibold text-slate-700 tabular-nums"></span>
-                                </span>
                                 <select id="bucketSelect" onchange="setManualBucket(parseFloat(this.value))"
-                                    aria-label="手动选择聚合桶宽" aria-describedby="bucketHint"
-                                    class="hidden bg-white border border-slate-300 rounded-lg text-[11px] text-slate-700 outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-300">
+                                    aria-label="选择聚合桶宽" aria-describedby="bucketHint"
+                                    title="自动模式下修改桶宽会立即切换为手动锁定"
+                                    class="bg-white border border-slate-300 rounded-lg text-[11px] text-slate-700 outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-300">
                                 </select>
                             </div>
                             <span class="bucket-divider" aria-hidden="true"></span>
@@ -1777,7 +1775,7 @@
                             </div>
                             <ul class="text-xs leading-6 text-slate-500 space-y-1.5">
                                 <li class="flex gap-2"><span
-                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>折线/曲线、线宽、节点、分图X轴、每系列波动;设置自动保存,刷新后恢复。演示注入不持久化。</span>
+                                        class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>折线/曲线、线宽、节点、分图模式下的分图X轴、每系列波动;设置自动保存,刷新后恢复。演示注入不持久化。</span>
                                 </li>
                                 <li class="flex gap-2"><span
                                         class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0 mt-2"></span><span>所有数据为模拟数据;传感器安全区间 2–8 ℃,网页采集状态计数与耗时/队列用于演示图表交互,不代表真实服务。</span></li>
@@ -3344,6 +3342,18 @@
             }
         }
 
+        // 分图X轴只在分图模式有意义:随布局显隐,隐藏时保留用户选择
+        function syncMiniXVisibility(isSplit) {
+            const label = document.getElementById('miniXLabel');
+            if (!label) return;
+            const show = typeof isSplit === 'boolean' ? isSplit : splitView;
+            if (!show && label.contains(document.activeElement)) {
+                const splitToggle = document.getElementById('chkSplit');
+                if (splitToggle && !splitToggle.disabled) splitToggle.focus();
+            }
+            label.style.display = show ? '' : 'none';
+        }
+
         // 2.5 联动:一条可见曲线一条可见轴;系列关闭后对应轴隐藏并紧凑重排
         function syncAxisVisibility() {
             const isMobile = window.innerWidth <= 768;
@@ -4551,8 +4561,6 @@
             }
             const modeGroup = document.getElementById('bucketModeGroup');
             const select = document.getElementById('bucketSelect');
-            const autoValue = document.getElementById('bucketAutoValue');
-            const autoText = document.getElementById('bucketAutoText');
             const countEl = document.getElementById('bucketCount');
             const targetEl = document.getElementById('bucketTarget');
             const hint = document.getElementById('bucketHint');
@@ -4561,7 +4569,6 @@
             const liveFill = document.getElementById('bucketLiveFill');
             const liveText = document.getElementById('bucketLiveText');
             if (modeGroup) modeGroup.classList.remove('hidden');
-            if (select) select.classList.remove('hidden');
             syncBucketModeButtons();
             const source = sourceIntervalSec();
             // 网页采集实时的桶宽不能超过窗口;更粗的桶只会在整段窗口里留下 1 点
@@ -4570,7 +4577,6 @@
                 manualBucketSec = Math.max(source, snapBucketSec(manualBucketSec));
             }
             if (select) {
-                select.classList.toggle('hidden', bucketMode !== 'manual');
                 select.querySelectorAll('option').forEach(o => {
                     const v = parseFloat(o.value);
                     o.disabled = v < source - 1e-9
@@ -4582,13 +4588,11 @@
             const target = bucketTargetPoints();
             const samples = bucketSampleCount(activeBucketSec);
             const manualSamples = bucketSampleCount(manualBucketSec);
-            if (autoValue) autoValue.style.display = bucketMode === 'auto' ? 'inline-flex' : 'none';
-            if (autoText) autoText.textContent = bucketLabel(activeBucketSec) + '/桶';
             if (countEl) countEl.textContent = String(n);
             if (targetEl) targetEl.textContent = '目标约 ' + target + ' 桶';
             if (hint) {
                 if (bucketMode === 'auto') {
-                    hint.textContent = '随选中范围自动调整';
+                    hint.textContent = '随选中范围自动调整 · 改桶宽即转手动';
                     if (samples > 1) {
                         hint.textContent += isCrawl()
                             ? ' · 每桶 ' + samples + ' 个 1 秒样本'
@@ -4635,7 +4639,8 @@
                     }
                 }
             }
-            if (select && bucketMode === 'manual') select.value = String(manualBucketSec);
+            // 自动模式也在同一控件回显当前桶;用户改值后 setManualBucket 立即切到手动
+            if (select) select.value = String(bucketMode === 'manual' ? manualBucketSec : activeBucketSec);
             if (warn) {
                 warn.textContent = n > 300
                     ? '当前 ' + n + ' 个桶，超过 300 个桶的交互预警；' +
@@ -4671,12 +4676,14 @@
             if (!((isSensor() && customRangeActive) || isCrawl())) return;
             clearRangeHint();
             const next = snapBucketSec(sec);
+            // 自动模式下改桶宽:先记住控件当前显示值,校验失败时回到它,而不是旧的手动值
+            const fallback = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
             // 网页采集实时:桶宽大于窗口时整段只有 1 点,拒绝并保留原值
             if (!customRangeActive) {
                 const liveDuration = windowDurationSec();
                 if (next > liveDuration + 1e-9) {
                     const sel = document.getElementById('bucketSelect');
-                    if (sel) sel.value = String(manualBucketSec);
+                    if (sel) sel.value = String(fallback);
                     showRangeHint('聚合桶宽不能大于实时窗口 ' + collectIntervalLabel(liveDuration) + '；请缩小桶宽或增大窗口');
                     return;
                 }
@@ -4694,7 +4701,7 @@
                 const need = Math.ceil((endMs - startMs) / 1000 / next);
                 if (need > MAX_RENDER_POINTS) {
                     const sel = document.getElementById('bucketSelect');
-                    if (sel) sel.value = String(manualBucketSec);
+                    if (sel) sel.value = String(fallback);
                     showRangeHint('当前范围按 ' + bucketLabel(next) + '/桶需要 ' + need + ' 个桶，超出演示上限 ' + MAX_RENDER_POINTS + '；请选择更粗的桶宽');
                     return;
                 }
@@ -5787,6 +5794,7 @@
 
         function applyLayout() {
             const split = shouldSplit();
+            syncMiniXVisibility(split);
             if (split === splitView) {
                 syncChartViewport();
                 return;

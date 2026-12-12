@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useMemo } from 'react';
 import { bucketLabel, formatInt, type BucketMode } from '../lib/time';
 import { SegmentedControl } from './SegmentedControl';
 import { TimeValueControl } from './TimeValueControl';
@@ -33,15 +33,21 @@ export function BucketControl({
   maxBucketSec?: number;
 }) {
   const options = useMemo(() => {
-    const values = new Set([...optionsSec, manualBucketSec]);
+    const values = new Set([...optionsSec, manualBucketSec, bucketSec]);
     return [...values]
       .filter((value) => Number.isFinite(value) && value > 0)
       .sort((a, b) => a - b);
-  }, [optionsSec, manualBucketSec]);
+  }, [optionsSec, manualBucketSec, bucketSec]);
 
-  const autoHintId = useId();
   const tooMany = pointCount > 300;
   const overBudget = pointCount > maxPoints;
+
+  // 自动模式下只有真正改了桶宽才转手动；只切单位、数值不变时保持自动
+  const handleManualChange = (sec: number) => {
+    if (mode === 'auto' && sec === bucketSec) return null;
+    const message = onManualChange(sec);
+    return typeof message === 'string' ? message : null;
+  };
 
   return (
     <div className={disabled ? 'opacity-50' : undefined}>
@@ -68,75 +74,55 @@ export function BucketControl({
           disabled={disabled}
         />
 
-        {mode === 'manual' ? (
-          allowCustom ? (
-            <TimeValueControl
-              label="桶宽"
-              valueSec={manualBucketSec}
-              onChange={(sec) => {
-                const message = onManualChange(sec);
-                return typeof message === 'string' ? message : null;
-              }}
-              minSec={minBucketSec ?? Math.min(...optionsSec, manualBucketSec)}
-              maxSec={maxBucketSec ?? Math.max(...optionsSec, manualBucketSec)}
-              presets={options.map((value) => ({
-                sec: value,
-                label: bucketLabel(value),
-              }))}
-              ariaLabel="聚合桶宽"
-              hintSuffix="手动锁定"
-              disabled={disabled}
-            />
-          ) : (
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="whitespace-nowrap text-[11px] font-medium text-slate-500">
-                  桶宽
-                </span>
-                <select
-                  aria-label="聚合桶宽"
-                  value={manualBucketSec}
-                  disabled={disabled}
-                  onChange={(event) =>
-                    onManualChange(Number(event.target.value))
-                  }
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed"
-                >
-                  {options.map((value) => (
-                    <option key={value} value={value}>
-                      {bucketLabel(value)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <span className="text-[10px] text-slate-500">
-                手动锁定，不随区间变化
-              </span>
-            </div>
-          )
+        {allowCustom ? (
+          <TimeValueControl
+            label="桶宽"
+            valueSec={mode === 'manual' ? manualBucketSec : bucketSec}
+            onChange={handleManualChange}
+            minSec={
+              minBucketSec ?? Math.min(...optionsSec, manualBucketSec, bucketSec)
+            }
+            maxSec={
+              maxBucketSec ?? Math.max(...optionsSec, manualBucketSec, bucketSec)
+            }
+            presets={options.map((value) => ({
+              sec: value,
+              label: bucketLabel(value),
+            }))}
+            ariaLabel="聚合桶宽"
+            hintSuffix={
+              mode === 'manual'
+                ? '手动锁定'
+                : '随选中范围自动调整 · 改值即转手动'
+            }
+            disabled={disabled}
+          />
         ) : (
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="whitespace-nowrap text-[11px] font-medium text-slate-500">
                 桶宽
               </span>
-              <output
-                aria-live="polite"
-                aria-atomic="true"
-                aria-describedby={autoHintId}
-                title="自动模式按选中区间与图表宽度选择标准桶宽"
-                className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-dashed border-indigo-200 bg-indigo-50/60 px-2.5"
+              <select
+                aria-label="聚合桶宽"
+                value={mode === 'manual' ? manualBucketSec : bucketSec}
+                disabled={disabled}
+                onChange={(event) =>
+                  handleManualChange(Number(event.target.value))
+                }
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed"
               >
-                <span className="text-[11px] font-semibold text-slate-700 tabular-nums">
-                  {bucketLabel(bucketSec)}
-                </span>
-                <span className="text-[10px] font-medium text-indigo-600">
-                  自动
-                </span>
-              </output>
+                {options.map((value) => (
+                  <option key={value} value={value}>
+                    {bucketLabel(value)}
+                  </option>
+                ))}
+              </select>
             </div>
-            <span id={autoHintId} className="text-[10px] text-slate-500">
-              随选中范围自动调整
+            <span className="text-[10px] text-slate-500">
+              {mode === 'manual'
+                ? '手动锁定，不随区间变化'
+                : '随选中范围自动调整 · 改值即转手动'}
             </span>
           </div>
         )}
