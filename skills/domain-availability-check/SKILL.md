@@ -13,7 +13,7 @@ description: >
 
 输入是一批待判断的域名（通常是生成的候选名），产出每个域名的“可注册 / 已注册 / 未知”结论与依据。只回答当前能否注册，不承担注册商下单、WHOIS 详情抓取或 DNS 解析检查。
 
-不在本 skill：网络选路与代理体检按 [network-access](../network-access/SKILL.md)；脚本结构与参数规范按 [scripting-best-practices](../scripting-best-practices/SKILL.md)；电商或网页批量采集按 [product-crawl-workflow](../product-crawl-workflow/SKILL.md)。
+不在本 skill：域名派生与后缀分配按 [domain-derivation](../domain-derivation/SKILL.md)；网络选路与代理体检按 [network-access](../network-access/SKILL.md)；脚本结构与参数规范按 [scripting-best-practices](../scripting-best-practices/SKILL.md)；电商或网页批量采集按 [product-crawl-workflow](../product-crawl-workflow/SKILL.md)。
 
 ## 判定口径
 
