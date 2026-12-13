@@ -1,5 +1,7 @@
 # 转换配方与命令
 
+以下手工配方用于解释、定制和排障；重复执行优先用 [scripts/table_convert.py](../scripts/table_convert.py)，`--help` 是参数契约。
+
 以下示例默认 Python 3.10+。`openpyxl` 不是本 skill 的硬依赖；需要处理 XLSX 而本机没有时，先在隔离环境安装：
 
 ```bash

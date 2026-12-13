@@ -49,11 +49,54 @@ description: >
 
 可直接照抄的探测、转换与对账代码见 [recipes](references/recipes.md)。
 
+## 配套 CLI
+
+[`scripts/table_convert.py`](scripts/table_convert.py) 把常用路径做成子命令，适合重复执行；XLSX 读写需要 `openpyxl`。从仓库根目录运行：
+
+```bash
+python -X utf8 skills/csv-excel-conversion/scripts/table_convert.py --help
+python -X utf8 skills/csv-excel-conversion/scripts/table_convert.py inspect input.xlsx
+python -X utf8 skills/csv-excel-conversion/scripts/table_convert.py to-csv input.xlsx -o out
+python -X utf8 skills/csv-excel-conversion/scripts/table_convert.py to-xlsx input.csv -o out.xlsx
+python -X utf8 skills/csv-excel-conversion/scripts/table_convert.py to-md input.xlsx -o out.md
+python -X utf8 skills/csv-excel-conversion/scripts/table_convert.py to-jsonl input.csv -o out.jsonl
+```
+
+没有安装 `openpyxl` 时，可用脚本头部的 PEP 723 声明让 uv 准备依赖：
+
+```bash
+uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv input.xlsx -o out
+```
+
+| 子命令 | 作用 | 常用选项 |
+| --- | --- | --- |
+| `inspect` | 查看编码、分隔符、sheet、合并单元格、公式样本 | `--json`、`--quick`、`--sheet`、`--sample-rows`、`--scan-rows` |
+| `to-csv` | XLSX/XLSM → 每个 sheet 一个 CSV/TSV | `-o DIR`、`--sheet`、`--fill-merged`、`--keep-blank-rows`、`--guard-formulas`、`--output-encoding`、`-d`、`--line-ending` |
+| `to-xlsx` | CSV/TSV → XLSX；默认全文本，`--schema` 时按列类型 | `-o FILE`、`--schema`、`--sheet-name`、`--input-encoding`、`-d` |
+| `to-md` | XLSX/CSV → Markdown 表格 | `-o FILE`、`--sheet`、`--max-rows`、`--max-cols`、`--keep-blank-rows` |
+| `to-jsonl` | CSV/TSV → JSONL | `-o FILE`、`--schema`、`--input-encoding`、`-d` |
+
+所有写入命令都支持 `-f/--force`（覆盖已存在输出）和 `--dry-run`（只打印计划）；默认不覆盖。`to-csv` 默认导出全部 sheet、UTF-8 BOM、CRLF；`to-xlsx` 在没有 schema 时把所有单元格写成文本，保留长 ID 和前导零。`to-csv --guard-formulas` 会给以 `= + - @` 等开头的文本前置 `'`，用于电子表格消费，代价是改变原始文本。
+
+`--schema` 是列名到类型的 JSON 对象，类型可用 `text`、`int`、`float`、`date`、`datetime`、`bool`。把对象保存为文件后传给 `--schema`：
+
+```json
+{
+  "序号": "int",
+  "编码": "text",
+  "日期": "datetime",
+  "金额": "float",
+  "备注": "text"
+}
+```
+
+脚本按路径调用，不自动安装全局命令；如需全局入口，可另行包装。
+
 ## 工具选择
 
 | 场景 | 默认 | 说明 |
 | --- | --- | --- |
-| XLSX/XLSM 与 CSV/TSV 互转，需要控制类型与结构 | Python `openpyxl` + 标准库 `csv` | 跨平台、行为明确；大文件用 `read_only` / `write_only` |
+| XLSX/XLSM 与 CSV/TSV 互转，需要控制类型与结构 | Python `openpyxl` + 标准库 `csv`，或本 skill 的 `scripts/table_convert.py` | 跨平台、行为明确；大文件用 `read_only` / `write_only` |
 | 已有 pandas 分析链路，或需要批量连接、过滤 | `pandas` | 显式设置 `dtype`、`encoding`、`keep_default_na`；不要让它推断 ID 与日期 |
 | 旧 `.xls`、ODS，或需要较高格式保真与公式重算 | LibreOffice headless | `openpyxl` 不支持 `.xls`；CSV 多 sheet 与公式重算要单独核对 |
 | XLSX → Markdown 供人或 LLM 阅读 | MarkItDown | 只用于阅读，不承担往返转换；复杂合并与样式会降级 |
