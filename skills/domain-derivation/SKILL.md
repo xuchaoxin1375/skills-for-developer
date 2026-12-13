@@ -13,7 +13,7 @@ description: >
 
 输入一批 `example.com` 形式的域名，产出 `exampleplus.com`、`example-plus.com` 等候选名；原文件不动，结果写新文件。只负责命名规则与表格加工：可注册性按 [domain-availability-check](../domain-availability-check/SKILL.md) 查询，商标与法律风险不在本 skill，生成成功也不代表能注册或能使用。
 
-不在本 skill：脚本参数、日志与错误码规范按 [scripting-best-practices](../scripting-best-practices/SKILL.md)；代理与网络选路按 [network-access](../network-access/SKILL.md)。
+不在本 skill：脚本参数、日志与错误码规范按 [scripting-best-practices](../scripting-best-practices/SKILL.md)；代理与网络选路按 [network-access](../network-access/SKILL.md)；通用 CSV/XLSX 编码、转换与验收规则按 [csv-excel-conversion](../csv-excel-conversion/SKILL.md)，本 skill 只维护域名派生的字段、分配与合并口径。
 
 ## 派生规则
 
