@@ -1,7 +1,7 @@
 ---
 name: domain-availability-check
 description: >
-  批量判断域名是否可注册（可用性）：RDAP 权威查询、404/200 判据、WHOIS 与注册商批量 API 回退、
+  批量判断域名是否可注册（可用性）：RDAP 权威查询、404/200 判据、WHOIS 43、第三方 WHOIS 代理与注册商批量 API 回退、
   并发限流与代理线路、缓存续跑与结果验收。用于生成候选域名后验证、批量查一批域名能否注册、
   评估各方案的速度与可信度、排查“可注册却报已注册”或大量查询超时；不用于查询注册人/到期信息、
   DNS 解析状态或注册下单。
@@ -32,18 +32,42 @@ description: >
 | --- | --- | --- | --- |
 | RDAP（注册局 HTTPS） | 高 | 单请求约 0.3–1.5 秒，并发 8–16 可到每秒数个到十几个 | 首选，gTLD 基本都支持 |
 | WHOIS 43 端口 | 高（文本解析） | 慢、限流严、易超时 | RDAP 不可用时的回退 |
+| 第三方 WHOIS 批量页（如 West.cn） | 中（取决于 WHOIS 后端与解析） | 页面约 5 并发、6–8 个/秒 | `.com` 等轻量补充；部分 ccTLD 字段缺失，需回退 RDAP |
 | 注册商批量 API | 高 | 单次可查数十个，需要密钥与额度 | 有账号且量大 |
 | DNS 预筛 | 低 | 很快 | 只能排除明显已注册的域名；无 NS 不代表可注册 |
 | 第三方跳转或在线查询站 | 中低 | 视站点，常是估算或缓存 | 少量、可接受误差 |
 
 RDAP 入口是 IANA bootstrap（`https://data.iana.org/rdap/dns.json`）：按 TLD 找到 base URL，再请求 `{base}/domain/{name}`，请求头带 `Accept: application/rdap+json`。
 
+## 自带脚本
+
+[`scripts/check_domains.py`](scripts/check_domains.py) 是零第三方依赖的 RDAP 批查脚本：读取每行一个域名的文本，输出 CSV 或 JSON；404 记可注册、200 记已注册、其他响应记未知。
+
+```bash
+python scripts/check_domains.py domains.txt -o result.csv
+python scripts/check_domains.py domains.txt -o result.json --concurrency 8
+python scripts/check_domains.py domains.txt -o result.csv --proxy http://127.0.0.1:PORT
+python scripts/check_domains.py - -o result.csv < domains.txt
+```
+
+默认并发 8、超时 10 秒、重试 2 次；直连注册局不稳时加 `--proxy`。脚本只查 RDAP，不包含 West.cn 的未公开接口；不内置结果缓存，中断后把已完成且确定的行从输入剔除再跑。
+
+## 临时网页查询
+
+不想跑脚本时，用浏览器打开以下页面；只适合临时、小批量核对可用性：
+
+- `https://whois.west.cn/batch`：批量输入，每行一个，页面标注单次最多 20,000 个。实测 50 个约 5–7 秒；`.com`、`.io` 解析较好，`.co.uk`、`.de`、`.fr` 的注册商/状态常为 `--`。
+- `https://whois.west.cn/`：同一服务的单页入口，也支持批量粘贴。
+- `https://www.west.cn/main/whois.asp` 不是 WHOIS 查询页，打开是域名注册首页；不要把它当批量入口。
+
+网页结果里 `--`、空字段和缓存结果都按未知处理：`--` 可能是未解析、不支持或查询失败。已注册记录带 `cachetm`，可能是数天前的缓存；重要候选再用 RDAP 复测。浏览器控制不是必需——页面本身是逐域名 XHR，脚本可按页面同等并发复用同源 JSON 接口，但接口未公开，先看站点条款，不要放大并发或跑满 2 万个。实测细节见 [第三方批量 WHOIS 页面](references/westcn-batch.md)。
+
 ## 最短路径
 
 1. 先用 20 个样本试跑，确认线路与单请求耗时，再跑全量。
 2. 并发 8–16 起步；失败按指数退避重试，429 先遵守 `Retry-After`。
 3. 只缓存确定性结论（可注册／已注册），失败不缓存；记录查询时间，便于过期重查。
-4. 输出至少包含：域名、结论、HTTP 状态码、注册状态明细、查询时间、错误原因。
+4. 输出至少包含：域名、结论、判定来源、HTTP 状态码、注册状态明细、查询/缓存时间、错误原因。
 5. 抽样 5–8 个用独立请求复测，再交付。
 
 ## 性能与稳定性
@@ -64,7 +88,7 @@ RDAP 入口是 IANA bootstrap（`https://data.iana.org/rdap/dns.json`）：按 T
 
 - 结论分布与抽样复测一致；失败数为 0，或逐条写明原因与重试次数。
 - 已注册项带注册状态，能区分正常注册与 clientHold 等暂停状态。
-- 交付写明查询时间与判定来源（RDAP／WHOIS／API），并提示保留词与溢价需在注册商处最终确认。
+- 交付写明查询时间与判定来源（RDAP／WHOIS／第三方代理／API），第三方结果附缓存时间；保留词与溢价需在注册商处最终确认。
 
 ## 自检
 
@@ -73,4 +97,6 @@ RDAP 入口是 IANA bootstrap（`https://data.iana.org/rdap/dns.json`）：按 T
 - [ ] 代理与直连用同一目标对比过，不是凭配置判断？
 - [ ] 错误分支没有无界读取响应体？
 - [ ] 缓存只存确定性结论，并记录查询时间？
+- [ ] 第三方 WHOIS 页面的 `--`、空字段与缓存结果没有被当成可注册，也没有把“单次上限”当吞吐量？
+- [ ] 自带脚本先在 20 个样本上跑通，CSV/JSON 字段与退出码符合预期？
 - [ ] 抽样复测通过，交付写明时间与来源？
