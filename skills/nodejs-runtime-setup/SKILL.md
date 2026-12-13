@@ -1,18 +1,18 @@
 ---
 name: nodejs-runtime-setup
 description: >
-  Windows、Linux、macOS 上安装 Node.js 运行时、切换版本与安装 pnpm 的选型与验收。
+  Windows、Linux、macOS 上安装 Node.js 运行时、切换版本与安装 pnpm 的选型与验收；
+  也用于项目安装依赖前确认包管理器（packageManager、engines、锁文件、npm/pnpm/Corepack），以及 pnpm 缺失、PATH 冲突、符号链接权限、Corepack 随 Node 25 移除后的 pnpm 安装、EPERM 与全局 bin 排障。
   按单版本、多版本、团队锁版本三类场景给出默认方案（官方安装器与 winget、fnm、nvm-windows、Volta），
-  说明国内网络下二进制镜像、registry 与独立下载的边界，以及各方式的失败模式与回退；
-  覆盖 PATH 冲突、符号链接权限、Corepack 随 Node 25 移除后的 pnpm 安装、EPERM 与全局 bin 排障。
-  项目依赖安装与镜像选路归 network-access，本机环境盘点归 resource-inventory。
+  说明国内网络下二进制镜像、registry 与独立下载的边界，以及各方式的失败模式与回退。
+  项目依赖从哪里下载、镜像与代理选路归 network-access，本机环境盘点归 resource-inventory。
 ---
 
 # Node.js 运行时与 pnpm 安装
 
 ## 适用范围
 
-安装或更换 Node.js 运行时、在多个版本间切换、安装 pnpm 时加载。产出是**一套明确的安装方式与可验证的验收结果**，不是命令清单；命令按需读[平台安装命令](references/install-commands.md)。
+安装或更换 Node.js 运行时、在多个版本间切换、安装 pnpm 时加载。项目准备安装依赖或选择包管理器时，也先按本 skill 的探测步骤确认 `packageManager`、`engines` 与锁文件。产出是**一套明确的安装方式与可验证的验收结果**，不是命令清单；命令按需读[平台安装命令](references/install-commands.md)。
 
 不在本 skill：
 
@@ -23,7 +23,7 @@ description: >
 
 ## 最短执行路径
 
-1. **先探测再装**：看 `node -v`、`npm -v`、`pnpm -v` 与 PATH 优先级（Windows `where.exe node`，*nix `command -v node`），再读项目的 `package.json`（`engines`、`packageManager`）与锁文件。已有项目沿用现有工具链，不为“统一”重装。
+1. **先探测再装**：看 `node -v`、`npm -v`、`pnpm -v` 与 PATH 优先级（Windows `where.exe node`，*nix `command -v node`），再读项目的 `package.json`（`engines`、`packageManager`）与锁文件。已有项目沿用现有工具链，不为“统一”重装；项目声明 pnpm 但本机缺失时，先说明并推荐安装 pnpm，不默认改用 npm。
 2. **按场景选一套**：从场景表取默认方案。机器上已存在多种安装时，先决定保留哪一套，不叠加。
 3. **安装**：按[平台安装命令](references/install-commands.md)执行；改 PATH、装全局包、动系统策略前先说明影响。
 4. **验收**：跑验收清单。失败项按“可靠性与失败模式”定位，不重复安装。

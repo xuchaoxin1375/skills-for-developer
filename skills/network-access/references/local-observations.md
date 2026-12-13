@@ -433,3 +433,20 @@ pip/uv/npm/pnpm/Yarn 与 Playwright 相关官方页面经本地代理读取并�
 - 这是远程提取服务：不经过本机回环代理，URL 会交给 Tavily；登录态、内网与带会话参数的链接不上传。
 - 2026-10-10 记录中的 401 是当时 OAuth 会话刷新失败；本次重新登录后可用，旧记录不代表当前认证状态。
 - 未验证：大页、JS 重页面、批量 20 URL、额度与计费；使用前按账户额度确认。
+
+## 2026-12-11 npm view 慢的归因
+
+执行环境：国内 Windows PowerShell；Node 24.14.1 / npm 11.19.1；用户级 `.npmrc` 为 `registry=https://registry.npmmirror.com`；`HTTP_PROXY`/`HTTPS_PROXY` 指向 `http://localhost:<port>`（本地代理客户端），系统代理指向 `<port>`（另一客户端）但未启用。目标包 `react`。
+
+| 场景 | 耗时 |
+| --- | --- |
+| `npm view react version`（npmmirror，缓存热 / 冷缓存） | 0.51–0.53 s / 0.94 s |
+| `npm view react version --offline` | 0.45 s |
+| 强制 npmjs 直连（冷缓存） | 2.6 s |
+| 强制 npmjs 经环境变量代理（冷缓存） | 45.1 s |
+| npmjs + `--noproxy registry.npmjs.org`（冷缓存） | 2.5 s |
+| curl 获取完整 packument：npmmirror / npmjs | 6.98 MB / 7.21 MB |
+
+- 慢的是 npmjs 经该本地代理出口，不是 npmmirror；同一时段 npmjs 直连正常，curl 经该代理 15 秒只取回 1.37/7.21 MB。
+- `npm view` 取完整 packument，只取一个字段也要下载整包元数据；npmmirror 的 DNS 解析偶发 1.2–1.6 秒，冷启动叠加后约 1–2 秒，缓存热后约 0.5 秒。
+- 未验证：其他包与大版本、跨日稳定性、其他代理节点、Linux/macOS、项目级 `.npmrc` 与锁文件固定源。
