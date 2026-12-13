@@ -49,6 +49,18 @@ description: >
 
 可直接照抄的探测、转换与对账代码见 [recipes](references/recipes.md)。
 
+## 补列与改既有工作簿
+
+给已有工作簿补列、按映射填值或改单元格时，先定输出形态：
+
+- 出新表且样式不重要：pandas 读入、计算、写出新文件，源文件不动。
+- 保留原表：pandas 读到的公式列是缓存值，不是公式；只负责算值，openpyxl 只写目标单元格。不要用 `df.to_excel` 覆盖原文件，它会用值重建工作表，公式、超链接、样式和列宽都会丢失。
+- 需要保留公式缓存值、厂商扩展或宏：不要整本重写；只改目标单元格的 XML，或改后在 Excel/WPS 中重算并复核。
+- 补列前确认口径：填对应值、填序号/排名，还是按顺序重排行；按列名不能可靠判断。
+- 原地修改前备份；输出后核对源文件未被改动。
+
+按映射补列的代码与校验见 [recipes](references/recipes.md#按映射补一列)。
+
 ## 配套 CLI
 
 [`scripts/table_convert.py`](scripts/table_convert.py) 把常用路径做成子命令，适合重复执行；XLSX 读写需要 `openpyxl`。从仓库根目录运行：
@@ -160,7 +172,7 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 
 - 逐 sheet 对账：源有效行/列数 = 输出行/列数 + 被跳过、截断或合并的计数（新增列单独计）；每个差额有原因。
 - 关键列做摘要：行数、非空数、唯一值数、求和或校验和；ID 列抽查前导零和长度。
-- 用独立读取路径复核：`openpyxl` 写的用 pandas、LibreOffice 或目标应用读一遍；CSV 用标准库与目标应用各读一次。
+- 用独立读取路径复核：`openpyxl`/pandas 写的用 LibreOffice、Excel/WPS 或直接核对 XML；pandas 的 xlsx 引擎默认也是 openpyxl，不能互证。CSV 用标准库与目标应用各读一次。
 - 面向 Excel/WPS 时实际打开输出，检查中文、日期、长数字、换行和列数；不要只看文件生成成功。
 - 往返对比按解析值而不是字节：CSV → XLSX → CSV 的引号、换行和浮点表示可能变化。
 - 记录未验证项：公式重算、宏、图表、外部链接、打印样式等不可能由 CSV 承载的内容。
@@ -175,10 +187,13 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 - [ ] 长 ID、前导零、日期、金额没有被自动类型推断改坏？
 - [ ] 导出给电子表格的文本做了公式注入防护，或明确说明由消费端负责？
 - [ ] 输出未覆盖源文件，失败没有留下半成品？
+- [ ] 补列/改既有工作簿时，先确认新表还是改原表，且没有用 `to_excel` 覆盖原表？
+- [ ] 映射列检查过键唯一、未匹配数和写后逐行结果？
+- [ ] 空列/`Unnamed` 列在删除前确认过全空且无表头？
 - [ ] 缺失输入、空文件、空表分别记录，没有被折成空表继续？
 - [ ] 用独立读取路径和实际目标应用验收过，差额有解释？
 
 ## 按需参考
 
-- [recipes](references/recipes.md)：探测、XLSX ↔ CSV、CSV → XLSX（全文本/显式类型）、XLSX → Markdown、CSV → JSONL、`.xls` 转换、编码与分隔符探测、大数据写法、验收对账。
-- [pitfalls](references/pitfalls.md)：乱码、长数字、日期、公式、合并单元格、多 sheet、pandas 读写、CSV 注入、Excel 上限、LibreOffice 与 MarkItDown 边界等故障的症状、原因与处理。
+- [recipes](references/recipes.md)：探测、XLSX ↔ CSV、CSV → XLSX（全文本/显式类型）、按映射补列、XLSX → Markdown、CSV → JSONL、`.xls` 转换、编码与分隔符探测、大数据写法、验收对账。
+- [pitfalls](references/pitfalls.md)：乱码、长数字、日期、公式缓存、openpyxl 保存丢缓存、pandas 空列与读写、合并单元格、多 sheet、CSV 注入、Excel 上限、LibreOffice 与 MarkItDown 边界等故障的症状、原因与处理。

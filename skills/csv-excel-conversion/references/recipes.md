@@ -272,6 +272,61 @@ csv_to_xlsx_typed("input.csv", "out.xlsx", SCHEMA)
 - 布尔、百分比、货币、时区需要额外约定；不要依赖 `float`/`datetime` 的默认推断。
 - 解析失败要带行号和列名；不要跳过坏行后继续生成“看起来成功”的文件。
 
+## 按映射补一列
+
+给已有工作簿补列时，先确认输出形态：新表可以丢样式；保留原表时只写目标单元格，不要用 `to_excel` 覆盖。空列要填对应值、序号/排名还是按顺序重排行，也要先确认，不能只凭列名猜。
+
+先检查键唯一和映射完整性，再选择写入方式：
+
+```python
+import pandas as pd
+
+df = pd.read_excel("input.xlsx", sheet_name="Sheet1", dtype=str)
+
+# 左侧空列可能被读成 Unnamed: 0；只删全空且无表头的列
+empty = [
+    c for c in df.columns
+    if str(c).startswith("Unnamed") and df[c].isna().all()
+]
+df = df.drop(columns=empty)
+
+if df["原键列"].duplicated().any():
+    raise ValueError("映射键重复")
+lookup = df.set_index("原键列")["目标值列"]
+if lookup.isna().any():
+    raise ValueError("目标值存在空值")
+
+df["新列"] = df["顺序列"].map(lookup)
+if df["新列"].isna().any():
+    raise ValueError("存在未匹配的键")
+
+df.to_excel("out.xlsx", index=False)  # 新表：不保留原表样式
+```
+
+保留原表时不要用 `to_excel` 覆盖原文件；用 openpyxl 只写目标单元格（沿用上面的 `lookup`）：
+
+```python
+from openpyxl import load_workbook
+
+wb = load_workbook("input.xlsx")
+ws = wb.active
+for row in range(2, ws.max_row + 1):
+    key = ws.cell(row, 5).value      # 顺序列
+    if key not in lookup:
+        raise KeyError(f"第 {row} 行键未映射: {key!r}")
+    ws.cell(row, 6).value = lookup[key]
+wb.calculation.fullCalcOnLoad = True  # Excel/WPS 打开时重算；不补缓存
+wb.save("out.xlsx")  # 与上面的新表二选一
+```
+
+说明：
+
+- `df.to_excel` 从值重建工作簿，不保留公式、超链接、样式和列宽；只适合新表。只写目标列时用 `load_workbook` 打开原文件，保存时其他单元格不会被值替换。
+- `openpyxl` 保存会丢公式缓存值，见 [pitfalls](pitfalls.md#公式与缓存值)；需要缓存值时只改目标单元格的 XML，或改后在 Excel/WPS 中保存一次。
+- 写后逐行核对目标列与键映射，确认无空值、无重复、源文件未被改动。
+- 示例按第 2 行到 `max_row` 遍历；有尾部空行时先确定实际数据末行，避免把空行当未映射键。
+- 键比较按业务约定处理空白、大小写和格式；大小写不敏感的键先归一化再映射。
+
 ## XLSX → Markdown
 
 用于人或 LLM 阅读，不作为数据交换格式。默认每个 sheet 一节、最多 200 行和 40 列，超出会截断并标注。
