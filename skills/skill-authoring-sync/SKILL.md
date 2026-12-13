@@ -109,6 +109,8 @@ skills-for-developer/
 跨机器用 `git push/pull` 同步。改后同步更新 `README.md` 检索表（如语义变化）。
 触发描述改动按 [触发评测](references/trigger-eval.md) 跑最小对照，并同步 description 与 README 行。
 
+**提交前确认**：skill 正文、references、scripts、README 索引及 harness 配置改动，先向用户展示 `git diff`（或变更文件、落点与关键差异），得到明确同意后再 `git add`、`commit`、`push`。全局“任务完成即提交”的默认不适用于 skill 真源；用户只说“提交”但未确认 skill 范围时先问清。
+
 - 推荐：正文改动影响命令、默认行为或完成标准时，按[命中后可用性复核](references/usability-review.md)做一次自审；中大型改动再用独立子代理跑第二轮。触发命中仍以 `trigger-eval.md` 为准。
 - 推荐：触发不准（该加载没加载、或误加载）时，按[触发描述维护](../../docs/skill-authoring-workflow.md#触发描述维护推荐)做一次改前/改后最小对照，再同时改 `description` 与检索表；不靠改正文规则代偿触发。
 - 必须：用户提及 skill 变更/改动时，先定位真源再查改动：在真源内用 `git status --short`、`git log --oneline -N`、`git diff` 核对实体改动，不得以 harness 侧目录时间判定。例：查近期改动先跑状态与差异，再按名加载对应正文。
