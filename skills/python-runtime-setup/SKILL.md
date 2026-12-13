@@ -113,6 +113,7 @@ description: >
 | PEP 668 / 系统 Python 拒绝安装 | 当前解释器是否系统管理 | 新建 venv、`uv tool` 或 pipx；不默认破坏系统保护 |
 | 索引、镜像、代理、构建失败 | 下载链路与构建日志 | 转 [network-access](../network-access/SKILL.md) 的依赖下载与安装分诊 |
 | 工具环境被手工改坏 | `uv tool list`、工具目录 | 重新 `uv tool install`，不要 pip 修补 |
+| `.venv` 存在但找不到本平台的启动解释器（如 Windows 下只有 `bin/`、没有 `Scripts/`） | `.venv` 由其他平台创建 | 用创建它的平台运行，或在当前平台重建环境；不跨平台复用 `.venv` |
 
 更细的诊断命令与平台差异见[排障](references/troubleshooting.md)。
 

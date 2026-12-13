@@ -122,6 +122,12 @@ UTF-8 的 PowerShell）按 UTF-8 解码，错位即乱码——文件读写已�
 反例证据：外层有 `-X utf8` 而内层无，内层 GBK 输出在外层直接 `UnicodeDecodeError`。
 文件内容编码见上一节，不与本条混用。
 
+## HTTP 请求（urllib / requests）
+
+- **单一入口并复用 opener**：把“是否走代理、超时、重试”收进一个 `_http_open(request, timeout)`，业务函数不直接调 `urlopen`；opener 按代理配置缓存（线程本地或按配置键全局缓存），代理变化时重建。配置里有代理开关，不等于请求路径已经使用它。
+- **错误正文有界读取**：确定性结论（如 404 未找到）不读正文；其他 HTTP 错误先看 `Content-Length`，缺失或超过上限（如 64KB）就跳过。代理不结束响应体时，同步读取会把一次请求拖到超时。
+- **代理下的连接复用与首波延迟**：`requests.Session` 经部分代理会报 `SSL: DECRYPTION_FAILED_OR_BAD_RECORD_MAC`，按连接重置重试，必要时回退到每请求新连接，不当证书问题排查；并发第一批明显更慢通常是代理建连开销，用同进程裸请求与业务函数 A/B 计时确认，再改代码。
+
 ## 命名风格（PEP 8）
 
 变量/函数 `snake_case`；常量 `UPPER_SNAKE_CASE`；类 `PascalCase`；文件名 `snake_case.py`。

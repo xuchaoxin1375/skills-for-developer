@@ -131,6 +131,7 @@ python -X utf8 <skill>/scripts/inspect_mihomo.py --json --delay --group PROXY --
 - **市场本地化与固定出口**：同一站点可能按出口 IP、语言或市场路径返回不同价格／币种；抓商品价格时，构建、主机验证和运行期使用同一出口，换出口视为新的市场上下文并重新核对币种，不凭出口国家猜币种。需要按市场固定出口时，用 `select`／`consistent-hashing` 的 listener 或固定节点；`round-robin` 只用于分散请求，不承诺同一 worker 的稳定出口。出口地区用目标站或回显服务的一次请求核验，端口和节点名都不够。相关采集流程见 [product-crawl-workflow](../product-crawl-workflow/SKILL.md)。
 - **按策略隔离时用独立实例**：轮询、目标粘性、会话粘性等策略需要隔离时，用本机的实例管理脚本（示例名 `mihomo_instance.py`，未随本 skill 分发；从零生成模板与实例可参考公开的 [learnProxy](https://github.com/xuchaoxin1375/learnProxy)）或等价的后台进程管理方式分别启动实例，不靠切换 GUI profile。固定出口只在 `consistent-hashing`、`sticky-sessions` 或 `select` 下成立；`round-robin` 实例本来就会按连接轮换，不能承诺同一 worker 始终一个出口。每个实例独立 `-d`/`-f`、mixed-port、external-controller 和 listeners 端口段，可同时运行；同一实例内再用 `listeners` 按国家/worker 分流。正常会话不用 `round-robin` 每请求换 IP；429 持续时可按需切到轮询/LB 出口做有界验证。TUN 只在一个实例开。
 - **证据范围如实说明**：端口开放不证明代理协议或目标可用；代理可达不证明出口能过站点风控。一次失败不能断言全部候选不可用或源站故障，预算不够就报告尚未核验，不穷举补齐结论。
+- **应用自有代理开关要实测**：服务面板或配置文件里的代理开关可能只是存储值，请求代码路径未必使用。用同一目标对比直连与代理的耗时、失败率，或看实际连接，不以配置界面判断是否生效。
 - **镜像保留来源与权限边界**：按资源类型核验，保留官方 URL；不向公共加速站转发私有仓库、凭据或签名链接，不关闭证书校验。GitHub 加速前缀（形如 `https://<加速前缀>/`）是只读通道：只用于 clone/fetch 与文件下载，不向镜像推送，也不为镜像域名配置 Git 凭据（`credential.<url>`）或推送地址；推送与凭据只对原站使用。
 
 ## 按需读取
@@ -168,5 +169,6 @@ python -X utf8 <skill>/scripts/inspect_mihomo.py --json --delay --group PROXY --
 - [ ] 看到 `round-robin` 轮换时，是否按目标是否要求会话一致来评价，而不是一律判成缺陷？
 - [ ] 多实例时是否先用 `--list-instances` 枚举，再按实例分别检查，未把单实例报告当成整机结论？
 - [ ] 是否把 `probe_local_proxies.py` 的"排序第一"当成任务默认出口，或把 `egressMatchesDirect: true` 的入口当成正常代理？
+- [ ] 应用层代理配置（服务面板、配置文件里的 proxy 开关）是否经实测确认生效，而不是只看配置存在？
 
 维护时运行仓库结构、链接与分发校验，桌面走查稳定直连、慢直连、已知代理站点、限流与大文件场景。改选路或体检脚本时跑 `python -X utf8 skills/network-access/tests/test_check_network_env.py`；改客户端体检脚本时跑 `python -X utf8 skills/network-access/tests/test_inspect_mihomo.py`；改入口探测脚本时跑 `python -X utf8 skills/network-access/tests/test_probe_local_proxies.py`；真实探测只在需要时执行，并记录实际环境、客户端、日期与路线。真实验证仅报告实际环境、客户端、日期与路线，未执行的平台或性能对照不声称通过。
