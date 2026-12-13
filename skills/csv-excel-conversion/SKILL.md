@@ -97,7 +97,7 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 | 场景 | 默认 | 说明 |
 | --- | --- | --- |
 | XLSX/XLSM 与 CSV/TSV 互转，需要控制类型与结构 | Python `openpyxl` + 标准库 `csv`，或本 skill 的 `scripts/table_convert.py` | 跨平台、行为明确；大文件用 `read_only` / `write_only` |
-| 已有 pandas 分析链路，或需要批量连接、过滤 | `pandas` | 显式设置 `dtype`、`encoding`、`keep_default_na`；不要让它推断 ID 与日期 |
+| 已有 pandas 分析链路，或需要批量连接、过滤 | `pandas` | 显式设置 `dtype`、`encoding`、`keep_default_na`；ID 用 `dtype=str`，写 XLSX 前把 `pd.NA` 归一为 `None`；不要让它推断 ID 与日期 |
 | 旧 `.xls`、ODS，或需要较高格式保真与公式重算 | LibreOffice headless | `openpyxl` 不支持 `.xls`；CSV 多 sheet 与公式重算要单独核对 |
 | XLSX → Markdown 供人或 LLM 阅读 | MarkItDown | 只用于阅读，不承担往返转换；复杂合并与样式会降级 |
 | Windows 小文件一次性处理 | PowerShell `Import-Csv` / `Export-Csv` | 编码随版本不同，按 `shell-pitfalls` 核对；不用于大文件或复杂类型 |
@@ -110,6 +110,7 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 ### 编码、分隔符与换行
 
 - 输入 CSV 不要默认 UTF-8：先看 BOM，再按严格 `utf-8`、`gb18030` 依次尝试，并用抽样内容核对；失败就停下报告，不用 `errors="replace"` 静默吞字符。
+- 有 BOM 时直接用 `utf-8-sig`，不要按 `utf-8` 读后再手工去 BOM；标准库 `csv` 会把 BOM 留在首字段，导致首列表头变成 `\ufeff...`。
 - 面向 Excel/WPS 的 CSV 输出用 `utf-8-sig`（带 BOM）；面向程序或数据库用 `utf-8`（不带 BOM）。同一批输出保持一致。
 - Excel/WPS 用 CRLF，程序链路用 LF；`csv.writer` 的 `lineterminator` 显式设置，避免平台默认混入。
 - 读取必须 `newline=""`，不要用 `readlines()` 后手工切分；分隔符、引号、字段内换行按 RFC 4180 处理。
@@ -119,6 +120,7 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 ### 值语义
 
 - 长 ID、电话号码、邮编、银行卡号、带前导零的编号按文本处理；Excel 数值只有 15 位有效数字，超过会丢精度并可能显示科学计数。源文件已经是数值的，转换不能恢复已经丢失的位。
+- pandas 读入 ID 时直接用 `dtype=str`；不要先让它推断再 `astype(str)`：数值型 ID 列中有空值会推成 `float64`，`astype(str)` 得到 `1.234e+17`，截前缀或做匹配会错。
 - 日期时间用 ISO 8601（`YYYY-MM-DD` 或 `YYYY-MM-DDTHH:MM:SS`），不要用 `2026/12/13` 这类本地化格式做交换；Excel 序列日期和 1900 闰年问题只在读取时处理，不写进输出契约。
 - 百分比、货币、千分位是显示格式：默认导出底层数值（如 `0.15`），需要“所见即所得”时显式按单元格格式渲染并说明。金额需要精确对账时保留文本或整数分，不用二进制浮点直接比相等。
 - 空单元格、空字符串、NULL 是三种语义。CSV 没有原生 NULL，必须约定一个表示（空字段或 `\N`）并写进交付说明；JSON 用 `null` 保留区别。
@@ -152,6 +154,7 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 - 不覆盖源文件；输出已存在时先确认，批量任务写临时文件再原子替换。
 - 失败时保留源文件和旧输出，删除或报告未完成的临时文件；不要留下半截 CSV/XLSX 让下游误读。
 - 记录本次转换的输入、编码、分隔符、sheet 映射、行数、跳过项与异常；批量任务把日志写到输出目录。
+- 缺失输入、空文件、空表分开记录；缺失默认失败，显式允许缺失时把文件名和影响行数写进日志与差额。
 
 ## 验收
 
@@ -172,9 +175,10 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 - [ ] 长 ID、前导零、日期、金额没有被自动类型推断改坏？
 - [ ] 导出给电子表格的文本做了公式注入防护，或明确说明由消费端负责？
 - [ ] 输出未覆盖源文件，失败没有留下半成品？
+- [ ] 缺失输入、空文件、空表分别记录，没有被折成空表继续？
 - [ ] 用独立读取路径和实际目标应用验收过，差额有解释？
 
 ## 按需参考
 
 - [recipes](references/recipes.md)：探测、XLSX ↔ CSV、CSV → XLSX（全文本/显式类型）、XLSX → Markdown、CSV → JSONL、`.xls` 转换、编码与分隔符探测、大数据写法、验收对账。
-- [pitfalls](references/pitfalls.md)：乱码、长数字、日期、公式、合并单元格、多 sheet、CSV 注入、Excel 上限、LibreOffice 与 MarkItDown 边界等故障的症状、原因与处理。
+- [pitfalls](references/pitfalls.md)：乱码、长数字、日期、公式、合并单元格、多 sheet、pandas 读写、CSV 注入、Excel 上限、LibreOffice 与 MarkItDown 边界等故障的症状、原因与处理。

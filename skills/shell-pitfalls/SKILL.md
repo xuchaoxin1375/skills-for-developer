@@ -37,6 +37,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 - **不要默认将原生命令输出接 PowerShell 文本管道、重定向或变量赋值（`$x = & native`）**：变量赋值与管道一样会先解码成字符串；优先生产者自己筛选、自己写文件，随后用可靠工具读取。字节正确而显示乱时，不据此改源文件；不能把有损替换后的文本当完整原文。
 - 用户要求工具展示原文时，内部读取、转义文本或最终回复重打都不能替代实际完整展示；大文件优先交文件，不把全文读入上下文再复写。
 - 怀疑乱码时按[编码分层与校准](references/encoding-read.md)定位；ASCII JSON、字节通道、7.4+直接重定向例外与链式处理细节均在该参考，不在正常执行前通读。
+- `.bat`/`.cmd` 由 cmd.exe 按当前控制台代码页解释，不按 UTF-8：中文 Windows（936）下含中文的 UTF-8 无 BOM `.bat` 会乱码，UTF-8 BOM 会让首行 `@echo` 变成未知命令。中文 `.bat` 用 GBK/ANSI + CRLF，或保持 ASCII 只调用 Python/Node 处理中文；`chcp 65001` 不是通用修复。细节见[编码读取排障](references/encoding-read.md#批处理文件源文件编码)。
 
 ## 启动与执行底线
 
@@ -75,6 +76,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 | 条件 | 参考 |
 | --- | --- |
 | 中文乱码、零匹配、捕获／管道／重定向失真 | [编码读取排障](references/encoding-read.md)；先分层，必要时跑其中的校准脚本 |
+| 中文 `.bat`/`.cmd` 乱码或首行报错 | [批处理文件源文件编码](references/encoding-read.md#批处理文件源文件编码) |
 | 用户要求原文展示或帮助分页异常 | [原文输出](references/encoding-read.md#用户要求工具输出原文)、[帮助与分页器](references/encoding-read.md#交互式-help-乱码检查分页器) |
 | PowerShell 启动、版本或 profile 集成问题 | [启动与版本差异](references/startup-and-version.md) |
 | PowerShell 路径、引号、参数、进程等待或 Junction | [文件与程序调用](references/files-and-invocation.md) |

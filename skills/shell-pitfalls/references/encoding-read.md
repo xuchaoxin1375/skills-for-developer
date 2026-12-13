@@ -42,6 +42,25 @@ UTF-8 的"中"是 `E4 B8 AD`，GBK 是 `D6 D0`，`3F` 表示已被替换成问�
 
 **`chcp` 的自报值不能当证据**：2026-10-21 本机实测，父进程 `[Console]::OutputEncoding=65001`、P/Invoke `GetConsoleOutputCP()` 为 65001、5.1 子进程继承到的也是 65001 时，`chcp` 与 `cmd /c chcp` 仍打印 936。实际状态看 `[Console]::OutputEncoding.CodePage`。
 
+### 批处理文件源文件编码
+
+`cmd.exe` 按当前控制台代码页逐行解释 `.bat`/`.cmd`，不会因为文件内容是 UTF-8 就按 UTF-8 读；中文 Windows 的 ANSI/控制台代码页通常是 936。2026-12-13 本机实测（Windows 11 26200，ANSI 936，`cmd` 10.0.26100；用 `cmd /d /c "chcp <cp> >nul & call <file>"` 控制基线，按原始 stdout 字节判读）：
+
+| `.bat` 保存方式 | CP936 下的结果 | 说明 |
+|---|---|---|
+| GBK + CRLF | 中文输出为 GBK 字节 `d6 d0 ce c4 b2 e2 ca d4` | 中文 Windows 的兼容写法；换到非 936 系统会乱码 |
+| UTF-8 无 BOM + CRLF | 本次实测输出仍是 UTF-8 字节 `e4 b8 ad...`；按 936 解码会乱码 | 捕获端按 UTF-8 解码会“看起来正常”，不能据此判断用户控制台正常 |
+| UTF-8 带 BOM + CRLF | 首行报 `'\ufeff@echo' 不是内部或外部命令`，`@echo off` 失效 | BOM 对 cmd 是首行污染，不是更安全的 UTF-8 |
+| GBK，`@echo off` 后执行 `chcp 65001` | 后续中文变成 `U+FFFD`/乱码 | `chcp` 改了代码页，但文件字节仍是 GBK，读写不匹配 |
+| UTF-8 无 BOM，`@echo off` 后执行 `chcp 65001` | 后续中文按 UTF-8 输出，65001 控制台按 UTF-8 解码可正常显示 | 只对 UTF-8 文件且首行 ASCII 有效；会改变子进程环境，不是通用修复 |
+
+处理：
+
+- 面向中文 Windows 且含中文的 `.bat`，保存为 GBK/ANSI + CRLF，并在文件或 README 注明目标代码页；不要用 UTF-8 BOM。
+- 跨平台、CI 或多语言环境不要把中文提示写进 `.bat`：`.bat` 只保留 ASCII 启动逻辑，中文输出交给 Python/Node/PowerShell；需要由 5.1 执行且含非 ASCII 的 `.ps1` 按[启动与版本差异](startup-and-version.md#版本差异出大头的地方)带 BOM。
+- `chcp 65001` 只改控制台代码页，不是文件解码开关；在 `.bat` 里改代码页会影响同进程后续子程序，按目标环境验证，不把它当万能修复。
+- 验证时同时看原始字节和实际控制台：捕获端解码正确不代表用户控制台正确；用目标代码页的真实窗口复核。
+
 ### 编码体检与校准（脚本）
 
 怀疑乱码时先用 `scripts/calibrate-encoding.ps1` 分层定位，不要从反复改编码参数开始。脚本把链路拆成可分别判定的几跳，每个用例单独起进程、从"ANSI 码页"基线出发，判定用码点与字节；只有 `VISUAL_*` 段需要人（或代理）判读。
@@ -90,6 +109,7 @@ pwsh -NoProfile -File scripts/calibrate-encoding.ps1 -IncludeWindowsPowerShell -
 ### Python 与工具捕获编码
 
 - PowerShell 输出编码与 Python 捕获端默认编码不一致时，`subprocess(..., text=True)` 可能乱码或抛 `UnicodeDecodeError`。先确定生产方编码，再显式指定 `encoding='utf-8'`（生产方确为 UTF-8 时），或先捕获 bytes 并严格按已知编码解码。
+- `text=True, encoding="utf-8", errors="replace"` 会在父进程解码时把不可解码字节替换成 `U+FFFD`，之后再用 bytes 回退也救不回来。2026-12-13 实测：子进程写 GBK `d6 d0 ce c4`，上述参数得到 `'����'`；同一子进程改用 bytes 捕获再 `.decode("gbk")` 得到 `'中文'`。需要混合编码时先 `capture_output=True` 拿 bytes，再按已知编码严格解码；`replace` 只用于日志兜底，并记录替换次数。
 - `PYTHONIOENCODING=utf-8` 或 `python -X utf8` 可控制相应的 Python 编码行为，不能修复 PowerShell 已误读的文件或自行改变其输出字节。
 - 经钩子或包装脚本间接调用 Python 时，在实际启动解释器的入口核对输出编码；执行侧设置与多层子进程继承按 [Python 执行侧编码](../../scripting-best-practices/references/python.md#执行侧编码utf-8默认)处理。
 - Unicode 文本向不支持该字符的输出端写入时可能抛 `UnicodeEncodeError`；在工具链无法统一编码时按本文最小复现用 ASCII JSON 保真回退。替换错误字符只用于诊断摘要，不作为正确读取的证据。

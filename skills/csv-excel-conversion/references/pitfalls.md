@@ -5,7 +5,9 @@
 | 症状 | 常见原因 | 处理 |
 | --- | --- | --- |
 | 中文变 `?`、乱码或零匹配 | 把 GBK/ANSI 当 UTF-8，或 PowerShell 5.1 `Export-Csv` 默认 ASCII | 先探测编码；面向 Excel/WPS 输出 `utf-8-sig`；PowerShell 编码按 `shell-pitfalls` |
+| 首列表头多了 `\ufeff`，按列名匹配失败 | 带 BOM 的 UTF-8 被按 `utf-8` 读取；标准库 `csv` 会把 BOM 留在首字段 | 用 `utf-8-sig` 读；面向 Excel 输出 BOM，程序链路输出无 BOM |
 | 长 ID 变 `1.23E+17`、尾数变 0 | Excel 数值只有 15 位有效数字 | 按文本写入并设 `@` 格式；源文件已是数值的无法恢复，交付时说明 |
+| 截前 5 位得到 `1.234`，合并键对不上 | 数值型 ID 列中有空值，pandas 把整列推成 float；`astype(str)` 得到科学计数法 | 读入时 `dtype=str`；不要事后 `astype(str)` 修 ID；匹配键单独派生 |
 | `00123` 变成 `123` | 自动数值推断或 Excel 常规格式 | 显式列 schema；XLSX 文本单元格；CSV 读入时保留字符串 |
 | 日期变成 `45234` 或差一天 | 读到 Excel 序列值；1900 闰年兼容；日期格式为 General | 用 `cell.is_date` / `value` 判断；统一输出 ISO 8601；不要自己复刻 1900 规则 |
 | 百分比 `15%` 变成 `0.15` 或反过来 | 底层值 vs 显示格式混淆 | 交换默认导出底层值；需要显示值时显式按 `number_format` 渲染并注明 |
@@ -14,12 +16,14 @@
 | 公式显示成 `=SUM(...)` | 没开 `data_only`，或写入时把文本当公式 | 读取值用 `data_only=True`；CSV 写入 XLSX 时强制文本类型 |
 | 合并单元格只有第一格有值 | XLSX 合并区只存左上角 | 需要扁平表时显式填充并记录；Markdown 无法表达合并 |
 | 只导出了第一张 sheet | 工具默认只导活动表 | 默认一表一文件；工具若只导首表，必须显式说明或遍历所有 sheet |
+| 缺一个输入文件，流程仍成功但少一批记录 | 读取函数把缺失文件返回空 DataFrame | 缺失默认失败；显式允许缺失时记录文件名和影响行数；空表与缺失分开 |
 | 末尾多出很多空行/空列 | 维度被格式或残留单元格撑大 | 导出时跳过全空行；空 sheet 单独标注；不要只信 `max_row` |
 | 隐藏行/筛选后的行也导出了 | 文件里保存的是全量数据 | 默认导出全量并报告隐藏/筛选状态；“仅可见”需显式选项 |
 | 表头错位、后一列覆盖前一列 | 重复表头、或多行表头只取了一行 | 先检测重复并改名；多行表头显式合并；不要用 `DictReader` 直接吃重复表头 |
 | 列数忽多忽少 | 分隔符猜错、字段内有换行、引号不配对 | 用 `csv.reader` 解析后核对列宽；`newline=""`；`sep=` 首行跳过 |
 | 打开 CSV 全是同一列 | 用了分号/制表符但按逗号读 | 用 `Sniffer` + 列宽复核；不确定时让用户指定 |
 | Excel 提示“文件已损坏” | 写入了 XML 非法控制字符、超长单元格或非法 sheet 名 | 清理 `ILLEGAL_CHARACTERS_RE`；限制 32767 字符；sheet 名替换 `\ / : * ? " < > |` |
+| 写 XLSX 报 `Cannot convert <NA> to Excel` | pandas 可空类型 `pd.NA` 不能写成单元格 | 写前 `df.astype(object).where(df.notna(), None)`；`NaN`/`NaT` 会写空，`pd.NA` 不会 |
 | 写入时报文件被占用 | 输出文件正在 Excel/WPS 中打开 | 关闭目标文件；写临时文件后替换；给出明确提示 |
 | `.xls` 直接报错 | `openpyxl` 不支持旧二进制格式 | 先用 LibreOffice 转 XLSX，或只读值用 `xlrd`，再进入通用流程 |
 | LibreOffice 转换卡住/失败 | 桌面实例占用用户配置，或路径/过滤器不匹配 | 关闭桌面实例，或加独立 `-env:UserInstallation`；先小样本验证 |
@@ -31,8 +35,10 @@
 ## 编码与 BOM
 
 - UTF-8 BOM 是 `EF BB BF`。面向 Excel/WPS 的 CSV 通常需要 BOM 才能正确识别中文；面向程序或数据库时 BOM 可能变成字段的一部分，默认不加。
+- 带 BOM 的 UTF-8 必须用 `utf-8-sig` 读取；用 `utf-8` + 标准库 `csv` 时首字段会保留 `\ufeff`，按列名 `rename`/选列会失败。不要依赖 pandas 或某个工具自动剥 BOM。
 - UTF-16 有 BOM 时用 `utf-16` 读取；不要手工去掉前两个字节再按 UTF-8 解码。
 - 没有 BOM 的中文 CSV 常见是 GBK/GB18030。严格试 UTF-8 失败后再试 GB18030，并用前几行内容核对；不要用 `errors="replace"` 静默继续。
+- 编码候选不要写成 `utf-8`/`gbk`/`gb2312`：GB2312 是 GBK 的子集，排在 GBK 后不会多救回文件；需要覆盖生僻字和四字节字符时用 GB18030。
 - Windows PowerShell 5.1 的 `Export-Csv` 未指定编码时可能写 ASCII，中文变 `?`；7 的 `UTF8` 又不带 BOM。跨版本脚本显式指定编码，细节见 `shell-pitfalls`。
 
 ## 长数字与前导零
@@ -41,6 +47,7 @@ Excel 的数值精度是 15 位有效数字。18 位订单号、身份证号、�
 
 - CSV 读入时保持字符串；写 XLSX 时用文本单元格和 `@` 格式。
 - 不要用 `pandas` 的默认类型推断处理 ID 列；显式 `dtype=str`，并注意 `keep_default_na` 会把某些字符串当缺失值。
+- `astype(str)` 不是格式转换：一列里只要出现空值，pandas 可能把整列推成 `float64`，`astype(str)` 后 18 位订单号变成 `1.2345678901234568e+17`；再截前缀或做匹配会直接错。读入时用 `dtype=str`，缺失值单独处理。
 - 源 XLSX 已经是数值的，转换只能保留已经丢失的值；交付时明确说明，不要声称“已完整转换”。
 - 电话号码、邮编、带前导零的编号同理；需要计算时另存数值列，不要覆盖原始文本列。
 
@@ -109,6 +116,15 @@ Excel 的数值精度是 15 位有效数字。18 位订单号、身份证号、�
 - MarkItDown 面向文本分析和索引，输出“通常可读”，不保证高保真；复杂表格、合并单元格、样式和图片可能降级，不要用它做往返转换。
 - pandas 方便但不是转换的默认答案：默认类型推断会改坏 ID、日期和空值；纯格式转换优先用显式读写库。
 - PowerShell `Import-Csv`/`Export-Csv` 适合小文件；编码、分隔符和空值行为随版本不同，跨平台批处理不要依赖它。
+
+## pandas 读写
+
+pandas 的默认推断和缺失值表示最容易在转换前把值改坏。固定动作：
+
+- ID 列读入时 `dtype=str`；不要先推断再 `astype(str)`。数值型 ID 列中有空值会把整列推成 float，`astype(str)` 得到 `1.234e+17`，再截前缀或匹配会错。
+- 文本列需要保留 `NA`/`null` 原文时 `keep_default_na=False`，真正的缺失用 `na_values` 显式列出；否则这些字符串会被当成空值。
+- `openpyxl` 能写 `NaN`/`NaT`，但不能写 `pd.NA`（`ValueError: Cannot convert <NA> to Excel`）；写 XLSX 前 `df = df.astype(object).where(df.notna(), None)`。
+- pandas 主版本升级可能改变字符串与缺失值行为；项目锁主版本，或全部显式 `dtype`，不要把 `astype(str)` 的结果当契约。
 
 ## 验收误判
 
