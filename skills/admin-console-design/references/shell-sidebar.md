@@ -1,5 +1,7 @@
 # 外壳与侧边栏
 
+**先复用，不重写。** 侧栏/外壳任务先打开并对照 `assets/sources/fable5.1-high/src/components/shell/Sidebar.tsx`、`ShellContext.tsx` 与 `docs/03-shell-and-sidebar.md`；项目已有侧栏时先读现有组件与样式。能从现有结构、状态机和分隔线模式直接改的，不从零写一套；只有现有实现确实缺能力时才改，并在交付说明列出差异。
+
 默认采用 fable 的顶栏、搜索/返回、导航分组、底部控制与页面节奏。当前归档已分离hoverPeek/focusPeek，修复主图标横移、Esc焦点丢失与分组节点替换，并保护按住指针时的目标和点击语义；其实现仍不等同于下述完整模型。需要完整输入策略或临时展开时参考 sonnet，继续核对[已知缺口与验证范围](builds-comparison.md)。
 
 若实现依据来自 UI 草稿，先按[草稿到模板](cf-customization-guide.md#草稿到模板)映射到本页的完整外壳单元；页脚控制、peek、Esc、快捷键与槽宽/点击稳定不因草稿未画而省略。
@@ -99,7 +101,7 @@ drawer      = narrow && drawerOpen
 
 **收起与 peek 的交付检查**
 
-- **收起态先量首项间距**：`visibility:hidden`/`opacity:0` 的顶部块仍占布局，不能把“看起来空”当通过。收起后量首个导航项到顶栏或容器顶边的实际距离；顶部工具/状态区要么在 Rail 保留可见紧凑行，要么从布局移除，不留下无可见内容的整块空白。
-- **分组槽不再叠加 margin**：Rail 的分组标题槽已经承担组间空白，不能再叠加 `.nav-group` margin；槽高按密度收紧（例如 16–20px），分隔线在槽内居中，且线中心与 Rail 图标中心对齐（56px Rail 可用约 24px 线）。典型错误是 22px 槽 + 14px margin，形成上下不对称的大洞；另有线偏到一侧、颜色过淡而看不见的情况，要用实际截图和 computed 背景色核对。展开态槽高与 Rail 一致，避免 peek 时下一组图标纵向跳动。
+- **收起态先量首项间距**：`visibility:hidden`/`opacity:0` 的顶部块仍占布局，不能把“看起来空”当通过。收起后量首个导航项到顶栏或容器顶边的实际距离；顶部工具/状态区要么在 Rail 保留可见紧凑行，要么从布局移除。顶部工具/状态区与第一组之间不要叠加额外 margin；分组标题槽本身承担间距，收起态在槽内画约 40px 的强边框短线，展开态显示标题。不能把标题槽整个隐藏后再补一条短线，也不能用大槽 + 额外 margin 留下空白。
+- **分组槽不再叠加 margin**：Rail 的分组标题槽已经承担组间空白，不能再叠加 `.nav-group` margin；槽高按密度收紧（例如 16–20px），分隔线在槽内居中，且线中心与 Rail 图标中心对齐（56px Rail 可用约 40px 线）。典型错误是 22px 槽 + 14px margin，形成上下不对称的大洞；另有线偏到一侧、颜色过淡而看不见的情况，要用实际截图和 computed 背景色核对。展开态槽高与 Rail 一致，避免 peek 时下一组图标纵向跳动。
 - **peek 后量标题完整高度**：Rail 为裁切设置的分组标题固定高度、`overflow:hidden`、`display:none` 或 `max-height` 必须在展开态恢复；稳定后读 computed `height`/`overflow` 并看实际截图，不能只查 `opacity`/`visibility`，否则会放过“看得见但只露半行”的标题。
 - **同一目标可点击**：收起→peek→点击的路径要验证 mousedown/mouseup 命中同一按钮，main 的 left/width 不变；只验宽度动画不算完成。
