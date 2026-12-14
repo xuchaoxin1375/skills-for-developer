@@ -78,6 +78,7 @@ Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.
 诊断/探测类结论必须标明测量条件（走的是哪条路、相对什么基线），不把 A 路结论用于 B 路决策。
 显示与操作分离：只读状态不做成可点样。
 配置类收进设置入口，操作留独立入口。
+工具条动作按钮不得做成素文本：`清除选择`、`重置筛选` 等至少给边框/底色/图标之一，不能只靠 hover 才看出可点击；搜索框有输入时在框内提供带 `x` 图标的清空按钮，点击后清空并重置相关分页/筛选状态，不依赖浏览器原生 search 取消按钮。
 状态门控件二选一：隐藏，或真禁用 + 原因可见，禁伪装可用（看着能点、点了才说不能用）；只对某模式生效的控件（如分图X轴）随模式显隐并保留值，见 [渐进式披露](references/progressive-disclosure.md#模式依赖控件)。表单字段填错不禁用提交（点了定位首错）。多态选择禁止单按钮轮询超过两态：三态以上摊开成分段选择，或收进下拉选择器、点击后在菜单／弹窗内选择，当前值可见（见 `references/interaction.md` 多态选择控件）。反馈预算与工具界面动效令牌统一见 `references/motion.md`，项目 `DESIGN.md` 记录实际取值。
 
 - 弹窗/抽屉/菜单默认提供双向过渡，列表载入与分组开合保持视觉连续；减弱偏好或兼容回退可瞬时切换。例：关窗也有退出反馈，减弱模式仍能立即关闭。
@@ -108,7 +109,7 @@ Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.
 
 ### NEVER（两种模式通用）
 
-无替代的`outline:none`、`div onClick`按钮、仅hover功能、`window.alert`、素按钮/素开关（按钮必须有可辨外观：边框/底色/图标至少其一；开关需有轨道/滑块/状态；动态生成的控件同样适用）、禁用提交代替校验（表单场景；状态门见 `references/interaction.md` 二选一）、禁粘贴/禁缩放、未经主张检验的纯装饰渐变/满屏毛玻璃/标题emoji/卡片套卡片（有主张支撑且通过减法检验的见 `references/taste.md`，可用）、任何欺骗模式。详见 `references/anti-patterns.md`；需按编号深查时转 `frontend-qa`。
+无替代的`outline:none`、`div onClick`按钮、仅hover功能、`window.alert`、素按钮/素开关（按钮必须有可辨外观：边框/底色/图标至少其一；开关需有轨道/滑块/状态；动态生成的控件同样适用；`清除选择`、`重置筛选` 等工具条动作同样按按钮处理）、禁用提交代替校验（表单场景；状态门见 `references/interaction.md` 二选一）、禁粘贴/禁缩放、未经主张检验的纯装饰渐变/满屏毛玻璃/标题emoji/卡片套卡片（有主张支撑且通过减法检验的见 `references/taste.md`，可用）、任何欺骗模式。详见 `references/anti-patterns.md`；需按编号深查时转 `frontend-qa`。
 
 ### 协助式模式（用户选择）
 
