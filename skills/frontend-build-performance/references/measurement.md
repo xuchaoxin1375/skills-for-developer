@@ -60,10 +60,11 @@ new PerformanceObserver((list) => {
 
 - 临时构建带 sourcemap：`vite build --sourcemap`。
 - 解析对应 `.js.map` 的 `sources`/`sourcesContent`，按 `node_modules/<pkg>` 或源码目录聚合字节数。
+- 聚合后核对源码实际值导入：浏览器只导入少量常量却出现服务端专用依赖的大块字节时，优先检查共享包根入口（barrel）与 `sideEffects`/子路径导出，不要把它当作必需的首屏体积。
 - 同时检查 chunk 的 `import`/`export` 关系：如果拆包后出现 A→B→A，构建可能成功但运行时初始化顺序会坏；必须在真实浏览器打开目标页面。
 - 检查 `index.html` 的 `modulepreload`，以及首屏 resource 列表；懒加载 chunk 不应提前请求。
 
-不需要为了分析长期引入可视化插件；一次性脚本或现有构建报告足够，分析结论写回项目文档。
+不需要为了分析长期引入可视化插件；一次性脚本或现有构建报告足够，分析结论写回项目文档。临时 `.map` 与一次性分析脚本不提交版本库。
 
 ## 压缩与缓存检查
 
