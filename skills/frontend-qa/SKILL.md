@@ -19,6 +19,7 @@ description: >
 - 构建报 chunk 超限、首屏 JS 过大，或要决定懒加载/拆包/gzip/阈值：转 `frontend-build-performance`；本 skill 只保留 CWV 门禁与 UI 验收，不重复构建诊断。
 - 诊断页面缺陷时先读 `references/catalog.md` 的对应类别节，不要通读全文：
   布局→`L`；假数据极值→`C`；缺状态→`S`；跳动卡顿→`V`；对比度焦点语义→`A`；表单→`F`；URL后退→`N`；动效toast→`I`；间距色彩深色→`D`；Win/Mac/iOS/微信→`P`；约束agent→`G`；欺骗性模式→`H`。
+- 列表过长、缺分页/搜索、概览铺全量、选择器静默截断或跨页选择异常：按 [数据列表](../frontend-design/references/list-density.md) 的承载选型与验收检查；默认视图必须有上限。
 - 用户说“抖动／跳动／闪烁／晃一下／整页抖”，或截图看不出差异但用户坚持存在：先读 `references/anomaly-intake.md`，对齐移动表面、参照物和范围，再按 `V` 类检查；不要从最先想到的组件推定根因。
 - React 应用页面空白、状态与 UI 不一致或疑似无限重渲染：先看 Console，再用 [React DevTools](https://react.dev/learn/react-developer-tools) 的 Components/Profiler/Suspense 看组件树、props/state、渲染原因与挂起来源，再落到 `L/S/V` 类。
 - React DevTools 不覆盖网络、CSS、Canvas 绘制；生产性能分析需 profiling build，分别转 Performance/Network 或构建配置。
