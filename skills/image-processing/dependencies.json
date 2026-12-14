@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "requirements": [
+    {
+      "id": "python",
+      "required": true,
+      "alternatives": [
+        { "kind": "runtime", "name": "python", "minVersion": "3.10" },
+        { "kind": "runtime", "name": "python3", "minVersion": "3.10" }
+      ],
+      "hint": "imgtool.py 需要 Python 3.10+ 与 Pillow>=11.3；无 uv 时先建 venv 再安装 Pillow"
+    },
+    {
+      "id": "uv",
+      "kind": "command",
+      "name": "uv",
+      "required": false,
+      "hint": "可选：uv run scripts/imgtool.py 会按 PEP 723 自动准备 Pillow"
+    },
+    {
+      "id": "ffmpeg",
+      "kind": "command",
+      "name": "ffmpeg",
+      "required": false,
+      "hint": "可选备用路径：通用格式输入或快速批处理；HEIC/AVIF 支持取决于构建"
+    },
+    {
+      "id": "magick",
+      "kind": "command",
+      "name": "magick",
+      "required": false,
+      "hint": "可选备用路径：CMYK/ICC 色彩管理与复杂格式转换"
+    }
+  ]
+}
