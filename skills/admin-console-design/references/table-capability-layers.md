@@ -55,7 +55,7 @@
 
 - sonnet `src/ui/columns.tsx`：`useColumnWidths`、`ResizeHandle`、填充列协议。
 - sonnet `src/dashboard/pages/DnsRecords.tsx`：`<colgroup>` 与 `<ResizeHandle>` 接线。
-- Cloudflare Kumo `@cloudflare/kumo`：官方开源 React 组件库，Table 有选择、粘性列、固定布局和 `ResizeHandle`；但排序/筛选/分页/批量条/列显隐/持久化仍要自接，ResizeHandle 也只是视觉把手，默认仅悬停可见。若项目要求分隔线常驻，需要覆盖 Kumo 把手或换自研把手。Kumo 是当前 Cloudflare 设计语言，不是 fable 参考稿的复刻；接入前评估 Tailwind/Base UI 依赖与样式体积。
+- Cloudflare Kumo `@cloudflare/kumo`：官方开源 React 组件库。Cloudflare 风格项目新建页面优先用它；Table 有选择、粘性列、固定布局和 `ResizeHandle`，但排序/筛选/分页/批量条/列显隐/持久化仍要自接，默认 ResizeHandle 也只是视觉把手，仅悬停可见。若要求常驻分隔线、精确列宽或持久化，用 Kumo Table 外壳 + 自研宽度层（如 `ColumnResizer` / `ResizableColgroup`），不要直接采用默认把手。Kumo 是当前 Cloudflare 设计语言，不是 fable 参考稿的复刻；接入前评估 Tailwind/Base UI 依赖与样式体积。
 - 自研样例：`domain-dashboard` 的 `ColumnResizer`、`ResizableColgroup` 和 `/design/table-lab` 四档对比页。
 
 ## 验收
