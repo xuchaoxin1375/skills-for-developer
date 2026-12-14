@@ -44,6 +44,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 - PowerShell 普通自动化优先已安装的 pwsh 7，在实际启动层跳过 profile；显式启动用 `-NoLogo -NoProfile`，无交互任务才加 `-NonInteractive`。复现 profile 集成时保留目标初始化，不统一强加跳过。
 - 脚本变量名避开自动变量（`$home`、`$host`、`$pid`、`$input`、`$args`、`$error`、`$profile` 等）：名称不区分大小写，`$home` 与 `$HOME` 冲突，赋值时报 `Cannot overwrite variable ...`，脚本仍会继续执行后面的语句。
 - 必需 cmdlet 操作用 `-ErrorAction Stop`；每个原生程序后立即检查 `$LASTEXITCODE`，失败则按契约退出，不让后一条成功命令掩盖失败。诊断与业务输出分流，不混入 `Format-*` 展示对象。
+- **包装外部 CLI 时保留进度输出**：长耗时子进程的进度行是用户判断“在跑还是卡住”的唯一来源，不要用 `Out-Null` 把子进程的进度和 stdout 一起吞掉。用 `| Out-Host` 或逐行 `Write-Host` 转到终端，函数成功流只保留返回对象，结构化结果用文件参数承接；子进程本身没有进度输出时，由包装函数补开始计划、结束汇总与失败线索。
 - 轮询 JSON API 或后台任务时先确认响应层级：单资源常包在 `data`／`item` 等字段，关键状态为空立即失败并打印实际结构；按明确终态字段退出，固定超时只作兜底。能从产品面板或事件流观察进度时不手写轮询。
 - **重命令先控并发再跑。**全量测试、构建、批量处理常按核数起满 worker；执行前先看帮助或配置确认默认并行度来源，本机资源有限或同机有其他负载时用其上限选项封顶，先小范围验证再跑全体量；出现争抢超时或残留进程先降档再重试，不靠重试换取通过。
 - 直接调用优先 `& $exe @argumentList`，不用 `Invoke-Expression` 拼接执行。路径、空参数、JSON 与多层引号不确定时离线核对 argv，不用外部收费请求试错。
