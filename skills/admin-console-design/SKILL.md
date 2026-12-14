@@ -35,7 +35,7 @@ description: >
 |---|---|---|
 | 外壳、顶栏、折叠/悬停/抽屉 | [外壳与侧栏](references/shell-sidebar.md) | fable `src/components/shell/`；完整状态模型看 sonnet `src/dashboard/Sidebar.tsx` |
 | 视觉、深浅主题、层级 | [令牌](references/tokens.md) | 所选工程的 `src/index.css` 与主题模块 |
-| 列表、列宽、编辑、选择、批量、导入 | [表格能力分层](references/table-capability-layers.md)、[表格](references/tables.md)、[Cloudflare 实况基线](references/cf-live-baseline.md) | fable DNS 页；sonnet `ui/columns.tsx`、`dashboard/data.tsx`；gpt `DnsConsole.tsx` |
+| 列表、列宽、编辑、选择、批量、导入 | 先看[表格](references/tables.md)的复用门槛与基线，再按任务读[表格能力分层](references/table-capability-layers.md)与 [Cloudflare 实况基线](references/cf-live-baseline.md)对应部分 | fable DNS 页；sonnet `ui/columns.tsx`、`dashboard/data.tsx`；gpt `DnsConsole.tsx` |
 | 表格搜索、筛选、排序的入口形态 | [表格操作风格](references/table-operation-styles.md) | Cloudflare 实况、NewAPI 开源前端观察、WPS 在线表格实测与 Excel 常见行为；只选一种主查找形态 |
 | 表格实现层选型（自研／headless／完整网格） | [表格组件复用与选型](references/table-component-selection.md) | 重复需求先抽共享层；完整网格只在高级能力明显超过迁移成本时评估 |
 | 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md) | 所选工程的表单、校验与数据层 |
@@ -57,7 +57,7 @@ description: >
 
 1. **明确页面与契约**：当前资源、导航分组、主任务、关键操作、保存方式、数据规模、列表承载与查找（分页/Top N/搜索）和风险，划定采用的模板单元。若来自选定草稿，先按[草稿到模板](references/cf-customization-guide.md#草稿到模板)映射到模板单元，补齐草稿省略但模板要求的状态、输入和验收项；再按 `frontend-design` 协助式模式核对 mock 项与真实契约，列出不能交付的 mock 与连带调整（导航密度、切卡断点、空态）。模板范围外的能力按业务需要添加；选定单元内的控件和交互默认保留，表格单元按下一节的混合基线处理，其余单元明确不适用时才裁剪并处理连带状态。能力来自命令行或旧系统时，先按 `frontend-design` 步骤1的迁移判断逐项定去留，旧载体的操作步骤不自动成为需求。关键交互链路（入口、前置、步骤、反馈、成功/失败、退出/恢复）按 [设计规格](../frontend-design/references/design-spec.md) 补齐。
 2. **确定基底并看成品**：选择一个整体来源；实现交互时打开产物或目标应用，查看相关状态。浏览器脚本可代替手工点击，不要求两者重复。仅咨询或不相关的小改动无需跑全套原型。
-3. **复用完整交互单元**：连同样式、状态、校验、焦点、依赖一起迁移；先对照令牌、路由、存储键和事件，再接业务。同栈优先使用实际源码；技术栈不兼容时连同视觉结构和行为契约移植，说明必要差异。已知参考缺陷必须修正，不能为了保真一起搬入。
+3. **复用完整交互单元**：先按[表格](references/tables.md)的“先复用，不重写”检查项目已有表格设计与实现（`DESIGN.md`、表格 ADR/组件说明、共享表壳与列宽/选择/分页/编辑原语），能复用或扩展共享层就不新写；没有现成实现时再选参考模板。迁移时连同样式、状态、校验、焦点、依赖一起走；先对照令牌、路由、存储键和事件，再接业务。同栈优先使用实际源码；技术栈不兼容时连同视觉结构和行为契约移植，说明必要差异。已知参考缺陷必须修正，不能为了保真一起搬入。
 4. **保持视觉一致**：宽度、间距、图标、时序采用同一基底。参数原值可以保留；有业务/容器/无障碍理由才调整，不同时保留互斥定义。不要强制把所有稿改成一组凭空“收敛”的数值。**表格单元例外**：按实况基线声明的混合值收敛；其余区域仍保留模板值，不把表格基线扩散到全站。
 5. **验证目标实现**：测试涉及的关键路径和失败恢复，记录真实输入、版本与结果。声称“参考行为已复用”须有目标中的行为证据；截图证明外观，构建证明可构建，都不能代替交互测试。
 
