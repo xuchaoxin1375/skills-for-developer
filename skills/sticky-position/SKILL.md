@@ -75,7 +75,7 @@ sticky 永远只能待在这个黄色区域里。定量公式：**可粘行程 �
 | ② 分组索引（字母索引、章节标题） | 每组独立包含块，`top: 0` | 组必须各自包一层容器，否则后来者只"覆盖"不"顶走" |
 | ③ 表格表头 + 首列冻结 | 写在 `th`/`td` 上，交叉格同时 `top`+`left` 且 z-index 最高 | 不要写在 `thead`/`tr`；表格容器 `border-collapse: separate` |
 | ④ 侧边目录 TOC | `top: 80px; align-self: flex-start` | Flex/Grid 子项默认被拉伸，不加 `align-self` 就没空间可粘 |
-| ⑤ 吸底操作条 | `bottom: 0`，放在所属内容末尾 | 不是写 `bottom` 就能任意吸底，仍受包含块约束 |
+| ⑤ 吸底操作条（含列表分页表尾） | `bottom: 0`，放在所属内容末尾 | 不是写 `bottom` 就能任意吸底，仍受包含块约束；外层容器裁圆角用 `overflow: clip` |
 | ⑥ 层叠卡片 | 多个 sticky 共享同一包含块，`top` 依次递增 | 卡片要高于视口才有层叠观感；容器结束时一起被推走 |
 | ⑦ 响应式断点切换 | 窄屏抽屉/底部栏 ↔ 宽屏 sticky 常驻，用媒体查询切换 `position` | 切换时 `top`/`bottom` 让位值也要跟着换（见 patterns.md） |
 

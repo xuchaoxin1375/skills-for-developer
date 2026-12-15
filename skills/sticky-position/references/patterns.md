@@ -158,6 +158,26 @@ thead th:first-child {          /* 交叉格：两轴都粘 + 最高层级 */
 iOS Safari 不支持该字段，用 `visualViewport.height` 写入 `--vvh` 兜底，
 容器高度写 `height: var(--vvh, 100dvh)`（`100vh` 兜底写最前）。
 
+### 列表分页表尾吸底（推荐）
+
+**结构要点**：把总数与当前范围、每页条数和分页器放在同一条表尾里，表尾作为列表容器的最后一个直接子元素。列表较长时，表尾在容器内吸底保持可操作；滚到容器末尾后回归文档流，不会脱离列表一直悬浮。
+
+```css
+.table-card {
+  overflow: clip;      /* 裁圆角但不创建滚动容器；overflow: hidden 会让表尾相对卡片失效 */
+}
+.table-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;          /* 高于表头与粘性列 */
+  background: #fff;    /* 不透明，防止下方行文字透出 */
+  box-shadow: 0 -8px 16px -14px rgb(16 20 24 / .3);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+```
+
+表尾是表格的兄弟节点时，横向滚动留在内层表格包装上，不要给外层容器加 `overflow: hidden`。页面有固定底部批量条时把表尾 `bottom` 提到批量条上方；固定 Toast 区域同步上移，避免遮住分页或批量按钮。窄屏下表尾可能换行变高，需实测占屏高度、分页可达性，以及最后一行能否滚动到表尾上方完整访问。
+
 ## ⑥ 层叠卡片：top 递增，同容器一起被推走
 
 **结构要点**：多张卡片共享**同一个包含块**，`top` 依次递增（如 0 / 26px / 52px）。
