@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '../../components/EChart';
 import { useMediaQuery } from '../../lib/useElementWidth';
+import type { ChartDisplaySettings } from '../../lib/useChartDisplaySettings';
 import {
   clamp,
   formatAxisCount,
@@ -17,10 +18,10 @@ import {
 import {
   P95_TARGET_MS,
   SPLIT_ROW_GAP,
-  SPLIT_ROW_HEIGHT,
   STATUS_CLASSES,
   STATUS_COLORS,
   STATUS_LABELS,
+  splitRowHeight,
   type LogBucket,
   type StatusClass,
   type StatusCounts,
@@ -37,10 +38,27 @@ interface RequestLogChartProps {
   zoom: ZoomState;
   onZoom: (zoom: ZoomState) => void;
   height: number;
+  columns: 1 | 2;
+  display: ChartDisplaySettings;
 }
 
 const GRID_LINE = '#f1f5f9';
 const P95_COLOR = '#6366f1';
+const LOG_REPLACE_MERGE = ['series', 'xAxis', 'yAxis', 'grid', 'title'];
+
+function areaGradient(color: string) {
+  return {
+    type: 'linear' as const,
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops: [
+      { offset: 0, color: `${color}40` },
+      { offset: 1, color: `${color}05` },
+    ],
+  };
+}
 
 function bucketTimeText(bucket: LogBucket): string {
   const start = bucket.coveredStart;
@@ -133,10 +151,14 @@ export function RequestLogChart({
   zoom,
   onZoom,
   height,
+  columns,
+  display,
 }: RequestLogChartProps) {
   const narrow = useMediaQuery('(max-width: 640px)');
   const splitMode = viewMode === 'split';
   const combinedMode = viewMode === 'combined';
+  // 只有系列/grid 数量变化时才重建组件；实时数据更新走 merge，不重播入场动画。
+  const structureKey = `${viewMode}|${visibleStatuses.join(',')}|${showP95}|${columns}`;
 
   const option = useMemo<EChartsOption>(() => {
     const visible = STATUS_CLASSES.filter((status) =>
@@ -152,14 +174,32 @@ export function RequestLogChart({
       !sameLocalDay(buckets[0].t, buckets[buckets.length - 1].end);
 
     if (splitMode) {
-      const rowCount = visible.length + (showP95 ? 1 : 0);
-      const xAxisIndices = Array.from({ length: rowCount }, (_, index) => index);
-      const grid = Array.from({ length: rowCount }, (_, index) => ({
-        left: narrow ? 44 : 52,
-        right: 14,
-        top: 18 + index * (SPLIT_ROW_HEIGHT + SPLIT_ROW_GAP),
-        height: SPLIT_ROW_HEIGHT,
-      }));
+      const itemCount = visible.length + (showP95 ? 1 : 0);
+      const xAxisIndices = Array.from({ length: itemCount }, (_, index) => index);
+      const rowHeight = splitRowHeight(columns);
+      const grid = Array.from({ length: itemCount }, (_, index) => {
+        const row = Math.floor(index / columns);
+        const col = index % columns;
+        const alone =
+          columns === 2 && index === itemCount - 1 && itemCount % 2 === 1;
+        return {
+          left:
+            columns === 2
+              ? alone
+                ? '4%'
+                : col === 0
+                  ? '4%'
+                  : '51%'
+              : narrow
+                ? 44
+                : 52,
+          ...(columns === 2
+            ? { width: alone ? '92%' : '45%' }
+            : { right: 14 }),
+          top: 10 + row * (rowHeight + SPLIT_ROW_GAP),
+          height: rowHeight - (display.splitShowX ? 30 : 10),
+        };
+      });
       const xAxis: Array<Record<string, unknown>> = visible.map(
         (_status, index) => ({
           type: 'category',
@@ -168,7 +208,25 @@ export function RequestLogChart({
           boundaryGap: false,
           axisLine: { lineStyle: { color: '#e2e8f0' } },
           axisTick: { show: false },
-          axisLabel: { show: false },
+          axisLabel: display.splitShowX
+            ? {
+                show: true,
+                fontSize: 9,
+                color: '#94a3b8',
+                hideOverlap: true,
+                rotate: crossDay ? 30 : 0,
+                formatter: (_value: string, bucketIndex: number) => {
+                  const bucket = buckets[bucketIndex];
+                  if (!bucket) return '';
+                  return formatAxisTime(
+                    bucket.t,
+                    spanSec,
+                    bucketSec,
+                    crossDay,
+                  );
+                },
+              }
+            : { show: false },
           splitLine: { show: false },
           axisPointer: { show: true, label: { show: false } },
         }),
@@ -177,13 +235,6 @@ export function RequestLogChart({
         (status, index) => ({
           type: 'value',
           gridIndex: index,
-          name: status,
-          nameGap: 4,
-          nameTextStyle: {
-            color: STATUS_COLORS[status],
-            fontSize: 10,
-            fontWeight: 600,
-          },
           axisLine: {
             show: true,
             lineStyle: { color: STATUS_COLORS[status] },
@@ -206,13 +257,18 @@ export function RequestLogChart({
           xAxisIndex: index,
           yAxisIndex: index,
           data: buckets.map((bucket) => bucket.counts[status]),
-          showSymbol: false,
+          showSymbol: display.showSymbol,
+          symbolSize: 4,
           connectNulls: false,
-          smooth: false,
-          lineStyle: { width: 2, color: STATUS_COLORS[status] },
+          smooth: display.smooth,
+          lineStyle: {
+            width: display.lineWidth,
+            color: STATUS_COLORS[status],
+          },
           itemStyle: { color: STATUS_COLORS[status] },
+          areaStyle: { color: areaGradient(STATUS_COLORS[status]) },
           emphasis: { focus: 'series' as const },
-          animation: false,
+          animation: display.animation ? 240 : false,
           animationDurationUpdate: 0,
         }),
       );
@@ -226,16 +282,31 @@ export function RequestLogChart({
           boundaryGap: false,
           axisLine: { lineStyle: { color: '#e2e8f0' } },
           axisTick: { show: false },
-          axisLabel: { show: false },
+          axisLabel: display.splitShowX
+            ? {
+                show: true,
+                fontSize: 9,
+                color: '#94a3b8',
+                hideOverlap: true,
+                rotate: crossDay ? 30 : 0,
+                formatter: (_value: string, bucketIndex: number) => {
+                  const bucket = buckets[bucketIndex];
+                  if (!bucket) return '';
+                  return formatAxisTime(
+                    bucket.t,
+                    spanSec,
+                    bucketSec,
+                    crossDay,
+                  );
+                },
+              }
+            : { show: false },
           splitLine: { show: false },
           axisPointer: { show: true, label: { show: false } },
         });
         yAxis.push({
           type: 'value',
           gridIndex: p95Index,
-          name: 'P95',
-          nameGap: 4,
-          nameTextStyle: { color: '#94a3b8', fontSize: 10 },
           axisLine: { show: true, lineStyle: { color: P95_COLOR } },
           axisTick: { show: false },
           axisLabel: {
@@ -253,24 +324,13 @@ export function RequestLogChart({
           xAxisIndex: p95Index,
           yAxisIndex: p95Index,
           data: buckets.map((bucket) => bucket.p95),
-          showSymbol: false,
+          showSymbol: display.showSymbol,
+          symbolSize: 4,
           connectNulls: false,
-          smooth: false,
-          lineStyle: { width: 2, color: P95_COLOR },
+          smooth: display.smooth,
+          lineStyle: { width: display.lineWidth, color: P95_COLOR },
           itemStyle: { color: P95_COLOR },
-          areaStyle: {
-            color: {
-              type: 'linear' as const,
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                { offset: 0, color: 'rgba(99,102,241,0.20)' },
-                { offset: 1, color: 'rgba(99,102,241,0.01)' },
-              ],
-            },
-          },
+          areaStyle: { color: areaGradient(P95_COLOR) },
           markLine: {
             silent: true,
             symbol: 'none',
@@ -283,29 +343,13 @@ export function RequestLogChart({
             },
             data: [{ yAxis: P95_TARGET_MS }],
           },
-          animation: false,
+          animation: display.animation ? 240 : false,
           animationDurationUpdate: 0,
         });
       }
 
-      const lastXAxis = xAxis[xAxis.length - 1];
-      if (lastXAxis) {
-        lastXAxis.axisLabel = {
-          show: true,
-          fontSize: 10,
-          color: '#94a3b8',
-          hideOverlap: true,
-          rotate: crossDay ? 30 : 0,
-          formatter: (_value: string, index: number) => {
-            const bucket = buckets[index];
-            if (!bucket) return '';
-            return formatAxisTime(bucket.t, spanSec, bucketSec, crossDay);
-          },
-        };
-      }
-
       return {
-        animation: false,
+        animation: display.animation ? 240 : false,
         animationDurationUpdate: 0,
         color: STATUS_CLASSES.map((status) => STATUS_COLORS[status]),
         grid,
@@ -330,6 +374,8 @@ export function RequestLogChart({
             xAxisIndex: xAxisIndices,
             start: zoom.start,
             end: zoom.end,
+            left: '4%',
+            right: '4%',
             height: 16,
             bottom: 4,
             borderColor: '#e2e8f0',
@@ -416,13 +462,17 @@ export function RequestLogChart({
           xAxisIndex: 0,
           yAxisIndex: index,
           data: buckets.map((bucket) => bucket.counts[status]),
-          showSymbol: false,
+          showSymbol: display.showSymbol,
+          symbolSize: 4,
           connectNulls: false,
-          smooth: false,
-          lineStyle: { width: 2, color: STATUS_COLORS[status] },
+          smooth: display.smooth,
+          lineStyle: {
+            width: display.lineWidth,
+            color: STATUS_COLORS[status],
+          },
           itemStyle: { color: STATUS_COLORS[status] },
           emphasis: { focus: 'series' as const },
-          animation: false,
+          animation: display.animation ? 240 : false,
           animationDurationUpdate: 0,
         });
       });
@@ -442,7 +492,7 @@ export function RequestLogChart({
           })),
           itemStyle: { color: STATUS_COLORS[status] },
           emphasis: { focus: 'series' as const },
-          animation: false,
+          animation: display.animation ? 240 : false,
           animationDurationUpdate: 0,
         });
       }
@@ -470,24 +520,13 @@ export function RequestLogChart({
         xAxisIndex: 1,
         yAxisIndex: p95AxisIndex,
         data: buckets.map((bucket) => bucket.p95),
-        showSymbol: false,
+        showSymbol: display.showSymbol,
+        symbolSize: 4,
         connectNulls: false,
-        smooth: false,
-        lineStyle: { width: 2, color: P95_COLOR },
+        smooth: display.smooth,
+        lineStyle: { width: display.lineWidth, color: P95_COLOR },
         itemStyle: { color: P95_COLOR },
-        areaStyle: {
-          color: {
-            type: 'linear' as const,
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: 'rgba(99,102,241,0.20)' },
-              { offset: 1, color: 'rgba(99,102,241,0.01)' },
-            ],
-          },
-        },
+        areaStyle: { color: areaGradient(P95_COLOR) },
         markLine: {
           silent: true,
           symbol: 'none',
@@ -500,7 +539,7 @@ export function RequestLogChart({
           },
           data: [{ yAxis: P95_TARGET_MS }],
         },
-        animation: false,
+        animation: display.animation ? 240 : false,
         animationDurationUpdate: 0,
       });
     }
@@ -559,7 +598,7 @@ export function RequestLogChart({
     const xAxisIndex = showP95 ? [0, 1] : [0];
 
     return {
-      animation: false,
+      animation: display.animation ? 240 : false,
       animationDurationUpdate: 0,
       color: STATUS_CLASSES.map((status) => STATUS_COLORS[status]),
       grid: grids,
@@ -605,6 +644,8 @@ export function RequestLogChart({
     splitMode,
     combinedMode,
     narrow,
+    columns,
+    display,
     zoom,
     height,
   ]);
@@ -635,7 +676,8 @@ export function RequestLogChart({
       }`}
       option={option}
       height={height}
-      replaceMerge={['series', 'xAxis', 'yAxis', 'grid', 'title']}
+      replaceMerge={LOG_REPLACE_MERGE}
+      replaceMergeKey={structureKey}
       events={{ datazoom: handleZoom }}
       ariaLabel={`请求状态${
         splitMode ? '分图' : combinedMode ? '多轴曲线' : '堆叠柱'

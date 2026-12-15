@@ -48,15 +48,29 @@ export const LOG_HISTORY_PRESETS_SEC = [
 export const LOG_BUCKET_PRESETS_SEC = [5, 10, 30, 60, 300, 900, 1800, 3600];
 export const LOG_HISTORY_MIN_BUCKET_SEC = 5;
 export const MAX_LOG_BUCKETS = 180;
-export const SPLIT_ROW_HEIGHT = 62;
-export const SPLIT_ROW_GAP = 24;
+export const SPLIT_ROW_GAP = 14;
+const SPLIT_TOP = 10;
+const SPLIT_SLIDER_SPACE = 46;
+
+export function splitRowHeight(columns = 1): number {
+  return columns === 2 ? 150 : 110;
+}
 
 export function requestLogSplitHeight(
   statusCount: number,
   showP95: boolean,
+  columns = 1,
+  showX = false,
 ): number {
-  const rows = Math.max(1, statusCount) + (showP95 ? 1 : 0);
-  return 18 + rows * (SPLIT_ROW_HEIGHT + SPLIT_ROW_GAP) + 30;
+  const items = Math.max(1, statusCount) + (showP95 ? 1 : 0);
+  const rows = Math.ceil(items / Math.max(1, columns));
+  return (
+    SPLIT_TOP +
+    rows * splitRowHeight(columns) +
+    Math.max(0, rows - 1) * SPLIT_ROW_GAP +
+    (showX ? 22 : 0) +
+    SPLIT_SLIDER_SPACE
+  );
 }
 export const MAX_BUCKET_SEC = LOG_BUCKET_PRESETS_SEC[LOG_BUCKET_PRESETS_SEC.length - 1];
 export const DEFAULT_WINDOW_SEC = 15 * 60;

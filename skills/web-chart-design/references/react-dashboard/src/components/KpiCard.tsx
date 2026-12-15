@@ -13,6 +13,15 @@ const TONE_STYLES: Record<KpiTone, string> = {
   emerald: 'bg-emerald-50 text-emerald-700',
 };
 
+export interface KpiItem {
+  label: string;
+  value: ReactNode;
+  unit?: string;
+  hint?: ReactNode;
+  tone?: KpiTone;
+  icon?: IconName;
+}
+
 export function KpiCard({
   label,
   value,
@@ -20,38 +29,77 @@ export function KpiCard({
   hint,
   tone = 'default',
   icon,
-}: {
-  label: string;
-  value: ReactNode;
-  unit?: string;
-  hint?: ReactNode;
-  tone?: KpiTone;
-  icon?: IconName;
+  variant = 'card',
+  className,
+}: KpiItem & {
+  variant?: 'card' | 'cell';
+  className?: string;
 }) {
+  const cell = variant === 'cell';
   return (
-    <div className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+    <div
+      className={cn(
+        'flex min-w-0 flex-col',
+        cell
+          ? 'min-w-0'
+          : 'rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4',
+        className,
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         <p className="truncate text-[11px] font-medium text-slate-500">{label}</p>
         {icon ? (
           <span
             className={cn(
-              'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg',
+              'flex shrink-0 items-center justify-center rounded-lg',
+              cell ? 'h-6 w-6' : 'h-7 w-7',
               TONE_STYLES[tone],
             )}
           >
-            <Icon name={icon} className="h-3.5 w-3.5" />
+            <Icon name={icon} className={cell ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
           </span>
         ) : null}
       </div>
-      <div className="mt-2 flex min-w-0 items-baseline gap-1">
-        <span className="truncate text-[22px] font-semibold leading-none tracking-tight text-slate-900 tabular-nums">
+      <div className={cn('flex min-w-0 items-baseline gap-1', cell ? 'mt-1' : 'mt-2')}>
+        <span
+          className={cn(
+            'truncate font-semibold leading-none tracking-tight text-slate-900 tabular-nums',
+            cell ? 'text-[19px]' : 'text-[22px]',
+          )}
+        >
           {value}
         </span>
         {unit ? (
           <span className="shrink-0 text-xs font-medium text-slate-400">{unit}</span>
         ) : null}
       </div>
-      {hint ? <p className="mt-1.5 text-[11px] leading-4 text-slate-500">{hint}</p> : null}
+      {hint ? (
+        <p
+          className={cn(
+            'text-[11px] leading-4 text-slate-500',
+            cell ? 'mt-1 line-clamp-1' : 'mt-1.5',
+          )}
+        >
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }
+
+/** 面板内的紧凑 KPI 条，保留单个 KPI 的 tone/icon，但不再各占一张浮卡。 */
+export function KpiStrip({ items }: { items: KpiItem[] }) {
+  return (
+    <div className="grid grid-cols-2 xl:grid-cols-4">
+      {items.map((item, index) => (
+        <div
+          key={`${item.label}-${index}`}
+          className="border-b border-r border-slate-100 px-3 py-3 last:border-r-0 sm:px-5 xl:border-b-0"
+        >
+          <KpiCard {...item} variant="cell" />
+        </div>
+      ))}
+    </div>
+  );
+}
+

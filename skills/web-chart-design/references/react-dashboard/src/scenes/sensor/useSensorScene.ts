@@ -83,6 +83,7 @@ type SensorAction =
   | { type: 'set-window'; windowSec: number }
   | { type: 'set-sampling'; samplingSec: number }
   | { type: 'set-paused'; paused: boolean }
+  | { type: 'set-visible-probes'; probes: ProbeId[] }
   | { type: 'toggle-probe'; probeId: ProbeId }
   | { type: 'set-view-mode'; viewMode: SensorViewMode }
   | { type: 'set-zoom'; zoom: ZoomState }
@@ -238,6 +239,17 @@ function reducer(state: SensorState, action: SensorAction): SensorState {
       return { ...state, samplingSec: action.samplingSec, zoom: FULL_ZOOM };
     case 'set-paused':
       return { ...state, paused: action.paused };
+    case 'set-visible-probes': {
+      const probes = PROBES.map((probe) => probe.id).filter((id) =>
+        action.probes.includes(id),
+      );
+      if (probes.length === 0) return state;
+      return {
+        ...state,
+        visibleProbes: probes,
+        viewMode: probes.length < 2 ? 'combined' : state.viewMode,
+      };
+    }
     case 'toggle-probe': {
       const visible = new Set(state.visibleProbes);
       if (visible.has(action.probeId)) {
@@ -282,9 +294,11 @@ function reducer(state: SensorState, action: SensorAction): SensorState {
     case 'set-history-range':
       return {
         ...state,
+        mode: 'history',
         historyRange: action.range,
         historyLoading: true,
         historyError: null,
+        paused: false,
         zoom: FULL_ZOOM,
       };
     case 'history-loading':
@@ -338,6 +352,7 @@ export interface SensorSceneModel {
     setWindow: (windowSec: number) => void;
     setSampling: (samplingSec: number) => void;
     togglePaused: () => void;
+    setVisibleProbes: (probeIds: ProbeId[]) => void;
     toggleProbe: (probeId: ProbeId) => void;
     setViewMode: (viewMode: SensorViewMode) => void;
     setZoom: (zoom: ZoomState) => void;
@@ -537,6 +552,8 @@ export function useSensorScene(chartWidth: number): SensorSceneModel {
       setWindow: (windowSec) => dispatch({ type: 'set-window', windowSec }),
       setSampling: (samplingSec) => dispatch({ type: 'set-sampling', samplingSec }),
       togglePaused: () => dispatch({ type: 'set-paused', paused: !state.paused }),
+      setVisibleProbes: (probeIds) =>
+        dispatch({ type: 'set-visible-probes', probes: probeIds }),
       toggleProbe: (probeId) => dispatch({ type: 'toggle-probe', probeId }),
       setViewMode: (viewMode) => dispatch({ type: 'set-view-mode', viewMode }),
       setZoom: (zoom) => dispatch({ type: 'set-zoom', zoom }),

@@ -25,10 +25,12 @@ export default function App() {
     }
   };
 
+  const tabs = (
+    <ScenarioTabs value={scenario} onChange={changeScenario} />
+  );
+
   return (
-    <AppShell
-      tabs={<ScenarioTabs value={scenario} onChange={changeScenario} />}
-    >
+    <AppShell>
       {scenario === 'sensor' ? (
         <div
           role="tabpanel"
@@ -36,7 +38,7 @@ export default function App() {
           aria-labelledby="tab-sensor"
           className="min-w-0"
         >
-          <SensorScene />
+          <SensorScene tabs={tabs} />
         </div>
       ) : (
         <div
@@ -45,7 +47,7 @@ export default function App() {
           aria-labelledby="tab-request-log"
           className="min-w-0"
         >
-          <RequestLogScene />
+          <RequestLogScene tabs={tabs} />
         </div>
       )}
     </AppShell>

@@ -31,9 +31,9 @@
   · 时间范围用设置面板内的单触发器 + 弹层:触发器常显当前范围与实际起止,
     弹层分「最近 / 精确区间」;最近页签按秒/分钟/小时/天分组预设,也可输入
     自定义时长;精确页签保留起止草稿,点「应用区间」才生效并按桶边界回写端点。
-    切换页签只改编辑态,不自动应用;相对预设点选即应用。桶宽用标准档下拉,
-    不能细于源分辨率。
-    聚合粒度控件在自动模式也用可编辑下拉回显当前桶(如「30 秒/桶」),改值即
+    切换页签只改编辑态,不自动应用;相对预设点选即应用。桶宽用数值 + 单位组合框,
+    预设按秒/分钟/小时/天分组并只列当前范围有效档位,手输值不能细于源分辨率。
+    聚合粒度控件在自动模式也用可编辑组合框回显当前桶(如「30 秒」),改值即
     转手动并标明锁定;旁边同时显示桶数与目标。实时网页采集的桶宽不能大于
     窗口;超出渲染预算时拒绝并说明原因,不静默降采样。
 
@@ -1152,13 +1152,133 @@
             padding: 0 8px;
         }
 
-        #bucketSelect {
+        .bucket-combo {
+            display: inline-flex;
+            align-items: stretch;
             height: 30px;
-            padding: 0 26px 0 10px;
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 8px center;
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+
+        .bucket-combo:focus-within {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
+        }
+
+        .bucket-combo input {
+            width: 46px;
+            min-width: 0;
+            border: 0;
+            padding: 0 5px 0 9px;
+            background: transparent;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            outline: none;
+        }
+
+        .bucket-combo input[aria-invalid="true"] {
+            color: #b45309;
+            background: #fffbeb;
+        }
+
+        .bucket-combo select {
+            height: 100%;
+            border: 0;
+            border-left: 1px solid #e2e8f0;
+            border-radius: 0;
+            padding: 0 2px 0 5px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 10px;
+            outline: none;
+        }
+
+        .bucket-combo .bucket-preset-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            flex: none;
+            border: 0;
+            border-left: 1px solid #e2e8f0;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: color .15s ease, background .15s ease;
+        }
+
+        .bucket-combo .bucket-preset-btn:hover,
+        .bucket-combo .bucket-preset-btn[aria-expanded="true"] {
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+
+        .bucket-combo .bucket-preset-btn svg {
+            width: 12px;
+            height: 12px;
+            transition: transform .15s ease;
+        }
+
+        .bucket-combo .bucket-preset-btn[aria-expanded="true"] svg {
+            transform: rotate(180deg);
+        }
+
+        /* 桶宽预设:portal 到 body,按秒/分钟/小时/天分组,避免设置面板裁切 */
+        .bucket-preset-menu {
+            position: fixed;
+            z-index: 85;
+            width: min(286px, calc(100vw - 16px));
+            max-height: min(340px, calc(100dvh - 16px));
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 18px 44px rgba(15, 23, 42, .18);
+            animation: range-pop .14s ease-out;
+        }
+
+        .bucket-preset-menu[hidden] {
+            display: none;
+        }
+
+        .bucket-preset-menu .range-group-label {
+            margin: 9px 2px 6px;
+        }
+
+        .bucket-preset-menu .range-group-label:first-child {
+            margin-top: 1px;
+        }
+
+        .bucket-preset-menu .range-preset-grid {
+            gap: 5px;
+        }
+
+        .bucket-preset-menu .range-preset {
+            min-height: 32px;
+            padding: 4px;
+            font-size: 11px;
+        }
+
+        .bucket-preset-menu .range-preset[aria-selected="true"] {
+            border-color: #c7d2fe;
+            background: #eef2ff;
+            color: #4338ca;
+            font-weight: 700;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bucket-combo .bucket-preset-btn svg {
+                transition: none;
+            }
         }
 
         .bucket-readout {
@@ -1334,7 +1454,7 @@
         }
 
         /* 中等窄容器:组头独占一行,桶宽与桶数在同一行;再窄才逐项堆叠 */
-        @container (min-width: 260px) and (max-width: 560px) {
+        @container (min-width: 300px) and (max-width: 560px) {
             .bucket-row {
                 grid-template-columns: max-content max-content;
                 column-gap: 14px;
@@ -1787,13 +1907,25 @@
                                 </div>
                             </div>
                             <span class="bucket-divider" aria-hidden="true"></span>
-                            <div class="bucket-item">
+                            <div class="bucket-item bucket-item-bucket">
                                 <span class="bucket-label">桶宽</span>
-                                <select id="bucketSelect" onchange="setManualBucket(parseFloat(this.value))"
-                                    aria-label="选择聚合桶宽" aria-describedby="bucketHint"
-                                    title="自动模式下修改桶宽会立即切换为手动锁定"
-                                    class="bg-white border border-slate-300 rounded-lg text-[11px] text-slate-700 outline-none focus:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-300">
-                                </select>
+                                <div id="bucketCombo" class="bucket-combo">
+                                    <input id="bucketAmount" type="text" inputmode="decimal" autocomplete="off"
+                                        role="combobox" aria-autocomplete="none" aria-label="聚合桶宽数值"
+                                        aria-haspopup="listbox" aria-controls="bucketPresetMenu"
+                                        aria-expanded="false" aria-invalid="false"
+                                        aria-describedby="bucketHint bucketWarn">
+                                    <select id="bucketUnit" aria-label="聚合桶宽单位"></select>
+                                    <button id="bucketPresetBtn" type="button" class="bucket-preset-btn"
+                                        aria-label="选择聚合桶宽预设" aria-haspopup="listbox"
+                                        aria-expanded="false" aria-controls="bucketPresetMenu"
+                                        title="按秒/分钟/小时/天分组的常用档位">
+                                        <svg fill="none" viewBox="0 0 12 12" aria-hidden="true">
+                                            <path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6"
+                                                stroke-linecap="round" stroke-linejoin="round"></path>
+                                        </svg>
+                                    </button>
+                                </div>
                             </div>
                             <span class="bucket-divider" aria-hidden="true"></span>
                             <div class="bucket-item">
@@ -2155,6 +2287,9 @@
         </div>
     </div>
 
+    <!-- 桶宽预设:portal 到 body,按秒/分钟/小时/天分组,避免设置面板裁切 -->
+    <div id="bucketPresetMenu" class="bucket-preset-menu" role="listbox" aria-label="聚合桶宽预设" hidden></div>
+
     <script>
         // 1. 初始化数据与图表实例
         const chartDom = document.getElementById('chart');
@@ -2398,6 +2533,32 @@
             if (sec >= 60) return (Math.round(sec / 6) / 10) + ' 分钟';
             return (Math.round(sec * 10) / 10) + ' 秒';
         }
+        // 桶宽组合框:数值与单位分开,预设再按尺度分组;不能再把所有档位混成一个下拉列表
+        function bucketNaturalUnit(sec) {
+            const value = Number(sec);
+            if (!Number.isFinite(value) || value <= 0) return 1;
+            if (value >= 86400 && Math.abs(value % 86400) < 1e-9) return 86400;
+            if (value >= 3600 && Math.abs(value % 3600) < 1e-9) return 3600;
+            if (value >= 60 && Math.abs(value % 60) < 1e-9) return 60;
+            return 1;
+        }
+        function formatBucketValue(sec, unit) {
+            const value = Number(sec) / Number(unit);
+            if (!Number.isFinite(value) || value <= 0) return '';
+            if (Number.isInteger(value)) return String(value);
+            return value.toFixed(Number(unit) === 1 ? 0 : 2).replace(/\.?0+$/, '');
+        }
+        function parseBucketValue(raw, unit) {
+            const n = Number(String(raw == null ? '' : raw).replace(',', '.'));
+            if (!Number.isFinite(n) || n <= 0) return null;
+            return Math.round(n * Number(unit) * 1000) / 1000;
+        }
+        function bucketGroupLabel(sec) {
+            if (sec >= 86400) return '天';
+            if (sec >= 3600) return '小时';
+            if (sec >= 60) return '分钟';
+            return '秒';
+        }
         function snapBucketSec(sec) {
             const n = Number(sec);
             if (!Number.isFinite(n)) return BUCKET_TIERS[BUCKET_TIERS.length - 1];
@@ -2450,7 +2611,7 @@
         }
         function resolveBucketSec(durationSec) {
             const source = sourceIntervalSec();
-            if (bucketMode === 'manual') return Math.max(source, snapBucketSec(manualBucketSec));
+            if (bucketMode === 'manual') return Math.max(source, manualBucketSec);
             return pickAutoBucket(durationSec);
         }
         function isSensor() { return dataSource === 'telemetry' && metricSource === 'sensor'; }
@@ -2526,6 +2687,7 @@
         // 历史区间聚合桶宽:传感器历史与网页采集实时/历史使用;传感器实时 1:1 不显示
         const BUCKET_TIERS = [1, 5, 10, 30, 60, 300, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 2592000, 7776000, 31536000];
         const MAX_RENDER_POINTS = 5000; // 参考稿前端合成数据的演示上限,不是业务规则
+        const BUCKET_UNITS = [[1, '秒'], [60, '分钟'], [3600, '小时'], [86400, '天']];
         const MAX_RAW_SAMPLES = 1500000; // 单序列原始样本预算,避免 7 天 × 0.1 秒或 30 天 × 1 秒把浏览器算死
         let liveBucketState = null; // 网页采集实时模式下当前未完成桶的累加器
         let bucketMode = 'auto';
@@ -3323,6 +3485,7 @@
             }
             settingsUserToggled = true;
             settingsOpen = !settingsOpen;
+            if (!settingsOpen) closeBucketPresetMenu(false);
             applySettingsPanel();
         }
 
@@ -3347,6 +3510,7 @@
             if (!settingsSheetOpen) return;
             const pop = document.getElementById('rangePopover');
             if (pop && !pop.hidden) closeRangePopover(false);
+            closeBucketPresetMenu(false);
             settingsSheetOpen = false;
             applySettingsPanel();
             if (returnFocus !== false) {
@@ -3364,6 +3528,8 @@
         document.getElementById('settingsSheetClose')?.addEventListener('click', () => closeSettingsSheet(true));
         document.getElementById('settingsPanel')?.addEventListener('keydown', e => {
             if (!settingsSheetOpen || e.key !== 'Tab') return;
+            const bucketMenu = document.getElementById('bucketPresetMenu');
+            if (bucketMenu && !bucketMenu.hidden) return; // 桶宽预设自行管理键盘
             const pop = document.getElementById('rangePopover');
             if (pop && !pop.hidden) return; // 内层范围浮层自行管理键盘
             const panel = document.getElementById('settingsPanel');
@@ -4451,7 +4617,7 @@
             } else {
                 const source = isSensor() ? SENSOR_SOURCE_SEC : CRAWL_SOURCE_SEC;
                 step = bucketMode === 'manual'
-                    ? Math.max(source, snapBucketSec(manualBucketSec))
+                    ? Math.max(source, manualBucketSec)
                     : estimateBucketSec(sec);
                 unit = '桶';
                 mode = '聚合';
@@ -4558,7 +4724,7 @@
             const sec = Math.max(1, (endMs - startMs) / 1000);
             const source = isSensor() ? SENSOR_SOURCE_SEC : CRAWL_SOURCE_SEC;
             const bucket = bucketMode === 'manual'
-                ? Math.max(source, snapBucketSec(manualBucketSec))
+                ? Math.max(source, manualBucketSec)
                 : estimateBucketSec(sec, source);
             const count = Math.max(1, Math.ceil(sec / bucket));
             let text = '= <strong>' + formatSecondsWindowLabel(sec) + '</strong> · ' +
@@ -4855,6 +5021,121 @@
             if (rangePopoverEl && !rangePopoverEl.hidden) positionRangePopover();
         }, true);
 
+        // 聚合桶宽:数值 + 单位组合框;预设按秒/分钟/小时/天分组,只列当前范围有效档位
+        const bucketComboEl = document.getElementById('bucketCombo');
+        const bucketAmountEl = document.getElementById('bucketAmount');
+        const bucketUnitEl = document.getElementById('bucketUnit');
+        const bucketPresetBtnEl = document.getElementById('bucketPresetBtn');
+        const bucketPresetMenuEl = document.getElementById('bucketPresetMenu');
+
+        bucketAmountEl?.addEventListener('focus', () => {
+            clearBucketError();
+        });
+        bucketAmountEl?.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                commitBucketInput();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (bucketPresetMenuEl && !bucketPresetMenuEl.hidden) {
+                    closeBucketPresetMenu(true);
+                } else {
+                    const value = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+                    const unit = bucketNaturalUnit(value);
+                    if (bucketAmountEl) bucketAmountEl.value = formatBucketValue(value, unit);
+                    if (bucketUnitEl) {
+                        bucketUnitEl.value = String(unit);
+                        bucketUnitEl.dataset.prevUnit = String(unit);
+                    }
+                    clearBucketError();
+                }
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                if (!bucketPresetMenuEl || !bucketPresetMenuEl.hidden) return;
+                e.preventDefault();
+                openBucketPresetMenu();
+            }
+        });
+        bucketAmountEl?.addEventListener('blur', e => {
+            const related = e.relatedTarget;
+            if (bucketComboEl && related && bucketComboEl.contains(related)) return;
+            if (bucketPresetMenuEl && related && bucketPresetMenuEl.contains(related)) return;
+            commitBucketInput();
+        });
+        bucketUnitEl?.addEventListener('focus', () => {
+            bucketUnitEl.dataset.prevUnit = bucketUnitEl.value;
+        });
+        bucketUnitEl?.addEventListener('change', () => {
+            const oldUnit = Number(bucketUnitEl.dataset.prevUnit || bucketUnitEl.value);
+            const nextUnit = Number(bucketUnitEl.value);
+            const currentSec = parseBucketValue(bucketAmountEl?.value, oldUnit);
+            bucketUnitEl.dataset.prevUnit = String(nextUnit);
+            if (currentSec === null) {
+                showBucketError('请输入大于 0 的桶宽');
+                return;
+            }
+            if (bucketAmountEl) bucketAmountEl.value = formatBucketValue(currentSec, nextUnit);
+            commitBucketInput();
+        });
+        bucketPresetBtnEl?.addEventListener('click', () => {
+            if (!bucketPresetMenuEl) return;
+            if (bucketPresetMenuEl.hidden) openBucketPresetMenu();
+            else closeBucketPresetMenu(true);
+        });
+        bucketPresetMenuEl?.addEventListener('click', e => {
+            const btn = e.target.closest('button[data-bucket-sec]');
+            if (!btn) return;
+            const next = Number(btn.dataset.bucketSec);
+            closeBucketPresetMenu(false);
+            if (setManualBucket(next)) {
+                clearBucketError();
+                const unit = bucketNaturalUnit(manualBucketSec);
+                if (bucketAmountEl) bucketAmountEl.value = formatBucketValue(manualBucketSec, unit);
+                if (bucketUnitEl) {
+                    bucketUnitEl.value = String(unit);
+                    bucketUnitEl.dataset.prevUnit = String(unit);
+                }
+                syncBucketUI();
+                bucketAmountEl?.focus({ preventScroll: true });
+            }
+        });
+        bucketPresetMenuEl?.addEventListener('keydown', e => {
+            if (e.key === 'Escape' || e.key === 'Tab') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeBucketPresetMenu(true);
+                return;
+            }
+            if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+            e.preventDefault();
+            const options = [...bucketPresetMenuEl.querySelectorAll('[role="option"]')];
+            if (!options.length) return;
+            const current = options.indexOf(document.activeElement);
+            let next = current;
+            if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = options.length - 1;
+            else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = current < 0 ? 0 : (current + 1) % options.length;
+            else next = current <= 0 ? options.length - 1 : current - 1;
+            options[next]?.focus();
+        });
+        document.addEventListener('pointerdown', e => {
+            if (!bucketPresetMenuEl || bucketPresetMenuEl.hidden) return;
+            if (e.target.closest && (e.target.closest('#bucketCombo') || e.target.closest('#bucketPresetMenu'))) return;
+            closeBucketPresetMenu(false);
+        }, true);
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || !bucketPresetMenuEl || bucketPresetMenuEl.hidden) return;
+            e.preventDefault();
+            e.stopPropagation();
+            closeBucketPresetMenu(true);
+        }, true);
+        window.addEventListener('resize', () => {
+            if (bucketPresetMenuEl && !bucketPresetMenuEl.hidden) positionBucketPresetMenu();
+        });
+        window.addEventListener('scroll', () => {
+            if (bucketPresetMenuEl && !bucketPresetMenuEl.hidden) positionBucketPresetMenu();
+        }, true);
+
         // 4. 重置图表视图
         function resetChart() {
             myChart.dispatchAction({ type: 'legendAllSelect' });
@@ -5049,9 +5330,194 @@
         }
 
         function buildBucketMenu() {
-            const sel = document.getElementById('bucketSelect');
-            if (!sel || sel.options.length) return;
-            sel.innerHTML = BUCKET_TIERS.map(sec => '<option value="' + sec + '">' + bucketLabel(sec) + '/桶</option>').join('');
+            const unitEl = document.getElementById('bucketUnit');
+            if (unitEl && !unitEl.options.length) {
+                unitEl.innerHTML = BUCKET_UNITS
+                    .map(([sec, label]) => '<option value="' + sec + '">' + label + '</option>')
+                    .join('');
+            }
+            const amountEl = document.getElementById('bucketAmount');
+            if (amountEl && !amountEl.value) {
+                const sec = bucketMode === 'manual' ? manualBucketSec : (activeBucketSec || 30);
+                const unit = bucketNaturalUnit(sec);
+                amountEl.value = formatBucketValue(sec, unit);
+                if (unitEl) {
+                    unitEl.value = String(unit);
+                    unitEl.dataset.prevUnit = String(unit);
+                }
+            }
+        }
+
+        // 当前草稿时间范围:用于只列有效预设与校验桶数预算
+        function bucketDraftDurationSec() {
+            if (customRangeActive) {
+                const startMs = parseRangeInput(document.getElementById('startDate')?.value);
+                const endMs = parseRangeInput(document.getElementById('endDate')?.value);
+                if (startMs !== null && endMs !== null && endMs > startMs) {
+                    return (endMs - startMs) / 1000;
+                }
+            }
+            return windowDurationSec();
+        }
+
+        function bucketPresetCandidates() {
+            const source = sourceIntervalSec();
+            const duration = Math.max(source, bucketDraftDurationSec());
+            const values = BUCKET_TIERS.filter(sec => sec >= source - 1e-9
+                && sec <= duration + 1e-9
+                && Math.ceil(duration / sec) <= MAX_RENDER_POINTS);
+            const current = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+            if (current > 0 && current >= source - 1e-9 && current <= duration + 1e-9
+                && Math.ceil(duration / current) <= MAX_RENDER_POINTS
+                && !values.some(v => Math.abs(v - current) < 1e-6)) {
+                values.push(current);
+            }
+            return [...new Set(values)].sort((a, b) => a - b);
+        }
+
+        function updateBucketPresetSelected() {
+            const menu = document.getElementById('bucketPresetMenu');
+            if (!menu || menu.hidden) return;
+            const current = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+            menu.querySelectorAll('button[data-bucket-sec]').forEach(btn => {
+                const on = Math.abs(Number(btn.dataset.bucketSec) - current) < 0.5;
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+        }
+
+        function buildBucketPresetMenu() {
+            const menu = document.getElementById('bucketPresetMenu');
+            if (!menu) return;
+            const current = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+            const groups = new Map();
+            bucketPresetCandidates().forEach(sec => {
+                const group = bucketGroupLabel(sec);
+                if (!groups.has(group)) groups.set(group, []);
+                groups.get(group).push(sec);
+            });
+            menu.innerHTML = ['秒', '分钟', '小时', '天'].filter(group => groups.has(group)).map(group => {
+                const buttons = groups.get(group).map(sec => {
+                    const selected = Math.abs(sec - current) < 0.5;
+                    return '<button type="button" class="range-preset" role="option" tabindex="-1" '
+                        + 'aria-selected="' + String(selected) + '" data-bucket-sec="' + sec + '">'
+                        + bucketLabel(sec) + '</button>';
+                }).join('');
+                return '<div class="range-group-label">' + group + '</div>'
+                    + '<div class="range-preset-grid">' + buttons + '</div>';
+            }).join('');
+            if (!menu.innerHTML) {
+                menu.innerHTML = '<p class="bucket-note" style="margin:2px 2px 4px">当前范围没有标准档位，可直接输入数值。</p>';
+            }
+        }
+
+        function positionBucketPresetMenu() {
+            const menu = document.getElementById('bucketPresetMenu');
+            const combo = document.getElementById('bucketCombo');
+            if (!menu || !combo || menu.hidden) return;
+            const r = combo.getBoundingClientRect();
+            const width = Math.min(Math.max(r.width, 272), window.innerWidth - 16);
+            menu.style.width = width + 'px';
+            const height = menu.offsetHeight;
+            const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+            let top = r.bottom + 6;
+            if (top + height > window.innerHeight - 8) {
+                top = Math.max(8, r.top - height - 6);
+            }
+            menu.style.left = Math.round(left) + 'px';
+            menu.style.top = Math.round(top) + 'px';
+        }
+
+        function openBucketPresetMenu() {
+            const menu = document.getElementById('bucketPresetMenu');
+            const btn = document.getElementById('bucketPresetBtn');
+            const input = document.getElementById('bucketAmount');
+            if (!menu || !btn) return;
+            buildBucketPresetMenu();
+            menu.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+            if (input) input.setAttribute('aria-expanded', 'true');
+            positionBucketPresetMenu();
+            const selected = menu.querySelector('[role="option"][aria-selected="true"]')
+                || menu.querySelector('[role="option"]');
+            if (selected) requestAnimationFrame(() => selected.focus({ preventScroll: true }));
+        }
+
+        function closeBucketPresetMenu(returnFocus) {
+            const menu = document.getElementById('bucketPresetMenu');
+            const btn = document.getElementById('bucketPresetBtn');
+            const input = document.getElementById('bucketAmount');
+            if (!menu || menu.hidden) return;
+            menu.hidden = true;
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (input) {
+                input.setAttribute('aria-expanded', 'false');
+                if (returnFocus) input.focus({ preventScroll: true });
+            }
+        }
+
+        function showBucketError(message) {
+            const warn = document.getElementById('bucketWarn');
+            if (warn) warn.textContent = message;
+            const input = document.getElementById('bucketAmount');
+            if (input) input.setAttribute('aria-invalid', 'true');
+        }
+
+        function clearBucketError() {
+            const input = document.getElementById('bucketAmount');
+            if (input) input.setAttribute('aria-invalid', 'false');
+        }
+
+        function commitBucketInput() {
+            const input = document.getElementById('bucketAmount');
+            const unitEl = document.getElementById('bucketUnit');
+            if (!input || !unitEl) return false;
+            const unit = Number(unitEl.value) || 1;
+            const sec = parseBucketValue(input.value, unit);
+            if (sec === null) {
+                showBucketError('请输入大于 0 的桶宽');
+                return false;
+            }
+            if (!setManualBucket(sec)) return false;
+            clearBucketError();
+            const nextUnit = Number(unitEl.value) || unit;
+            input.value = formatBucketValue(manualBucketSec, nextUnit);
+            syncBucketUI();
+            return true;
+        }
+
+        function syncBucketCombo() {
+            const input = document.getElementById('bucketAmount');
+            const unitEl = document.getElementById('bucketUnit');
+            if (!input || !unitEl) return;
+            const value = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+            if (!Number.isFinite(value) || value <= 0) return;
+            const focused = document.activeElement === input || document.activeElement === unitEl;
+            if (!focused) {
+                const options = [...unitEl.options].map(o => Number(o.value));
+                let unit = bucketNaturalUnit(value);
+                if (!options.includes(unit)) unit = options.includes(1) ? 1 : (options[0] || 1);
+                input.value = formatBucketValue(value, unit);
+                unitEl.value = String(unit);
+                unitEl.dataset.prevUnit = String(unit);
+            }
+            updateBucketPresetSelected();
+        }
+
+        // 单位列表只保留当前范围有意义的尺度:30 分钟不需要"天",避免又把所有单位摊开
+        function syncBucketUnitOptions(maxSec) {
+            const unitEl = document.getElementById('bucketUnit');
+            if (!unitEl) return;
+            const allowed = BUCKET_UNITS.filter(([sec]) => sec === 1 || maxSec >= sec - 1e-9);
+            const signature = allowed.map(([sec]) => sec).join(',');
+            if (unitEl.dataset.units === signature) return;
+            const current = Number(unitEl.value) || 1;
+            unitEl.innerHTML = allowed
+                .map(([sec, label]) => '<option value="' + sec + '">' + label + '</option>')
+                .join('');
+            unitEl.dataset.units = signature;
+            const next = allowed.some(([sec]) => sec === current) ? current : allowed[0][0];
+            unitEl.value = String(next);
+            unitEl.dataset.prevUnit = String(next);
         }
 
         function syncBucketModeButtons() {
@@ -5076,12 +5542,12 @@
                 && ((isSensor() && customRangeActive) || isCrawl());
             group.style.display = active ? '' : 'none';
             if (!active) {
+                closeBucketPresetMenu(false);
                 const warn = document.getElementById('bucketWarn');
                 if (warn) warn.textContent = '';
                 return;
             }
             const modeGroup = document.getElementById('bucketModeGroup');
-            const select = document.getElementById('bucketSelect');
             const countEl = document.getElementById('bucketCount');
             const targetEl = document.getElementById('bucketTarget');
             const hint = document.getElementById('bucketHint');
@@ -5092,18 +5558,11 @@
             if (modeGroup) modeGroup.classList.remove('hidden');
             syncBucketModeButtons();
             const source = sourceIntervalSec();
-            // 网页采集实时的桶宽不能超过窗口;更粗的桶只会在整段窗口里留下 1 点
-            const liveDuration = windowDurationSec();
             if (bucketMode === 'manual') {
-                manualBucketSec = Math.max(source, snapBucketSec(manualBucketSec));
+                manualBucketSec = Math.max(source, manualBucketSec);
             }
-            if (select) {
-                select.querySelectorAll('option').forEach(o => {
-                    const v = parseFloat(o.value);
-                    o.disabled = v < source - 1e-9
-                        || (isCrawl() && !customRangeActive && v > liveDuration + 1e-9);
-                });
-            }
+            syncBucketUnitOptions(Math.max(source, bucketDraftDurationSec()));
+            syncBucketCombo();
             const n = pointTimes.length;
             const pending = customRangeActive && rangeEndMs == null; // 刚打开自定义编辑器、尚未应用
             const target = bucketTargetPoints();
@@ -5161,7 +5620,6 @@
                 }
             }
             // 自动模式也在同一控件回显当前桶;用户改值后 setManualBucket 立即切到手动
-            if (select) select.value = String(bucketMode === 'manual' ? manualBucketSec : activeBucketSec);
             if (warn) {
                 warn.textContent = n > 300
                     ? '当前 ' + n + ' 个桶，超过 300 个桶的交互预警；' +
@@ -5173,6 +5631,7 @@
         function setBucketMode(mode) {
             if (!((isSensor() && customRangeActive) || isCrawl())) return;
             if (bucketMode === mode && mode === 'manual') return;
+            closeBucketPresetMenu(false);
             clearRangeHint();
             if (mode === 'auto') {
                 autoBucketSec = null; // 显式点“自动”时重新推导,不吃旧滞回
@@ -5182,6 +5641,7 @@
                 manualBucketDirty = !customRangeActive || rangeEndMs != null; // 已应用区间/实时窗口以当前桶为起点
             }
             bucketMode = mode;
+            clearBucketError();
             saveSettings();
             if (!customRangeActive) {
                 // 网页采集实时:按新桶宽重建当前窗口,保持暂停/推进状态
@@ -5194,45 +5654,63 @@
         }
 
         function setManualBucket(sec) {
-            if (!((isSensor() && customRangeActive) || isCrawl())) return;
+            if (!((isSensor() && customRangeActive) || isCrawl())) return false;
             clearRangeHint();
-            const next = snapBucketSec(sec);
-            // 自动模式下改桶宽:先记住控件当前显示值,校验失败时回到它,而不是旧的手动值
-            const fallback = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+            const raw = Number(sec);
+            const source = sourceIntervalSec();
+            if (!Number.isFinite(raw) || raw <= 0) {
+                showBucketError('请输入大于 0 的桶宽');
+                return false;
+            }
+            if (raw < source - 1e-9) {
+                showBucketError('桶宽不能细于源分辨率 ' + collectIntervalLabel(source) + '；请增大桶宽');
+                return false;
+            }
+            const next = Math.round(raw * 1000) / 1000;
+            // 自动模式下改成当前同值不切手动,只切单位时尤其重要
+            if (bucketMode === 'auto' && Math.abs(next - activeBucketSec) < 1e-9) {
+                clearBucketError();
+                return true;
+            }
             // 网页采集实时:桶宽大于窗口时整段只有 1 点,拒绝并保留原值
             if (!customRangeActive) {
                 const liveDuration = windowDurationSec();
                 if (next > liveDuration + 1e-9) {
-                    const sel = document.getElementById('bucketSelect');
-                    if (sel) sel.value = String(fallback);
-                    showRangeHint('聚合桶宽不能大于实时窗口 ' + collectIntervalLabel(liveDuration) + '；请缩小桶宽或增大窗口');
-                    return;
+                    showBucketError('聚合桶宽不能大于实时窗口 ' + collectIntervalLabel(liveDuration) + '；请缩小桶宽或增大窗口');
+                    return false;
+                }
+                const points = Math.max(1, Math.ceil(liveDuration / next));
+                if (points > MAX_RENDER_POINTS) {
+                    showBucketError('当前窗口按 ' + bucketLabel(next) + '/桶需要 ' + points + ' 个桶，超出演示上限 ' + MAX_RENDER_POINTS + '；请增大桶宽');
+                    return false;
                 }
                 manualBucketSec = next;
                 manualBucketDirty = true;
                 bucketMode = 'manual';
+                clearBucketError();
                 saveSettings();
                 applyTelemetryWindow(telemetryWindow);
                 restartTimer();
-                return;
+                return true;
             }
-            const startMs = parseRangeInput(document.getElementById('startDate').value);
-            const endMs = parseRangeInput(document.getElementById('endDate').value);
-            if (startMs !== null && endMs !== null && endMs > startMs) {
-                const need = Math.ceil((endMs - startMs) / 1000 / next);
-                if (need > MAX_RENDER_POINTS) {
-                    const sel = document.getElementById('bucketSelect');
-                    if (sel) sel.value = String(fallback);
-                    showRangeHint('当前范围按 ' + bucketLabel(next) + '/桶需要 ' + need + ' 个桶，超出演示上限 ' + MAX_RENDER_POINTS + '；请选择更粗的桶宽');
-                    return;
-                }
+            const duration = Math.max(1, bucketDraftDurationSec());
+            if (next > duration + 1e-9) {
+                showBucketError('桶宽不能大于当前时间范围；请缩小桶宽或扩大范围');
+                return false;
+            }
+            const need = Math.max(1, Math.ceil(duration / next));
+            if (need > MAX_RENDER_POINTS) {
+                showBucketError('当前范围按 ' + bucketLabel(next) + '/桶需要 ' + need + ' 个桶，超出演示上限 ' + MAX_RENDER_POINTS + '；请选择更粗的桶宽');
+                return false;
             }
             manualBucketSec = next;
             manualBucketDirty = true;
             bucketMode = 'manual';
+            clearBucketError();
             saveSettings();
-            if (rangeEndMs == null) { syncBucketUI(); return; } // 尚未应用日期:只改选择,不提前提交当前实时区间
+            if (rangeEndMs == null) { syncBucketUI(); return true; } // 尚未应用日期:只改选择,不提前提交当前实时区间
             applyCustomRange();
+            return true;
         }
 
         // 时间范围联动:触发器主/副行、固定区间横幅、桶宽与场景演示控件都从同一状态派生。

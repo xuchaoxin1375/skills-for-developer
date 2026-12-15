@@ -1,40 +1,26 @@
 import { useRef } from 'react';
 import { cn } from '../lib/cn';
-import { Icon, type IconName } from './Icon';
 
 export type Scenario = 'sensor' | 'request-log';
 
 interface TabItem {
   id: Scenario;
   label: string;
-  description: string;
-  icon: IconName;
-  accent: string;
 }
 
 const TABS: TabItem[] = [
-  {
-    id: 'sensor',
-    label: '传感器采集',
-    description: '冷链温度 · 采集频率',
-    icon: 'thermometer',
-    accent: 'text-teal-700',
-  },
-  {
-    id: 'request-log',
-    label: '请求日志',
-    description: '网站 API · 聚合桶宽',
-    icon: 'server',
-    accent: 'text-indigo-700',
-  },
+  { id: 'sensor', label: '传感器采集' },
+  { id: 'request-log', label: '请求日志' },
 ];
 
 export function ScenarioTabs({
   value,
   onChange,
+  className,
 }: {
   value: Scenario;
   onChange: (value: Scenario) => void;
+  className?: string;
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -66,7 +52,10 @@ export function ScenarioTabs({
 
   return (
     <div
-      className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+      className={cn(
+        'inline-flex min-w-0 items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5',
+        className,
+      )}
       role="tablist"
       aria-label="场景"
     >
@@ -87,33 +76,13 @@ export function ScenarioTabs({
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left transition',
+              'whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300',
               active
-                ? 'border-slate-200 bg-white shadow-sm'
-                : 'border-transparent text-slate-500 hover:bg-white/60 hover:text-slate-700',
+                ? 'bg-white text-indigo-600 shadow-sm'
+                : 'text-slate-600 hover:text-slate-800',
             )}
           >
-            <span
-              className={cn(
-                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                active ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-500',
-              )}
-            >
-              <Icon name={tab.icon} className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span
-                className={cn(
-                  'block truncate text-xs font-semibold',
-                  active ? tab.accent : 'text-slate-600',
-                )}
-              >
-                {tab.label}
-              </span>
-              <span className="hidden truncate text-[10px] text-slate-400 sm:block">
-                {tab.description}
-              </span>
-            </span>
+            {tab.label}
           </button>
         );
       })}

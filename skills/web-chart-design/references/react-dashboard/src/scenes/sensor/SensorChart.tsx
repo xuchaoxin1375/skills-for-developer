@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '../../components/EChart';
 import { useMediaQuery } from '../../lib/useElementWidth';
+import type { ChartDisplaySettings } from '../../lib/useChartDisplaySettings';
 import {
   clamp,
   formatAxisTime,
@@ -13,8 +14,11 @@ import {
 } from '../../lib/time';
 import {
   PROBES,
+  SENSOR_SPLIT_ROW_GAP,
+  SENSOR_SPLIT_TOP,
   TEMP_MAX,
   TEMP_MIN,
+  sensorSplitRowHeight,
   type ProbeId,
   type SensorBucket,
   type SensorEvent,
@@ -45,10 +49,27 @@ interface SensorChartProps {
   zoom: ZoomState;
   onZoom: (zoom: ZoomState) => void;
   height: number;
+  columns: 1 | 2;
+  display: ChartDisplaySettings;
 }
 
 const THRESHOLD_COLOR = '#f59e0b';
 const GRID_LINE = '#f1f5f9';
+const SENSOR_REPLACE_MERGE = ['series', 'xAxis', 'yAxis', 'grid', 'dataZoom'];
+
+function areaGradient(color: string) {
+  return {
+    type: 'linear' as const,
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops: [
+      { offset: 0, color: `${color}38` },
+      { offset: 1, color: `${color}05` },
+    ],
+  };
+}
 
 function dataForProbe(
   probeId: ProbeId,
@@ -228,11 +249,15 @@ export function SensorChart({
   zoom,
   onZoom,
   height,
+  columns,
+  display,
 }: SensorChartProps) {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  // 只有系列或 grid 数量变化时才重建组件；实时数据更新走 merge，不重播动画。
+  const structureKey = `${viewMode}|${visibleProbes.join(',')}`;
 
   const option = useMemo<EChartsOption>(() => {
-    const animationEnabled = mode === 'history' && !reduceMotion;
+    const animationEnabled = display.animation && !reduceMotion;
     const spanSec = (xRange.end - xRange.start) / 1000;
     const crossDay = !sameLocalDay(xRange.start, xRange.end);
     const labelFormatter = (value: number) =>
@@ -251,11 +276,13 @@ export function SensorChart({
         xAxisIndex: axisIndex,
         yAxisIndex: axisIndex,
         data: dataForProbe(probe.id, mode, samples, buckets),
-        showSymbol: false,
+        showSymbol: display.showSymbol,
+        symbolSize: 4,
         connectNulls: false,
-        smooth: false,
-        lineStyle: { width: 2, color: probe.color },
+        smooth: display.smooth,
+        lineStyle: { width: display.lineWidth, color: probe.color },
         itemStyle: { color: probe.color },
+        areaStyle: { color: areaGradient(probe.color) },
         emphasis: { focus: 'series' as const },
         animation: animationEnabled,
         animationDuration: animationEnabled ? 320 : 0,
@@ -269,33 +296,56 @@ export function SensorChart({
       };
     });
 
+    const colWidth = '45%';
+    const rowHeight = sensorSplitRowHeight(columns);
     const grid = split
-      ? visible.map((_, index) => ({
-          left: 56,
-          right,
-          top: 28 + index * 150,
-          height: 116,
-        }))
+      ? visible.map((_, index) => {
+          const row = Math.floor(index / columns);
+          const col = index % columns;
+          const alone =
+            columns === 2 && index === visible.length - 1 && visible.length % 2 === 1;
+          return {
+            left:
+              columns === 2
+                ? alone
+                  ? '4%'
+                  : col === 0
+                    ? '4%'
+                    : '51%'
+                : 56,
+            ...(columns === 2
+              ? { width: alone ? '92%' : colWidth }
+              : { right }),
+            top: SENSOR_SPLIT_TOP + row * (rowHeight + SENSOR_SPLIT_ROW_GAP),
+            height: rowHeight - (display.splitShowX ? 30 : 10),
+          };
+        })
       : [{ left: 56, right, top: 36, bottom: 66 }];
 
     const xAxis = split
-      ? visible.map((_, index) => ({
-          type: 'time' as const,
-          gridIndex: index,
-          min: xRange.start,
-          max: xRange.end,
-          axisLine: { show: index === visible.length - 1, lineStyle: { color: '#e2e8f0' } },
-          axisTick: { show: index === visible.length - 1 },
-          axisLabel: {
-            show: index === visible.length - 1,
-            fontSize: 10,
-            color: '#94a3b8',
-            hideOverlap: true,
-            rotate: crossDay ? 30 : 0,
-            formatter: labelFormatter,
-          },
-          splitLine: { show: true, lineStyle: { color: GRID_LINE } },
-        }))
+      ? visible.map((_, index) => {
+          const showAxis = display.splitShowX;
+          return {
+            type: 'time' as const,
+            gridIndex: index,
+            min: xRange.start,
+            max: xRange.end,
+            axisLine: {
+              show: showAxis,
+              lineStyle: { color: '#e2e8f0' },
+            },
+            axisTick: { show: showAxis },
+            axisLabel: {
+              show: showAxis,
+              fontSize: 9,
+              color: '#94a3b8',
+              hideOverlap: true,
+              rotate: crossDay ? 30 : 0,
+              formatter: labelFormatter,
+            },
+            splitLine: { show: true, lineStyle: { color: GRID_LINE } },
+          };
+        })
       : [
           {
             type: 'time' as const,
@@ -315,12 +365,18 @@ export function SensorChart({
         ];
 
     const yAxis = split
-      ? visible.map((_, index) => ({
+      ? visible.map((probe, index) => ({
           type: 'value' as const,
           gridIndex: index,
-          name: '°C',
-          nameTextStyle: { fontSize: 10, color: '#94a3b8' },
-          axisLabel: { fontSize: 10, color: '#94a3b8' },
+          axisLine: {
+            show: true,
+            lineStyle: { color: probe.color },
+          },
+          axisLabel: {
+            fontSize: 9,
+            color: probe.color,
+            hideOverlap: true,
+          },
           splitLine: { lineStyle: { color: GRID_LINE } },
           min: 0,
           max: 12,
@@ -337,21 +393,11 @@ export function SensorChart({
           },
         ];
 
-    const titles = split
-      ? visible.map((probe, index) => ({
-          text: probe.name,
-          left: 8,
-          top: 6 + index * 150,
-          textStyle: { fontSize: 11, color: '#475569', fontWeight: 500 },
-        }))
-      : [];
-
     return {
       animation: animationEnabled,
       animationDuration: animationEnabled ? 320 : 0,
       animationDurationUpdate: 0,
       color: PROBES.map((probe) => probe.color),
-      title: titles,
       grid,
       xAxis,
       yAxis,
@@ -370,7 +416,7 @@ export function SensorChart({
           xAxisIndex: axisIndices,
           start: zoom.start,
           end: zoom.end,
-          height: 20,
+          height: 18,
           bottom: 4,
           borderColor: '#e2e8f0',
           backgroundColor: '#f8fafc',
@@ -394,6 +440,8 @@ export function SensorChart({
     bucketSec,
     zoom,
     reduceMotion,
+    columns,
+    display,
   ]);
 
   const handleZoom = (raw: unknown) => {
@@ -423,7 +471,8 @@ export function SensorChart({
     <EChart
       option={option}
       height={height}
-      replaceMerge={['series', 'xAxis', 'yAxis', 'grid', 'title', 'dataZoom']}
+      replaceMerge={SENSOR_REPLACE_MERGE}
+      replaceMergeKey={structureKey}
       events={{ datazoom: handleZoom }}
       ariaLabel={`冷链温度趋势图，显示 ${names || '无系列'}，安全区间 ${TEMP_MIN} 到 ${TEMP_MAX} 摄氏度`}
     />

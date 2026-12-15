@@ -32,6 +32,8 @@ export interface EChartProps {
   height: number | string;
   className?: string;
   replaceMerge?: string[];
+  /** 结构签名：只有签名变化时才应用 replaceMerge，避免实时数据更新重播动画。 */
+  replaceMergeKey?: string;
   events?: Record<string, (params: unknown) => void>;
   ariaLabel: string;
 }
@@ -47,6 +49,7 @@ export function EChart({
   height,
   className,
   replaceMerge,
+  replaceMergeKey,
   events,
   ariaLabel,
 }: EChartProps) {
@@ -55,6 +58,7 @@ export function EChart({
   const eventsRef = useRef(events);
   const optionRef = useRef(option);
   const replaceMergeRef = useRef(replaceMerge);
+  const appliedStructureKeyRef = useRef(replaceMergeKey);
 
   useEffect(() => {
     eventsRef.current = events;
@@ -110,8 +114,15 @@ export function EChart({
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
-    chart.setOption(option, { replaceMerge: replaceMerge ?? [] });
-  }, [option, replaceMerge]);
+    // replaceMerge 会重建系列并触发入场动画。只在结构签名变化
+    // （系列/grid/轴数量）时应用；实时数据更新保持 merge，避免每秒重播动画。
+    const structureChanged =
+      appliedStructureKeyRef.current !== replaceMergeKey;
+    appliedStructureKeyRef.current = replaceMergeKey;
+    chart.setOption(option, {
+      replaceMerge: structureChanged ? (replaceMerge ?? []) : [],
+    });
+  }, [option, replaceMerge, replaceMergeKey]);
 
   return (
     <div

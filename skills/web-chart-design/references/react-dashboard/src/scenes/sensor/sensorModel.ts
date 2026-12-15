@@ -62,6 +62,31 @@ export const MANUAL_BUCKET_OPTIONS_SEC = [
   5, 10, 30, 60, 300, 900, 1800, 3600, 21600, 43200, 86400,
 ];
 
+export const SENSOR_SPLIT_ROW_GAP = 14;
+export const SENSOR_SPLIT_TOP = 10;
+const SENSOR_SPLIT_SLIDER_SPACE = 46;
+
+export function sensorSplitRowHeight(columns: 1 | 2): number {
+  return columns === 2 ? 150 : 110;
+}
+
+/** 分屏画布高度：与 grid 的行高、滑条区保持同一套尺寸。 */
+export function sensorSplitHeight(
+  rows: number,
+  columns: 1 | 2,
+  showX: boolean,
+): number {
+  // 打开逐图横轴时给标签留出底部空间；关闭时把空间还给绘图区。
+  const labelSpace = showX ? 22 : 0;
+  return (
+    SENSOR_SPLIT_TOP +
+    rows * sensorSplitRowHeight(columns) +
+    Math.max(0, rows - 1) * SENSOR_SPLIT_ROW_GAP +
+    labelSpace +
+    SENSOR_SPLIT_SLIDER_SPACE
+  );
+}
+
 export function livePointCount(windowSec: number, samplingSec: number): number {
   return Math.max(1, Math.round(windowSec / samplingSec));
 }

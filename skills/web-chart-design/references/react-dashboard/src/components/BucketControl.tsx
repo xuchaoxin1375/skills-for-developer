@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { bucketLabel, formatInt, type BucketMode } from '../lib/time';
+import {
+  bucketLabel,
+  countPoints,
+  formatInt,
+  type BucketMode,
+} from '../lib/time';
 import { SegmentedControl } from './SegmentedControl';
 import { TimeValueControl } from './TimeValueControl';
 
@@ -38,6 +43,13 @@ export function BucketControl({
       .filter((value) => Number.isFinite(value) && value > 0)
       .sort((a, b) => a - b);
   }, [optionsSec, manualBucketSec, bucketSec]);
+
+  // 预设列表只保留当前窗口/区间预算内的档位；用当前桶宽 × 桶数近似窗口时长。
+  const budgetDurationSec = bucketSec * Math.max(1, pointCount);
+  const budgetOptions = options.filter(
+    (value) => countPoints(budgetDurationSec, value) <= maxPoints,
+  );
+  const selectableOptions = budgetOptions.length > 0 ? budgetOptions : options;
 
   const tooMany = pointCount > 300;
   const overBudget = pointCount > maxPoints;
@@ -85,7 +97,7 @@ export function BucketControl({
             maxSec={
               maxBucketSec ?? Math.max(...optionsSec, manualBucketSec, bucketSec)
             }
-            presets={options.map((value) => ({
+            presets={selectableOptions.map((value) => ({
               sec: value,
               label: bucketLabel(value),
             }))}
@@ -112,7 +124,7 @@ export function BucketControl({
                 }
                 className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed"
               >
-                {options.map((value) => (
+                {selectableOptions.map((value) => (
                   <option key={value} value={value}>
                     {bucketLabel(value)}
                   </option>

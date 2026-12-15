@@ -5,6 +5,7 @@ import {
   clamp,
   countPoints,
   floorToStep,
+  formatDuration,
   pickAutoBucket,
   targetPointsForWidth,
   type BucketMode,
@@ -51,6 +52,8 @@ const LIVE_BUCKET_MIN_SEC = 1;
 interface PersistedLogSettings {
   windowSec: number;
   bucketSec: number;
+  liveBucketMode: BucketMode;
+  liveManualBucketSec: number;
   historyBucketMode: BucketMode;
   historyManualBucketSec: number;
   visibleStatuses: StatusClass[];
@@ -62,6 +65,8 @@ export interface RequestLogState {
   mode: RequestLogMode;
   windowSec: number;
   bucketSec: number;
+  liveBucketMode: BucketMode;
+  liveManualBucketSec: number;
   historyRange: TimeRange;
   historyBucketSec: number;
   historyBucketMode: BucketMode;
@@ -82,6 +87,7 @@ type RequestLogAction =
   | { type: 'set-mode'; mode: RequestLogMode }
   | { type: 'set-window'; windowSec: number }
   | { type: 'set-bucket'; bucketSec: number }
+  | { type: 'set-live-bucket-mode'; mode: BucketMode; bucketSec: number }
   | {
       type: 'set-history-range';
       range: TimeRange;
@@ -90,6 +96,8 @@ type RequestLogAction =
   | { type: 'set-history-bucket-mode'; mode: BucketMode; bucketSec: number }
   | { type: 'set-history-manual-bucket'; bucketSec: number }
   | { type: 'set-paused'; paused: boolean }
+  | { type: 'set-visible-statuses'; statuses: StatusClass[] }
+  | { type: 'set-show-p95'; show: boolean }
   | { type: 'toggle-status'; status: StatusClass }
   | { type: 'toggle-p95' }
   | { type: 'set-view-mode'; viewMode: RequestLogViewMode }
@@ -138,7 +146,17 @@ function normalizeSettings(): Required<PersistedLogSettings> {
     LOG_BUCKET_PRESETS_SEC.includes(saved.bucketSec)
       ? saved.bucketSec
       : 30;
-  const bucketSec = fitLogBucketSec(windowSec, requestedBucket);
+  const liveBucketMode: BucketMode =
+    saved.liveBucketMode === 'manual' ? 'manual' : 'auto';
+  const liveManualBucketSec =
+    typeof saved.liveManualBucketSec === 'number' &&
+    LOG_BUCKET_PRESETS_SEC.includes(saved.liveManualBucketSec)
+      ? saved.liveManualBucketSec
+      : requestedBucket;
+  const bucketSec =
+    liveBucketMode === 'manual'
+      ? fitLogBucketSec(windowSec, liveManualBucketSec)
+      : pickAutoBucket(windowSec, 120, 1, requestedBucket);
   const historyBucketMode: BucketMode =
     saved.historyBucketMode === 'manual' ? 'manual' : 'auto';
   const historyManualBucketSec =
@@ -157,6 +175,8 @@ function normalizeSettings(): Required<PersistedLogSettings> {
   return {
     windowSec,
     bucketSec,
+    liveBucketMode,
+    liveManualBucketSec,
     historyBucketMode,
     historyManualBucketSec,
     visibleStatuses,
@@ -225,21 +245,44 @@ function reducer(
       };
     case 'set-window': {
       if (action.windowSec === state.windowSec) return state;
+      const bucketSec =
+        state.liveBucketMode === 'auto'
+          ? fitLogBucketSec(action.windowSec, state.bucketSec)
+          : state.bucketSec;
       return {
         ...state,
         windowSec: action.windowSec,
-        bucketSec: fitLogBucketSec(action.windowSec, state.bucketSec),
+        bucketSec,
         zoom: FULL_ZOOM,
       };
     }
     case 'set-bucket':
       if (!isValidLogCombination(state.windowSec, action.bucketSec)) return state;
-      return { ...state, bucketSec: action.bucketSec, zoom: FULL_ZOOM };
+      return {
+        ...state,
+        bucketSec: action.bucketSec,
+        liveBucketMode: 'manual',
+        liveManualBucketSec: action.bucketSec,
+        zoom: FULL_ZOOM,
+      };
+    case 'set-live-bucket-mode':
+      return {
+        ...state,
+        liveBucketMode: action.mode,
+        bucketSec: action.bucketSec,
+        liveManualBucketSec:
+          action.mode === 'manual'
+            ? action.bucketSec
+            : state.liveManualBucketSec,
+        zoom: FULL_ZOOM,
+      };
     case 'set-history-range':
       return {
         ...state,
+        mode: 'history',
         historyRange: action.range,
         historyBucketSec: action.bucketSec,
+        paused: false,
         zoom: FULL_ZOOM,
       };
     case 'set-history-bucket-mode':
@@ -264,6 +307,15 @@ function reducer(
     case 'set-paused':
       if (state.mode !== 'live') return state;
       return { ...state, paused: action.paused };
+    case 'set-visible-statuses': {
+      const visible = STATUS_CLASSES.filter((status) =>
+        action.statuses.includes(status),
+      );
+      if (visible.length === 0) return state;
+      return { ...state, visibleStatuses: visible };
+    }
+    case 'set-show-p95':
+      return { ...state, showP95: action.show };
     case 'toggle-status': {
       const visible = new Set(state.visibleStatuses);
       if (visible.has(action.status)) {
@@ -321,11 +373,14 @@ export interface RequestLogSceneModel {
     setMode: (mode: RequestLogMode) => void;
     setLiveWindow: (windowSec: number) => string | null;
     setLiveBucket: (bucketSec: number) => string | null;
+    setLiveBucketMode: (mode: BucketMode) => void;
     applyHistoryRange: (range: TimeRange) => string | null;
     setHistoryBucketMode: (mode: BucketMode) => void;
     setHistoryManualBucket: (bucketSec: number) => string | null;
     togglePaused: () => void;
     resume: () => void;
+    setVisibleStatuses: (statuses: StatusClass[]) => void;
+    setShowP95: (show: boolean) => void;
     toggleStatus: (status: StatusClass) => void;
     toggleP95: () => void;
     setViewMode: (viewMode: RequestLogViewMode) => void;
@@ -348,6 +403,20 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
   const targetPoints = useMemo(
     () => Math.min(targetPointsForWidth(chartWidth), MAX_LOG_BUCKETS),
     [chartWidth],
+  );
+
+  const liveBucketSec = useMemo(
+    () =>
+      state.liveBucketMode === 'manual'
+        ? Math.max(1, state.liveManualBucketSec)
+        : pickAutoBucket(state.windowSec, targetPoints, 1, state.bucketSec),
+    [
+      state.liveBucketMode,
+      state.liveManualBucketSec,
+      state.windowSec,
+      state.bucketSec,
+      targetPoints,
+    ],
   );
 
   const pausedRef = useRef(state.paused);
@@ -417,7 +486,7 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
   ]);
 
   const bucketSec =
-    state.mode === 'history' ? effectiveHistoryBucketSec : state.bucketSec;
+    state.mode === 'history' ? effectiveHistoryBucketSec : liveBucketSec;
 
   const [historyResult, setHistoryResult] = useState<{
     key: string;
@@ -460,9 +529,9 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
         state.slots,
         state.now,
         state.windowSec,
-        state.bucketSec,
+        liveBucketSec,
       ),
-    [state.slots, state.now, state.windowSec, state.bucketSec],
+    [state.slots, state.now, state.windowSec, liveBucketSec],
   );
 
   const result =
@@ -491,6 +560,8 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
     writeStoredSettings({
       windowSec: state.windowSec,
       bucketSec: state.bucketSec,
+      liveBucketMode: state.liveBucketMode,
+      liveManualBucketSec: state.liveManualBucketSec,
       historyBucketMode: state.historyBucketMode,
       historyManualBucketSec: state.historyManualBucketSec,
       visibleStatuses: state.visibleStatuses,
@@ -500,6 +571,8 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
   }, [
     state.windowSec,
     state.bucketSec,
+    state.liveBucketMode,
+    state.liveManualBucketSec,
     state.historyBucketMode,
     state.historyManualBucketSec,
     state.visibleStatuses,
@@ -546,6 +619,14 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
         if (windowSec > LIVE_WINDOW_MAX_SEC) {
           return '实时窗口最大 6 小时；更长区间请用历史模式';
         }
+        if (state.liveBucketMode === 'manual') {
+          const points = countPoints(windowSec, liveBucketSec);
+          if (points > MAX_LOG_BUCKETS) {
+            return `当前手动桶宽 ${formatDuration(
+              liveBucketSec,
+            )} 在 ${formatDuration(windowSec)} 窗口下需要 ${points} 个桶，超过 ${MAX_LOG_BUCKETS} 个预算；请切回自动或增大桶宽`;
+          }
+        }
         dispatch({ type: 'set-window', windowSec });
         return null;
       },
@@ -562,6 +643,18 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
         }
         dispatch({ type: 'set-bucket', bucketSec });
         return null;
+      },
+      setLiveBucketMode: (mode) => {
+        const bucket =
+          mode === 'auto'
+            ? pickAutoBucket(
+                state.windowSec,
+                targetPoints,
+                1,
+                liveBucketSec,
+              )
+            : liveBucketSec;
+        dispatch({ type: 'set-live-bucket-mode', mode, bucketSec: bucket });
       },
       applyHistoryRange: (range) => {
         const rawStart = floorToStep(range.start, 1);
@@ -653,6 +746,9 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
       togglePaused: () =>
         dispatch({ type: 'set-paused', paused: !state.paused }),
       resume: () => dispatch({ type: 'set-paused', paused: false }),
+      setVisibleStatuses: (statuses) =>
+        dispatch({ type: 'set-visible-statuses', statuses }),
+      setShowP95: (show) => dispatch({ type: 'set-show-p95', show }),
       toggleStatus: (status) => dispatch({ type: 'toggle-status', status }),
       toggleP95: () => dispatch({ type: 'toggle-p95' }),
       setViewMode: (viewMode) =>
@@ -701,12 +797,14 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
       state.demo,
       state.mode,
       state.windowSec,
+      state.liveBucketMode,
       state.historyRange,
       state.historyBucketMode,
       state.historyBucketSec,
       state.historyManualBucketSec,
       historyDurationSec,
       targetPoints,
+      liveBucketSec,
       effectiveHistoryBucketSec,
     ],
   );
