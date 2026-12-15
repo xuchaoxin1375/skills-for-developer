@@ -202,6 +202,7 @@ GitHub 的网页/raw、git 传输（`clone`/`fetch`/`push`）和 LFS 对象是�
 - **传输量**：只读浏览用 `--depth 1` 或 `--filter=blob:none`；要在该仓库提交或比对历史时用完整克隆，浅克隆的历史不完整。
 - **中断**：`early EOF`、`RPC failed`、`The remote end hung up unexpectedly` 多为连接被掐断或超时，换路线（直连↔代理↔SSH 443）重试一次即可；`http.postBuffer` 只在有据时调整，不当作通用解法。
 - **代理入口失败**：推送走原站，国内通常依赖代理。先用一次有界目标请求（如 `git ls-remote`）核验登记入口，失败就换其他已登记或已核验候选；仍不通立即报告，不连续重试同一 `push`。TLS 握手失败、连接超时或重置属于路线问题，换入口前不必反复推送试探。
+- **超时与禁交互**：每次 Git 网络操作都要有界并禁止交互提示。HTTP(S) 传输用进程环境变量 `GIT_TERMINAL_PROMPT=0`、`GIT_HTTP_LOW_SPEED_LIMIT=1000`、`GIT_HTTP_LOW_SPEED_TIME=15`；SSH 传输用 `GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10'`。同时用调用方设置整个进程的总超时（如 harness 超时参数、PowerShell 等待子进程超时或 POSIX `timeout`），不要只依赖单次读取超时或无限等待。TLS 握手失败、超时或长时间无输出即终止并报告；保留本地提交，如实说明远端未更新，不循环重试同一路线。
 - **push 被拒**：`non-fast-forward` 先 fetch 比较两侧提交（对齐判定见 `skill-authoring-sync`）；403/422 多为凭据、token 权限、分支保护或必需检查，换网络无效；不 `--force`。
 
 ## 依据与验证记录
