@@ -26,7 +26,7 @@ description: >
 - 需要可执行检查时读 `scripts/` 下对应脚本（控制台粘贴或进 CI），不要背诵。
 - 启动浏览器、服务或重复截图验收前，读[测试资源预算与回收](../web-app-testing/references/environment-and-maintenance.md#测试资源预算与回收)，按可用容量限制worker/实例并发，登记并验明异常收尾；不得叠加未回收的失败轮。
 - 需要采集 UI 证据时，截图方式和执行按 [托管截图工作流](../browser-automation/references/screenshot-workflow.md)；需要定位系统浏览器时读 [浏览器发现](../browser-automation/references/browser-discovery.md)。本 skill 判断页面缺陷与证据是否足够，不另维护浏览器候选、超时或回收实现。
-- 需要 UI 完成清单时读 `references/definition-of-done.md`，按适用范围纳入项目 `AGENTS.md`/`DESIGN.md`；优先引用，需项目快照时标注来源与版本，不把 UI 清单当整个产品的完成标准。
+- UI 改动验收时读 `references/definition-of-done.md`（UI 完成清单唯一模板），按实际变更选取适用项并在交付记录勾选；按适用范围纳入项目 `AGENTS.md`/`DESIGN.md`；优先引用，需项目快照时标注来源与版本，不把 UI 清单当整个产品的完成标准。
 - 项目存在 `DESIGN.md`、前端开发契约或组件选择表时，先读并按它的组件／例外规则检查；新板块绕过共享表格、选择器或按钮外观时按缺陷记录，不按“局部实现”放行。项目契约是默认基线，不是禁止演进；性能或场景确需新设计系统／第三方组件时，按项目约定的评审与确认流程处理。
 - 领域模型、归属、状态机或术语迁移后的 UI 一致性复查：先读 [模型与术语迁移一致性](../ai-verified-delivery/references/model-and-term-migration.md)，再按受影响表面和状态矩阵检查；不要用单组件测试或单页截图代替全表面结论。
 - 对比度/可读性读取 [共用规范](../frontend-design/references/contrast-readability.md)，按实际背景测量并补测自动未判项；例：图片上白字不能因axe无报错而放行。
