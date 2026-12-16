@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>表格列顺序参考示例</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --c-bg: #f5f6f7;
+        --c-surface: #ffffff;
+        --c-surface-2: #f6f7f8;
+        --c-surface-3: #eceef0;
+        --c-text: #1d1f23;
+        --c-text-2: #4a4f57;
+        --c-text-3: #626872;
+        --c-border: #dde0e4;
+        --c-border-strong: #c3c7cd;
+        --c-primary: #0051c3;
+        --c-primary-hover: #003f99;
+        --c-primary-soft: #e8f0fc;
+        --c-success: #1a7f37;
+        --c-success-soft: #e6f4ea;
+        --c-warning: #9a6700;
+        --c-warning-bg: #fff8e5;
+        --c-danger: #c62828;
+        --c-focus: #0051c3;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --elev-1: 0 1px 2px rgba(16, 20, 24, 0.06);
+        --elev-2: 0 4px 12px rgba(16, 20, 24, 0.1), 0 1px 3px rgba(16, 20, 24, 0.06);
+        --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--c-bg);
+        color: var(--c-text);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .demo {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 32px;
+      }
+      .demo-header h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 650;
+      }
+      .demo-header p {
+        margin: 0 0 20px;
+        color: var(--c-text-2);
+      }
+      .demo-toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        position: relative;
+        margin-bottom: 16px;
+      }
+      .demo-status {
+        margin-left: auto;
+        color: var(--c-text-3);
+        font-size: 12px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--c-border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--c-surface);
+        color: var(--c-text);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .btn:hover {
+        background: var(--c-surface-2);
+      }
+      .btn:focus-visible,
+      .th-sort:focus-visible,
+      .th-info:focus-visible,
+      .col-resizer:focus-visible,
+      .icon-btn:focus-visible {
+        outline: 2px solid var(--c-focus);
+        outline-offset: -2px;
+      }
+      .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--c-text-2);
+        font-weight: 500;
+      }
+      .btn-ghost:hover {
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      .btn-sm {
+        height: 30px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .table-card {
+        position: relative;
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-md);
+        box-shadow: var(--elev-1);
+        overflow: hidden;
+      }
+      .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+      }
+      .data-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed;
+        font-size: 14px;
+      }
+      .data-table th,
+      .data-table td {
+        height: 44px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--c-border);
+        text-align: left;
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      .data-table thead th {
+        height: 40px;
+        background: var(--c-surface);
+        color: var(--c-text);
+        font-size: 14px;
+        font-weight: 500;
+        overflow: hidden;
+      }
+      .data-table tbody td {
+        color: var(--c-text-2);
+        background: var(--c-surface);
+      }
+      .data-table tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      .data-table tbody tr:hover td {
+        background: #fbfbfc;
+      }
+      .data-table thead th.data-col {
+        position: relative;
+        padding-right: 16px;
+        cursor: grab;
+        user-select: none;
+      }
+      .th-head {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+      }
+      .th-label {
+        display: block;
+        max-width: 100%;
+        height: 32px;
+        overflow: hidden;
+        line-height: 32px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .th-sort {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex: 0 1 auto;
+        min-width: 0;
+        height: 32px;
+        padding: 0 4px 0 0;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: inherit;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .th-sort:hover {
+        background: var(--c-surface-2);
+      }
+      .sort-icon {
+        display: inline-flex;
+        opacity: 0.45;
+      }
+      .th-sort[aria-pressed="true"] .sort-icon {
+        opacity: 1;
+      }
+      .th-info {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--c-text-3);
+      }
+      .th-info:hover {
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      .col-check {
+        width: 44px;
+        padding-left: 14px !important;
+        padding-right: 4px !important;
+        position: sticky;
+        left: 0;
+        z-index: 3;
+      }
+      .col-filler {
+        padding: 0 !important;
+      }
+      .col-actions {
+        width: 76px;
+        padding-right: 8px !important;
+        position: sticky;
+        right: 0;
+        z-index: 3;
+      }
+      .data-table thead .col-check,
+      .data-table thead .col-actions {
+        z-index: 5;
+      }
+      .col-resizer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 10px;
+        height: 100%;
+        cursor: col-resize;
+        touch-action: none;
+        z-index: 2;
+      }
+      .col-resizer::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 2px;
+        height: 20px;
+        border-radius: 2px;
+        background: var(--c-border-strong);
+        transform: translate(-50%, -50%);
+      }
+      .col-resizer:hover::before,
+      .col-resizer:focus-visible::before,
+      .col-resizer[data-active]::before {
+        background: var(--c-primary);
+      }
+      .col-resizer.is-last::before {
+        opacity: 0;
+      }
+      .col-resizer.is-last:hover::before,
+      .col-resizer.is-last:focus-visible::before,
+      .col-resizer.is-last[data-active]::before {
+        opacity: 1;
+      }
+      .data-table thead th[data-column-dragging="true"] {
+        background: var(--c-primary-soft);
+        color: var(--c-primary);
+      }
+      .data-table thead th[data-column-drop="before"] {
+        box-shadow: inset 3px 0 0 var(--c-primary);
+      }
+      .data-table thead th[data-column-drop="after"] {
+        box-shadow: inset -3px 0 0 var(--c-primary);
+      }
+      body.col-reordering,
+      body.col-reordering * {
+        cursor: grabbing;
+        user-select: none;
+      }
+      body.col-resizing {
+        cursor: col-resize;
+        user-select: none;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .status-pill.ok {
+        background: var(--c-success-soft);
+        color: var(--c-success);
+      }
+      .status-pill.warn {
+        background: var(--c-warning-bg);
+        color: var(--c-warning);
+      }
+      .status-pill::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--c-text-2);
+        font-size: 12px;
+      }
+      .icon-btn:hover:not(:disabled) {
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      .icon-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .display-panel {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 30;
+        width: min(360px, calc(100vw - 32px));
+        max-height: min(520px, calc(100dvh - 120px));
+        overflow-y: auto;
+        padding: 14px;
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-md);
+        box-shadow: var(--elev-2);
+      }
+      .display-panel[hidden] {
+        display: none;
+      }
+      .display-section-label {
+        margin: 10px 0 4px;
+        color: var(--c-text-3);
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.05em;
+      }
+      .display-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        padding: 0 6px;
+        border-radius: 4px;
+        color: var(--c-text-2);
+        font-size: 13px;
+      }
+      .display-item:hover {
+        background: var(--c-surface-2);
+      }
+      .display-item input {
+        width: 15px;
+        height: 15px;
+        accent-color: var(--c-primary);
+      }
+      .order-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        max-height: 280px;
+        overflow-y: auto;
+      }
+      .order-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        min-height: 32px;
+        padding: 0 4px;
+        border-radius: 4px;
+      }
+      .order-row:hover {
+        background: var(--c-surface-2);
+      }
+      .order-name {
+        overflow: hidden;
+        color: var(--c-text-2);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .order-actions {
+        display: inline-flex;
+        gap: 1px;
+      }
+      .display-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--c-border);
+      }
+      .field-help {
+        margin: 8px 0 0;
+        color: var(--c-text-3);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .demo-hint {
+        margin: 12px 0 0;
+        color: var(--c-text-3);
+        font-size: 12px;
+      }
+      @media (max-width: 640px) {
+        .demo {
+          padding: 16px;
+        }
+        .demo-status {
+          width: 100%;
+          margin-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="demo">
+      <header class="demo-header">
+        <h1>表格列顺序参考示例</h1>
+        <p>
+          桌面端拖动表头整格调整数据列顺序；显示选项的顺序列表是键盘、触屏与读屏等价入口。点击排序、拖动列宽分隔线与状态说明按钮不会触发列顺序拖动。
+        </p>
+      </header>
+
+      <div class="demo-toolbar">
+        <button type="button" class="btn" id="display-toggle" aria-expanded="false" aria-controls="display-panel">
+          显示选项
+        </button>
+        <button type="button" class="btn btn-ghost" id="demo-reset">恢复示例数据与偏好</button>
+        <span class="demo-status" id="demo-status" role="status" aria-live="polite">就绪</span>
+        <div class="display-panel" id="display-panel" role="dialog" aria-label="显示选项" hidden></div>
+      </div>
+
+      <div class="table-card">
+        <span class="sr-only" id="drag-live" role="status" aria-live="polite"></span>
+        <span class="sr-only" id="panel-live" role="status" aria-live="polite"></span>
+        <div class="table-scroll" id="table-scroll" tabindex="0" aria-label="示例数据表，可横向滚动">
+          <table class="data-table" id="demo-table">
+            <caption class="sr-only">列顺序参考示例</caption>
+            <colgroup id="demo-colgroup"></colgroup>
+            <thead>
+              <tr id="demo-head-row"></tr>
+            </thead>
+            <tbody id="demo-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="demo-hint">
+        提示：排序、列宽、列显隐与列顺序分开保存；列顺序按列 key 持久化，隐藏列保留相对位置；刷新后保持。
+      </p>
+    </main>
+    <script>
+      (() => {
+        const STORAGE_KEY = "admin-console-design.column-order-example.v1";
+        const SELECT_WIDTH = 44;
+        const ACTIONS_WIDTH = 76;
+        const DRAG_THRESHOLD_PX = 5;
+        const EDGE_SCROLL_PX = 36;
+        const EDGE_SCROLL_STEP_PX = 14;
+
+        const COLUMNS = [
+          { key: "name", label: "名称", width: 200, min: 140, max: 360, required: true, sortable: true },
+          { key: "status", label: "状态", width: 120, min: 100, max: 180, required: true, sortable: true },
+          { key: "owner", label: "负责人", width: 140, min: 110, max: 280, required: true },
+          { key: "expires", label: "到期", width: 120, min: 100, max: 180, required: true },
+          { key: "notes", label: "备注", width: 220, min: 140, max: 360 },
+        ];
+        const OPTIONAL_KEYS = ["notes"];
+        const ROWS = [
+          { id: "r1", name: "生产控制台", status: "正常", owner: "林一", expires: "2027-03-18", notes: "只读审计入口" },
+          { id: "r2", name: "开放 API", status: "正常", owner: "周一", expires: "2028-01-09", notes: "按 key 限流" },
+          { id: "r3", name: "报表仓库", status: "正常", owner: "陈二", expires: "2027-11-30", notes: "每日增量归档" },
+          { id: "r4", name: "旧版门户", status: "停用", owner: "陈二", expires: "2026-12-31", notes: "等待迁移完成" },
+          { id: "r5", name: "移动端网关", status: "正常", owner: "林一", expires: "2027-08-22", notes: "灰度发布中" },
+          { id: "r6", name: "内部知识库", status: "正常", owner: "王一", expires: "2028-05-12", notes: "全员可读" },
+          { id: "r7", name: "测试沙箱", status: "停用", owner: "周一", expires: "2026-10-01", notes: "每周清理" },
+          { id: "r8", name: "合作伙伴接口", status: "正常", owner: "王一", expires: "2027-06-05", notes: "签约客户专用" },
+        ];
+
+        const columnByKey = new Map(COLUMNS.map((column) => [column.key, column]));
+        const allKeys = COLUMNS.map((column) => column.key);
+
+        function clampWidth(column, value) {
+          return Math.min(column.max, Math.max(column.min, Math.round(value)));
+        }
+        function dedupe(keys) {
+          const seen = new Set();
+          return keys.filter((key) => {
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        }
+        function defaultPrefs() {
+          const columns = {};
+          for (const key of OPTIONAL_KEYS) columns[key] = true;
+          const widths = {};
+          for (const column of COLUMNS) widths[column.key] = column.width;
+          return { columns, columnOrder: [...allKeys], widths };
+        }
+        function loadPrefs() {
+          const fallback = defaultPrefs();
+          try {
+            const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+            if (!parsed) return fallback;
+            if (parsed.columns) {
+              for (const key of OPTIONAL_KEYS) {
+                if (typeof parsed.columns[key] === "boolean") fallback.columns[key] = parsed.columns[key];
+              }
+            }
+            const valid = new Set(allKeys);
+            if (Array.isArray(parsed.columnOrder)) {
+              const stored = dedupe(
+                parsed.columnOrder.filter((key) => typeof key === "string" && valid.has(key)),
+              );
+              fallback.columnOrder = [...stored, ...allKeys.filter((key) => !stored.includes(key))];
+            } else if (Array.isArray(parsed.optionalOrder)) {
+              const required = COLUMNS.filter((column) => column.required).map((column) => column.key);
+              const validOptional = dedupe(
+                parsed.optionalOrder.filter((key) => OPTIONAL_KEYS.includes(key)),
+              );
+              const missingOptional = OPTIONAL_KEYS.filter((key) => !validOptional.includes(key));
+              const migrated = [...required, ...validOptional, ...missingOptional];
+              fallback.columnOrder = [...migrated, ...allKeys.filter((key) => !migrated.includes(key))];
+            }
+            if (parsed.widths) {
+              for (const column of COLUMNS) {
+                const value = parsed.widths[column.key];
+                if (typeof value === "number" && Number.isFinite(value)) {
+                  fallback.widths[column.key] = clampWidth(column, value);
+                }
+              }
+            }
+            return fallback;
+          } catch {
+            return fallback;
+          }
+        }
+
+        let prefs = loadPrefs();
+        let sort = { key: "name", order: "asc" };
+        let dragPending = null;
+        let removeDragListeners = null;
+        let suppressClick = false;
+
+        const tableScroll = document.getElementById("table-scroll");
+        const colgroup = document.getElementById("demo-colgroup");
+        const headRow = document.getElementById("demo-head-row");
+        const bodyEl = document.getElementById("demo-body");
+        const displayToggle = document.getElementById("display-toggle");
+        const displayPanel = document.getElementById("display-panel");
+        const statusEl = document.getElementById("demo-status");
+        const panelLive = document.getElementById("panel-live");
+        const dragLive = document.getElementById("drag-live");
+
+        function savePrefs() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+          } catch {
+            /* 隐私模式仅保存在内存 */
+          }
+        }
+        function announce(message) {
+          panelLive.textContent = "";
+          statusEl.textContent = message;
+          window.setTimeout(() => {
+            panelLive.textContent = message;
+          }, 0);
+        }
+        function visibleColumns() {
+          return prefs.columnOrder
+            .map((key) => columnByKey.get(key))
+            .filter((column) => column && (column.required || prefs.columns[column.key]));
+        }
+        function orderIsDefault() {
+          return (
+            prefs.columnOrder.length === COLUMNS.length &&
+            COLUMNS.every((column, index) => prefs.columnOrder[index] === column.key)
+          );
+        }
+        function moveColumn(key, direction) {
+          const index = prefs.columnOrder.indexOf(key);
+          const target = index + direction;
+          if (index < 0 || target < 0 || target >= prefs.columnOrder.length) return;
+          const next = [...prefs.columnOrder];
+          [next[index], next[target]] = [next[target], next[index]];
+          prefs.columnOrder = next;
+          savePrefs();
+          const label = columnByKey.get(key)?.label || key;
+          render();
+          announce(`已将“${label}”移动到第 ${target + 1} 列，共 ${COLUMNS.length} 列`);
+          const button = displayPanel.querySelector(
+            `button[data-move="${key}"][data-dir="${direction}"]`,
+          );
+          button?.focus();
+        }
+        function moveColumnTo(key, targetKey, edge) {
+          if (key === targetKey) return false;
+          const next = prefs.columnOrder.filter((item) => item !== key);
+          const index = next.indexOf(targetKey);
+          if (index < 0) return false;
+          next.splice(edge === "before" ? index : index + 1, 0, key);
+          const unchanged =
+            next.length === prefs.columnOrder.length &&
+            next.every((item, position) => item === prefs.columnOrder[position]);
+          if (unchanged) return false;
+          prefs.columnOrder = next;
+          savePrefs();
+          return true;
+        }
+
+        function applyWidthsToDom() {
+          const columns = visibleColumns();
+          const cols = colgroup.children;
+          for (let i = 0; i < columns.length; i += 1) {
+            const column = columns[i];
+            const col = cols[i + 1];
+            if (col) col.style.width = `${prefs.widths[column.key]}px`;
+          }
+          const table = document.getElementById("demo-table");
+          if (table) {
+            const total =
+              SELECT_WIDTH +
+              ACTIONS_WIDTH +
+              columns.reduce((sum, column) => sum + prefs.widths[column.key], 0);
+            table.style.minWidth = `${total}px`;
+          }
+          for (const th of headRow.querySelectorAll("th[data-column-key]")) {
+            const key = th.dataset.columnKey;
+            if (prefs.widths[key]) th.style.width = `${prefs.widths[key]}px`;
+            const resizer = th.querySelector(".col-resizer");
+            if (resizer) resizer.setAttribute("aria-valuenow", String(prefs.widths[key]));
+          }
+        }
+
+        function bindResizer(resizer, column) {
+          let drag = null;
+          const setActive = (active) => {
+            if (active) resizer.dataset.active = "true";
+            else delete resizer.dataset.active;
+          };
+          const finish = () => {
+            if (!drag) return;
+            const width = drag.original;
+            const current = prefs.widths[column.key];
+            drag = null;
+            setActive(false);
+            document.body.classList.remove("col-resizing");
+            prefs.widths[column.key] = clampWidth(column, current ?? width);
+            savePrefs();
+            render();
+          };
+          resizer.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            resizer.focus({ preventScroll: true });
+            resizer.setPointerCapture(event.pointerId);
+            drag = { x: event.clientX, original: prefs.widths[column.key] };
+            setActive(true);
+            document.body.classList.add("col-resizing");
+          });
+          resizer.addEventListener("pointermove", (event) => {
+            if (!drag) return;
+            const width = clampWidth(column, drag.original + event.clientX - drag.x);
+            prefs.widths[column.key] = width;
+            applyWidthsToDom();
+          });
+          resizer.addEventListener("pointerup", () => finish());
+          resizer.addEventListener("pointercancel", (event) => {
+            if (!drag) return;
+            const original = drag.original;
+            drag = null;
+            setActive(false);
+            document.body.classList.remove("col-resizing");
+            // pointercancel 恢复到按下前宽度
+            prefs.widths[column.key] = clampWidth(column, original);
+            applyWidthsToDom();
+            render();
+          });
+          resizer.addEventListener("dblclick", () => {
+            prefs.widths[column.key] = column.width;
+            savePrefs();
+            render();
+          });
+          resizer.addEventListener("keydown", (event) => {
+            const step = event.shiftKey ? 32 : 8;
+            let next = prefs.widths[column.key];
+            if (event.key === "ArrowLeft") next -= step;
+            else if (event.key === "ArrowRight") next += step;
+            else if (event.key === "Home") next = column.min;
+            else if (event.key === "End") next = column.max;
+            else if (event.key === "Enter") next = column.width;
+            else return;
+            event.preventDefault();
+            prefs.widths[column.key] = clampWidth(column, next);
+            savePrefs();
+            render();
+            headRow
+              .querySelector(`th[data-column-key="${column.key}"] .col-resizer`)
+              ?.focus({ preventScroll: true });
+          });
+        }
+
+        function updateDropTarget(clientX) {
+          const pending = dragPending;
+          if (!pending || !pending.active) return;
+          const table = pending.th.closest("table");
+          if (!table) return;
+          const headers = Array.from(table.querySelectorAll("thead th[data-column-key]"));
+          const first = headers[0];
+          const last = headers[headers.length - 1];
+          if (!first || !last) return;
+          let nextTarget = null;
+          const matched = headers.find((header) => {
+            const rect = header.getBoundingClientRect();
+            return clientX >= rect.left && clientX <= rect.right;
+          });
+          if (matched) {
+            const rect = matched.getBoundingClientRect();
+            nextTarget = {
+              key: matched.dataset.columnKey,
+              edge: clientX < rect.left + rect.width / 2 ? "before" : "after",
+            };
+          } else if (clientX < first.getBoundingClientRect().left) {
+            nextTarget = { key: first.dataset.columnKey, edge: "before" };
+          } else if (clientX > last.getBoundingClientRect().right) {
+            nextTarget = { key: last.dataset.columnKey, edge: "after" };
+          } else {
+            let nearest = first;
+            let nearestDistance = Number.POSITIVE_INFINITY;
+            for (const header of headers) {
+              const rect = header.getBoundingClientRect();
+              const distance = Math.abs(clientX - (rect.left + rect.width / 2));
+              if (distance < nearestDistance) {
+                nearest = header;
+                nearestDistance = distance;
+              }
+            }
+            const rect = nearest.getBoundingClientRect();
+            nextTarget = {
+              key: nearest.dataset.columnKey,
+              edge: clientX < rect.left + rect.width / 2 ? "before" : "after",
+            };
+          }
+          if (nextTarget && nextTarget.key === pending.key) nextTarget = null;
+          if (nextTarget) {
+            const currentKeys = headers
+              .map((header) => header.dataset.columnKey)
+              .filter((key) => key !== pending.key);
+            const targetIndex = currentKeys.indexOf(nextTarget.key);
+            if (targetIndex >= 0) {
+              const simulated = [...currentKeys];
+              simulated.splice(
+                nextTarget.edge === "before" ? targetIndex : targetIndex + 1,
+                0,
+                pending.key,
+              );
+              const currentOrder = headers.map((header) => header.dataset.columnKey);
+              if (simulated.every((item, index) => item === currentOrder[index])) {
+                nextTarget = null;
+              }
+            }
+          }
+          for (const header of headers) {
+            delete header.dataset.columnDrop;
+          }
+          if (nextTarget) {
+            const targetTh = headers.find((header) => header.dataset.columnKey === nextTarget.key);
+            if (targetTh) targetTh.dataset.columnDrop = nextTarget.edge;
+          }
+          pending.dropTarget = nextTarget;
+        }
+
+        function clearDrag(commit) {
+          const pending = dragPending;
+          if (!pending) return;
+          dragPending = null;
+          removeDragListeners?.();
+          removeDragListeners = null;
+          document.body.classList.remove("col-reordering");
+          pending.th.removeAttribute("data-column-dragging");
+          const table = pending.th.closest("table");
+          for (const header of table?.querySelectorAll("thead th[data-column-drop]") || []) {
+            delete header.dataset.columnDrop;
+          }
+          if (pending.active) {
+            suppressClick = true;
+            window.setTimeout(() => {
+              suppressClick = false;
+            }, 0);
+            if (commit && pending.dropTarget) {
+              const target = pending.dropTarget;
+              const sourceLabel = columnByKey.get(pending.key)?.label || pending.key;
+              const targetLabel = columnByKey.get(target.key)?.label || target.key;
+              if (moveColumnTo(pending.key, target.key, target.edge)) {
+                render();
+                dragLive.textContent = `已将“${sourceLabel}”列移动到“${targetLabel}”列${
+                  target.edge === "before" ? "之前" : "之后"
+                }`;
+                statusEl.textContent = dragLive.textContent;
+              }
+            }
+          }
+        }
+
+        function bindDrag(th, key) {
+          th.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || event.pointerType === "touch" || dragPending) return;
+            const target = event.target;
+            if (target instanceof Element && target.closest(".col-resizer, .th-info, a, input, select, textarea")) {
+              return;
+            }
+            const pointerId = event.pointerId;
+            dragPending = {
+              key,
+              pointerId,
+              startX: event.clientX,
+              th,
+              active: false,
+              dropTarget: null,
+            };
+            const onPointerMove = (nativeEvent) => {
+              if (nativeEvent.pointerId !== pointerId) return;
+              const pending = dragPending;
+              if (!pending) return;
+              if (!pending.active) {
+                if (Math.abs(nativeEvent.clientX - pending.startX) < DRAG_THRESHOLD_PX) return;
+                pending.active = true;
+                document.body.classList.add("col-reordering");
+                try {
+                  pending.th.setPointerCapture(pointerId);
+                } catch {
+                  /* capture is best-effort */
+                }
+                pending.th.dataset.columnDragging = "true";
+              }
+              nativeEvent.preventDefault();
+              const rect = tableScroll.getBoundingClientRect();
+              if (nativeEvent.clientX < rect.left + EDGE_SCROLL_PX) {
+                tableScroll.scrollLeft -= EDGE_SCROLL_STEP_PX;
+              } else if (nativeEvent.clientX > rect.right - EDGE_SCROLL_PX) {
+                tableScroll.scrollLeft += EDGE_SCROLL_STEP_PX;
+              }
+              updateDropTarget(nativeEvent.clientX);
+            };
+            const onPointerUp = (nativeEvent) => {
+              if (nativeEvent.pointerId !== pointerId) return;
+              clearDrag(true);
+            };
+            const onPointerCancel = (nativeEvent) => {
+              if (nativeEvent.pointerId !== pointerId) return;
+              clearDrag(false);
+            };
+            const onKeyDown = (nativeEvent) => {
+              if (nativeEvent.key !== "Escape" || !dragPending?.active) return;
+              nativeEvent.preventDefault();
+              clearDrag(false);
+            };
+            const onBlur = () => clearDrag(false);
+            removeDragListeners = () => {
+              window.removeEventListener("pointermove", onPointerMove);
+              window.removeEventListener("pointerup", onPointerUp);
+              window.removeEventListener("pointercancel", onPointerCancel);
+              window.removeEventListener("keydown", onKeyDown);
+              window.removeEventListener("blur", onBlur);
+            };
+            window.addEventListener("pointermove", onPointerMove, { passive: false });
+            window.addEventListener("pointerup", onPointerUp);
+            window.addEventListener("pointercancel", onPointerCancel);
+            window.addEventListener("keydown", onKeyDown);
+            window.addEventListener("blur", onBlur);
+          });
+          th.addEventListener(
+            "click",
+            (event) => {
+              if (!suppressClick) return;
+              suppressClick = false;
+              event.preventDefault();
+              event.stopPropagation();
+            },
+            true,
+          );
+        }
+
+        function renderHeader(columns) {
+          headRow.innerHTML = "";
+          const checkCell = document.createElement("th");
+          checkCell.scope = "col";
+          checkCell.className = "col-check";
+          const selectAll = document.createElement("input");
+          selectAll.type = "checkbox";
+          selectAll.setAttribute("aria-label", "选择全部行");
+          checkCell.appendChild(selectAll);
+          headRow.appendChild(checkCell);
+
+          columns.forEach((column) => {
+            const th = document.createElement("th");
+            th.scope = "col";
+            th.className = "data-col";
+            th.style.width = `${prefs.widths[column.key]}px`;
+            th.dataset.columnKey = column.key;
+            const active = column.sortable && sort.key === column.key;
+            if (column.sortable) {
+              th.setAttribute("aria-sort", active ? (sort.order === "asc" ? "ascending" : "descending") : "none");
+            }
+            const head = document.createElement("div");
+            head.className = "th-head";
+            if (column.sortable) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.className = "th-sort";
+              button.setAttribute("aria-pressed", String(active));
+              button.setAttribute("aria-label", `按${column.label}${active && sort.order === "asc" ? "降序" : "升序"}排序`);
+              const label = document.createElement("span");
+              label.className = "th-label";
+              label.textContent = column.label;
+              const icon = document.createElement("span");
+              icon.className = "sort-icon";
+              icon.setAttribute("aria-hidden", "true");
+              icon.textContent = active && sort.order === "asc" ? "↑" : "↓";
+              button.append(label, icon);
+              button.addEventListener("click", () => {
+                sort =
+                  sort.key === column.key
+                    ? { key: column.key, order: sort.order === "asc" ? "desc" : "asc" }
+                    : { key: column.key, order: "asc" };
+                render();
+                headRow
+                  .querySelector(`th[data-column-key="${column.key}"] .th-sort`)
+                  ?.focus({ preventScroll: true });
+              });
+              head.appendChild(button);
+            } else {
+              const label = document.createElement("span");
+              label.className = "th-label";
+              label.textContent = column.label;
+              head.appendChild(label);
+            }
+            if (column.key === "status") {
+              const info = document.createElement("button");
+              info.type = "button";
+              info.className = "th-info";
+              info.setAttribute("aria-label", "查看状态说明");
+              info.textContent = "i";
+              info.addEventListener("click", () => announce("状态说明：正常 / 停用"));
+              head.appendChild(info);
+            }
+            th.appendChild(head);
+
+            const resizer = document.createElement("span");
+            resizer.className = "col-resizer";
+            if (column.key === columns[columns.length - 1]?.key) resizer.classList.add("is-last");
+            resizer.setAttribute("role", "separator");
+            resizer.setAttribute("aria-orientation", "vertical");
+            resizer.setAttribute("aria-label", `调整${column.label}列宽`);
+            resizer.setAttribute("aria-valuemin", String(column.min));
+            resizer.setAttribute("aria-valuemax", String(column.max));
+            resizer.setAttribute("aria-valuenow", String(prefs.widths[column.key]));
+            resizer.tabIndex = 0;
+            resizer.title = "拖动调整列宽；双击恢复默认；方向键 8px，Shift 32px，Home 最小，End 最大，Enter 恢复";
+            th.appendChild(resizer);
+
+            bindResizer(resizer, column);
+            bindDrag(th, column.key);
+            headRow.appendChild(th);
+          });
+
+          const filler = document.createElement("th");
+          filler.scope = "col";
+          filler.className = "col-filler";
+          headRow.appendChild(filler);
+          const actions = document.createElement("th");
+          actions.scope = "col";
+          actions.className = "col-actions";
+          const sr = document.createElement("span");
+          sr.className = "sr-only";
+          sr.textContent = "操作";
+          actions.appendChild(sr);
+          headRow.appendChild(actions);
+        }
+
+        function renderBody(columns) {
+          bodyEl.innerHTML = "";
+          const direction = sort.order === "asc" ? 1 : -1;
+          const sortedRows = [...ROWS].sort(
+            (left, right) =>
+              left[sort.key].localeCompare(right[sort.key], "zh-CN") * direction ||
+              left.id.localeCompare(right.id),
+          );
+          for (const row of sortedRows) {
+            const tr = document.createElement("tr");
+            const checkCell = document.createElement("td");
+            checkCell.className = "col-check";
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.setAttribute("aria-label", `选择 ${row.name}`);
+            checkCell.appendChild(input);
+            tr.appendChild(checkCell);
+            for (const column of columns) {
+              const td = document.createElement("td");
+              if (column.key === "status") {
+                const pill = document.createElement("span");
+                pill.className = `status-pill ${row.status === "正常" ? "ok" : "warn"}`;
+                pill.textContent = row.status;
+                td.appendChild(pill);
+              } else {
+                td.textContent = row[column.key];
+                td.title = column.key === "name" ? row.name : undefined;
+              }
+              tr.appendChild(td);
+            }
+            const filler = document.createElement("td");
+            filler.className = "col-filler";
+            tr.appendChild(filler);
+            const actionsCell = document.createElement("td");
+            actionsCell.className = "col-actions";
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "btn btn-sm";
+            edit.textContent = "编辑";
+            edit.addEventListener("click", () => announce(`编辑 ${row.name}（示例占位）`));
+            actionsCell.appendChild(edit);
+            tr.appendChild(actionsCell);
+            bodyEl.appendChild(tr);
+          }
+        }
+
+        function renderColgroup(columns) {
+          colgroup.innerHTML = "";
+          const checkCol = document.createElement("col");
+          checkCol.style.width = `${SELECT_WIDTH}px`;
+          colgroup.appendChild(checkCol);
+          for (const column of columns) {
+            const col = document.createElement("col");
+            col.style.width = `${prefs.widths[column.key]}px`;
+            colgroup.appendChild(col);
+          }
+          colgroup.appendChild(document.createElement("col"));
+          const actionCol = document.createElement("col");
+          actionCol.style.width = `${ACTIONS_WIDTH}px`;
+          colgroup.appendChild(actionCol);
+        }
+
+        function renderDisplayPanel() {
+          displayPanel.innerHTML = "";
+          const visibleLabel = document.createElement("div");
+          visibleLabel.className = "display-section-label";
+          visibleLabel.textContent = "可见列";
+          displayPanel.appendChild(visibleLabel);
+
+          const notesLabel = document.createElement("label");
+          notesLabel.className = "display-item";
+          const notesInput = document.createElement("input");
+          notesInput.type = "checkbox";
+          notesInput.checked = prefs.columns.notes;
+          notesInput.addEventListener("change", () => {
+            prefs.columns.notes = notesInput.checked;
+            savePrefs();
+            render();
+            announce(notesInput.checked ? "已显示“备注”列" : "已隐藏“备注”列");
+            displayPanel.querySelector(".display-item input")?.focus();
+          });
+          const notesText = document.createElement("span");
+          notesText.textContent = "备注";
+          notesLabel.append(notesInput, notesText);
+          displayPanel.appendChild(notesLabel);
+
+          const orderLabel = document.createElement("div");
+          orderLabel.className = "display-section-label";
+          orderLabel.textContent = "顺序";
+          displayPanel.appendChild(orderLabel);
+
+          const list = document.createElement("div");
+          list.className = "order-list";
+          prefs.columnOrder.forEach((key, index) => {
+            const column = columnByKey.get(key);
+            if (!column) return;
+            const row = document.createElement("div");
+            row.className = "order-row";
+            const name = document.createElement("span");
+            name.className = "order-name";
+            const hidden = !column.required && !prefs.columns.notes;
+            name.textContent = `${column.label}${hidden ? "（隐藏）" : ""}`;
+            const actions = document.createElement("span");
+            actions.className = "order-actions";
+            const up = document.createElement("button");
+            up.type = "button";
+            up.className = "icon-btn";
+            up.dataset.move = key;
+            up.dataset.dir = "-1";
+            up.setAttribute("aria-label", `上移${column.label}`);
+            up.textContent = "↑";
+            up.disabled = index === 0;
+            up.addEventListener("click", () => moveColumn(key, -1));
+            const down = document.createElement("button");
+            down.type = "button";
+            down.className = "icon-btn";
+            down.dataset.move = key;
+            down.dataset.dir = "1";
+            down.setAttribute("aria-label", `下移${column.label}`);
+            down.textContent = "↓";
+            down.disabled = index === prefs.columnOrder.length - 1;
+            down.addEventListener("click", () => moveColumn(key, 1));
+            actions.append(up, down);
+            row.append(name, actions);
+            list.appendChild(row);
+          });
+          displayPanel.appendChild(list);
+
+          const actions = document.createElement("div");
+          actions.className = "display-actions";
+          const reset = document.createElement("button");
+          reset.type = "button";
+          reset.className = "btn btn-ghost btn-sm";
+          reset.textContent = "恢复默认列顺序";
+          reset.disabled = orderIsDefault();
+          reset.addEventListener("click", () => {
+            prefs.columnOrder = [...allKeys];
+            savePrefs();
+            render();
+            announce(`已恢复默认列顺序，共 ${COLUMNS.length} 列`);
+          });
+          actions.appendChild(reset);
+          const close = document.createElement("button");
+          close.type = "button";
+          close.className = "btn btn-sm";
+          close.textContent = "完成";
+          close.addEventListener("click", () => toggleDisplayPanel(false));
+          actions.appendChild(close);
+          displayPanel.appendChild(actions);
+
+          const help = document.createElement("p");
+          help.className = "field-help";
+          help.textContent = "拖动表头或在下方列表调整数据列顺序；选择列与操作列固定；顺序与列宽、显隐分开保存。";
+          displayPanel.appendChild(help);
+        }
+
+        function toggleDisplayPanel(open) {
+          displayPanel.hidden = !open;
+          displayToggle.setAttribute("aria-expanded", String(open));
+          if (open) renderDisplayPanel();
+          else displayToggle.focus({ preventScroll: true });
+        }
+
+        function render() {
+          const columns = visibleColumns();
+          renderColgroup(columns);
+          renderHeader(columns);
+          renderBody(columns);
+          applyWidthsToDom();
+          if (!displayPanel.hidden) renderDisplayPanel();
+        }
+
+        displayToggle.addEventListener("click", () => {
+          toggleDisplayPanel(displayPanel.hidden);
+        });
+        document.getElementById("demo-reset").addEventListener("click", () => {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            /* ignore */
+          }
+          prefs = defaultPrefs();
+          sort = { key: "name", order: "asc" };
+          savePrefs();
+          render();
+          announce("已恢复示例数据与默认偏好");
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !displayPanel.hidden) {
+            event.preventDefault();
+            toggleDisplayPanel(false);
+          }
+        });
+
+        render();
+        savePrefs();
+      })();
+    </script>
+  </body>
+</html>

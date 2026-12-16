@@ -42,7 +42,7 @@ description: >
 |---|---|---|
 | 外壳、顶栏、折叠/悬停/抽屉 | [外壳与侧栏](references/shell-sidebar.md) | fable `src/components/shell/`；完整状态模型看 sonnet `src/dashboard/Sidebar.tsx` |
 | 视觉、深浅主题、层级 | [令牌](references/tokens.md) | 所选工程的 `src/index.css` 与主题模块 |
-| 列表、列宽、编辑、选择、批量、导入 | 先看[表格](references/tables.md)的复用门槛与基线，再按任务读[表格能力分层](references/table-capability-layers.md)与 [Cloudflare 实况基线](references/cf-live-baseline.md)对应部分 | fable DNS 页；sonnet `ui/columns.tsx`、`dashboard/data.tsx`；gpt `DnsConsole.tsx` |
+| 列表、列宽、编辑、选择、批量、导入 | 先看[表格](references/tables.md)的复用门槛与基线，再按任务读[表格能力分层](references/table-capability-layers.md)与 [Cloudflare 实况基线](references/cf-live-baseline.md)对应部分 | fable DNS 页；sonnet `ui/columns.tsx`、`dashboard/data.tsx`；gpt `DnsConsole.tsx`；列顺序参考 [示例](assets/examples/column-order/README.md) |
 | 表格搜索、筛选、排序的入口形态 | [表格操作风格](references/table-operation-styles.md) | Cloudflare 实况、NewAPI 开源前端观察、WPS 在线表格实测与 Excel 常见行为；只选一种主查找形态 |
 | 表格实现层选型（自研／headless／完整网格） | [表格组件复用与选型](references/table-component-selection.md) | 重复需求先抽共享层；完整网格只在高级能力明显超过迁移成本时评估 |
 | 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md) | 所选工程的表单、校验与数据层 |
@@ -95,7 +95,7 @@ description: >
 
 记录 **通过 / 失败 / 未执行 / 不适用**，不适用写业务理由；缺浏览器只能写未执行，不能称通过。无自动化时手工验证可作为证据，明确方式和覆盖。原型通过的测试不能自动算目标通过。
 
-表格/类表格列表交付前必须按 [表格](references/tables.md) 的交付前检查逐项量测并实际查看截图：默认与最小列宽下表头文案与列宽把手不重叠、单元格内容在内容盒内省略/换行且完整值可取得、所有子元素不越过单元格边界、不跨列重叠或透字；拖拽/键盘只改目标列、填充列吸收、刷新持久化。只量表头或只看缩略图不能算通过。
+表格/类表格列表交付前必须按 [表格](references/tables.md) 的交付前检查逐项量测并实际查看截图：默认与最小列宽下表头文案与列宽把手不重叠、单元格内容在内容盒内省略/换行且完整值可取得、所有子元素不越过单元格边界、不跨列重叠或透字；拖拽/键盘只改目标列、填充列吸收、刷新持久化；表头列顺序拖动不误触排序/列宽/状态说明。只量表头或只看缩略图不能算通过。
 
 外部异步确认类操作要覆盖未提交、待确认、已确认、失败与超时，并确认待确认时不会提前切换流量或启用配置；只测提交成功不算通过。
 

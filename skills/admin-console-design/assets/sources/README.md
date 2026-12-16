@@ -18,3 +18,5 @@
 按整体主题、侧栏、DNS可编辑列表或表单取用时，见[模板单元与依赖边界](../../references/template-units.md)。局部模板仍包含完整的视觉与交互依赖，不能仅复制入口文件后由旧UI随意补齐。
 
 [manifest.json](manifest.json)记录来源标识、文件SHA-256、归档日期和对应产物SHA-256；文本校验先把CRLF归一为LF，避免跨平台Git换行转换造成假漂移。原文件内部措辞保持原样作为审查对象，不是skill新增的强制规则。
+
+新增增强示例（非归档快照，可运行）位于 `../examples/`，不写入本目录、不登记到归档 manifest；当前列顺序示例见 `../examples/column-order/README.md`。
