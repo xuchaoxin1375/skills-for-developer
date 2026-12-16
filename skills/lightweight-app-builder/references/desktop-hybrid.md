@@ -93,6 +93,12 @@ Tauri 2 默认拒绝一切能力，必须在 `src-tauri/capabilities/*.json` 里
 - Electron 自带 Chromium，必须跟进安全更新，这是选它之后的长期义务。
 - 打包工具二选一：Electron Forge（官方维护）或 electron-builder（社区维护、内置自动更新），不要混用。
 
+### Electron 打包与验证坑位
+
+- **随应用打包的独立服务**：用 `electron-builder` 的 `extraResources` 复制外部服务目录时，默认规则会排除 `node_modules`；把服务目录和它的 `node_modules` 拆成两条映射，分别落到目标目录和其 `node_modules`。调用打包器前先直接启动服务载荷做健康冒烟，生成解包目录后再启动应用验证，避免等到安装器阶段才发现依赖缺失。
+- **fuses 与进程模型**：关闭 `RunAsNode` fuse 后，不能用 `ELECTRON_RUN_AS_NODE` 运行打包应用；用 Electron `utilityProcess` 等官方机制运行子服务，并用官方 fuses CLI 读回目标可执行文件确认开关状态。构建期若用 `ELECTRON_RUN_AS_NODE` 对未施加 fuse 的 Electron 分发目录做载荷冒烟，要与最终产物分开验证。
+- **Windows 窗口关闭与 CDP**：用 `CloseMainWindow()` 验证桌面应用退出时，启动进程不要设 `windowsHide: true`（隐藏窗口没有可命中的主窗口句柄），测试结束仍在 `finally` 回收进程。用远端调试端口验证页面时，轮询 `/json/list` 直到出现页面 target 再连接，不要只等健康接口通过。
+
 ## Go 与 Python 的替代路线
 
 - Wails（Go）：写 Go 方法自动生成 TypeScript 绑定，前端像调本地函数一样调用；产物小、体验顺，代价是社区小于 Tauri，生产用 v2。

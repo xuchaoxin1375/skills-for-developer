@@ -243,6 +243,10 @@ git ls-files -c -i --exclude-standard                     # 已追踪却应忽�
 - 目标仓库的既往提交信息是决策输入之一：先读最近若干条提交，沿用其类型前缀、标题长度与正文体例（是否分点、是否带版本号/证据段），而不是另起一套写法。
 - 本地校验：`pnpm exec commitlint --from HEAD~1 --to HEAD`（未安装时用 `pnpm dlx commitlint`；npm 项目对应用 `npx commitlint`，或接入 commitlint hook 后直接提交验证）。
 
+### 并行改动中的选择性提交
+
+工作区同时含与本次任务无关的未提交改动时，不得直接用 `git add <path>` 暂存共享文件，也不回退或覆盖工作区改动。若本次改动与并行改动落在同一文件的相邻或交错位置，可从 `git show HEAD:<path>` 重建仅含本次改动的临时文件，用 `git hash-object -w <file>` 生成 blob，再以 `git update-index --add --cacheinfo 100644,<sha>,<path>` 写入索引；提交前用 `git diff --cached` 确认只含本次 hunk，提交后核对工作区仍保留其余并行改动。不要从工作区文本按语义块整段删除来裁剪并行改动：块锚点可能命中 HEAD 原有内容而连带删掉既有行。构造索引后核对 `git diff --cached --stat` 与完整 diff，确认没有非本任务的 `-` 行；发现误删先修正索引再提交。
+
 ### 分支与评审保护
 
 - 持续部署的应用优先短分支、频繁集成；多版本维护按需要保留发布分支。沿用已确认策略，不强迁 GitFlow 或固定 Squash Merge。

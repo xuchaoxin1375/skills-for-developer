@@ -58,6 +58,7 @@ Node.js **25 起不再分发 Corepack**，`corepack enable` 在 26 上直接报�
 - 项目已用 `packageManager` 锁定 pnpm 版本时保留该字段；安装方式由执行环境决定，不改写项目声明。
 - **全局工具不跟 pnpm 优先**：pnpm 的全局 bin 默认不在 PATH，`mmdc` 之类用 `npm i -g`。
 - pnpm 复用 npm 的 `.npmrc`，registry 通常不必重复设置；Yarn 2+ 改用 `.yarnrc.yml`，不要混用。
+- **依赖构建脚本按项目放行**：pnpm 10+ 默认拦截依赖的 `postinstall`/原生构建，报 `ERR_PNPM_IGNORED_BUILDS` 时只对必要依赖在项目配置（`allowBuilds` / `pnpm approve-builds`）放行，不关闭全局保护；改完复核 YAML 无占位行或重复键。带下载型安装脚本的依赖（如 Electron 工具链）装完还要确认关键二进制存在，缺失时执行包内 `install.js` 并配置制品镜像（见 network-access）。
 - Windows 无开发者模式时，pnpm 对项目目录退化为 junction，普通安装依赖不需要提权；项目 `postinstall` 直接调用 `symlinkSync(..., "dir")` 仍可能 `EPERM`，优先改脚本或为当前用户开权限。
 - pnpm 命令异常时先 `where.exe pnpm.*` / `command -v pnpm`，确认没有旧版 JS 实现排在前面，清理后再装。
 
