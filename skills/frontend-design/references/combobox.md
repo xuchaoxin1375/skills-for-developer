@@ -11,7 +11,7 @@
 | 固定短列表（约 7–10 项以内，经验值），不需要搜索 | 原生 `<select>` | 零脚本、移动端原生体验、读屏稳定；不要为了统一外观自绘 |
 | 固定但较长的列表，需要按输入过滤 | 只读组合框（select-only） | 输入只用于过滤，值必须来自候选列表 |
 | 允许输入列表外的值，同时给建议 | 可编辑组合框，或 `input + datalist` | 必须先定义自由文本的提交、规范化和校验；`datalist` 轻量，但候选样式和移动端行为受浏览器限制 |
-| 数值 + 常用预设 + 单位 | 数值组合框 | 预设是快捷输入，不是候选约束；参考 `web-chart-design` 的 `TimeValueControl` |
+| 数值 + 常用预设 + 单位 | 单触发器 + 弹层（数值组合框变体） | 预设是快捷输入，不是候选约束；参考 `web-chart-design` 的 `TimeValueControl` |
 | 命令、跳转、动作 | 命令面板 | 也用 combobox 过滤，但选中的是动作，不是表单值 |
 | 多选标签 | 优先复选框列表 | 需要搜索且已选项很少时，才用多选组合框 |
 
@@ -79,6 +79,6 @@
 
 ## 参考
 
-- `web-chart-design` 的 `TimeValueControl`：数值输入 + 预设 + 单位切换，适合看提交、校验和单位换算；它不是通用组合框。
+- `web-chart-design` 的 `TimeValueControl`：单触发器弹层里的数值输入 + 分组预设 + 单位切换 + 派生预览，适合看提交、校验和单位换算；它不是通用组合框。
 - `admin-console-design` 的命令面板：`role="combobox"` + `aria-activedescendant` + 键盘导航，适合看动作检索；它不是表单值选择。
 - [W3C WAI-ARIA APG combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)：键盘与 ARIA 的权威基线，具体实现仍以项目技术栈和无障碍验收为准。

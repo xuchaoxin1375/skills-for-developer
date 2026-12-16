@@ -1152,131 +1152,149 @@
             padding: 0 8px;
         }
 
-        .bucket-combo {
+        .bucket-trigger {
             display: inline-flex;
-            align-items: stretch;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            min-width: 84px;
             height: 30px;
-            min-width: 0;
-            max-width: 100%;
-            overflow: hidden;
+            padding: 0 8px 0 10px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             background: #fff;
-            transition: border-color .15s ease, box-shadow .15s ease;
-        }
-
-        .bucket-combo:focus-within {
-            border-color: #818cf8;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
-        }
-
-        .bucket-combo input {
-            width: 46px;
-            min-width: 0;
-            border: 0;
-            padding: 0 5px 0 9px;
-            background: transparent;
             color: #334155;
             font-size: 11px;
             font-weight: 600;
             font-variant-numeric: tabular-nums;
-            text-align: right;
-            outline: none;
-        }
-
-        .bucket-combo input[aria-invalid="true"] {
-            color: #b45309;
-            background: #fffbeb;
-        }
-
-        .bucket-combo select {
-            height: 100%;
-            border: 0;
-            border-left: 1px solid #e2e8f0;
-            border-radius: 0;
-            padding: 0 2px 0 5px;
-            background: #f8fafc;
-            color: #64748b;
-            font-size: 10px;
-            outline: none;
-        }
-
-        .bucket-combo .bucket-preset-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 24px;
-            flex: none;
-            border: 0;
-            border-left: 1px solid #e2e8f0;
-            background: transparent;
-            color: #94a3b8;
+            white-space: nowrap;
             cursor: pointer;
-            transition: color .15s ease, background .15s ease;
+            transition: border-color .15s ease, box-shadow .15s ease, color .15s ease;
         }
 
-        .bucket-combo .bucket-preset-btn:hover,
-        .bucket-combo .bucket-preset-btn[aria-expanded="true"] {
-            background: #eef2ff;
-            color: #4f46e5;
+        .bucket-trigger:hover {
+            border-color: #c7d2fe;
+            color: #4338ca;
         }
 
-        .bucket-combo .bucket-preset-btn svg {
+        .bucket-trigger[aria-expanded="true"] {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
+            color: #4338ca;
+        }
+
+        .bucket-trigger:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 2px;
+        }
+
+        .bucket-trigger svg {
             width: 12px;
             height: 12px;
+            flex: none;
+            color: #64748b;
             transition: transform .15s ease;
         }
 
-        .bucket-combo .bucket-preset-btn[aria-expanded="true"] svg {
+        .bucket-trigger[aria-expanded="true"] svg {
             transform: rotate(180deg);
         }
 
-        /* 桶宽预设:portal 到 body,按秒/分钟/小时/天分组,避免设置面板裁切 */
-        .bucket-preset-menu {
-            position: fixed;
-            z-index: 85;
-            width: min(286px, calc(100vw - 16px));
-            max-height: min(340px, calc(100dvh - 16px));
-            overflow-y: auto;
-            padding: 10px;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            background: #fff;
-            box-shadow: 0 18px 44px rgba(15, 23, 42, .18);
-            animation: range-pop .14s ease-out;
+        /* 聚合桶宽弹层:同时间范围弹层同构,按秒/分钟/小时/天分组 */
+        .bucket-popover {
+            width: min(360px, calc(100vw - 24px));
+            max-height: min(560px, calc(100dvh - 24px));
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
 
-        .bucket-preset-menu[hidden] {
+        .bucket-popover[hidden] {
             display: none;
         }
 
-        .bucket-preset-menu .range-group-label {
-            margin: 9px 2px 6px;
+        .bucket-popover.is-nested {
+            width: min(340px, calc(100vw - 24px));
+            max-height: min(62dvh, 520px);
         }
 
-        .bucket-preset-menu .range-group-label:first-child {
-            margin-top: 1px;
+        .bucket-popover-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 14px 8px;
+            border-bottom: 1px solid #f1f5f9;
         }
 
-        .bucket-preset-menu .range-preset-grid {
-            gap: 5px;
+        .bucket-popover-heading {
+            min-width: 0;
         }
 
-        .bucket-preset-menu .range-preset {
-            min-height: 32px;
-            padding: 4px;
+        .bucket-popover-subtitle {
+            margin: 3px 0 0;
+            font-size: 10.5px;
+            line-height: 1.5;
+            color: #64748b;
+        }
+
+        .bucket-popover-body {
+            min-height: 0;
+            overflow-y: auto;
+            padding: 8px 14px 10px;
+        }
+
+        .bucket-popover .range-group-label {
+            margin: 10px 2px 6px;
+        }
+
+        #bucketPresetGroups .range-group-label:first-child {
+            margin-top: 2px;
+        }
+
+        .bucket-popover .range-preset-grid {
+            grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+            gap: 6px;
+        }
+
+        .bucket-popover-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 14px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .bucket-popover-foot-note {
+            font-size: 10.5px;
+            line-height: 1.5;
+            color: #64748b;
+        }
+
+        .bucket-restore-auto {
+            height: 30px;
+            padding: 0 10px;
             font-size: 11px;
+            flex: none;
         }
 
-        .bucket-preset-menu .range-preset[aria-selected="true"] {
-            border-color: #c7d2fe;
-            background: #eef2ff;
-            color: #4338ca;
-            font-weight: 700;
+        .bucket-restore-auto[hidden] {
+            display: none;
+        }
+
+        .bucket-popover .range-error.hidden {
+            display: none;
+        }
+
+        .bucket-popover button:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 1px;
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .bucket-combo .bucket-preset-btn svg {
+            .bucket-trigger svg {
                 transition: none;
             }
         }
@@ -1909,23 +1927,16 @@
                             <span class="bucket-divider" aria-hidden="true"></span>
                             <div class="bucket-item bucket-item-bucket">
                                 <span class="bucket-label">桶宽</span>
-                                <div id="bucketCombo" class="bucket-combo">
-                                    <input id="bucketAmount" type="text" inputmode="decimal" autocomplete="off"
-                                        role="combobox" aria-autocomplete="none" aria-label="聚合桶宽数值"
-                                        aria-haspopup="listbox" aria-controls="bucketPresetMenu"
-                                        aria-expanded="false" aria-invalid="false"
-                                        aria-describedby="bucketHint bucketWarn">
-                                    <select id="bucketUnit" aria-label="聚合桶宽单位"></select>
-                                    <button id="bucketPresetBtn" type="button" class="bucket-preset-btn"
-                                        aria-label="选择聚合桶宽预设" aria-haspopup="listbox"
-                                        aria-expanded="false" aria-controls="bucketPresetMenu"
-                                        title="按秒/分钟/小时/天分组的常用档位">
-                                        <svg fill="none" viewBox="0 0 12 12" aria-hidden="true">
-                                            <path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6"
-                                                stroke-linecap="round" stroke-linejoin="round"></path>
-                                        </svg>
-                                    </button>
-                                </div>
+                                <button id="bucketTrigger" type="button" class="bucket-trigger"
+                                    aria-haspopup="dialog" aria-expanded="false" aria-controls="bucketPopover"
+                                    aria-label="聚合桶宽；点击调整" aria-describedby="bucketHint bucketWarn"
+                                    title="点击选择聚合桶宽预设或输入自定义数值">
+                                    <span id="bucketTriggerValue" class="bucket-trigger-value">--</span>
+                                    <svg fill="none" viewBox="0 0 12 12" aria-hidden="true">
+                                        <path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6"
+                                            stroke-linecap="round" stroke-linejoin="round"></path>
+                                    </svg>
+                                </button>
                             </div>
                             <span class="bucket-divider" aria-hidden="true"></span>
                             <div class="bucket-item">
@@ -2287,8 +2298,41 @@
         </div>
     </div>
 
-    <!-- 桶宽预设:portal 到 body,按秒/分钟/小时/天分组,避免设置面板裁切 -->
-    <div id="bucketPresetMenu" class="bucket-preset-menu" role="listbox" aria-label="聚合桶宽预设" hidden></div>
+    <!-- 聚合桶宽弹层:与时间范围同构的单触发器 + 弹层,按秒/分钟/小时/天分组,避免设置面板裁切 -->
+    <div id="bucketPopover" class="range-popover bucket-popover" role="dialog" aria-modal="false"
+        aria-labelledby="bucketPopoverTitle" hidden>
+        <div class="bucket-popover-head">
+            <div class="bucket-popover-heading">
+                <span id="bucketPopoverTitle" class="range-popover-title">聚合桶宽</span>
+                <p class="bucket-popover-subtitle">只改变每个点覆盖的时长与桶数，不改变时间范围</p>
+            </div>
+            <button id="bucketClose" type="button" aria-label="关闭聚合桶宽面板" class="range-close">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="bucket-popover-body">
+            <div id="bucketPresetGroups"></div>
+            <div class="range-group-label">自定义桶宽</div>
+            <div class="range-custom">
+                <input id="bucketAmount" type="text" inputmode="decimal" autocomplete="off"
+                    aria-label="自定义桶宽数值" placeholder="数值">
+                <select id="bucketUnit" aria-label="自定义桶宽单位"></select>
+                <button id="bucketApply" class="range-apply" type="button">应用</button>
+            </div>
+            <div id="bucketPreview" class="range-preview"></div>
+            <div id="bucketError" class="range-error hidden" role="alert"></div>
+            <div class="range-panel-hint">预设仅列有效档位；切单位会换算数值并保持时长。</div>
+        </div>
+        <div class="bucket-popover-foot">
+            <span class="bucket-popover-foot-note">点选或应用后立即生效并转为手动锁定。</span>
+            <button id="bucketRestoreAuto" class="range-secondary bucket-restore-auto" type="button" hidden>
+                恢复自动
+            </button>
+        </div>
+    </div>
 
     <script>
         // 1. 初始化数据与图表实例
@@ -3485,7 +3529,7 @@
             }
             settingsUserToggled = true;
             settingsOpen = !settingsOpen;
-            if (!settingsOpen) closeBucketPresetMenu(false);
+            if (!settingsOpen) closeBucketPopover(false);
             applySettingsPanel();
         }
 
@@ -3510,7 +3554,7 @@
             if (!settingsSheetOpen) return;
             const pop = document.getElementById('rangePopover');
             if (pop && !pop.hidden) closeRangePopover(false);
-            closeBucketPresetMenu(false);
+            closeBucketPopover(false);
             settingsSheetOpen = false;
             applySettingsPanel();
             if (returnFocus !== false) {
@@ -3528,8 +3572,8 @@
         document.getElementById('settingsSheetClose')?.addEventListener('click', () => closeSettingsSheet(true));
         document.getElementById('settingsPanel')?.addEventListener('keydown', e => {
             if (!settingsSheetOpen || e.key !== 'Tab') return;
-            const bucketMenu = document.getElementById('bucketPresetMenu');
-            if (bucketMenu && !bucketMenu.hidden) return; // 桶宽预设自行管理键盘
+            const bucketPop = document.getElementById('bucketPopover');
+            if (bucketPop && !bucketPop.hidden) return; // 桶宽弹层自行管理键盘
             const pop = document.getElementById('rangePopover');
             if (pop && !pop.hidden) return; // 内层范围浮层自行管理键盘
             const panel = document.getElementById('settingsPanel');
@@ -3553,6 +3597,8 @@
             if (!settingsSheetOpen || e.key !== 'Escape') return;
             const pop = document.getElementById('rangePopover');
             if (pop && !pop.hidden) return; // Esc 先关内层范围浮层
+            const bucketPop = document.getElementById('bucketPopover');
+            if (bucketPop && !bucketPop.hidden) return; // Esc 先关内层桶宽弹层
             e.preventDefault();
             closeSettingsSheet(true);
         });
@@ -5021,46 +5067,45 @@
             if (rangePopoverEl && !rangePopoverEl.hidden) positionRangePopover();
         }, true);
 
-        // 聚合桶宽:数值 + 单位组合框;预设按秒/分钟/小时/天分组,只列当前范围有效档位
-        const bucketComboEl = document.getElementById('bucketCombo');
+        // 聚合桶宽:触发器 + 弹层(分组预设 + 自定义数值/单位/应用),与时间范围弹层同构
+        const bucketTriggerEl = document.getElementById('bucketTrigger');
+        const bucketPopoverEl = document.getElementById('bucketPopover');
+        const bucketPresetGroupsEl = document.getElementById('bucketPresetGroups');
         const bucketAmountEl = document.getElementById('bucketAmount');
         const bucketUnitEl = document.getElementById('bucketUnit');
-        const bucketPresetBtnEl = document.getElementById('bucketPresetBtn');
-        const bucketPresetMenuEl = document.getElementById('bucketPresetMenu');
+        const bucketRestoreAutoEl = document.getElementById('bucketRestoreAuto');
 
-        bucketAmountEl?.addEventListener('focus', () => {
+        bucketTriggerEl?.addEventListener('click', () => {
+            if (bucketPopoverEl?.hidden) openBucketPopover();
+            else closeBucketPopover(true);
+        });
+        document.getElementById('bucketClose')?.addEventListener('click', () => closeBucketPopover(true));
+        document.getElementById('bucketApply')?.addEventListener('click', () => commitBucketInput());
+        bucketRestoreAutoEl?.addEventListener('click', () => {
+            setBucketMode('auto');
+            closeBucketPopover(false);
+            bucketTriggerEl?.focus({ preventScroll: true });
+        });
+        bucketPresetGroupsEl?.addEventListener('click', e => {
+            const btn = e.target.closest('button[data-bucket-sec]');
+            if (!btn) return;
+            const next = Number(btn.dataset.bucketSec);
+            if (setManualBucket(next)) {
+                clearBucketError();
+                syncBucketUI();
+                closeBucketPopover(true);
+            }
+        });
+        bucketAmountEl?.addEventListener('input', () => {
+            bucketDraftDirty = true;
             clearBucketError();
+            updateBucketPreview();
         });
         bucketAmountEl?.addEventListener('keydown', e => {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 commitBucketInput();
-            } else if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                if (bucketPresetMenuEl && !bucketPresetMenuEl.hidden) {
-                    closeBucketPresetMenu(true);
-                } else {
-                    const value = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
-                    const unit = bucketNaturalUnit(value);
-                    if (bucketAmountEl) bucketAmountEl.value = formatBucketValue(value, unit);
-                    if (bucketUnitEl) {
-                        bucketUnitEl.value = String(unit);
-                        bucketUnitEl.dataset.prevUnit = String(unit);
-                    }
-                    clearBucketError();
-                }
-            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                if (!bucketPresetMenuEl || !bucketPresetMenuEl.hidden) return;
-                e.preventDefault();
-                openBucketPresetMenu();
             }
-        });
-        bucketAmountEl?.addEventListener('blur', e => {
-            const related = e.relatedTarget;
-            if (bucketComboEl && related && bucketComboEl.contains(related)) return;
-            if (bucketPresetMenuEl && related && bucketPresetMenuEl.contains(related)) return;
-            commitBucketInput();
         });
         bucketUnitEl?.addEventListener('focus', () => {
             bucketUnitEl.dataset.prevUnit = bucketUnitEl.value;
@@ -5070,70 +5115,50 @@
             const nextUnit = Number(bucketUnitEl.value);
             const currentSec = parseBucketValue(bucketAmountEl?.value, oldUnit);
             bucketUnitEl.dataset.prevUnit = String(nextUnit);
-            if (currentSec === null) {
-                showBucketError('请输入大于 0 的桶宽');
-                return;
+            if (currentSec !== null && bucketAmountEl) {
+                bucketAmountEl.value = formatBucketValue(currentSec, nextUnit);
             }
-            if (bucketAmountEl) bucketAmountEl.value = formatBucketValue(currentSec, nextUnit);
-            commitBucketInput();
-        });
-        bucketPresetBtnEl?.addEventListener('click', () => {
-            if (!bucketPresetMenuEl) return;
-            if (bucketPresetMenuEl.hidden) openBucketPresetMenu();
-            else closeBucketPresetMenu(true);
-        });
-        bucketPresetMenuEl?.addEventListener('click', e => {
-            const btn = e.target.closest('button[data-bucket-sec]');
-            if (!btn) return;
-            const next = Number(btn.dataset.bucketSec);
-            closeBucketPresetMenu(false);
-            if (setManualBucket(next)) {
-                clearBucketError();
-                const unit = bucketNaturalUnit(manualBucketSec);
-                if (bucketAmountEl) bucketAmountEl.value = formatBucketValue(manualBucketSec, unit);
-                if (bucketUnitEl) {
-                    bucketUnitEl.value = String(unit);
-                    bucketUnitEl.dataset.prevUnit = String(unit);
-                }
-                syncBucketUI();
-                bucketAmountEl?.focus({ preventScroll: true });
-            }
-        });
-        bucketPresetMenuEl?.addEventListener('keydown', e => {
-            if (e.key === 'Escape' || e.key === 'Tab') {
-                e.preventDefault();
-                e.stopPropagation();
-                closeBucketPresetMenu(true);
-                return;
-            }
-            if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-            e.preventDefault();
-            const options = [...bucketPresetMenuEl.querySelectorAll('[role="option"]')];
-            if (!options.length) return;
-            const current = options.indexOf(document.activeElement);
-            let next = current;
-            if (e.key === 'Home') next = 0;
-            else if (e.key === 'End') next = options.length - 1;
-            else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = current < 0 ? 0 : (current + 1) % options.length;
-            else next = current <= 0 ? options.length - 1 : current - 1;
-            options[next]?.focus();
+            bucketDraftDirty = true;
+            clearBucketError();
+            updateBucketPreview();
         });
         document.addEventListener('pointerdown', e => {
-            if (!bucketPresetMenuEl || bucketPresetMenuEl.hidden) return;
-            if (e.target.closest && (e.target.closest('#bucketCombo') || e.target.closest('#bucketPresetMenu'))) return;
-            closeBucketPresetMenu(false);
+            if (!bucketPopoverEl || bucketPopoverEl.hidden) return;
+            if (e.target.closest && (e.target.closest('#bucketPopover') || e.target.closest('#bucketTrigger'))) return;
+            closeBucketPopover(false);
         }, true);
         document.addEventListener('keydown', e => {
-            if (e.key !== 'Escape' || !bucketPresetMenuEl || bucketPresetMenuEl.hidden) return;
-            e.preventDefault();
-            e.stopPropagation();
-            closeBucketPresetMenu(true);
+            if (!bucketPopoverEl || bucketPopoverEl.hidden) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeBucketPopover(true);
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const focusables = [...bucketPopoverEl.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [href]')]
+                .filter(el => el.offsetParent !== null);
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         }, true);
         window.addEventListener('resize', () => {
-            if (bucketPresetMenuEl && !bucketPresetMenuEl.hidden) positionBucketPresetMenu();
+            if (!bucketPopoverEl || bucketPopoverEl.hidden) return;
+            syncBucketPopoverMode();
+            positionBucketPopover();
         });
+        document.getElementById('settingsCard')?.addEventListener('scroll', () => {
+            if (bucketPopoverEl && !bucketPopoverEl.hidden) positionBucketPopover();
+        }, { passive: true });
         window.addEventListener('scroll', () => {
-            if (bucketPresetMenuEl && !bucketPresetMenuEl.hidden) positionBucketPresetMenu();
+            if (bucketPopoverEl && !bucketPopoverEl.hidden) positionBucketPopover();
         }, true);
 
         // 4. 重置图表视图
@@ -5329,22 +5354,20 @@
             }
         }
 
+        let bucketDraftDirty = false;
+
+        function bucketCurrentSec() {
+            return bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+        }
+
         function buildBucketMenu() {
             const unitEl = document.getElementById('bucketUnit');
             if (unitEl && !unitEl.options.length) {
                 unitEl.innerHTML = BUCKET_UNITS
                     .map(([sec, label]) => '<option value="' + sec + '">' + label + '</option>')
                     .join('');
-            }
-            const amountEl = document.getElementById('bucketAmount');
-            if (amountEl && !amountEl.value) {
-                const sec = bucketMode === 'manual' ? manualBucketSec : (activeBucketSec || 30);
-                const unit = bucketNaturalUnit(sec);
-                amountEl.value = formatBucketValue(sec, unit);
-                if (unitEl) {
-                    unitEl.value = String(unit);
-                    unitEl.dataset.prevUnit = String(unit);
-                }
+                unitEl.value = '1';
+                unitEl.dataset.prevUnit = '1';
             }
         }
 
@@ -5375,96 +5398,179 @@
             return [...new Set(values)].sort((a, b) => a - b);
         }
 
-        function updateBucketPresetSelected() {
-            const menu = document.getElementById('bucketPresetMenu');
-            if (!menu || menu.hidden) return;
-            const current = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
-            menu.querySelectorAll('button[data-bucket-sec]').forEach(btn => {
+        function updateBucketPopoverSelected() {
+            const host = document.getElementById('bucketPresetGroups');
+            if (!host) return;
+            const current = bucketCurrentSec();
+            host.querySelectorAll('button[data-bucket-sec]').forEach(btn => {
                 const on = Math.abs(Number(btn.dataset.bucketSec) - current) < 0.5;
-                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
         }
 
-        function buildBucketPresetMenu() {
-            const menu = document.getElementById('bucketPresetMenu');
-            if (!menu) return;
-            const current = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
+        function renderBucketPresets() {
+            const host = document.getElementById('bucketPresetGroups');
+            if (!host) return;
+            const current = bucketCurrentSec();
             const groups = new Map();
             bucketPresetCandidates().forEach(sec => {
                 const group = bucketGroupLabel(sec);
                 if (!groups.has(group)) groups.set(group, []);
                 groups.get(group).push(sec);
             });
-            menu.innerHTML = ['秒', '分钟', '小时', '天'].filter(group => groups.has(group)).map(group => {
+            host.innerHTML = ['秒', '分钟', '小时', '天'].filter(group => groups.has(group)).map(group => {
                 const buttons = groups.get(group).map(sec => {
                     const selected = Math.abs(sec - current) < 0.5;
-                    return '<button type="button" class="range-preset" role="option" tabindex="-1" '
-                        + 'aria-selected="' + String(selected) + '" data-bucket-sec="' + sec + '">'
-                        + bucketLabel(sec) + '</button>';
+                    return '<button type="button" class="range-preset" data-bucket-sec="' + sec + '" '
+                        + 'aria-pressed="' + String(selected) + '">' + bucketLabel(sec) + '</button>';
                 }).join('');
                 return '<div class="range-group-label">' + group + '</div>'
                     + '<div class="range-preset-grid">' + buttons + '</div>';
             }).join('');
-            if (!menu.innerHTML) {
-                menu.innerHTML = '<p class="bucket-note" style="margin:2px 2px 4px">当前范围没有标准档位，可直接输入数值。</p>';
+            if (!host.innerHTML) {
+                host.innerHTML = '<p class="bucket-note" style="margin:2px 2px 8px">当前范围没有标准档位，可直接输入自定义桶宽。</p>';
             }
         }
 
-        function positionBucketPresetMenu() {
-            const menu = document.getElementById('bucketPresetMenu');
-            const combo = document.getElementById('bucketCombo');
-            if (!menu || !combo || menu.hidden) return;
-            const r = combo.getBoundingClientRect();
-            const width = Math.min(Math.max(r.width, 272), window.innerWidth - 16);
-            menu.style.width = width + 'px';
-            const height = menu.offsetHeight;
-            const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
-            let top = r.bottom + 6;
-            if (top + height > window.innerHeight - 8) {
-                top = Math.max(8, r.top - height - 6);
-            }
-            menu.style.left = Math.round(left) + 'px';
-            menu.style.top = Math.round(top) + 'px';
+        function bucketDraftBounds() {
+            const source = sourceIntervalSec();
+            const duration = Math.max(source, bucketDraftDurationSec());
+            return {
+                min: source,
+                max: Math.max(duration, bucketCurrentSec()),
+            };
         }
 
-        function openBucketPresetMenu() {
-            const menu = document.getElementById('bucketPresetMenu');
-            const btn = document.getElementById('bucketPresetBtn');
+        function updateBucketPreview() {
+            const preview = document.getElementById('bucketPreview');
+            if (!preview) return;
+            const bounds = bucketDraftBounds();
+            const raw = document.getElementById('bucketAmount')?.value;
+            const unit = Number(document.getElementById('bucketUnit')?.value) || 1;
+            const sec = parseBucketValue(raw, unit);
+            preview.textContent = sec === null
+                ? '可填范围 ' + bucketLabel(bounds.min) + '–' + bucketLabel(bounds.max)
+                : '≈ ' + bucketLabel(sec) + ' · 当前范围约 '
+                    + Math.max(1, Math.ceil(bucketDraftDurationSec() / sec)) + ' 个桶';
+        }
+
+        function fillBucketDraft() {
             const input = document.getElementById('bucketAmount');
-            if (!menu || !btn) return;
-            buildBucketPresetMenu();
-            menu.hidden = false;
-            btn.setAttribute('aria-expanded', 'true');
-            if (input) input.setAttribute('aria-expanded', 'true');
-            positionBucketPresetMenu();
-            const selected = menu.querySelector('[role="option"][aria-selected="true"]')
-                || menu.querySelector('[role="option"]');
-            if (selected) requestAnimationFrame(() => selected.focus({ preventScroll: true }));
-        }
-
-        function closeBucketPresetMenu(returnFocus) {
-            const menu = document.getElementById('bucketPresetMenu');
-            const btn = document.getElementById('bucketPresetBtn');
-            const input = document.getElementById('bucketAmount');
-            if (!menu || menu.hidden) return;
-            menu.hidden = true;
-            if (btn) btn.setAttribute('aria-expanded', 'false');
-            if (input) {
-                input.setAttribute('aria-expanded', 'false');
-                if (returnFocus) input.focus({ preventScroll: true });
-            }
+            const unitEl = document.getElementById('bucketUnit');
+            const value = bucketCurrentSec();
+            if (!input || !unitEl || !Number.isFinite(value) || value <= 0) return;
+            const bounds = bucketDraftBounds();
+            syncBucketUnitOptions(bounds.max);
+            const options = [...unitEl.options].map(o => Number(o.value));
+            let unit = bucketNaturalUnit(value);
+            if (!options.includes(unit)) unit = options.includes(1) ? 1 : (options[0] || 1);
+            input.value = formatBucketValue(value, unit);
+            unitEl.value = String(unit);
+            unitEl.dataset.prevUnit = String(unit);
+            input.setAttribute('aria-invalid', 'false');
+            clearBucketError();
+            updateBucketPreview();
         }
 
         function showBucketError(message) {
-            const warn = document.getElementById('bucketWarn');
-            if (warn) warn.textContent = message;
+            const error = document.getElementById('bucketError');
+            if (error) {
+                error.textContent = message;
+                error.classList.remove('hidden');
+            } else {
+                const warn = document.getElementById('bucketWarn');
+                if (warn) warn.textContent = message;
+            }
             const input = document.getElementById('bucketAmount');
             if (input) input.setAttribute('aria-invalid', 'true');
         }
 
         function clearBucketError() {
+            const error = document.getElementById('bucketError');
+            if (error) {
+                error.textContent = '';
+                error.classList.add('hidden');
+            }
             const input = document.getElementById('bucketAmount');
             if (input) input.setAttribute('aria-invalid', 'false');
+        }
+
+        function positionBucketPopover() {
+            const pop = document.getElementById('bucketPopover');
+            const trigger = document.getElementById('bucketTrigger');
+            if (!pop || !trigger || pop.hidden) return;
+            const r = trigger.getBoundingClientRect();
+            const pw = pop.offsetWidth || 360;
+            const margin = 12;
+            const gap = 8;
+            const nested = pop.classList.contains('is-nested');
+            const cap = nested ? Math.min(window.innerHeight * 0.62, 520) : window.innerHeight - 24;
+            const bottomSpace = Math.max(0, window.innerHeight - r.bottom - gap - margin);
+            const topSpace = Math.max(0, r.top - gap - margin);
+            const needed = Math.min(pop.scrollHeight || 400, cap);
+            let top;
+            let maxHeight;
+            if (bottomSpace >= needed) {
+                top = r.bottom + gap;
+                maxHeight = Math.min(cap, bottomSpace);
+            } else if (topSpace >= needed) {
+                top = r.top - needed - gap;
+                maxHeight = Math.min(cap, topSpace);
+            } else if (bottomSpace >= topSpace) {
+                // 两侧都放不下完整内容时优先留在触发器下方，内部滚动，不盖住触发器。
+                top = r.bottom + gap;
+                maxHeight = Math.max(160, Math.min(cap, bottomSpace));
+            } else {
+                maxHeight = Math.max(160, Math.min(cap, topSpace));
+                top = Math.max(margin, r.top - maxHeight - gap);
+            }
+            const left = Math.max(margin, Math.min(r.left, window.innerWidth - pw - margin));
+            pop.style.left = Math.round(left) + 'px';
+            pop.style.top = Math.round(top) + 'px';
+            pop.style.maxHeight = Math.round(maxHeight) + 'px';
+        }
+
+        function syncBucketPopoverMode() {
+            const pop = document.getElementById('bucketPopover');
+            if (!pop || pop.hidden) return;
+            const mobile = window.matchMedia('(max-width: 639px)').matches;
+            const nested = mobile && settingsSheetOpen;
+            pop.classList.toggle('is-nested', nested);
+            pop.setAttribute('aria-modal', mobile && !nested ? 'true' : 'false');
+            positionBucketPopover();
+        }
+
+        function openBucketPopover() {
+            const pop = document.getElementById('bucketPopover');
+            const trigger = document.getElementById('bucketTrigger');
+            if (!pop || !trigger) return;
+            bucketDraftDirty = false;
+            fillBucketDraft();
+            renderBucketPresets();
+            const restore = document.getElementById('bucketRestoreAuto');
+            if (restore) restore.hidden = bucketMode !== 'manual';
+            pop.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            syncBucketPopoverMode();
+            requestAnimationFrame(() => {
+                syncBucketPopoverMode();
+                const active = pop.querySelector('button[data-bucket-sec][aria-pressed="true"]')
+                    || pop.querySelector('button[data-bucket-sec]')
+                    || document.getElementById('bucketAmount');
+                active?.focus({ preventScroll: true });
+            });
+        }
+
+        function closeBucketPopover(returnFocus) {
+            const pop = document.getElementById('bucketPopover');
+            const trigger = document.getElementById('bucketTrigger');
+            if (!pop || pop.hidden) return;
+            pop.hidden = true;
+            pop.classList.remove('is-nested');
+            pop.setAttribute('aria-modal', 'false');
+            trigger?.setAttribute('aria-expanded', 'false');
+            clearBucketError();
+            if (returnFocus) trigger?.focus({ preventScroll: true });
         }
 
         function commitBucketInput() {
@@ -5479,28 +5585,10 @@
             }
             if (!setManualBucket(sec)) return false;
             clearBucketError();
-            const nextUnit = Number(unitEl.value) || unit;
-            input.value = formatBucketValue(manualBucketSec, nextUnit);
+            bucketDraftDirty = false;
+            closeBucketPopover(true);
             syncBucketUI();
             return true;
-        }
-
-        function syncBucketCombo() {
-            const input = document.getElementById('bucketAmount');
-            const unitEl = document.getElementById('bucketUnit');
-            if (!input || !unitEl) return;
-            const value = bucketMode === 'manual' ? manualBucketSec : activeBucketSec;
-            if (!Number.isFinite(value) || value <= 0) return;
-            const focused = document.activeElement === input || document.activeElement === unitEl;
-            if (!focused) {
-                const options = [...unitEl.options].map(o => Number(o.value));
-                let unit = bucketNaturalUnit(value);
-                if (!options.includes(unit)) unit = options.includes(1) ? 1 : (options[0] || 1);
-                input.value = formatBucketValue(value, unit);
-                unitEl.value = String(unit);
-                unitEl.dataset.prevUnit = String(unit);
-            }
-            updateBucketPresetSelected();
         }
 
         // 单位列表只保留当前范围有意义的尺度:30 分钟不需要"天",避免又把所有单位摊开
@@ -5542,7 +5630,7 @@
                 && ((isSensor() && customRangeActive) || isCrawl());
             group.style.display = active ? '' : 'none';
             if (!active) {
-                closeBucketPresetMenu(false);
+                closeBucketPopover(false);
                 const warn = document.getElementById('bucketWarn');
                 if (warn) warn.textContent = '';
                 return;
@@ -5562,7 +5650,18 @@
                 manualBucketSec = Math.max(source, manualBucketSec);
             }
             syncBucketUnitOptions(Math.max(source, bucketDraftDurationSec()));
-            syncBucketCombo();
+            const currentBucket = bucketCurrentSec();
+            const triggerValue = document.getElementById('bucketTriggerValue');
+            if (triggerValue) triggerValue.textContent = bucketLabel(currentBucket);
+            const trigger = document.getElementById('bucketTrigger');
+            if (trigger) trigger.setAttribute('aria-label', '聚合桶宽：' + bucketLabel(currentBucket) + '；点击调整');
+            const restoreAuto = document.getElementById('bucketRestoreAuto');
+            if (restoreAuto) restoreAuto.hidden = bucketMode !== 'manual';
+            const bucketPop = document.getElementById('bucketPopover');
+            if (bucketPop && !bucketPop.hidden) {
+                updateBucketPopoverSelected();
+                if (!bucketDraftDirty) fillBucketDraft();
+            }
             const n = pointTimes.length;
             const pending = customRangeActive && rangeEndMs == null; // 刚打开自定义编辑器、尚未应用
             const target = bucketTargetPoints();
@@ -5631,7 +5730,7 @@
         function setBucketMode(mode) {
             if (!((isSensor() && customRangeActive) || isCrawl())) return;
             if (bucketMode === mode && mode === 'manual') return;
-            closeBucketPresetMenu(false);
+            closeBucketPopover(false);
             clearRangeHint();
             if (mode === 'auto') {
                 autoBucketSec = null; // 显式点“自动”时重新推导,不吃旧滞回

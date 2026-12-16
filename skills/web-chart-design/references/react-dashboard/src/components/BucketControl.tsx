@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
 import {
   bucketLabel,
@@ -107,8 +106,6 @@ export function BucketControl({
 }) {
   const hintId = useId();
   const warnId = useId();
-  const [inputError, setInputError] = useState<string | null>(null);
-  const [comboResetKey, setComboResetKey] = useState(0);
   const currentBucketSec = mode === 'manual' ? manualBucketSec : bucketSec;
   const duration =
     typeof durationSec === 'number' &&
@@ -178,7 +175,7 @@ export function BucketControl({
       : pointCount <= 1
         ? '当前范围不足 2 个桶，仅 1 个桶；请缩小桶宽或增大窗口'
         : '';
-  const warning = inputError || budgetWarning;
+  const warning = budgetWarning;
 
   const handleManualChange = (sec: number): string | null => {
     // 自动模式下改成当前同值不切手动（只切单位时尤其重要）。
@@ -219,8 +216,6 @@ export function BucketControl({
                       : '锁定桶宽；范围变化时只提示桶数，不自动改桶'
                   }
                   onClick={() => {
-                    setInputError(null);
-                    setComboResetKey((current) => current + 1);
                     onModeChange(value);
                   }}
                 >
@@ -234,20 +229,21 @@ export function BucketControl({
         <span className="bucket-divider" aria-hidden="true" />
 
         <TimeValueControl
-          key={comboResetKey}
           label="桶宽"
+          mode={mode}
           valueSec={currentBucketSec}
           onChange={handleManualChange}
-          invalid={Boolean(inputError)}
-          onError={setInputError}
+          onRestoreAuto={() => onModeChange('auto')}
           minSec={Math.max(minBucketSec, sourceSec)}
           maxSec={Math.max(duration, currentBucketSec)}
+          durationSec={duration}
           presets={selectableOptions.map((value) => ({
             sec: value,
             label: bucketLabel(value),
           }))}
           ariaLabel="聚合桶宽"
           describedBy={`${hintId} ${warnId}`}
+          disabled={disabled}
         />
 
         <span className="bucket-divider" aria-hidden="true" />

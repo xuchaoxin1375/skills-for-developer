@@ -96,8 +96,14 @@ export function SettingsPanel({
     if (!open || !mobile) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
-        // 内层时间范围/设置里的弹层先处理 Esc，避免一次按键同时关掉两层。
-        if (document.querySelector('[data-range-popover="true"]')) return;
+        // 内层时间范围/桶宽弹层先处理 Esc，避免一次按键同时关掉两层。
+        if (
+          document.querySelector(
+            '[data-range-popover="true"], [data-bucket-popover="true"]',
+          )
+        ) {
+          return;
+        }
         event.preventDefault();
         onClose();
       }

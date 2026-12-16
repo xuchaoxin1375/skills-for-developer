@@ -7,7 +7,15 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { clamp, formatDuration } from '../lib/time';
+import {
+  clamp,
+  countPoints,
+  formatDuration,
+  formatInt,
+} from '../lib/time';
+import { useMediaQuery } from '../lib/useElementWidth';
+import { useInSettingsSheet } from '../lib/settingsSheet';
+import { cn } from '../lib/cn';
 import { Icon } from './Icon';
 
 export interface TimePreset {
@@ -18,12 +26,6 @@ export interface TimePreset {
 
 type Unit = 'sec' | 'min' | 'hour' | 'day';
 type PresetGroup = '秒' | '分钟' | '小时' | '天';
-
-interface MenuPosition {
-  left: number;
-  top: number;
-  width: number;
-}
 
 const UNIT_SECONDS: Record<Unit, number> = {
   sec: 1,
@@ -85,56 +87,67 @@ function presetGroup(preset: TimePreset): PresetGroup {
 }
 
 /**
- * 聚合桶宽组合框（复刻单文件 HTML 参考稿）：
- * 数值输入 + 单位切换 + 按秒/分钟/小时/天分组的预设弹层。
- * 标签与组合框横排，错误交给 BucketControl 的共享脚注前提示统一展示。
+ * 聚合桶宽选择器（与时间范围同构的单触发器 + 弹层）：
+ * 触发器常显当前桶宽；弹层内按秒/分钟/小时/天分组列出有效预设，
+ * 并提供「自定义桶宽」数值 + 单位 + 应用；手动锁定时弹层底部可恢复自动。
+ * 自动/手动模式开关留在 BucketControl 的组头，不在这里重复一份状态。
  */
 export function TimeValueControl({
   label,
+  mode,
   valueSec,
   onChange,
+  onRestoreAuto,
   minSec,
   maxSec,
+  durationSec,
   presets,
   ariaLabel,
   describedBy,
-  invalid = false,
-  onError,
+  disabled = false,
 }: {
   label: string;
+  mode: 'auto' | 'manual';
   valueSec: number;
   onChange: (sec: number) => string | null;
+  onRestoreAuto: () => void;
   minSec: number;
   maxSec: number;
+  durationSec: number;
   presets: TimePreset[];
   ariaLabel?: string;
   describedBy?: string;
-  invalid?: boolean;
-  onError?: (message: string | null) => void;
+  disabled?: boolean;
 }) {
-  const allowedUnits = allowedUnitsFor(maxSec);
+  const mobile = useMediaQuery('(max-width: 767px)');
+  const nestedInSheet = useInSettingsSheet();
+  const sheetMode = mobile && !nestedInSheet;
+  const allowedUnits = allowedUnitsFor(Math.max(maxSec, minSec));
   const allowedSignature = allowedUnits.join(',');
   const initialUnit = naturalUnit(valueSec, allowedUnits);
   const [text, setText] = useState(() => formatValue(valueSec, initialUnit));
   const [unit, setUnit] = useState<Unit>(initialUnit);
   const [open, setOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<MenuPosition>({
-    left: -9999,
-    top: -9999,
-    width: 272,
+  const [error, setError] = useState<string | null>(null);
+  const [position, setPosition] = useState({
+    left: 16,
+    top: 16,
+    width: 360,
+    maxHeight: 420,
   });
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const unitRef = useRef<HTMLSelectElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
   const menuId = useId();
+  const titleId = useId();
+  const previewId = useId();
+  const errorId = useId();
   const [syncedValue, setSyncedValue] = useState(valueSec);
   const [syncedSignature, setSyncedSignature] = useState(allowedSignature);
 
   const effectiveUnit = allowedUnits.includes(unit) ? unit : allowedUnits[0];
 
-  // 外部值变化时同步显示；用户只改草稿不改父级值时不会被同步打断。
-  // 采用渲染期派生状态同步，避免未聚焦时的额外一帧旧值闪现。
+  // 外部值或允许单位变化时同步草稿；用户正在弹层里编辑时不会被父级刷新打断。
   if (valueSec !== syncedValue || allowedSignature !== syncedSignature) {
     setSyncedValue(valueSec);
     setSyncedSignature(allowedSignature);
@@ -150,323 +163,388 @@ export function TimeValueControl({
     group,
     items: visiblePresets.filter((preset) => presetGroup(preset) === group),
   })).filter((group) => group.items.length > 0);
-  const menuSignature = groups
+  const groupsSignature = groups
     .map((group) => `${group.group}:${group.items.map((item) => item.sec).join(',')}`)
     .join('|');
 
-  const emitError = (message: string | null) => {
-    onError?.(message);
+  const parsedDraftSec = parseValue(text, effectiveUnit);
+  const preview =
+    parsedDraftSec === null
+      ? `可填范围 ${formatDuration(minSec)}–${formatDuration(maxSec)}`
+      : `≈ ${formatDuration(parsedDraftSec)} · 当前范围约 ${formatInt(
+          countPoints(durationSec, parsedDraftSec),
+        )} 个桶`;
+
+  const positionPopover = () => {
+    if (sheetMode) return;
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(nestedInSheet ? 340 : 360, window.innerWidth - 24);
+    const left = clamp(rect.left, 12, Math.max(12, window.innerWidth - width - 12));
+    const margin = 12;
+    const gap = 8;
+    const cap = mobile
+      ? Math.min(window.innerHeight * 0.62, 520)
+      : window.innerHeight - 24;
+    const bottomSpace = Math.max(0, window.innerHeight - rect.bottom - gap - margin);
+    const topSpace = Math.max(0, rect.top - gap - margin);
+    const needed = Math.min(popoverRef.current?.scrollHeight ?? 400, cap);
+    let top: number;
+    let maxHeight: number;
+    if (bottomSpace >= needed) {
+      top = rect.bottom + gap;
+      maxHeight = Math.min(cap, bottomSpace);
+    } else if (topSpace >= needed) {
+      top = rect.top - needed - gap;
+      maxHeight = Math.min(cap, topSpace);
+    } else if (bottomSpace >= topSpace) {
+      // 两侧都放不下完整内容时优先留在触发器下方，内部滚动，不盖住触发器。
+      top = rect.bottom + gap;
+      maxHeight = Math.max(160, Math.min(cap, bottomSpace));
+    } else {
+      maxHeight = Math.max(160, Math.min(cap, topSpace));
+      top = Math.max(margin, rect.top - maxHeight - gap);
+    }
+    setPosition({ left, top, width, maxHeight });
   };
 
-  const positionMenu = () => {
-    const root = rootRef.current;
-    const menu = menuRef.current;
-    if (!root || !menu) return;
-    const rect = root.getBoundingClientRect();
-    const width = Math.min(Math.max(rect.width, 272), window.innerWidth - 16);
-    const height = menu.offsetHeight;
-    const left = clamp(rect.left, 8, window.innerWidth - width - 8);
-    let top = rect.bottom + 6;
-    if (top + height > window.innerHeight - 8) {
-      top = Math.max(8, rect.top - height - 6);
+  const close = (returnFocus: boolean) => {
+    setOpen(false);
+    setError(null);
+    if (returnFocus) {
+      triggerRef.current?.focus({ preventScroll: true });
     }
-    setMenuPosition({ left, top, width });
+  };
+
+  const openPicker = () => {
+    const nextUnit = naturalUnit(valueSec, allowedUnits);
+    setUnit(nextUnit);
+    setText(formatValue(valueSec, nextUnit));
+    setError(null);
+    setOpen(true);
   };
 
   useLayoutEffect(() => {
     if (!open) return;
-    positionMenu();
+    positionPopover();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, menuSignature]);
+  }, [open, sheetMode, nestedInSheet, error, groupsSignature]);
 
   useEffect(() => {
     if (!open) return;
-    const menu = menuRef.current;
-    if (menu) {
-      const selected = menu.querySelector<HTMLButtonElement>(
-        '[role="option"][aria-selected="true"]',
+    const frame = window.requestAnimationFrame(() => {
+      const popover = popoverRef.current;
+      if (!popover) return;
+      const active = popover.querySelector<HTMLElement>(
+        'button[data-bucket-preset][aria-pressed="true"]:not([disabled])',
       );
-      const first = menu.querySelector<HTMLButtonElement>('[role="option"]');
-      const frame = window.requestAnimationFrame(() => {
-        (selected ?? first)?.focus({ preventScroll: true });
-      });
-      return () => window.cancelAnimationFrame(frame);
-    }
-    return undefined;
+      const firstPreset = popover.querySelector<HTMLElement>(
+        'button[data-bucket-preset]:not([disabled])',
+      );
+      const input = popover.querySelector<HTMLElement>('input');
+      (active ?? firstPreset ?? input)?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [open]);
-
-  const closeMenu = (returnFocus: boolean) => {
-    setOpen(false);
-    if (returnFocus) {
-      inputRef.current?.focus({ preventScroll: true });
-    }
-  };
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (
-        rootRef.current?.contains(target) ||
-        menuRef.current?.contains(target)
+        popoverRef.current?.contains(target) ||
+        triggerRef.current?.contains(target)
       ) {
         return;
       }
-      setOpen(false);
+      close(true);
     };
     const onDocumentKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
-      setOpen(false);
-      inputRef.current?.focus({ preventScroll: true });
+      close(true);
     };
-    const onReposition = () => positionMenu();
-    document.addEventListener('mousedown', onPointerDown, true);
+    const onReposition = () => positionPopover();
+    document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onDocumentKeyDown, true);
     window.addEventListener('resize', onReposition);
     document.addEventListener('scroll', onReposition, true);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown, true);
+      document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onDocumentKeyDown, true);
       window.removeEventListener('resize', onReposition);
       document.removeEventListener('scroll', onReposition, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, sheetMode, nestedInSheet]);
 
-  const commitValue = (raw: string, nextUnit: Unit): boolean => {
-    const sec = parseValue(raw, nextUnit);
-    if (sec === null) {
-      emitError('请输入大于 0 的桶宽');
+  const trapFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+    const nodes = popoverRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href]',
+    );
+    if (!nodes || nodes.length === 0) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  const commitSec = (sec: number): boolean => {
+    if (sec < minSec) {
+      setError(`桶宽不能细于 ${formatDuration(minSec)}；请增大桶宽`);
       return false;
     }
-    if (sec < minSec) {
-      emitError(
-        `桶宽不能细于源分辨率 ${formatDuration(minSec)}；请增大桶宽`,
-      );
+    if (sec > maxSec) {
+      setError(`桶宽不能大于当前范围 ${formatDuration(maxSec)}；请缩小桶宽或扩大范围`);
       return false;
     }
     const message = onChange(sec);
     if (typeof message === 'string' && message) {
-      emitError(message);
+      setError(message);
       return false;
     }
+    setError(null);
+    const nextUnit = naturalUnit(sec, allowedUnits);
     setSyncedValue(sec);
     setSyncedSignature(allowedSignature);
-    emitError(null);
     setUnit(nextUnit);
     setText(formatValue(sec, nextUnit));
     return true;
   };
 
-  const commitCurrent = () => commitValue(text, effectiveUnit);
+  const applyPreset = (sec: number) => {
+    if (commitSec(sec)) {
+      close(true);
+    }
+  };
 
-  const revertDraft = () => {
-    const nextUnit = naturalUnit(valueSec, allowedUnits);
-    setUnit(nextUnit);
-    setText(formatValue(valueSec, nextUnit));
-    emitError(null);
+  const applyCustom = () => {
+    const sec = parseValue(text, effectiveUnit);
+    if (sec === null) {
+      setError('请输入大于 0 的桶宽');
+      return;
+    }
+    if (commitSec(sec)) {
+      close(true);
+    }
   };
 
   const handleUnitChange = (nextUnit: Unit) => {
     const currentSec = parseValue(text, effectiveUnit);
-    if (currentSec === null) {
-      emitError('请输入大于 0 的桶宽');
-      return;
-    }
-    const nextText = formatValue(currentSec, nextUnit);
-    commitValue(nextText, nextUnit);
-  };
-
-  const applyPreset = (preset: TimePreset) => {
-    const nextUnit = naturalUnit(preset.sec, allowedUnits);
-    const message = onChange(preset.sec);
-    setOpen(false);
-    if (typeof message === 'string' && message) {
-      emitError(message);
-      inputRef.current?.focus({ preventScroll: true });
-      return;
-    }
-    setSyncedValue(preset.sec);
-    setSyncedSignature(allowedSignature);
-    emitError(null);
     setUnit(nextUnit);
-    setText(formatValue(preset.sec, nextUnit));
-    inputRef.current?.focus({ preventScroll: true });
+    if (currentSec !== null) {
+      setText(formatValue(currentSec, nextUnit));
+    }
+    setError(null);
   };
 
-  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape' || event.key === 'Tab') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu(true);
-      return;
-    }
-    if (
-      !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-        event.key,
-      )
-    ) {
-      return;
-    }
-    event.preventDefault();
-    const options = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ??
-        [],
-    );
-    if (options.length === 0) return;
-    const current = options.indexOf(document.activeElement as HTMLButtonElement);
-    let next = current;
-    if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = options.length - 1;
-    else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-      next = current < 0 ? 0 : (current + 1) % options.length;
-    } else {
-      next = current <= 0 ? options.length - 1 : current - 1;
-    }
-    options[next]?.focus();
-  };
+  const popover = (
+    <div className="fixed inset-0 z-[60]">
+      <div
+        className={cn(
+          'absolute inset-0',
+          sheetMode ? 'bg-slate-950/25 backdrop-blur-[1px]' : 'bg-transparent',
+        )}
+        onMouseDown={() => close(true)}
+      />
+      <div
+        ref={popoverRef}
+        id={menuId}
+        data-bucket-popover="true"
+        role="dialog"
+        aria-modal={sheetMode}
+        aria-labelledby={titleId}
+        onKeyDown={trapFocus}
+        className={cn(
+          'range-popover-enter flex flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl',
+          sheetMode
+            ? 'absolute inset-x-3 bottom-3 max-h-[86dvh] rounded-2xl'
+            : 'fixed rounded-xl',
+        )}
+        style={
+          sheetMode
+            ? undefined
+            : {
+                left: position.left,
+                top: position.top,
+                width: position.width,
+                maxHeight: position.maxHeight,
+              }
+        }
+      >
+        <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
+          <div className="min-w-0">
+            <h3 id={titleId} className="text-section font-semibold text-slate-900">
+              聚合桶宽
+            </h3>
+            <p className="mt-0.5 text-caption text-slate-500">
+              只改变每个点覆盖的时长与桶数，不改变时间范围
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="关闭聚合桶宽"
+            onClick={() => close(true)}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+          >
+            <Icon name="x" className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2.5">
+          {groups.length > 0 ? (
+            groups.map(({ group, items }) => (
+              <section key={group} className="mb-2.5">
+                <div className="mb-1 text-caption font-medium text-slate-500">
+                  {group}
+                </div>
+                <div className="bucket-preset-grid">
+                  {items.map((preset) => {
+                    const active = Math.abs(preset.sec - valueSec) < 0.5;
+                    return (
+                      <button
+                        key={preset.sec}
+                        type="button"
+                        data-bucket-preset="true"
+                        aria-pressed={active}
+                        onClick={() => applyPreset(preset.sec)}
+                        className={cn(
+                          'rounded-lg border px-2 py-2 text-ui font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300',
+                          active
+                            ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+                        )}
+                      >
+                        {formatDuration(preset.sec)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))
+          ) : (
+            <p className="mb-3 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-caption text-slate-500">
+              当前范围没有标准档位，可直接输入自定义桶宽。
+            </p>
+          )}
+
+          <div className="mt-1 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+            <div className="mb-1.5 text-caption font-medium text-slate-600">
+              自定义桶宽
+            </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                ref={inputRef}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={text}
+                onChange={(event) => {
+                  setText(event.target.value);
+                  if (error) setError(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    applyCustom();
+                  }
+                }}
+                aria-label="自定义桶宽数值"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? `${previewId} ${errorId}` : previewId}
+                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-input text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 md:h-8 md:text-ui"
+              />
+              <select
+                value={effectiveUnit}
+                onChange={(event) =>
+                  handleUnitChange(event.target.value as Unit)
+                }
+                aria-label="自定义桶宽单位"
+                className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-input text-slate-600 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 md:h-8 md:text-ui"
+              >
+                {allowedUnits.map((value) => (
+                  <option key={value} value={value}>
+                    {UNIT_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={applyCustom}
+                className="h-10 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-ui font-medium text-indigo-700 transition hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 md:h-8"
+              >
+                应用
+              </button>
+            </div>
+            <p id={previewId} className="mt-1.5 text-caption text-slate-500">
+              {preview}
+            </p>
+          </div>
+
+          {error ? (
+            <p
+              id={errorId}
+              className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-ui font-medium text-amber-800"
+              role="alert"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          <p className="mt-2 text-caption text-slate-500">
+            预设仅列有效档位；切单位会换算数值并保持时长。
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2">
+          <span className="text-caption text-slate-500">
+            点选或应用后立即生效并转为手动锁定。
+          </span>
+          {mode === 'manual' ? (
+            <button
+              type="button"
+              onClick={() => {
+                onRestoreAuto();
+                close(true);
+              }}
+              className="h-8 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 text-ui font-medium text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+            >
+              恢复自动
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="bucket-item">
       <span className="bucket-label">{label}</span>
-      <div
-        ref={rootRef}
-        className="bucket-combo"
-        title="可直接输入数值，或展开右侧预设按尺度选择"
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={`${ariaLabel ?? label}：${formatDuration(valueSec)}；点击调整`}
+        aria-describedby={describedBy}
+        onClick={() => (open ? close(true) : openPicker())}
+        className="bucket-trigger"
+        title="点击选择聚合桶宽预设或输入自定义数值"
       >
-        <input
-          ref={inputRef}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          role="combobox"
-          aria-autocomplete="none"
-          aria-label={ariaLabel ?? label}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={menuId}
-          aria-invalid={invalid}
-          aria-describedby={describedBy}
-          value={text}
-          onFocus={(event) => {
-            emitError(null);
-            event.target.select();
-          }}
-          onChange={(event) => {
-            setText(event.target.value);
-            if (invalid) emitError(null);
-          }}
-          onBlur={(event) => {
-            const related = event.relatedTarget as Node | null;
-            if (
-              rootRef.current?.contains(related) ||
-              menuRef.current?.contains(related)
-            ) {
-              return;
-            }
-            commitCurrent();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              commitCurrent();
-            } else if (event.key === 'Escape') {
-              event.preventDefault();
-              event.stopPropagation();
-              if (open) {
-                closeMenu(true);
-              } else {
-                revertDraft();
-              }
-            } else if (
-              (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
-              visiblePresets.length > 0
-            ) {
-              event.preventDefault();
-              setOpen(true);
-            }
-          }}
-        />
-        <select
-          ref={unitRef}
-          aria-label={`${label}单位`}
-          value={effectiveUnit}
-          onChange={(event) =>
-            handleUnitChange(event.target.value as Unit)
-          }
-        >
-          {allowedUnits.map((value) => (
-            <option key={value} value={value}>
-              {UNIT_LABELS[value]}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="bucket-preset-btn"
-          aria-label={`选择${label}预设`}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-controls={menuId}
-          disabled={visiblePresets.length === 0}
-          title={
-            visiblePresets.length === 0
-              ? '当前范围没有标准档位，可直接输入数值'
-              : '按秒/分钟/小时/天分组的常用档位'
-          }
-          onClick={() => {
-            if (open) closeMenu(true);
-            else setOpen(true);
-          }}
-        >
-          <Icon name="chevron-down" className="h-3 w-3" />
-        </button>
-      </div>
+        <span className="bucket-trigger-value">{formatDuration(valueSec)}</span>
+        <Icon name="chevron-down" className="h-3.5 w-3.5" />
+      </button>
 
-      {open && visiblePresets.length > 0
-        ? createPortal(
-            <div
-              ref={menuRef}
-              id={menuId}
-              role="listbox"
-              aria-label={`${label}预设`}
-              onKeyDown={handleMenuKeyDown}
-              style={{
-                left: menuPosition.left,
-                top: menuPosition.top,
-                width: menuPosition.width,
-              }}
-              className="bucket-preset-menu range-popover-enter"
-            >
-              {groups.map(({ group, items }) => (
-                <div key={group}>
-                  <div className="range-group-label">{group}</div>
-                  <div className="range-preset-grid">
-                    {items.map((preset) => {
-                      const active = Math.abs(preset.sec - valueSec) < 0.5;
-                      return (
-                        <button
-                          key={preset.sec}
-                          type="button"
-                          role="option"
-                          tabIndex={-1}
-                          aria-selected={active}
-                          className="range-preset"
-                          onClick={() => applyPreset(preset)}
-                        >
-                          {preset.label.replace(/\/桶$/, '')}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>,
-            document.body,
-          )
-        : null}
+      {open ? createPortal(popover, document.body) : null}
     </div>
   );
 }
