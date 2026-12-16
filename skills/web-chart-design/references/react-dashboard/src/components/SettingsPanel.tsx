@@ -169,11 +169,11 @@ export function SettingsPanel({
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-slate-200" />
             <h2
               id={`${id}-title`}
-              className="text-sm font-semibold text-slate-900"
+              className="text-section font-semibold text-slate-900"
             >
               {title}
             </h2>
-            <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+            <p className="mt-0.5 text-caption text-slate-500">
               {description}
             </p>
           </div>

@@ -25,9 +25,9 @@ export function EmptyState({
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm">
         <Icon name={icon} className="h-4 w-4" />
       </span>
-      <p className="mt-2 text-xs font-semibold text-slate-700">{title}</p>
+      <p className="mt-2 text-ui font-semibold text-slate-700">{title}</p>
       {description ? (
-        <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-500">{description}</p>
+        <p className="mt-1 max-w-md text-body text-slate-500">{description}</p>
       ) : null}
       {action ? <div className="mt-3">{action}</div> : null}
     </div>

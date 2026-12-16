@@ -12,6 +12,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "check:typography": "node scripts/check-typography.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -47,7 +47,9 @@ export function KpiCard({
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="truncate text-[11px] font-medium text-slate-500">{label}</p>
+        <p className="truncate text-caption font-medium text-slate-500" title={label}>
+          {label}
+        </p>
         {icon ? (
           <span
             className={cn(
@@ -62,23 +64,26 @@ export function KpiCard({
       </div>
       <div className={cn('flex min-w-0 items-baseline gap-1', cell ? 'mt-1' : 'mt-2')}>
         <span
-          className={cn(
-            'truncate font-semibold leading-none tracking-tight text-slate-900 tabular-nums',
-            cell ? 'text-[19px]' : 'text-[22px]',
-          )}
+          className="truncate text-metric font-semibold tracking-tight text-slate-900 tabular-nums"
+          title={
+            typeof value === 'string' || typeof value === 'number'
+              ? `${value}${unit ? ` ${unit}` : ''}`
+              : undefined
+          }
         >
           {value}
         </span>
         {unit ? (
-          <span className="shrink-0 text-xs font-medium text-slate-400">{unit}</span>
+          <span className="shrink-0 text-caption font-medium text-slate-500">{unit}</span>
         ) : null}
       </div>
       {hint ? (
         <p
           className={cn(
-            'text-[11px] leading-4 text-slate-500',
+            'text-caption text-slate-500',
             cell ? 'mt-1 line-clamp-1' : 'mt-1.5',
           )}
+          title={typeof hint === 'string' ? hint : undefined}
         >
           {hint}
         </p>

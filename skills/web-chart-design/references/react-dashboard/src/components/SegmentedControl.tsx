@@ -25,7 +25,7 @@ export function SegmentedControl({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {label ? (
-        <span className="text-[11px] font-medium text-slate-500">{label}</span>
+        <span className="text-ui font-medium text-slate-500">{label}</span>
       ) : null}
       <div
         className="inline-flex max-w-full flex-wrap items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5"
@@ -43,7 +43,7 @@ export function SegmentedControl({
               title={option.title}
               onClick={() => onChange(option.value)}
               className={cn(
-                'rounded-md px-2.5 py-1 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300',
+                'rounded-md px-2.5 py-1 text-ui font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300',
                 active
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700',

@@ -398,7 +398,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
               aria-expanded={settingsOpen}
               aria-controls="sensor-dashboard-settings"
               onClick={() => setSettingsOpen((current) => !current)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-[11px] font-medium text-indigo-600 transition hover:bg-indigo-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-ui font-medium text-indigo-600 transition hover:bg-indigo-100"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -407,7 +407,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 aria-hidden="true"
-                className="h-3.5 w-3.5"
+                className="h-4 w-4"
               >
                 <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
               </svg>
@@ -416,7 +416,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
                 viewBox="0 0 12 12"
                 fill="none"
                 aria-hidden="true"
-                className={`h-3 w-3 transition-transform ${
+                className={`h-3.5 w-3.5 transition-transform ${
                   settingsOpen ? 'rotate-180' : ''
                 }`}
               >
@@ -429,7 +429,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
                 />
               </svg>
             </button>
-            <span className="ml-auto hidden text-[10px] text-slate-400 md:inline">
+            <span className="ml-auto hidden text-caption text-slate-500 md:inline">
               提示：拖拽图表框选可放大细节；暂停后不会自动推进。
             </span>
           </>
@@ -474,7 +474,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
                     onChange={actions.setSampling}
                     ariaLabel="采样间隔"
                   />
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-caption text-slate-500">
                     窗口 × 采样受 {MAX_LIVE_POINTS} 点预算限制；上限内可直接改窗口。
                   </span>
                 </div>
@@ -590,10 +590,10 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
           {state.mode === 'history' && state.historyError ? (
             <div className="px-3 py-4">
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-4 text-center">
-                <p className="text-xs font-semibold text-amber-900">
+                <p className="text-ui font-semibold text-amber-900">
                   历史数据暂时无法生成
                 </p>
-                <p className="mt-1 text-[11px] text-amber-800">
+                <p className="mt-1 text-body text-amber-800">
                   {state.historyError}
                 </p>
               </div>
@@ -626,7 +626,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
 
           {state.mode === 'history' && state.historyLoading ? (
             <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px]">
-              <span className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] text-slate-500 shadow-sm">
+              <span className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-ui text-slate-500 shadow-sm">
                 <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
                 正在聚合历史数据…
               </span>
@@ -634,7 +634,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-[11px] text-slate-500 tabular-nums sm:px-12">
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-caption text-slate-500 tabular-nums sm:px-12">
           <span className="font-medium text-indigo-600">
             {formatDateTime(
               displayRange.start +
@@ -643,7 +643,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
               false,
             )}
           </span>
-          <span className="hidden text-slate-400 sm:inline">
+          <span className="hidden text-slate-500 sm:inline">
             滑条两端为当前可见首尾；缩放只改显示，不改查询窗口
           </span>
           <span className="font-medium text-indigo-600">

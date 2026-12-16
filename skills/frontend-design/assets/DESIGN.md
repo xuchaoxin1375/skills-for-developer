@@ -9,6 +9,7 @@
 - 颜色：只用语义令牌`--color-{角色}-{状态}`。禁止在组件里写十六进制/rgb/oklch字面量。
 - 间距：4px网格，可用`4、8、12、16、24、32、48、64`。不许用别的值。
 - 字号：`12、14、16、20、24、30、36`；正文`14px/1.7`（中文）；字体栈`system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif`。
+- 字重：`400、500、600`；最小字号 `12px`；只用命名字号令牌，不写任意字号或散写 `font-size`；画布/图表文字从同一令牌导出常量。
 - 圆角：`4、8、12、9999`。阴影：`sm、md、lg`三级，颜色带背景色相。
 - 动效：`120ms、200ms、320ms`，缓动`cubic-bezier(0.2,0,0,1)`；默认预算来自 `frontend-design/references/motion.md`，项目在此记录实际令牌与必要例外。
 

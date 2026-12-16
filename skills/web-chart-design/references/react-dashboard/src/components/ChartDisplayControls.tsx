@@ -36,8 +36,8 @@ export function ChartDisplayControls({
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-600">
-        <span className="font-medium text-slate-500">显示</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ui text-slate-600">
+        <span className="font-semibold text-slate-700">显示</span>
 
         {splitMode ? (
           <label className="inline-flex cursor-pointer items-center gap-1.5">
@@ -47,7 +47,7 @@ export function ChartDisplayControls({
               onChange={(event) =>
                 onChange({ splitShowX: event.target.checked })
               }
-              className="h-3.5 w-3.5 accent-indigo-600"
+              className="h-4 w-4 accent-indigo-600"
             />
             分图X轴
           </label>
@@ -60,7 +60,7 @@ export function ChartDisplayControls({
             onChange={(event) =>
               onChange({ showSymbol: event.target.checked })
             }
-            className="h-3.5 w-3.5 accent-indigo-600"
+            className="h-4 w-4 accent-indigo-600"
           />
           节点
         </label>
@@ -85,7 +85,7 @@ export function ChartDisplayControls({
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-200 pt-2.5 text-[11px] text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-200 pt-2.5 text-ui text-slate-600">
         <span className="font-semibold text-slate-700">动画</span>
         <label
           className="inline-flex cursor-pointer items-center gap-1.5"
@@ -101,7 +101,7 @@ export function ChartDisplayControls({
             onChange={(event) =>
               onChange({ animation: event.target.checked })
             }
-            className="h-3.5 w-3.5 accent-indigo-600"
+            className="h-4 w-4 accent-indigo-600"
           />
           启用
         </label>
@@ -132,7 +132,7 @@ export function ChartDisplayControls({
                 }
                 onClick={() => onChange({ animationStyle: style })}
                 className={cn(
-                  'rounded-md px-2 py-0.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed',
+                  'rounded-md px-2.5 py-1 text-ui font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-not-allowed',
                   active && !motionDisabled
                     ? 'bg-white text-indigo-600 shadow-sm'
                     : 'text-slate-600',
@@ -143,15 +143,15 @@ export function ChartDisplayControls({
             );
           })}
         </div>
-        <span className="text-[10px] text-slate-400" role="status">
+        <span className="text-caption text-slate-500" role="status">
           {animationHint}
         </span>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-slate-200 pt-2.5 text-[11px]">
+      <div className="flex flex-col gap-2 border-t border-slate-200 pt-2.5 text-ui">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <span className="font-semibold text-slate-700">滚轮调节窗口</span>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-caption text-slate-500">
             开启后：按当前窗口收放；关闭时滚轮不影响图表，页面正常滚动
           </span>
           <label
@@ -195,7 +195,7 @@ export function ChartDisplayControls({
           <span className="w-12 text-slate-500 tabular-nums">
             {Math.round(value.wheelStep * 100)}%
           </span>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-caption text-slate-500">
             数值越小，每格变化越剧烈
           </span>
         </div>

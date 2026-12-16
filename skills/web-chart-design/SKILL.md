@@ -180,6 +180,7 @@ description: >
 
 - 系列不能只靠颜色区分：同时给线型、点形状、直接标签或图例文字。
 - 必要线条/标记对背景至少 3:1，文字至少 4.5:1；网格线不要比数据线更抢眼。
+- 统一字号令牌（12 / 14 / 16 / 20 / 24，最小 12px）：徽标、表头、脚注、坐标轴、tooltip 与标注都不低于 12px，不靠缩小字号塞内容；画布字号从集中常量导出，移动端输入与下拉不小于 16px。参考稿细则与检查命令见 [字体与排版规范](references/react-dashboard/docs/typography.md)。
 - 图例开关用真实按钮/复选框语义，带 `aria-pressed` 或等价状态、可见焦点；不要用 `div` 模拟。
 - Canvas 图表对读屏不友好：关键数据提供文字摘要、数据表或可下载明细；tooltip 内容不能是唯一信息来源。
 - 手机端保证触控目标、标签不被裁切；必要时横向滚动或竖排标签，不压缩到不可读。
@@ -204,5 +205,5 @@ description: >
 - [ECharts 实现](references/echarts.md)：setOption、resize、多轴、dataZoom、标签、性能与常见 bug。
 - [参考稿组件与交互](references/reference-components.md)：页签外壳、图表卡、图例、时间控制、暂停提示的组件拆分、状态归属、交互顺序和复用边界。
 - [图表验收](references/validation.md)：验收矩阵、视口与性能证据、常见假通过。
-- [React 参考实现](references/react-dashboard/README.md)：传感器采集与请求日志双场景，React 19 + TypeScript + Vite + Tailwind v4 + ECharts 6.1，含设计说明、状态模型与单测。
+- [React 参考实现](references/react-dashboard/README.md)：传感器采集与请求日志双场景，React 19 + TypeScript + Vite + Tailwind v4 + ECharts 6.1，含设计说明、[字体与排版规范](references/react-dashboard/docs/typography.md)、状态模型与单测。
 - [单文件 HTML 参考稿（商业营收 / 传感器采集 / 网页采集）](references/echarts-chart-reference.html)：无构建环境下直接查看 ECharts 6.1.0 多轴、分图、时间控件与场景化设置面板；规则仍以本 skill 与 React 参考稿为准。

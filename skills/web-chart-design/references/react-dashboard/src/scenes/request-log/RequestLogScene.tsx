@@ -346,9 +346,9 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
               aria-expanded={settingsOpen}
               aria-controls="request-log-dashboard-settings"
               onClick={() => setSettingsOpen((current) => !current)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-[11px] font-medium text-indigo-600 transition hover:bg-indigo-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-ui font-medium text-indigo-600 transition hover:bg-indigo-100"
             >
-              <span className="flex h-3.5 w-3.5 items-center justify-center">
+              <span className="flex h-4 w-4 items-center justify-center">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -356,7 +356,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                   strokeWidth="1.8"
                   strokeLinecap="round"
                   aria-hidden="true"
-                  className="h-3.5 w-3.5"
+                  className="h-4 w-4"
                 >
                   <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
                 </svg>
@@ -367,7 +367,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                 fill="none"
                 aria-hidden="true"
                 className={cn(
-                  'h-3 w-3 transition-transform',
+                  'h-3.5 w-3.5 transition-transform',
                   settingsOpen && 'rotate-180',
                 )}
               >
@@ -380,7 +380,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                 />
               </svg>
             </button>
-            <span className="ml-auto hidden text-[10px] text-slate-400 md:inline">
+            <span className="ml-auto hidden text-caption text-slate-500 md:inline">
               提示：拖拽图表框选可放大细节；暂停后不会自动推进。
             </span>
           </>
@@ -546,7 +546,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
 
         <div ref={chartRef} className="relative">
           {showChart && scrollableCombined ? (
-            <div className="mb-1 flex items-center gap-1 px-2 text-[11px] text-slate-500">
+            <div className="mb-1 flex items-center gap-1.5 px-2 text-ui text-slate-500">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -555,7 +555,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0"
+                className="h-4 w-4 shrink-0"
               >
                 <path d="M8 7l-4 5 4 5M16 7l4 5-4 5" />
               </svg>
@@ -645,7 +645,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-[11px] text-slate-500 tabular-nums sm:px-12">
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-caption text-slate-500 tabular-nums sm:px-12">
           <span className="font-medium text-indigo-600">
             {formatDateTime(
               displayRange.start +
@@ -654,7 +654,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
               false,
             )}
           </span>
-          <span className="hidden text-slate-400 sm:inline">
+          <span className="hidden text-slate-500 sm:inline">
             滑条两端为当前可见首尾；缩放只改显示，不改查询窗口
           </span>
           <span className="font-medium text-indigo-600">

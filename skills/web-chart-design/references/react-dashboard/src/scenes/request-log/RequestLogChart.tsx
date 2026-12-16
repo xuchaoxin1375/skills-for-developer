@@ -6,6 +6,7 @@ import type {
   ChartDisplaySettings,
 } from '../../lib/chartMotion';
 import { useMediaQuery } from '../../lib/useElementWidth';
+import { CHART_FONT, CHART_FONT_FAMILY } from '../../lib/typography';
 import {
   clamp,
   formatAxisCount,
@@ -24,6 +25,7 @@ import {
   STATUS_CLASSES,
   STATUS_COLORS,
   STATUS_LABELS,
+  STATUS_TEXT_COLORS,
   splitRowHeight,
   type LogBucket,
   type StatusClass,
@@ -51,6 +53,8 @@ interface RequestLogChartProps {
 
 const GRID_LINE = '#f1f5f9';
 const P95_COLOR = '#6366f1';
+const P95_TEXT = '#4338ca';
+const AXIS_TEXT = '#64748b';
 const LOG_REPLACE_MERGE = ['series', 'xAxis', 'yAxis', 'grid', 'title'];
 
 function areaGradient(color: string) {
@@ -94,16 +98,20 @@ function buildTooltip(
     confine: true,
     axisPointer: {
       type: 'shadow',
-      label: { backgroundColor: '#334155', fontSize: 10 },
+      label: { backgroundColor: '#334155', fontSize: CHART_FONT.tooltip },
       shadowStyle: { color: 'rgba(148,163,184,0.10)' },
     },
     backgroundColor: '#ffffff',
     borderColor: '#e2e8f0',
     borderWidth: 1,
-    padding: [8, 10],
-    textStyle: { color: '#334155', fontSize: 11 },
+    padding: [10, 12],
+    textStyle: {
+      color: '#334155',
+      fontSize: CHART_FONT.tooltip,
+      fontFamily: CHART_FONT_FAMILY,
+    },
     extraCssText:
-      'box-shadow: 0 8px 24px rgba(15,23,42,.12); border-radius: 10px;',
+      'box-shadow: 0 8px 24px rgba(15,23,42,.12); border-radius: 10px; line-height: 1.5; font-variant-numeric: tabular-nums;',
     formatter: (raw: unknown) => {
       const items = (Array.isArray(raw) ? raw : [raw]) as Array<{
         dataIndex?: number;
@@ -116,7 +124,7 @@ function buildTooltip(
       const successRate =
         bucket.total > 0 ? bucket.counts['2xx'] / bucket.total : 0;
       const edgeLabel = bucket.edge
-        ? `<span style="margin-left:6px;border-radius:9999px;background:#e0e7ff;color:#4338ca;padding:1px 6px;font-size:9px">${
+        ? `<span style="margin-left:6px;border-radius:9999px;background:#e0e7ff;color:#4338ca;padding:1px 6px;font-size:${CHART_FONT.badge}px">${
             bucket.edge === 'start'
               ? '区间首桶'
               : bucket.edge === 'end'
@@ -126,7 +134,7 @@ function buildTooltip(
         : '';
       const partial = bucket.partial
         ? edgeLabel ||
-          `<span style="margin-left:6px;border-radius:9999px;background:#fef3c7;color:#b45309;padding:1px 6px;font-size:9px">收集中 ${Math.round(
+          `<span style="margin-left:6px;border-radius:9999px;background:#fef3c7;color:#b45309;padding:1px 6px;font-size:${CHART_FONT.badge}px">收集中 ${Math.round(
             bucket.elapsedSec,
           )}/${bucketSec}s</span>`
         : '';
@@ -137,14 +145,14 @@ function buildTooltip(
               bucket.p95,
             )}</b> · P99 ${formatLatency(bucket.p99 ?? 0)}`;
 
-      return `<div style="font-weight:600;color:#0f172a">${bucketTimeText(
+      return `<div style="font-size:${CHART_FONT.tooltipHeading}px;font-weight:600;color:#0f172a">${bucketTimeText(
         bucket,
       )}${partial}</div>
-        <div style="margin-top:2px;color:#64748b">总请求 <b style="color:#0f172a">${formatInt(
+        <div style="margin-top:4px;color:#64748b">总请求 <b style="color:#0f172a">${formatInt(
           bucket.total,
         )}</b> · 2xx 占比 ${formatPercent(successRate, 1)}</div>
-        <div style="margin-top:5px">${statusRows(bucket.counts)}</div>
-        <div style="margin-top:4px;border-top:1px solid #f1f5f9;padding-top:4px;color:#64748b">${latency}</div>`;
+        <div style="margin-top:6px">${statusRows(bucket.counts)}</div>
+        <div style="margin-top:6px;border-top:1px solid #e2e8f0;padding-top:6px;color:#64748b">${latency}</div>`;
     },
   } as EChartsOption['tooltip'];
 }
@@ -202,11 +210,11 @@ export function RequestLogChart({
                   ? '4%'
                   : '51%'
               : narrow
-                ? 44
-                : 52,
+                ? 50
+                : 56,
           ...(columns === 2
             ? { width: alone ? '92%' : '45%' }
-            : { right: 14 }),
+            : { right: narrow ? 22 : 28 }),
           top: 10 + row * (rowHeight + SPLIT_ROW_GAP),
           height: rowHeight - (display.splitShowX ? 30 : 10),
         };
@@ -222,8 +230,8 @@ export function RequestLogChart({
           axisLabel: display.splitShowX
             ? {
                 show: true,
-                fontSize: 9,
-                color: '#94a3b8',
+                fontSize: CHART_FONT.axis,
+                color: AXIS_TEXT,
                 hideOverlap: true,
                 rotate: crossDay ? 30 : 0,
                 formatter: (_value: string, bucketIndex: number) => {
@@ -252,8 +260,8 @@ export function RequestLogChart({
           },
           axisTick: { show: false },
           axisLabel: {
-            color: STATUS_COLORS[status],
-            fontSize: 10,
+            color: STATUS_TEXT_COLORS[status],
+            fontSize: CHART_FONT.axis,
             formatter: (value: number) => formatAxisCount(value),
           },
           splitNumber: 3,
@@ -295,8 +303,8 @@ export function RequestLogChart({
           axisLabel: display.splitShowX
             ? {
                 show: true,
-                fontSize: 9,
-                color: '#94a3b8',
+                fontSize: CHART_FONT.axis,
+                color: AXIS_TEXT,
                 hideOverlap: true,
                 rotate: crossDay ? 30 : 0,
                 formatter: (_value: string, bucketIndex: number) => {
@@ -320,8 +328,8 @@ export function RequestLogChart({
           axisLine: { show: true, lineStyle: { color: P95_COLOR } },
           axisTick: { show: false },
           axisLabel: {
-            color: '#94a3b8',
-            fontSize: 10,
+            color: AXIS_TEXT,
+            fontSize: CHART_FONT.axis,
             formatter: (value: number) => formatLatency(value),
           },
           splitNumber: 3,
@@ -349,8 +357,8 @@ export function RequestLogChart({
             label: {
               formatter: `目标 ${formatLatency(P95_TARGET_MS)}`,
               position: 'insideEndTop',
-              color: '#6366f1',
-              fontSize: 10,
+              color: P95_TEXT,
+              fontSize: CHART_FONT.annotation,
             },
             data: [{ yAxis: P95_TARGET_MS }],
           },
@@ -359,6 +367,7 @@ export function RequestLogChart({
 
       return {
         color: STATUS_CLASSES.map((status) => STATUS_COLORS[status]),
+        textStyle: { fontFamily: CHART_FONT_FAMILY },
         grid,
         xAxis,
         yAxis,
@@ -366,7 +375,7 @@ export function RequestLogChart({
         tooltip: buildTooltip(bucketSec, buckets),
         axisPointer: {
           link: [{ xAxisIndex: xAxisIndices }],
-          label: { backgroundColor: '#334155', fontSize: 10 },
+          label: { backgroundColor: '#334155', fontSize: CHART_FONT.tooltip },
         },
         dataZoom: [
           {
@@ -395,7 +404,7 @@ export function RequestLogChart({
             handleStyle: { color: '#6366f1', borderColor: '#ffffff' },
             moveHandleStyle: { color: '#6366f1' },
             brushSelect: false,
-            textStyle: { color: '#64748b', fontSize: 10 },
+            textStyle: { color: AXIS_TEXT, fontSize: CHART_FONT.axis },
             filterMode: 'none',
           },
         ],
@@ -403,16 +412,18 @@ export function RequestLogChart({
     }
 
     const lineMode = combinedMode;
-    const axisGap = narrow ? 34 : 44;
-    const axisFont = narrow ? 9 : 10;
+    const axisGap = narrow ? 52 : 58;
+    const axisFont = CHART_FONT.axis;
     const leftCount = lineMode ? Math.min(2, visible.length) : 1;
     const rightCount = lineMode ? Math.max(0, visible.length - 2) : 0;
     const gridLeft = lineMode
       ? leftCount * axisGap + (narrow ? 8 : 12)
-      : 52;
+      : 56;
     const gridRight = lineMode
       ? rightCount * axisGap + (narrow ? 8 : 14)
-      : 18;
+      : crossDay
+        ? 48
+        : 26;
 
     const series: Array<Record<string, unknown>> = [];
     const yAxis: Array<Record<string, unknown>> = lineMode
@@ -427,7 +438,7 @@ export function RequestLogChart({
             name: status,
             nameGap: 6,
             nameTextStyle: {
-              color: STATUS_COLORS[status],
+              color: STATUS_TEXT_COLORS[status],
               fontSize: axisFont,
               fontWeight: 600,
             },
@@ -437,7 +448,7 @@ export function RequestLogChart({
             },
             axisTick: { show: false },
             axisLabel: {
-              color: STATUS_COLORS[status],
+              color: STATUS_TEXT_COLORS[status],
               fontSize: axisFont,
               formatter: (value: number) => formatAxisCount(value),
             },
@@ -454,10 +465,10 @@ export function RequestLogChart({
             type: 'value',
             gridIndex: 0,
             name: '请求数',
-            nameTextStyle: { fontSize: 10, color: '#94a3b8' },
+            nameTextStyle: { fontSize: CHART_FONT.axisName, color: AXIS_TEXT },
             axisLabel: {
-              fontSize: 10,
-              color: '#94a3b8',
+              fontSize: CHART_FONT.axis,
+              color: AXIS_TEXT,
               formatter: (value: number) => formatAxisCount(value),
             },
             splitLine: { lineStyle: { color: GRID_LINE } },
@@ -512,10 +523,10 @@ export function RequestLogChart({
         type: 'value',
         gridIndex: 1,
         name: 'P95',
-        nameTextStyle: { fontSize: 10, color: '#94a3b8' },
+        nameTextStyle: { fontSize: CHART_FONT.axisName, color: AXIS_TEXT },
         axisLabel: {
-          fontSize: 10,
-          color: '#94a3b8',
+          fontSize: CHART_FONT.axis,
+          color: AXIS_TEXT,
           formatter: (value: number) => formatLatency(value),
         },
         splitNumber: 3,
@@ -543,8 +554,8 @@ export function RequestLogChart({
           label: {
             formatter: `目标 ${formatLatency(P95_TARGET_MS)}`,
             position: 'insideEndTop',
-            color: '#6366f1',
-            fontSize: 10,
+            color: P95_TEXT,
+            fontSize: CHART_FONT.annotation,
           },
           data: [{ yAxis: P95_TARGET_MS }],
         },
@@ -559,8 +570,8 @@ export function RequestLogChart({
 
     const topAxisLabel = {
       show: true,
-      fontSize: 10,
-      color: '#94a3b8',
+      fontSize: CHART_FONT.axis,
+      color: AXIS_TEXT,
       hideOverlap: true,
       rotate: crossDay ? 30 : 0,
       formatter: formatBucketAxis,
@@ -571,7 +582,7 @@ export function RequestLogChart({
         left: gridLeft,
         right: gridRight,
         top: 28,
-        height: showP95 ? 196 : Math.max(160, height - 80),
+        height: showP95 ? 184 : Math.max(160, height - 80),
       },
     ];
     const xAxes: Array<Record<string, unknown>> = [
@@ -589,7 +600,7 @@ export function RequestLogChart({
     ];
 
     if (showP95) {
-      grids.push({ left: 52, right: 18, top: 262, height: 72 });
+      grids.push({ left: 56, right: 36, top: 250, height: 68 });
       xAxes.push({
         type: 'category',
         gridIndex: 1,
@@ -606,6 +617,7 @@ export function RequestLogChart({
 
     return {
       color: STATUS_CLASSES.map((status) => STATUS_COLORS[status]),
+      textStyle: { fontFamily: CHART_FONT_FAMILY },
       grid: grids,
       xAxis: xAxes,
       yAxis,
@@ -613,7 +625,7 @@ export function RequestLogChart({
       tooltip: buildTooltip(bucketSec, buckets),
       axisPointer: {
         link: [{ xAxisIndex: 'all' }],
-        label: { backgroundColor: '#334155', fontSize: 10 },
+        label: { backgroundColor: '#334155', fontSize: CHART_FONT.tooltip },
       },
       dataZoom: [
         {
@@ -640,7 +652,7 @@ export function RequestLogChart({
           handleStyle: { color: '#6366f1', borderColor: '#ffffff' },
           moveHandleStyle: { color: '#6366f1' },
           brushSelect: false,
-          textStyle: { color: '#64748b', fontSize: 10 },
+          textStyle: { color: AXIS_TEXT, fontSize: CHART_FONT.axis },
           filterMode: 'none',
         },
       ],

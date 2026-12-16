@@ -19,8 +19,8 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'gap-1.5 px-3 py-1.5 text-xs',
-  xs: 'gap-1.5 px-2.5 py-1 text-[11px]',
+  sm: 'gap-1.5 px-3 py-1.5 text-ui',
+  xs: 'gap-1.5 px-2.5 py-1 text-ui',
 };
 
 export function ActionButton({
@@ -47,7 +47,7 @@ export function ActionButton({
       )}
       {...props}
     >
-      {icon ? <Icon name={icon} className="h-3.5 w-3.5" /> : null}
+      {icon ? <Icon name={icon} className="h-4 w-4" /> : null}
       {children}
     </button>
   );

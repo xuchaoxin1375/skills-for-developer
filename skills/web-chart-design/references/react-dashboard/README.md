@@ -22,6 +22,10 @@
 - ECharts 6.1，按需注册 `LineChart`、`BarChart`、`Grid`、`Tooltip`、`DataZoom`、`MarkLine`、`MarkArea`、`AxisPointer`
 - Vitest
 
+## 字体与排版
+
+字号统一为 12 / 14 / 16 / 20 / 24 五档令牌（最小 12px），Tailwind 默认字号在 `src/index.css` 的 `@theme` 中清空；移动端文本输入与下拉 16px，ECharts 画布字号从 `src/lib/typography.ts` 的 `CHART_FONT` 导出。完整令牌、硬约束与验收见 [字体与排版规范](docs/typography.md)，`pnpm check:typography` 负责守卫。
+
 ## 运行
 
 要求 Node.js >= 20.19，包管理器使用 pnpm。
@@ -31,6 +35,7 @@ pnpm install
 pnpm dev
 pnpm test
 pnpm lint
+pnpm check:typography
 pnpm build
 ```
 
@@ -63,6 +68,7 @@ src/
     ...                      控制、图例、状态、空态、说明
   lib/
     time.ts                  时间对齐、桶宽、标签、格式化
+    typography.ts            字号令牌常量与画布字体（与 index.css 同值）
     random.ts                mulberry32 与确定性哈希
     chartMotion.ts           显示偏好的默认值/规范化、动画样式与落线抬升数据
     useChartDisplaySettings.ts 图表显示偏好（localStorage）与全局 no-animation
@@ -151,12 +157,13 @@ flowchart LR
 ```bash
 pnpm test     # 35 个单测：时间对齐、桶宽、窗口/历史聚合、P95、告警、显示设置、落线数据与滚轮步长
 pnpm lint     # oxlint
+pnpm check:typography  # 字号令牌、任意字号与字重守卫
 pnpm build    # tsc -b + vite build
 ```
 
 浏览器验收至少覆盖：
 
-- 1280 与 390 视口无横向溢出，末端时间标签不裁切。
+- 1280 与 390 视口无横向溢出，末端时间标签不裁切；可见文字计算字号仅为 12 / 14 / 16 / 20 / 24，390 输入框与下拉为 16px。
 - 时间范围触发器与弹层：最近/精确区间切换、预设、自定义时长、错误提示和关闭后焦点回位。
 - 传感器实时/历史切换、自动/手动桶宽、合并/分屏、暂停/继续、缩放重置、开门/离线注入。
 - 请求日志窗口/桶宽预设与手输、实时/历史自动/手动桶宽、暂停/继续、当前桶收集中、5xx 故障与延迟抖动注入、分图/合图/柱状切换、状态图例显隐。

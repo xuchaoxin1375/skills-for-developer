@@ -1,9 +1,30 @@
 @import "tailwindcss";
 
 @theme {
+  /* 清空 Tailwind 默认字号档位，只允许项目令牌（见 docs/typography.md）。 */
+  --text-*: initial;
+
   --font-sans:
-    "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    sans-serif;
+    system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono:
+    ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+
+  /* 字号阶梯：12 / 14 / 16 / 20 / 24，最小 12px。同名档位按行高与语义拆分。 */
+  --text-caption: 0.75rem; /* 12px */
+  --text-caption--line-height: 1.125rem; /* 18px */
+  --text-ui: 0.875rem; /* 14px */
+  --text-ui--line-height: 1.25rem; /* 20px */
+  --text-body: 0.875rem; /* 14px */
+  --text-body--line-height: 1.5rem; /* 24px */
+  --text-input: 1rem; /* 16px：<768px 文本输入与下拉，避免 iOS 聚焦放大 */
+  --text-input--line-height: 1.5rem; /* 24px */
+  --text-section: 1rem; /* 16px */
+  --text-section--line-height: 1.5rem; /* 24px */
+  --text-title: 1.25rem; /* 20px */
+  --text-title--line-height: 1.75rem; /* 28px */
+  --text-metric: 1.5rem; /* 24px */
+  --text-metric--line-height: 1.875rem; /* 30px */
 }
 
 :root {
@@ -21,14 +42,10 @@ body {
   background: #f8fafc;
   color: #1e293b;
   font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-button,
-input,
-select {
-  font: inherit;
 }
 
 button {
@@ -155,9 +172,9 @@ button {
 
 .bucket-label {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 500;
-  line-height: 1;
+  line-height: var(--text-caption--line-height);
   white-space: nowrap;
 }
 
@@ -179,8 +196,9 @@ button {
   padding: 0 8px;
   border-radius: 6px;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--text-ui);
   font-weight: 500;
+  line-height: var(--text-ui--line-height);
   transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
 }
 
@@ -214,14 +232,15 @@ button {
 }
 
 .bucket-combo input {
-  width: 46px;
+  width: 50px;
   min-width: 0;
   border: 0;
   padding: 0 5px 0 9px;
   background: transparent;
   color: #334155;
-  font-size: 11px;
+  font-size: var(--text-input);
   font-weight: 600;
+  line-height: var(--text-ui--line-height);
   font-variant-numeric: tabular-nums;
   text-align: right;
   outline: none;
@@ -240,8 +259,16 @@ button {
   padding: 0 2px 0 5px;
   background: #f8fafc;
   color: #64748b;
-  font-size: 10px;
+  font-size: var(--text-input);
+  line-height: var(--text-ui--line-height);
   outline: none;
+}
+
+@media (min-width: 768px) {
+  .bucket-combo input,
+  .bucket-combo select {
+    font-size: var(--text-ui);
+  }
 }
 
 .bucket-combo .bucket-preset-btn {
@@ -253,7 +280,7 @@ button {
   border: 0;
   border-left: 1px solid #e2e8f0;
   background: transparent;
-  color: #94a3b8;
+  color: #64748b;
   cursor: pointer;
   transition: color 0.15s ease, background 0.15s ease;
 }
@@ -299,9 +326,10 @@ button {
 .bucket-preset-menu .range-group-label {
   margin: 9px 2px 6px;
   color: #64748b;
-  font-size: 10.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  letter-spacing: 0.4px;
+  line-height: var(--text-caption--line-height);
+  letter-spacing: 0.02em;
 }
 
 .bucket-preset-menu .range-group-label:first-child {
@@ -315,13 +343,14 @@ button {
 }
 
 .bucket-preset-menu .range-preset {
-  min-height: 32px;
+  min-height: 34px;
   padding: 4px;
   border: 1px solid #e2e8f0;
   border-radius: 7px;
   background: #fff;
   color: #5b6779;
-  font-size: 11px;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
   text-align: center;
   cursor: pointer;
   transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
@@ -336,7 +365,7 @@ button {
   border-color: #c7d2fe;
   background: #eef2ff;
   color: #4338ca;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .bucket-preset-menu .range-preset:focus-visible {
@@ -354,21 +383,23 @@ button {
 
 .bucket-count {
   color: #334155;
-  font-size: 13px;
+  font-size: var(--text-section);
   font-weight: 600;
-  line-height: 1;
+  line-height: var(--text-section--line-height);
   font-variant-numeric: tabular-nums;
 }
 
 .bucket-readout-sep {
-  color: #94a3b8;
-  font-size: 11px;
+  color: #64748b;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
 }
 
 .bucket-target {
   color: #64748b;
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 500;
+  line-height: var(--text-caption--line-height);
 }
 
 .bucket-foot {
@@ -383,16 +414,16 @@ button {
 .bucket-note {
   margin: 0;
   color: #64748b;
-  font-size: 10px;
-  line-height: 1.55;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
 }
 
 .bucket-warn {
   margin: 4px 0 0;
   color: #b45309;
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 500;
-  line-height: 1.55;
+  line-height: var(--text-caption--line-height);
 }
 
 .bucket-warn:empty {
@@ -409,9 +440,9 @@ button {
   border-radius: 999px;
   background: #eef2ff;
   color: #4338ca;
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  line-height: 1;
+  line-height: var(--text-caption--line-height);
   white-space: nowrap;
 }
 

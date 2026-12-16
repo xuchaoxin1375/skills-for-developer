@@ -62,7 +62,7 @@ export function SensorAlarmList({
       title="事件与告警"
       subtitle="开门、离线与温度越界共用一条时间线；越界按连续样本合并。"
       badges={
-        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 tabular-nums">
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-caption font-medium text-slate-600 tabular-nums">
           {alerts.length} 条
         </span>
       }
@@ -76,7 +76,7 @@ export function SensorAlarmList({
     >
       <div className="max-h-[320px] overflow-auto px-3 pb-3">
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-[11px] text-slate-500">
+          <div className="flex items-center justify-center gap-2 py-10 text-ui text-slate-500">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
             正在整理事件…
           </div>
@@ -104,22 +104,22 @@ export function SensorAlarmList({
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-slate-800">
+                      <span className="text-ui font-semibold text-slate-800">
                         {alert.title}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-500">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-caption font-medium text-slate-600">
                         {meta.label}
                       </span>
                       {alert.ongoing ? (
-                        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-medium text-amber-700">
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-caption font-medium text-amber-800">
                           进行中
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+                    <p className="mt-0.5 text-caption text-slate-500">
                       {alert.detail}
                     </p>
-                    <p className="mt-0.5 text-[10px] leading-4 text-slate-400 tabular-nums">
+                    <p className="mt-0.5 text-caption text-slate-500 tabular-nums">
                       {alertTimeText(alert)}
                       {duration ? ` · 持续 ${duration}` : ''}
                     </p>

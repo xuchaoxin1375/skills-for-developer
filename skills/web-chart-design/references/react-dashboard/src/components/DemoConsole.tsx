@@ -27,19 +27,19 @@ export function DemoConsole({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-xs font-semibold text-amber-900">{title}</h3>
-            <span className="rounded-full border border-amber-200 bg-white/70 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+            <h3 className="text-ui font-semibold text-amber-900">{title}</h3>
+            <span className="rounded-full border border-amber-200 bg-white/70 px-2 py-0.5 text-caption font-medium text-amber-700">
               仅演示
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] leading-4 text-amber-800/80">{description}</p>
+          <p className="mt-0.5 text-caption text-amber-800">{description}</p>
         </div>
         {!disabled ? (
           <button
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((current) => !current)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-200 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-amber-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-200 bg-white/70 px-2.5 py-1 text-ui font-medium text-amber-800 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             {open ? '收起' : '展开'}
             <Icon
@@ -51,7 +51,7 @@ export function DemoConsole({
       </div>
 
       {disabled ? (
-        <p className="mt-3 border-t border-amber-200/70 pt-3 text-[11px] text-amber-800/80">
+        <p className="mt-3 border-t border-amber-200/70 pt-3 text-ui text-amber-800">
           {disabledNote ?? '演示控制仅在实时模式生效。'}
         </p>
       ) : open ? (
@@ -82,7 +82,7 @@ export function DemoSlider({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600">
+      <span className="flex items-center justify-between gap-2 text-ui font-medium text-slate-600">
         <span>{label}</span>
         <span className="tabular-nums text-amber-700">{valueText}</span>
       </span>
@@ -95,7 +95,7 @@ export function DemoSlider({
         onChange={(event) => onChange(Number(event.target.value))}
         className="mt-1 w-full accent-amber-600"
       />
-      {hint ? <span className="mt-1 block text-[10px] text-slate-500">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-caption text-slate-500">{hint}</span> : null}
     </label>
   );
 }
@@ -128,14 +128,14 @@ export function DemoActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:cursor-not-allowed disabled:opacity-40',
+        'inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-ui font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:cursor-not-allowed disabled:opacity-40',
         tones[tone],
       )}
     >
-      <Icon name={icon} className="h-3.5 w-3.5" />
+      <Icon name={icon} className="h-4 w-4" />
       <span>{children}</span>
       {remainingSec && remainingSec > 0 ? (
-        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] tabular-nums text-amber-700">
+        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-caption tabular-nums text-amber-700">
           {remainingSec}s
         </span>
       ) : null}

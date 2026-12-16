@@ -53,7 +53,7 @@
 - 语义令牌引用其他变量时用 `@theme inline`；否则主题覆盖可能不生效。
 - 重置默认色板：在 `@theme` 里写 `--color-*: initial;`，再声明项目色板；off-brand 类不再生成。不要只靠口头约定。
 - 原始层是否暴露给产品代码按团队约定；默认不暴露，避免绕过语义层。
-- 间距、圆角、字号同理：命名令牌放 `@theme`（如 `--spacing-gutter`、`--radius-control`），组件用 `p-gutter`、`rounded-control`；不在页面写 arbitrary values。
+- 间距、圆角、字号同理：命名令牌放 `@theme`（如 `--spacing-gutter`、`--radius-control`），组件用 `p-gutter`、`rounded-control`；不在页面写 arbitrary values。字号可用 `--text-*: initial` 清空默认档位后只定义项目阶梯；图表库不能读 CSS 变量时，由单一常量模块导出同值数字，配置只引用常量。
 
 ### 组件变体与类合并
 

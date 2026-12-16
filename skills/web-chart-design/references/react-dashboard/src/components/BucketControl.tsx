@@ -191,7 +191,7 @@ export function BucketControl({
     <div className={cn('bucket-group', disabled && 'opacity-50')}>
       <div className="bucket-row">
         <div className="bucket-item bucket-item-head">
-          <span className="text-xs font-semibold text-slate-700">
+          <span className="text-ui font-semibold text-slate-700">
             聚合粒度
           </span>
           <div

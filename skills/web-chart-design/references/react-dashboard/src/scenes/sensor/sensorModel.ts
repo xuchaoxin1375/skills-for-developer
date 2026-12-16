@@ -14,6 +14,8 @@ export interface Probe {
   name: string;
   shortName: string;
   color: string;
+  /** 轴标签等文字用深一档色阶，保证 12px 文字对白底 ≥4.5:1。 */
+  textColor: string;
   base: number;
   phase: number;
 }
@@ -24,6 +26,7 @@ export const PROBES: Probe[] = [
     name: '冷藏区 A',
     shortName: 'A',
     color: '#0d9488',
+    textColor: '#0f766e',
     base: 4.2,
     phase: 0.2,
   },
@@ -32,6 +35,7 @@ export const PROBES: Probe[] = [
     name: '冷藏区 B',
     shortName: 'B',
     color: '#0284c7',
+    textColor: '#0369a1',
     base: 4.8,
     phase: 1.7,
   },
@@ -40,6 +44,7 @@ export const PROBES: Probe[] = [
     name: '回风口',
     shortName: '回风',
     color: '#7c3aed',
+    textColor: '#6d28d9',
     base: 5.6,
     phase: 3.1,
   },

@@ -78,20 +78,20 @@ export function DateTimeRange({
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-medium text-slate-500">日期时间区间</span>
+        <span className="text-ui font-medium text-slate-500">日期时间区间</span>
         <div className="flex flex-wrap items-center gap-1">
           {presets.map((preset) => (
             <button
               key={preset.sec}
               type="button"
               onClick={() => applyPreset(preset.sec)}
-              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+              className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-ui font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-700"
             >
               {preset.label}
             </button>
           ))}
         </div>
-        <span className="text-[10px] text-slate-500">
+        <span className="text-caption text-slate-500">
           历史数据保留最近 24 小时；结束时间按右界不含处理
         </span>
       </div>
@@ -105,9 +105,9 @@ export function DateTimeRange({
           max={maxText}
           aria-label="开始日期时间"
           onChange={(event) => setStartText(event.target.value)}
-          className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          className="h-10 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-input text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 md:h-8 md:text-ui"
         />
-        <span className="hidden text-center text-[11px] text-slate-400 sm:block">→</span>
+        <span className="hidden text-center text-ui text-slate-500 sm:block">→</span>
         <input
           type="datetime-local"
           step={precisionSec}
@@ -116,7 +116,7 @@ export function DateTimeRange({
           max={maxText}
           aria-label="结束日期时间"
           onChange={(event) => setEndText(event.target.value)}
-          className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          className="h-10 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-input text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 md:h-8 md:text-ui"
         />
         <ActionButton
           variant="primary"
@@ -132,11 +132,11 @@ export function DateTimeRange({
       </div>
 
       {message ? (
-        <p className="mt-1 text-[10px] font-medium text-amber-700" role="alert">
+        <p className="mt-1 text-caption font-medium text-amber-800" role="alert">
           {message}
         </p>
       ) : null}
-      <p className="mt-1 text-[10px] text-slate-500">
+      <p className="mt-1 text-caption text-slate-500">
         应用后回显实际首尾时间；当前显示 {formatDateTime(value.start)} ~{' '}
         {formatDateTime(value.end)}
       </p>
