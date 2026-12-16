@@ -17,6 +17,7 @@ import {
   type TimeRange,
 } from '../lib/time';
 import { useMediaQuery } from '../lib/useElementWidth';
+import { useInSettingsSheet } from '../lib/settingsSheet';
 import { cn } from '../lib/cn';
 import { Icon } from './Icon';
 
@@ -110,6 +111,7 @@ export function TimeRangeControl({
   className?: string;
 }) {
   const mobile = useMediaQuery('(max-width: 767px)');
+  const nestedInSheet = useInSettingsSheet();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(mode === 'history' ? 'absolute' : 'relative');
   const [customText, setCustomText] = useState(() =>
@@ -175,14 +177,24 @@ export function TimeRangeControl({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!open || mobile) return;
+    if (!open || (mobile && !nestedInSheet)) return;
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.min(388, window.innerWidth - 24);
-    const left = clamp(rect.left, 12, window.innerWidth - width - 12);
-    const top = rect.bottom + 8;
+    const width = Math.min(nestedInSheet ? 360 : 388, window.innerWidth - 24);
+    const left = clamp(rect.left, 12, Math.max(12, window.innerWidth - width - 12));
+    const height =
+      popoverRef.current?.offsetHeight ??
+      Math.min(460, window.innerHeight - 24);
+    let top = rect.bottom + 8;
+    if (top + height > window.innerHeight - 12) {
+      const above = rect.top - height - 8;
+      top =
+        above >= 12
+          ? above
+          : Math.max(12, window.innerHeight - height - 12);
+    }
     setPosition({ left, top, width });
-  }, [open, mobile]);
+  }, [open, mobile, nestedInSheet]);
 
   useEffect(() => {
     if (!open) return;
@@ -297,7 +309,9 @@ export function TimeRangeControl({
       <div
         className={cn(
           'absolute inset-0',
-          mobile ? 'bg-slate-950/25 backdrop-blur-[1px]' : 'bg-transparent',
+          mobile && !nestedInSheet
+            ? 'bg-slate-950/25 backdrop-blur-[1px]'
+            : 'bg-transparent',
         )}
         onMouseDown={() => {
           setOpen(false);
@@ -306,18 +320,21 @@ export function TimeRangeControl({
       />
       <div
         ref={popoverRef}
+        data-range-popover="true"
         role="dialog"
-        aria-modal={mobile}
+        aria-modal={mobile && !nestedInSheet}
         aria-labelledby="timeRangeTitle"
         onKeyDown={trapFocus}
         className={cn(
-          'flex max-h-[calc(100dvh-24px)] flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl',
-          mobile
+          'range-popover-enter flex flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl',
+          mobile && !nestedInSheet
             ? 'absolute inset-x-3 bottom-3 max-h-[86dvh] rounded-2xl'
-            : 'fixed rounded-xl',
+            : mobile
+              ? 'fixed max-h-[62dvh] rounded-xl'
+              : 'fixed max-h-[calc(100dvh-24px)] rounded-xl',
         )}
         style={
-          mobile
+          mobile && !nestedInSheet
             ? undefined
             : {
                 left: position.left,
@@ -328,10 +345,10 @@ export function TimeRangeControl({
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <div>
-            <h3 id="timeRangeTitle" className="text-sm font-semibold text-slate-900">
+            <h3 id="timeRangeTitle" className="text-section font-semibold text-slate-900">
               时间范围
             </h3>
-            <p className="mt-0.5 text-[10px] text-slate-500">
+            <p className="mt-0.5 text-caption text-slate-500">
               相对窗口与固定区间互斥，切换页签不会自动应用
             </p>
           </div>
@@ -370,7 +387,7 @@ export function TimeRangeControl({
                   }
                 }}
                 className={cn(
-                  'rounded-md px-3 py-1.5 text-xs font-medium transition',
+                  'rounded-md px-3 py-1.5 text-ui font-medium transition',
                   tab === value
                     ? 'bg-white text-indigo-600 shadow-sm'
                     : 'text-slate-500 hover:text-slate-700',
@@ -387,7 +404,7 @@ export function TimeRangeControl({
             <div role="tabpanel" aria-label="最近">
               {groups.map(({ group, items }) => (
                 <section key={group} className="mb-3">
-                  <div className="mb-1 text-[10px] font-medium text-slate-400">
+                  <div className="mb-1 text-caption font-medium text-slate-500">
                     {group}
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -401,7 +418,7 @@ export function TimeRangeControl({
                           aria-pressed={active}
                           onClick={() => applyLive(preset.sec)}
                           className={cn(
-                            'rounded-lg border px-2 py-2 text-[11px] font-medium transition',
+                            'rounded-lg border px-2 py-2 text-ui font-medium transition',
                             active
                               ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
                               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
@@ -416,7 +433,7 @@ export function TimeRangeControl({
               ))}
 
               <div className="mt-1 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-                <div className="mb-1.5 text-[10px] font-medium text-slate-500">
+                <div className="mb-1.5 text-caption font-medium text-slate-600">
                   自定义时长
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -434,7 +451,7 @@ export function TimeRangeControl({
                       }
                     }}
                     aria-label="自定义时长数值"
-                    className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-input text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 md:h-8 md:text-ui"
                   />
                   <select
                     value={customUnit}
@@ -445,7 +462,7 @@ export function TimeRangeControl({
                       if (sec !== null) setCustomText(formatValue(sec, next));
                     }}
                     aria-label="自定义时长单位"
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-600 outline-none focus:border-indigo-400"
+                    className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-input text-slate-600 outline-none focus:border-indigo-400 md:h-8 md:text-ui"
                   >
                     {units.map((unit) => (
                       <option key={unit} value={unit}>
@@ -456,12 +473,12 @@ export function TimeRangeControl({
                   <button
                     type="button"
                     onClick={() => applyLive()}
-                    className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
+                    className="h-10 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-ui font-medium text-indigo-700 transition hover:bg-indigo-100 md:h-8"
                   >
                     应用
                   </button>
                 </div>
-                <p className="mt-1.5 text-[10px] text-slate-500">
+                <p className="mt-1.5 text-caption text-slate-500">
                   {(() => {
                     const sec = parseValue(customText, customUnit);
                     return sec === null
@@ -471,7 +488,7 @@ export function TimeRangeControl({
                 </p>
               </div>
 
-              <p className="mt-2 text-[10px] leading-4 text-slate-500">
+              <p className="mt-2 text-caption text-slate-500">
                 相对窗口以“现在”为终点，自动刷新时会持续向前滚动。
               </p>
             </div>
@@ -483,7 +500,7 @@ export function TimeRangeControl({
                     key={sec}
                     type="button"
                     onClick={() => quickAbsolute(sec)}
-                    className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-ui font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-700"
                   >
                     最近 {formatDuration(sec)}
                   </button>
@@ -492,7 +509,7 @@ export function TimeRangeControl({
 
               <div className="space-y-2">
                 <label className="block">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">
+                  <span className="mb-1 block text-caption font-medium text-slate-600">
                     开始时间
                   </span>
                   <input
@@ -501,11 +518,11 @@ export function TimeRangeControl({
                     value={startText}
                     max={endText || undefined}
                     onChange={(event) => setStartText(event.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-input text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 md:h-8 md:text-ui"
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">
+                  <span className="mb-1 block text-caption font-medium text-slate-600">
                     结束时间（右界不含）
                   </span>
                   <input
@@ -515,7 +532,7 @@ export function TimeRangeControl({
                     min={startText || undefined}
                     max={toDateTimeInput(now)}
                     onChange={(event) => setEndText(event.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-input text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 md:h-8 md:text-ui"
                   />
                 </label>
               </div>
@@ -524,7 +541,7 @@ export function TimeRangeControl({
                 <button
                   type="button"
                   onClick={applyAbsolute}
-                  className="rounded-lg border border-slate-900 bg-slate-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-slate-800"
+                  className="h-10 rounded-lg border border-slate-900 bg-slate-900 px-3 text-ui font-medium text-white transition hover:bg-slate-800 md:h-8"
                 >
                   应用区间
                 </button>
@@ -535,14 +552,14 @@ export function TimeRangeControl({
                       onReturnLive();
                       close();
                     }}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                    className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-ui font-medium text-slate-600 transition hover:bg-slate-50 md:h-8"
                   >
                     返回最近
                   </button>
                 ) : null}
               </div>
 
-              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-[10px] leading-4 text-slate-500">
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-caption text-slate-500">
                 <div>
                   当前生效：
                   {formatShortDateTime(historyRange.start)} →{' '}
@@ -553,7 +570,7 @@ export function TimeRangeControl({
                 </div>
               </div>
 
-              <p className="mt-2 text-[10px] leading-4 text-slate-500">
+              <p className="mt-2 text-caption text-slate-500">
                 固定区间不随刷新移动；应用后会暂停自动推进，点「返回最近」恢复滚动窗口。
               </p>
             </div>
@@ -561,7 +578,7 @@ export function TimeRangeControl({
 
           {error ? (
             <p
-              className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[10px] font-medium text-amber-800"
+              className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-ui font-medium text-amber-800"
               role="alert"
             >
               {error}
@@ -569,7 +586,7 @@ export function TimeRangeControl({
           ) : null}
         </div>
 
-        <div className="border-t border-slate-100 px-4 py-2.5 text-[10px] text-slate-400">
+        <div className="border-t border-slate-100 px-4 py-2.5 text-caption text-slate-500">
           触发器始终显示当前范围与实际起止；面板关闭后状态回到触发器。
         </div>
       </div>
@@ -587,21 +604,21 @@ export function TimeRangeControl({
           displayRange.start,
         )} 至 ${formatShortDateTime(displayRange.end)}；点击调整`}
         onClick={() => (open ? close() : openPopover())}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-sm transition hover:border-indigo-200 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-ui font-medium text-slate-700 shadow-sm transition hover:border-indigo-200 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
       >
-        <Icon name="clock" className="h-3.5 w-3.5 text-indigo-500" />
+        <Icon name="clock" className="h-4 w-4 text-indigo-500" />
         <span className="whitespace-nowrap">{mainLabel}</span>
-        <Icon name="chevron-down" className="h-3 w-3 text-slate-400" />
+        <Icon name="chevron-down" className="h-3.5 w-3.5 text-slate-500" />
       </button>
 
-      <span className="text-[10px] text-slate-500 tabular-nums">
+      <span className="text-caption text-slate-500 tabular-nums">
         {formatShortDateTime(displayRange.start)} →{' '}
         {formatShortDateTime(displayRange.end)}
       </span>
-      <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] font-medium text-slate-500">
+      <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-caption font-medium text-slate-600">
         {granularityLabel}
       </span>
-      <span className="text-[10px] text-slate-500">
+      <span className="text-caption text-slate-500">
         {formatInt(bucketCount)} 个桶 · {metaText}
       </span>
 

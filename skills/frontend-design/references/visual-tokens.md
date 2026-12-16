@@ -4,8 +4,13 @@
 
 ## 字体
 
-- 字体栈（系统优先，不引外部字体，断网可用）：`-apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif`。等宽：`ui-monospace, "Cascadia Code", Consolas, monospace`。
+- 字体栈（系统优先，不引外部字体，断网可用）：`system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif`。等宽：`ui-monospace, "Cascadia Code", Consolas, monospace`。
 - 字号 scale：12（辅助）/ 14（正文）/ 16（强调正文）/ 20 / 24 / 30（标题）。正文默认 14–16。
+- 字号、行高、字重写进令牌，组件只用命名令牌；禁止 `text-[11px]` 等任意字号与散写 `font-size` / `line-height`。Tailwind v4 可先用 `--text-*: initial` 清空默认档位，再定义项目阶梯。
+- 最小字号 12px：12px 只承担短辅助内容（徽标、表头、脚注、图注、坐标轴、tooltip）；正文与主任务说明 14–16px。图表/画布文字同令牌，不因在画布里而例外。
+- 字重只用 3 档：400 / 500 / 600；标题与关键数值 600，标签/控件 500，正文 400，不用 700 以上。
+- 移动端文本输入与下拉不小于 16px，避免 iOS 聚焦放大；桌面端可回落到 14px。
+- 图表库不能直接读取 CSS 变量时，在单一模块（如 `typography.ts`）导出与令牌同值的数字常量，图表配置与 tooltip 只引用该模块，不在各图散写字号。
 - 中文行高：正文 1.6–1.7，标题 1.4–1.5。英文行高 1.2–1.5 那套不许直接套中文。
 - 中英文混排：数字与英文用等宽或 tabular-nums 对齐表格列；中西文之间空 1/4 字距（`word-spacing` 或直接半角空格）。
 

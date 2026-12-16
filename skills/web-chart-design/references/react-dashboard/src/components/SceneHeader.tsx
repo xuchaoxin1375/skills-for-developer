@@ -35,15 +35,15 @@ export function SceneHeader({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+            <h2 className="text-title font-semibold tracking-tight text-slate-900">
               {title}
             </h2>
             {badges}
           </div>
-          <p className="mt-0.5 text-xs leading-5 text-slate-500">{subtitle}</p>
+          <p className="mt-0.5 text-body text-slate-500">{subtitle}</p>
         </div>
         {meta ? (
-          <div className="w-full text-left text-[11px] leading-5 text-slate-500 sm:ml-auto sm:w-auto sm:text-right">
+          <div className="w-full text-left text-ui text-slate-500 sm:ml-auto sm:w-auto sm:text-right">
             {meta}
           </div>
         ) : null}

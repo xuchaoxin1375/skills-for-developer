@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   FULL_ZOOM,
   SECOND,
+  bucketLabel,
   clamp,
   countPoints,
   floorToStep,
@@ -15,10 +16,8 @@ import {
 import { useInterval } from '../../lib/useInterval';
 import {
   DEFAULT_LOG_DEMO,
-  LOG_BUCKET_PRESETS_SEC,
   LOG_HISTORY_MIN_BUCKET_SEC,
   LOG_RETENTION_SEC,
-  LOG_WINDOW_PRESETS_SEC,
   MAX_LOG_BUCKETS,
   MAX_LOG_ENTRIES,
   STATUS_CLASSES,
@@ -136,33 +135,47 @@ function writeStoredSettings(settings: PersistedLogSettings): void {
 
 function normalizeSettings(): Required<PersistedLogSettings> {
   const saved = readStoredSettings();
-  const windowSec =
+  const savedWindowSec =
     typeof saved.windowSec === 'number' &&
-    LOG_WINDOW_PRESETS_SEC.includes(saved.windowSec)
-      ? saved.windowSec
+    Number.isFinite(saved.windowSec) &&
+    saved.windowSec >= LIVE_WINDOW_MIN_SEC &&
+    saved.windowSec <= LIVE_WINDOW_MAX_SEC
+      ? Math.round(saved.windowSec)
       : 15 * 60;
-  const requestedBucket =
+  const windowSec = savedWindowSec;
+  const savedBucket =
     typeof saved.bucketSec === 'number' &&
-    LOG_BUCKET_PRESETS_SEC.includes(saved.bucketSec)
-      ? saved.bucketSec
+    Number.isFinite(saved.bucketSec) &&
+    saved.bucketSec >= 1
+      ? Math.round(saved.bucketSec)
       : 30;
+  const requestedBucket = isValidLogCombination(windowSec, savedBucket)
+    ? savedBucket
+    : 30;
   const liveBucketMode: BucketMode =
     saved.liveBucketMode === 'manual' ? 'manual' : 'auto';
-  const liveManualBucketSec =
+  const rawLiveManual =
     typeof saved.liveManualBucketSec === 'number' &&
-    LOG_BUCKET_PRESETS_SEC.includes(saved.liveManualBucketSec)
-      ? saved.liveManualBucketSec
+    Number.isFinite(saved.liveManualBucketSec) &&
+    saved.liveManualBucketSec >= 1
+      ? Math.round(saved.liveManualBucketSec)
       : requestedBucket;
+  const liveManualBucketSec = fitLogBucketSec(
+    windowSec,
+    Math.min(windowSec, rawLiveManual),
+  );
   const bucketSec =
     liveBucketMode === 'manual'
-      ? fitLogBucketSec(windowSec, liveManualBucketSec)
+      ? liveManualBucketSec
       : pickAutoBucket(windowSec, 120, 1, requestedBucket);
   const historyBucketMode: BucketMode =
     saved.historyBucketMode === 'manual' ? 'manual' : 'auto';
   const historyManualBucketSec =
     typeof saved.historyManualBucketSec === 'number' &&
-    LOG_BUCKET_PRESETS_SEC.includes(saved.historyManualBucketSec)
-      ? saved.historyManualBucketSec
+    Number.isFinite(saved.historyManualBucketSec) &&
+    saved.historyManualBucketSec >= 1 &&
+    saved.historyManualBucketSec <= LOG_RETENTION_SEC
+      ? Math.round(saved.historyManualBucketSec)
       : 60;
   const savedStatuses = Array.isArray(saved.visibleStatuses)
     ? saved.visibleStatuses.filter(isStatusClass)
@@ -631,15 +644,18 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
         return null;
       },
       setLiveBucket: (bucketSec) => {
+        if (!Number.isFinite(bucketSec) || bucketSec <= 0) {
+          return '请输入大于 0 的桶宽';
+        }
         if (bucketSec < LIVE_BUCKET_MIN_SEC) {
-          return `桶宽不能小于 ${LIVE_BUCKET_MIN_SEC} 秒`;
+          return '桶宽不能细于源分辨率 1 秒；请增大桶宽';
         }
         if (bucketSec > state.windowSec) {
-          return '桶宽不能大于窗口';
+          return `聚合桶宽不能大于实时窗口 ${formatDuration(state.windowSec)}；请缩小桶宽或增大窗口`;
         }
         const points = countPoints(state.windowSec, bucketSec);
         if (points > MAX_LOG_BUCKETS) {
-          return `当前窗口需要 ${points} 个桶，超过 ${MAX_LOG_BUCKETS} 个的渲染预算`;
+          return `当前窗口按 ${bucketLabel(bucketSec)}需要 ${points} 个桶，超出演示上限 ${MAX_LOG_BUCKETS}；请增大桶宽`;
         }
         dispatch({ type: 'set-bucket', bucketSec });
         return null;
@@ -721,19 +737,25 @@ export function useRequestLogScene(chartWidth: number): RequestLogSceneModel {
         }
       },
       setHistoryManualBucket: (bucketSec) => {
+        if (!Number.isFinite(bucketSec) || bucketSec <= 0) {
+          return '请输入大于 0 的桶宽';
+        }
         if (bucketSec < LIVE_BUCKET_MIN_SEC) {
-          return `桶宽不能小于 ${LIVE_BUCKET_MIN_SEC} 秒`;
+          return '桶宽不能细于源分辨率 1 秒；请增大桶宽';
+        }
+        if (bucketSec > historyDurationSec + 1e-9) {
+          return '桶宽不能大于当前时间范围；请缩小桶宽或扩大范围';
         }
         const aligned = alignHistoryRange(state.historyRange, bucketSec);
         if (aligned.start >= aligned.end) {
-          return `当前区间不足一个完整桶（${bucketSec} 秒）`;
+          return `当前区间不足一个完整桶（${formatDuration(bucketSec)}）；请缩小桶宽`;
         }
         const points = countPoints(
           (aligned.end - aligned.start) / SECOND,
           bucketSec,
         );
         if (points > MAX_LOG_BUCKETS) {
-          return `当前区间需要 ${points} 个桶，超过 ${MAX_LOG_BUCKETS} 个的渲染预算`;
+          return `当前范围按 ${bucketLabel(bucketSec)}需要 ${points} 个桶，超出演示上限 ${MAX_LOG_BUCKETS}；请选择更粗的桶宽`;
         }
         dispatch({ type: 'set-history-manual-bucket', bucketSec });
         dispatch({

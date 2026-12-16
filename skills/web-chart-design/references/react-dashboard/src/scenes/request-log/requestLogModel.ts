@@ -26,6 +26,14 @@ export const STATUS_COLORS: Record<StatusClass, string> = {
   '5xx': '#ef4444',
 };
 
+/** 轴名与轴标签用深一档色阶，保证 12px 文字对白底 ≥4.5:1；轴线与系列仍用 STATUS_COLORS。 */
+export const STATUS_TEXT_COLORS: Record<StatusClass, string> = {
+  '2xx': '#0f766e',
+  '3xx': '#0369a1',
+  '4xx': '#b45309',
+  '5xx': '#b91c1c',
+};
+
 export const STORAGE_KEY = 'web-chart-design:request-log:v1';
 export const LOG_RETENTION_SEC = 24 * 60 * 60;
 

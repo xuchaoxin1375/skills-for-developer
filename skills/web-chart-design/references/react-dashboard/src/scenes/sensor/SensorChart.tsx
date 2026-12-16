@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '../../components/EChart';
-import { useMediaQuery } from '../../lib/useElementWidth';
-import type { ChartDisplaySettings } from '../../lib/useChartDisplaySettings';
-import {
-  clamp,
+import type {
+  ChartAnimationStyle,
+  ChartDisplaySettings,
+} from '../../lib/chartMotion';
+import { CHART_FONT, CHART_FONT_FAMILY } from '../../lib/typography';
+import { clamp,
   formatAxisTime,
   formatDecimal,
   formatShortDateTime,
@@ -51,10 +53,15 @@ interface SensorChartProps {
   height: number;
   columns: 1 | 2;
   display: ChartDisplaySettings;
+  animationEnabled: boolean;
+  animationStyle: ChartAnimationStyle;
+  replayKey?: string;
+  onWheelStep?: (factor: number) => void;
 }
 
 const THRESHOLD_COLOR = '#f59e0b';
 const GRID_LINE = '#f1f5f9';
+const AXIS_TEXT = '#64748b';
 const SENSOR_REPLACE_MERGE = ['series', 'xAxis', 'yAxis', 'grid', 'dataZoom'];
 
 function areaGradient(color: string) {
@@ -126,11 +133,11 @@ function buildMarkArea(
       {
         xAxis: event.end,
         label: {
-          show: showLabels && widthRatio > 0.035,
+          show: showLabels && widthRatio > 0.045,
           position: 'insideTop',
           formatter: event.type === 'door' ? '开门' : '离线',
           color: event.type === 'door' ? '#b45309' : '#475569',
-          fontSize: 10,
+          fontSize: CHART_FONT.annotation,
         },
       },
     ]);
@@ -154,7 +161,7 @@ function buildMarkLine() {
           formatter: `${TEMP_MAX}°C`,
           position: 'insideEndTop',
           color: '#b45309',
-          fontSize: 10,
+          fontSize: CHART_FONT.annotation,
         },
       },
       {
@@ -163,7 +170,7 @@ function buildMarkLine() {
           formatter: `${TEMP_MIN}°C`,
           position: 'insideEndBottom',
           color: '#b45309',
-          fontSize: 10,
+          fontSize: CHART_FONT.annotation,
         },
       },
     ],
@@ -179,16 +186,20 @@ function buildTooltip(
     confine: true,
     axisPointer: {
       type: 'cross',
-      label: { backgroundColor: '#334155', fontSize: 10 },
+      label: { backgroundColor: '#334155', fontSize: CHART_FONT.tooltip },
       lineStyle: { color: '#cbd5e1', type: 'dashed' },
     },
     backgroundColor: '#ffffff',
     borderColor: '#e2e8f0',
     borderWidth: 1,
-    padding: [8, 10],
-    textStyle: { color: '#334155', fontSize: 11 },
+    padding: [10, 12],
+    textStyle: {
+      color: '#334155',
+      fontSize: CHART_FONT.tooltip,
+      fontFamily: CHART_FONT_FAMILY,
+    },
     extraCssText:
-      'box-shadow: 0 8px 24px rgba(15,23,42,.12); border-radius: 10px;',
+      'box-shadow: 0 8px 24px rgba(15,23,42,.12); border-radius: 10px; line-height: 1.5; font-variant-numeric: tabular-nums;',
     formatter: (raw: unknown) => {
       const items = (Array.isArray(raw) ? raw : [raw]) as Array<{
         axisValue?: number | string;
@@ -220,19 +231,19 @@ function buildTooltip(
         const data = item.data;
         const detail =
           mode === 'history' && data?.count
-            ? `<div style="margin-top:1px;color:#94a3b8;font-size:10px">${formatDecimal(
+            ? `<div style="margin-top:2px;color:#64748b;font-size:${CHART_FONT.tooltip}px">${formatDecimal(
                 data.min ?? 0,
                 1,
               )} ~ ${formatDecimal(data.max ?? 0, 1)} °C · ${data.count} 个样本${
                 data.partial ? ' · 区间末桶' : ''
               }</div>`
             : '';
-        return `<div style="margin-top:4px"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px"><span style="display:flex;align-items:center;gap:6px"><span style="display:inline-block;width:7px;height:7px;border-radius:9999px;background:${color}"></span><span style="color:#475569">${
+        return `<div style="margin-top:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px"><span style="display:flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:${color}"></span><span style="color:#475569">${
           item.seriesName ?? ''
         }</span></span><span style="font-weight:600;font-variant-numeric:tabular-nums">${valueText}</span></div>${detail}</div>`;
       });
 
-      return `<div style="font-weight:600;color:#0f172a">${header}</div>${rows.join('')}`;
+      return `<div style="font-size:${CHART_FONT.tooltipHeading}px;font-weight:600;color:#0f172a">${header}</div>${rows.join('')}`;
     },
   };
 }
@@ -251,13 +262,15 @@ export function SensorChart({
   height,
   columns,
   display,
+  animationEnabled,
+  animationStyle,
+  replayKey,
+  onWheelStep,
 }: SensorChartProps) {
-  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  // 只有系列或 grid 数量变化时才重建组件；实时数据更新走 merge，不重播动画。
+  // 只有系列或 grid 数量变化时才重建组件；实时数据更新走 merge，不重播入场动画。
   const structureKey = `${viewMode}|${visibleProbes.join(',')}`;
 
   const option = useMemo<EChartsOption>(() => {
-    const animationEnabled = display.animation && !reduceMotion;
     const spanSec = (xRange.end - xRange.start) / 1000;
     const crossDay = !sameLocalDay(xRange.start, xRange.end);
     const labelFormatter = (value: number) =>
@@ -265,7 +278,7 @@ export function SensorChart({
     const visible = PROBES.filter((probe) => visibleProbes.includes(probe.id));
     const split = viewMode === 'split' && visible.length > 0;
     const axisIndices = split ? visible.map((_, index) => index) : [0];
-    const right = crossDay ? 48 : 30;
+    const right = crossDay ? 64 : 36;
     const showEventLabels = spanSec <= 12 * 60 * 60;
 
     const series = visible.map((probe, index) => {
@@ -276,17 +289,15 @@ export function SensorChart({
         xAxisIndex: axisIndex,
         yAxisIndex: axisIndex,
         data: dataForProbe(probe.id, mode, samples, buckets),
+        symbol: 'circle',
+        symbolSize: split ? 4 : 6,
         showSymbol: display.showSymbol,
-        symbolSize: 4,
         connectNulls: false,
         smooth: display.smooth,
         lineStyle: { width: display.lineWidth, color: probe.color },
         itemStyle: { color: probe.color },
         areaStyle: { color: areaGradient(probe.color) },
         emphasis: { focus: 'series' as const },
-        animation: animationEnabled,
-        animationDuration: animationEnabled ? 320 : 0,
-        animationDurationUpdate: 0,
         markArea:
           split || index === 0
             ? buildMarkArea(events, spanSec, showEventLabels)
@@ -312,7 +323,7 @@ export function SensorChart({
                   : col === 0
                     ? '4%'
                     : '51%'
-                : 56,
+                : 60,
             ...(columns === 2
               ? { width: alone ? '92%' : colWidth }
               : { right }),
@@ -320,7 +331,7 @@ export function SensorChart({
             height: rowHeight - (display.splitShowX ? 30 : 10),
           };
         })
-      : [{ left: 56, right, top: 36, bottom: 66 }];
+      : [{ left: 60, right, top: 40, bottom: 66 }];
 
     const xAxis = split
       ? visible.map((_, index) => {
@@ -337,8 +348,8 @@ export function SensorChart({
             axisTick: { show: showAxis },
             axisLabel: {
               show: showAxis,
-              fontSize: 9,
-              color: '#94a3b8',
+              fontSize: CHART_FONT.axis,
+              color: AXIS_TEXT,
               hideOverlap: true,
               rotate: crossDay ? 30 : 0,
               formatter: labelFormatter,
@@ -354,8 +365,8 @@ export function SensorChart({
             axisLine: { lineStyle: { color: '#e2e8f0' } },
             axisTick: { show: true },
             axisLabel: {
-              fontSize: 10,
-              color: '#94a3b8',
+              fontSize: CHART_FONT.axis,
+              color: AXIS_TEXT,
               hideOverlap: true,
               rotate: crossDay ? 30 : 0,
               formatter: labelFormatter,
@@ -373,8 +384,8 @@ export function SensorChart({
             lineStyle: { color: probe.color },
           },
           axisLabel: {
-            fontSize: 9,
-            color: probe.color,
+            fontSize: CHART_FONT.axis,
+            color: probe.textColor,
             hideOverlap: true,
           },
           splitLine: { lineStyle: { color: GRID_LINE } },
@@ -385,8 +396,8 @@ export function SensorChart({
           {
             type: 'value' as const,
             name: '温度 (°C)',
-            nameTextStyle: { fontSize: 10, color: '#94a3b8' },
-            axisLabel: { fontSize: 10, color: '#94a3b8' },
+            nameTextStyle: { fontSize: CHART_FONT.axisName, color: AXIS_TEXT },
+            axisLabel: { fontSize: CHART_FONT.axis, color: AXIS_TEXT },
             splitLine: { lineStyle: { color: GRID_LINE } },
             min: 0,
             max: 12,
@@ -394,10 +405,8 @@ export function SensorChart({
         ];
 
     return {
-      animation: animationEnabled,
-      animationDuration: animationEnabled ? 320 : 0,
-      animationDurationUpdate: 0,
       color: PROBES.map((probe) => probe.color),
+      textStyle: { fontFamily: CHART_FONT_FAMILY },
       grid,
       xAxis,
       yAxis,
@@ -410,21 +419,25 @@ export function SensorChart({
           start: zoom.start,
           end: zoom.end,
           filterMode: 'none',
+          moveOnMouseMove: false,
+          moveOnMouseWheel: false,
+          zoomOnMouseWheel: display.wheelAdjust,
         },
         {
           type: 'slider',
           xAxisIndex: axisIndices,
           start: zoom.start,
           end: zoom.end,
-          height: 18,
+          height: 22,
           bottom: 4,
-          borderColor: '#e2e8f0',
+          showDetail: false,
+          borderColor: 'transparent',
           backgroundColor: '#f8fafc',
-          fillerColor: 'rgba(13,148,136,0.18)',
-          handleStyle: { color: '#0d9488', borderColor: '#ffffff' },
-          moveHandleStyle: { color: '#0d9488' },
+          fillerColor: 'rgba(99,102,241,0.15)',
+          handleStyle: { color: '#6366f1', borderColor: '#ffffff' },
+          moveHandleStyle: { color: '#6366f1' },
           brushSelect: false,
-          textStyle: { color: '#64748b', fontSize: 10 },
+          textStyle: { color: AXIS_TEXT, fontSize: CHART_FONT.axis },
           filterMode: 'none',
         },
       ],
@@ -439,7 +452,6 @@ export function SensorChart({
     xRange,
     bucketSec,
     zoom,
-    reduceMotion,
     columns,
     display,
   ]);
@@ -474,6 +486,13 @@ export function SensorChart({
       replaceMerge={SENSOR_REPLACE_MERGE}
       replaceMergeKey={structureKey}
       events={{ datazoom: handleZoom }}
+      animationEnabled={animationEnabled}
+      animationStyle={animationStyle}
+      replayKey={replayKey}
+      onBoxZoom={onZoom}
+      wheelAdjust={display.wheelAdjust}
+      wheelStep={display.wheelStep}
+      onWheelStep={onWheelStep}
       ariaLabel={`冷链温度趋势图，显示 ${names || '无系列'}，安全区间 ${TEMP_MIN} 到 ${TEMP_MAX} 摄氏度`}
     />
   );

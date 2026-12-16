@@ -67,12 +67,12 @@ export function DashboardPanel({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-slate-900">
+            <h2 className="text-title font-semibold tracking-tight text-slate-900">
               {title}
             </h2>
             {badges}
           </div>
-          <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
+          <p className="mt-0.5 text-body text-slate-500">
             {subtitle}
           </p>
         </div>
@@ -106,7 +106,7 @@ export function DashboardPanel({
       <div className="min-w-0 px-1 pb-1 sm:px-3">{children}</div>
 
       {footer ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 px-4 py-2.5 text-[10px] text-slate-500 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 px-4 py-2.5 text-caption text-slate-500 sm:px-6">
           {footer}
         </div>
       ) : null}

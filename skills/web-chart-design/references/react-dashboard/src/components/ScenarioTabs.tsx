@@ -76,7 +76,7 @@ export function ScenarioTabs({
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300',
+              'whitespace-nowrap rounded-md px-3 py-1.5 text-ui font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300',
               active
                 ? 'bg-white text-indigo-600 shadow-sm'
                 : 'text-slate-600 hover:text-slate-800',

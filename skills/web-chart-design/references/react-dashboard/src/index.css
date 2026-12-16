@@ -1,9 +1,30 @@
 @import "tailwindcss";
 
 @theme {
+  /* 清空 Tailwind 默认字号档位，只允许项目令牌（见 docs/typography.md）。 */
+  --text-*: initial;
+
   --font-sans:
-    "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    sans-serif;
+    system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono:
+    ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+
+  /* 字号阶梯：12 / 14 / 16 / 20 / 24，最小 12px。同名档位按行高与语义拆分。 */
+  --text-caption: 0.75rem; /* 12px */
+  --text-caption--line-height: 1.125rem; /* 18px */
+  --text-ui: 0.875rem; /* 14px */
+  --text-ui--line-height: 1.25rem; /* 20px */
+  --text-body: 0.875rem; /* 14px */
+  --text-body--line-height: 1.5rem; /* 24px */
+  --text-input: 1rem; /* 16px：<768px 文本输入与下拉，避免 iOS 聚焦放大 */
+  --text-input--line-height: 1.5rem; /* 24px */
+  --text-section: 1rem; /* 16px */
+  --text-section--line-height: 1.5rem; /* 24px */
+  --text-title: 1.25rem; /* 20px */
+  --text-title--line-height: 1.75rem; /* 28px */
+  --text-metric: 1.5rem; /* 24px */
+  --text-metric--line-height: 1.875rem; /* 30px */
 }
 
 :root {
@@ -21,14 +42,10 @@ body {
   background: #f8fafc;
   color: #1e293b;
   font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-button,
-input,
-select {
-  font: inherit;
 }
 
 button {
@@ -37,6 +54,492 @@ button {
 
 ::selection {
   background: rgba(13, 148, 136, 0.18);
+}
+
+@keyframes layout-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes settings-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes range-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.layout-enter {
+  animation: layout-in 0.35s ease both;
+}
+
+.chart-reveal {
+  animation: chart-reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.settings-sheet-in {
+  animation: settings-sheet-in 0.22s ease-out;
+}
+
+.range-popover-enter {
+  animation: range-pop 0.14s ease-out;
+}
+
+.hint-enter {
+  animation: hint-in 0.25s ease;
+}
+
+.chart-box-zoom-overlay {
+  position: absolute;
+  display: none;
+  z-index: 5;
+  border: 1px solid #6366f1;
+  border-radius: 4px;
+  background: rgba(99, 102, 241, 0.15);
+  pointer-events: none;
+}
+
+/* 聚合粒度控件：复刻单文件 HTML 参考稿的分组、组合框、共享脚注与末桶进度胶囊 */
+.bucket-group {
+  container-type: inline-size;
+}
+
+.bucket-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 30px;
+}
+
+.bucket-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.bucket-item-head {
+  gap: 8px;
+}
+
+.bucket-divider {
+  width: 1px;
+  height: 16px;
+  flex: none;
+  background: #e2e8f0;
+}
+
+.bucket-label {
+  color: #64748b;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: var(--text-caption--line-height);
+  white-space: nowrap;
+}
+
+.bucket-mode-group {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 3px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.bucket-mode-group button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #475569;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  line-height: var(--text-ui--line-height);
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.bucket-mode-group button[aria-pressed="true"] {
+  background: #fff;
+  color: #4f46e5;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.bucket-mode-group button:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 1px;
+}
+
+.bucket-combo {
+  display: inline-flex;
+  align-items: stretch;
+  height: 30px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bucket-combo:focus-within {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.bucket-combo input {
+  width: 50px;
+  min-width: 0;
+  border: 0;
+  padding: 0 5px 0 9px;
+  background: transparent;
+  color: #334155;
+  font-size: var(--text-input);
+  font-weight: 600;
+  line-height: var(--text-ui--line-height);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+}
+
+.bucket-combo input[aria-invalid="true"] {
+  color: #b45309;
+  background: #fffbeb;
+}
+
+.bucket-combo select {
+  height: 100%;
+  border: 0;
+  border-left: 1px solid #e2e8f0;
+  border-radius: 0;
+  padding: 0 2px 0 5px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: var(--text-input);
+  line-height: var(--text-ui--line-height);
+  outline: none;
+}
+
+@media (min-width: 768px) {
+  .bucket-combo input,
+  .bucket-combo select {
+    font-size: var(--text-ui);
+  }
+}
+
+.bucket-combo .bucket-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  flex: none;
+  border: 0;
+  border-left: 1px solid #e2e8f0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.bucket-combo .bucket-preset-btn:hover,
+.bucket-combo .bucket-preset-btn[aria-expanded="true"] {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.bucket-combo .bucket-preset-btn:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: -2px;
+}
+
+.bucket-combo .bucket-preset-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.bucket-combo .bucket-preset-btn svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s ease;
+}
+
+.bucket-combo .bucket-preset-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.bucket-preset-menu {
+  position: fixed;
+  z-index: 85;
+  max-height: min(340px, calc(100dvh - 16px));
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+}
+
+.bucket-preset-menu .range-group-label {
+  margin: 9px 2px 6px;
+  color: #64748b;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: var(--text-caption--line-height);
+  letter-spacing: 0.02em;
+}
+
+.bucket-preset-menu .range-group-label:first-child {
+  margin-top: 1px;
+}
+
+.bucket-preset-menu .range-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.bucket-preset-menu .range-preset {
+  min-height: 34px;
+  padding: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #5b6779;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.bucket-preset-menu .range-preset:hover {
+  border-color: #a5b4fc;
+  color: #4f46e5;
+}
+
+.bucket-preset-menu .range-preset[aria-selected="true"] {
+  border-color: #c7d2fe;
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 600;
+}
+
+.bucket-preset-menu .range-preset:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 1px;
+}
+
+.bucket-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  white-space: nowrap;
+}
+
+.bucket-count {
+  color: #334155;
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: var(--text-section--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.bucket-readout-sep {
+  color: #64748b;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+.bucket-target {
+  color: #64748b;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: var(--text-caption--line-height);
+}
+
+.bucket-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 22px;
+  margin-top: 6px;
+}
+
+.bucket-note {
+  margin: 0;
+  color: #64748b;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+.bucket-warn {
+  margin: 4px 0 0;
+  color: #b45309;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: var(--text-caption--line-height);
+}
+
+.bucket-warn:empty {
+  display: none;
+}
+
+.bucket-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #c7d2fe;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: var(--text-caption--line-height);
+  white-space: nowrap;
+}
+
+.bucket-live-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+  background: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  animation: bucket-live-pulse 1.8s ease-in-out infinite;
+}
+
+.bucket-live-label {
+  color: #4338ca;
+}
+
+.bucket-live-track {
+  width: 36px;
+  height: 4px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #c7d2fe;
+}
+
+.bucket-live-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #6366f1;
+  transition: width 0.35s ease;
+}
+
+.bucket-live-text {
+  color: #3730a3;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes bucket-live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+}
+
+body.no-animation .bucket-live-dot {
+  animation: none;
+}
+
+@container (max-width: 560px) {
+  .bucket-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .bucket-divider {
+    display: none;
+  }
+
+  .bucket-item {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .bucket-item-head {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 300px) and (max-width: 560px) {
+  .bucket-row {
+    grid-template-columns: max-content max-content;
+    column-gap: 14px;
+    row-gap: 6px;
+    justify-content: start;
+    align-items: center;
+  }
+
+  .bucket-item {
+    width: auto;
+  }
+}
+
+/* 全局动画开关关闭后：图表画布动画由 ECharts 同步停止，界面过渡和关键帧一起立即落终态。 */
+body.no-animation *,
+body.no-animation *::before,
+body.no-animation *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

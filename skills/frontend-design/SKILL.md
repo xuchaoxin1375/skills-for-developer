@@ -67,7 +67,7 @@ description: Web/桌面小工具界面设计：设计规格与设计稿、交互
 
 ### 步骤3——视觉先写进令牌
 
-读 `references/visual-tokens.md` 与 `references/tokens.md`。所有视觉决策先写进令牌（项目缺 `DESIGN.md` 时从 `assets/DESIGN.md` 复制）：三层令牌、组件只用语义层；字号档≤7档；圆角≤4档；阴影≤3级且带色相；只用一套图标库。`oklch()`可用但要给老WebView留sRGB回退；合规看WCAG对比率，APCA只作设计参考。
+读 `references/visual-tokens.md` 与 `references/tokens.md`。所有视觉决策先写进令牌（项目缺 `DESIGN.md` 时从 `assets/DESIGN.md` 复制）：三层令牌、组件只用语义层；字号档≤7档且最小 12px，只用命名令牌、不写任意字号；圆角≤4档；阴影≤3级且带色相；只用一套图标库。`oklch()`可用但要给老WebView留sRGB回退；合规看WCAG对比率，APCA只作设计参考。
 
 Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.md) 落地：原始层 `@theme`、语义层 `:root`/`.dark`、桥接层 `@theme inline`；组件只用语义工具类，重复控件用命名变体，不写 off-brand 类或常规 arbitrary values。
 文字/图标与背景配对、透明叠层、状态及阅读质量统一读 [对比度与可读性](references/contrast-readability.md)，设计与验收共用；例：按钮hover后仍测字色对hover填充。

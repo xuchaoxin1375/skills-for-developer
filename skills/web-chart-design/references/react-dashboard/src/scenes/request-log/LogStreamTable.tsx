@@ -32,7 +32,7 @@ function latencyClass(ms: number): string {
 function MethodBadge({ method }: { method: string }) {
   return (
     <span
-      className={`inline-flex rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+      className={`inline-flex rounded px-1.5 py-0.5 text-caption font-semibold ${
         METHOD_STYLES[method] ?? 'bg-slate-100 text-slate-600'
       }`}
     >
@@ -50,7 +50,7 @@ function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${STATUS_STYLES[statusClass]}`}
+      className={`inline-flex rounded px-1.5 py-0.5 text-caption font-semibold tabular-nums ${STATUS_STYLES[statusClass]}`}
       title={STATUS_LABELS[statusClass]}
     >
       {status}
@@ -60,7 +60,7 @@ function StatusBadge({
 
 function Latency({ ms }: { ms: number }) {
   return (
-    <span className={`whitespace-nowrap text-[11px] tabular-nums ${latencyClass(ms)}`}>
+    <span className={`whitespace-nowrap text-ui tabular-nums ${latencyClass(ms)}`}>
       {formatLatency(ms)}
     </span>
   );
@@ -128,7 +128,7 @@ export function LogStreamTable({
                   <div className="flex items-center justify-between gap-2 pt-2">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span
-                        className="whitespace-nowrap text-[11px] text-slate-500 tabular-nums"
+                        className="whitespace-nowrap text-caption text-slate-500 tabular-nums"
                         title={formatDateTime(entry.t)}
                       >
                         {formatTime(entry.t, true)}
@@ -141,7 +141,10 @@ export function LogStreamTable({
                     </div>
                     <Latency ms={entry.latencyMs} />
                   </div>
-                  <p className="truncate pb-2 pt-0.5 font-mono text-[11px] text-slate-600">
+                  <p
+                    className="truncate pb-2 pt-0.5 font-mono text-ui text-slate-600"
+                    title={entry.path}
+                  >
                     {entry.path}
                   </p>
                 </li>
@@ -152,7 +155,7 @@ export function LogStreamTable({
               <table className="w-full border-collapse text-left">
                 <caption className="sr-only">最近请求日志</caption>
                 <thead>
-                  <tr className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  <tr className="text-caption font-medium text-slate-500">
                     <th scope="col" className="pb-1.5 pr-2 font-medium">
                       时间
                     </th>
@@ -181,24 +184,27 @@ export function LogStreamTable({
                       }
                     >
                       <td
-                        className="whitespace-nowrap py-2 pr-2 text-[11px] text-slate-500 tabular-nums"
+                        className="whitespace-nowrap py-2.5 pr-2 text-ui text-slate-500 tabular-nums"
                         title={formatDateTime(entry.t)}
                       >
                         {formatTime(entry.t, true)}
                       </td>
-                      <td className="py-2 pr-2">
+                      <td className="py-2.5 pr-2">
                         <MethodBadge method={entry.method} />
                       </td>
-                      <td className="max-w-[240px] truncate py-2 pr-2 font-mono text-[11px] text-slate-600">
+                      <td
+                        className="max-w-[260px] truncate py-2.5 pr-2 font-mono text-ui text-slate-600"
+                        title={entry.path}
+                      >
                         {entry.path}
                       </td>
-                      <td className="py-2 pr-2 text-right">
+                      <td className="py-2.5 pr-2 text-right">
                         <StatusBadge
                           status={entry.status}
                           statusClass={entry.statusClass}
                         />
                       </td>
-                      <td className="py-2 text-right">
+                      <td className="py-2.5 text-right">
                         <Latency ms={entry.latencyMs} />
                       </td>
                     </tr>

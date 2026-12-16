@@ -23,7 +23,6 @@ import {
   RETENTION_SEC,
   SAMPLING_PRESETS_SEC,
   SOURCE_RESOLUTION_SEC,
-  WINDOW_PRESETS_SEC,
   advanceSensorLiveEngine,
   aggregateSensorHistory,
   computeSensorKpis,
@@ -134,8 +133,11 @@ function defaultHistoryRange(now = Date.now()): TimeRange {
 function normalizeSettings(): Required<PersistedSensorSettings> {
   const saved = readStoredSettings();
   let windowSec =
-    typeof saved.windowSec === 'number' && WINDOW_PRESETS_SEC.includes(saved.windowSec)
-      ? saved.windowSec
+    typeof saved.windowSec === 'number' &&
+    Number.isFinite(saved.windowSec) &&
+    saved.windowSec >= 10 &&
+    saved.windowSec <= RETENTION_SEC
+      ? Math.round(saved.windowSec)
       : DEFAULT_WINDOW_SEC;
   let samplingSec =
     typeof saved.samplingSec === 'number' &&
@@ -568,8 +570,16 @@ export function useSensorScene(chartWidth: number): SensorSceneModel {
         dispatch({ type: 'set-bucket-mode', bucketMode: mode });
       },
       setManualBucket: (bucketSec) => {
-        const nextBucket = Math.max(SOURCE_RESOLUTION_SEC, bucketSec);
-        const points = countPoints(historyDuration, nextBucket);
+        if (!Number.isFinite(bucketSec) || bucketSec <= 0) {
+          return '请输入大于 0 的桶宽';
+        }
+        if (bucketSec < SOURCE_RESOLUTION_SEC - 1e-9) {
+          return `桶宽不能细于源分辨率 ${SOURCE_RESOLUTION_SEC} 秒；请增大桶宽`;
+        }
+        if (bucketSec > historyDuration + 1e-9) {
+          return '桶宽不能大于当前时间范围；请缩小桶宽或扩大范围';
+        }
+        const points = countPoints(historyDuration, bucketSec);
         if (points > MAX_HISTORY_POINTS) {
           return `当前区间需要 ${points} 点，超过 ${MAX_HISTORY_POINTS} 点渲染预算；请增大桶宽或缩小范围`;
         }

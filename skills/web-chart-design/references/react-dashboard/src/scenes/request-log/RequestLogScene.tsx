@@ -14,18 +14,19 @@ import {
   type RangePreset,
 } from '../../components/TimeRangeControl';
 import { UsageNotes } from '../../components/UsageNotes';
+import { isChartMotionActive } from '../../lib/chartMotion';
 import { useElementWidth, useMediaQuery } from '../../lib/useElementWidth';
 import { useChartDisplaySettings } from '../../lib/useChartDisplaySettings';
 import {
   SECOND,
   countPoints,
   formatCompact,
+  formatDateTime,
   formatDecimal,
   formatDuration,
   formatInt,
   formatLatency,
   formatPercent,
-  formatShortDateTime,
 } from '../../lib/time';
 import { cn } from '../../lib/cn';
 import { LogStreamTable } from './LogStreamTable';
@@ -85,8 +86,14 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
   );
   const history = state.mode === 'history';
   const wide = useMediaQuery('(min-width: 1024px)');
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const animationEnabled = isChartMotionActive(display, reduceMotion);
   const columns: 1 | 2 = wide ? 2 : 1;
   const zoomed = state.zoom.start > 0.5 || state.zoom.end < 99.5;
+  const [baselineWindowSec, setBaselineWindowSec] = useState(
+    () => state.windowSec,
+  );
+  const windowAdjusted = !history && state.windowSec !== baselineWindowSec;
   const spanSec = Math.max(
     1,
     (result.range.end - result.range.start) / 1000,
@@ -141,8 +148,28 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
   const applyLive = (sec: number) => {
     const message = actions.setLiveWindow(sec);
     if (message) return message;
+    setBaselineWindowSec(sec);
     actions.setMode('live');
     return null;
+  };
+
+  const handleWheelStep = (factor: number) => {
+    if (state.mode !== 'live') return;
+    const raw = Math.round(state.windowSec * factor);
+    if (!Number.isFinite(raw)) return;
+    const next = Math.max(
+      LIVE_WINDOW_MIN_SEC,
+      Math.min(LIVE_WINDOW_MAX_SEC, raw),
+    );
+    if (next !== state.windowSec) actions.setLiveWindow(next);
+  };
+
+  const handleResetView = () => {
+    if (windowAdjusted) {
+      actions.setLiveWindow(baselineWindowSec);
+    } else {
+      actions.resetZoom();
+    }
   };
 
   const applyHistory = (range: { start: number; end: number }) =>
@@ -223,6 +250,9 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
     ? `${formatDuration(model.bucketSec)}/桶 · 静态区间`
     : `本桶 ${model.partialSec}s/${model.bucketSec}s`;
   const granularity = history ? '桶级' : '秒级';
+  const scrollableCombined =
+    state.viewMode === 'combined' && chartWidth > 0 && chartWidth < 900;
+  const showChart = !(history && model.historyLoading) && result.total > 0;
 
   return (
     <div className="space-y-4">
@@ -266,8 +296,8 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
             <ActionButton
               size="xs"
               icon="rotate"
-              onClick={actions.resetZoom}
-              disabled={!zoomed}
+              onClick={handleResetView}
+              disabled={!zoomed && !windowAdjusted}
             >
               重置视角
             </ActionButton>
@@ -316,9 +346,9 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
               aria-expanded={settingsOpen}
               aria-controls="request-log-dashboard-settings"
               onClick={() => setSettingsOpen((current) => !current)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-[11px] font-medium text-indigo-600 transition hover:bg-indigo-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-ui font-medium text-indigo-600 transition hover:bg-indigo-100"
             >
-              <span className="flex h-3.5 w-3.5 items-center justify-center">
+              <span className="flex h-4 w-4 items-center justify-center">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -326,7 +356,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                   strokeWidth="1.8"
                   strokeLinecap="round"
                   aria-hidden="true"
-                  className="h-3.5 w-3.5"
+                  className="h-4 w-4"
                 >
                   <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
                 </svg>
@@ -337,7 +367,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                 fill="none"
                 aria-hidden="true"
                 className={cn(
-                  'h-3 w-3 transition-transform',
+                  'h-3.5 w-3.5 transition-transform',
                   settingsOpen && 'rotate-180',
                 )}
               >
@@ -350,7 +380,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                 />
               </svg>
             </button>
-            <span className="ml-auto hidden text-[10px] text-slate-400 md:inline">
+            <span className="ml-auto hidden text-caption text-slate-500 md:inline">
               提示：拖拽图表框选可放大细节；暂停后不会自动推进。
             </span>
           </>
@@ -377,7 +407,12 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
               onReturnLive={() => actions.setMode('live')}
             />
 
-            <ChartDisplayControls value={display} onChange={updateDisplay} />
+            <ChartDisplayControls
+              value={display}
+              onChange={updateDisplay}
+              splitMode={state.viewMode === 'split'}
+              reducedMotion={reduceMotion}
+            />
 
             {history ? (
               <div className="rounded-lg border border-slate-200 bg-white/70 p-2.5">
@@ -393,13 +428,10 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                   pointCount={historyPointCount}
                   targetPoints={model.targetPoints}
                   maxPoints={MAX_LOG_BUCKETS}
-                  allowCustom
                   minBucketSec={1}
-                  maxBucketSec={Math.max(1, Math.floor(historyDurationSec))}
+                  sourceSec={1}
+                  durationSec={historyDurationSec}
                 />
-                <p className="mt-1.5 text-[10px] text-slate-500">
-                  固定区间按完整桶对齐；首/末桶按实际覆盖秒数聚合，结束时间作为右界（不含）。
-                </p>
               </div>
             ) : (
               <div className="rounded-lg border border-slate-200 bg-white/70 p-2.5">
@@ -413,14 +445,14 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                   pointCount={result.buckets.length}
                   targetPoints={model.targetPoints}
                   maxPoints={MAX_LOG_BUCKETS}
-                  allowCustom
                   minBucketSec={1}
-                  maxBucketSec={state.windowSec}
+                  sourceSec={1}
+                  durationSec={state.windowSec}
+                  liveProgress={{
+                    elapsedSec: model.partialSec,
+                    totalSec: model.bucketSec,
+                  }}
                 />
-                <p className="mt-1.5 text-[10px] text-slate-500">
-                  自动模式随窗口/画布宽度重算；改桶宽即转手动。当前本桶已覆盖{' '}
-                  {model.partialSec}/{model.bucketSec} 秒。
-                </p>
               </div>
             )}
 
@@ -494,6 +526,7 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
                 points: [
                   '拖拽图表或滑条会暂停自动推进，重置视角恢复全窗口。',
                   '暂停与故障注入只在实时模式生效；历史区间是静态回放。',
+                  '显示设置支持节点、线宽 1–5、分图X轴（仅分图）与落线/绘制/淡入；实时更新只做平滑过渡，关闭动画立即落终态。',
                   '所有日志与故障注入均为确定性模拟，不代表真实服务。',
                 ],
               },
@@ -512,6 +545,23 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
         ) : null}
 
         <div ref={chartRef} className="relative">
+          {showChart && scrollableCombined ? (
+            <div className="mb-1 flex items-center gap-1.5 px-2 text-ui text-slate-500">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0"
+              >
+                <path d="M8 7l-4 5 4 5M16 7l4 5-4 5" />
+              </svg>
+              <span>左右拖动查看完整图表</span>
+            </div>
+          ) : null}
           {history && model.historyLoading ? (
             <div className="px-3 py-4">
               <EmptyState
@@ -533,27 +583,88 @@ export function RequestLogScene({ tabs }: { tabs?: ReactNode }) {
               />
             </div>
           ) : (
-            <RequestLogChart
-              buckets={result.buckets}
-              bucketSec={model.bucketSec}
-              visibleStatuses={state.visibleStatuses}
-              showP95={state.showP95}
-              viewMode={state.viewMode}
-              zoom={state.zoom}
-              onZoom={actions.setZoom}
-              height={chartHeight}
-              columns={columns}
-              display={display}
-            />
+            <div
+              className={cn(
+                scrollableCombined &&
+                  'overflow-x-auto overscroll-x-contain rounded-lg pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300',
+              )}
+              tabIndex={scrollableCombined ? 0 : undefined}
+              role={scrollableCombined ? 'region' : undefined}
+              aria-label={
+                scrollableCombined
+                  ? '时间序列图表，可左右滚动查看完整图表'
+                  : undefined
+              }
+              onKeyDown={(event) => {
+                if (!scrollableCombined) return;
+                const element = event.currentTarget;
+                const step = Math.max(
+                  80,
+                  Math.round(element.clientWidth * 0.8),
+                );
+                if (event.key === 'ArrowRight') {
+                  event.preventDefault();
+                  element.scrollLeft += step;
+                } else if (event.key === 'ArrowLeft') {
+                  event.preventDefault();
+                  element.scrollLeft -= step;
+                } else if (event.key === 'Home') {
+                  event.preventDefault();
+                  element.scrollLeft = 0;
+                } else if (event.key === 'End') {
+                  event.preventDefault();
+                  element.scrollLeft = element.scrollWidth;
+                }
+              }}
+            >
+              <div
+                style={
+                  scrollableCombined
+                    ? { width: 900, minWidth: 900 }
+                    : undefined
+                }
+              >
+                <RequestLogChart
+                  buckets={result.buckets}
+                  bucketSec={model.bucketSec}
+                  visibleStatuses={state.visibleStatuses}
+                  showP95={state.showP95}
+                  viewMode={state.viewMode}
+                  zoom={state.zoom}
+                  onZoom={actions.setZoom}
+                  height={chartHeight}
+                  columns={columns}
+                  display={display}
+                  animationEnabled={animationEnabled}
+                  animationStyle={display.animationStyle}
+                  replayKey={state.mode}
+                  onWheelStep={history ? undefined : handleWheelStep}
+                />
+              </div>
+            </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-[10px] text-slate-500 tabular-nums sm:px-12">
-          <span>{formatShortDateTime(displayRange.start)}</span>
-          <span className="hidden text-slate-400 sm:inline">
-            滑条两端为当前窗口首尾；缩放只改显示，不改查询窗口
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-caption text-slate-500 tabular-nums sm:px-12">
+          <span className="font-medium text-indigo-600">
+            {formatDateTime(
+              displayRange.start +
+                (displayRange.end - displayRange.start) *
+                  (state.zoom.start / 100),
+              false,
+            )}
           </span>
-          <span>{formatShortDateTime(displayRange.end)}</span>
+          <span className="hidden text-slate-500 sm:inline">
+            滑条两端为当前可见首尾；缩放只改显示，不改查询窗口
+          </span>
+          <span className="font-medium text-indigo-600">
+            {formatDateTime(
+              displayRange.start +
+                (displayRange.end - displayRange.start) *
+                  (state.zoom.end / 100),
+              false,
+            )}
+          </span>
         </div>
       </DashboardPanel>
 
