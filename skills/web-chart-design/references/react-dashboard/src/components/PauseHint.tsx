@@ -11,7 +11,7 @@ export function PauseHint({
 }) {
   return (
     <div
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800"
+      className="hint-enter flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800"
       role="status"
     >
       <Icon name="pause" className="h-3.5 w-3.5 shrink-0" />

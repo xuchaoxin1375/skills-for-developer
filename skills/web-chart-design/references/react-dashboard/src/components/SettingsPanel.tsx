@@ -1,5 +1,13 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { cn } from '../lib/cn';
+import { SettingsSheetContext } from '../lib/settingsSheet';
 import { useMediaQuery } from '../lib/useElementWidth';
 import { Icon } from './Icon';
 
@@ -26,6 +34,43 @@ export function SettingsPanel({
   const mobile = useMediaQuery('(max-width: 767px)');
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  // 桌面端折叠：外层容器常驻，关闭时延迟卸载正文，让 0fr → 1fr 过渡能走完。
+  const [desktopRendered, setDesktopRendered] = useState(open);
+  const [desktopExpanded, setDesktopExpanded] = useState(open);
+
+  useEffect(() => {
+    if (mobile) {
+      const frame = window.requestAnimationFrame(() => {
+        setDesktopRendered(open);
+        setDesktopExpanded(open);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    if (open) {
+      if (desktopRendered) return;
+      const frame = window.requestAnimationFrame(() =>
+        setDesktopRendered(true),
+      );
+      return () => window.cancelAnimationFrame(frame);
+    }
+    if (!desktopRendered) return;
+    const timer = window.setTimeout(() => setDesktopRendered(false), 320);
+    return () => window.clearTimeout(timer);
+  }, [open, mobile, desktopRendered]);
+
+  useEffect(() => {
+    if (mobile) return;
+    if (!open) {
+      if (!desktopExpanded) return;
+      const frame = window.requestAnimationFrame(() =>
+        setDesktopExpanded(false),
+      );
+      return () => window.cancelAnimationFrame(frame);
+    }
+    if (!desktopRendered || desktopExpanded) return;
+    const frame = window.requestAnimationFrame(() => setDesktopExpanded(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, mobile, desktopRendered, desktopExpanded]);
 
   useEffect(() => {
     if (!open || !mobile) return;
@@ -51,6 +96,8 @@ export function SettingsPanel({
     if (!open || !mobile) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // 内层时间范围/设置里的弹层先处理 Esc，避免一次按键同时关掉两层。
+        if (document.querySelector('[data-range-popover="true"]')) return;
         event.preventDefault();
         onClose();
       }
@@ -58,8 +105,6 @@ export function SettingsPanel({
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, mobile, onClose]);
-
-  if (!open) return null;
 
   const trapFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab') return;
@@ -82,12 +127,27 @@ export function SettingsPanel({
     return (
       <div
         id={id}
-        className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 sm:px-6"
+        aria-hidden={!desktopExpanded}
+        inert={!desktopExpanded ? true : undefined}
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-300 ease',
+          desktopExpanded
+            ? 'grid-rows-[1fr] opacity-100'
+            : 'pointer-events-none grid-rows-[0fr] opacity-0',
+        )}
       >
-        <div className="space-y-3">{children}</div>
+        <div className="min-h-0 overflow-hidden">
+          {desktopRendered ? (
+            <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 sm:px-6">
+              <div className="space-y-3">{children}</div>
+            </div>
+          ) : null}
+        </div>
       </div>
     );
   }
+
+  if (!open) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-50">
@@ -102,7 +162,7 @@ export function SettingsPanel({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         onKeyDown={trapFocus}
-        className="absolute inset-x-0 bottom-0 flex max-h-[86dvh] flex-col rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl"
+        className="settings-sheet-in absolute inset-x-0 bottom-0 flex max-h-[86dvh] flex-col rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 pb-3 pt-2.5">
           <div className="min-w-0">
@@ -127,7 +187,9 @@ export function SettingsPanel({
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3">
-          <div className="space-y-3">{children}</div>
+          <SettingsSheetContext.Provider value={true}>
+            <div className="space-y-3">{children}</div>
+          </SettingsSheetContext.Provider>
         </div>
       </div>
     </div>,

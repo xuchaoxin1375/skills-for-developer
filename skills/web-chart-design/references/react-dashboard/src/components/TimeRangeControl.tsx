@@ -17,6 +17,7 @@ import {
   type TimeRange,
 } from '../lib/time';
 import { useMediaQuery } from '../lib/useElementWidth';
+import { useInSettingsSheet } from '../lib/settingsSheet';
 import { cn } from '../lib/cn';
 import { Icon } from './Icon';
 
@@ -110,6 +111,7 @@ export function TimeRangeControl({
   className?: string;
 }) {
   const mobile = useMediaQuery('(max-width: 767px)');
+  const nestedInSheet = useInSettingsSheet();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(mode === 'history' ? 'absolute' : 'relative');
   const [customText, setCustomText] = useState(() =>
@@ -175,14 +177,24 @@ export function TimeRangeControl({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!open || mobile) return;
+    if (!open || (mobile && !nestedInSheet)) return;
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const width = Math.min(388, window.innerWidth - 24);
-    const left = clamp(rect.left, 12, window.innerWidth - width - 12);
-    const top = rect.bottom + 8;
+    const width = Math.min(nestedInSheet ? 360 : 388, window.innerWidth - 24);
+    const left = clamp(rect.left, 12, Math.max(12, window.innerWidth - width - 12));
+    const height =
+      popoverRef.current?.offsetHeight ??
+      Math.min(460, window.innerHeight - 24);
+    let top = rect.bottom + 8;
+    if (top + height > window.innerHeight - 12) {
+      const above = rect.top - height - 8;
+      top =
+        above >= 12
+          ? above
+          : Math.max(12, window.innerHeight - height - 12);
+    }
     setPosition({ left, top, width });
-  }, [open, mobile]);
+  }, [open, mobile, nestedInSheet]);
 
   useEffect(() => {
     if (!open) return;
@@ -297,7 +309,9 @@ export function TimeRangeControl({
       <div
         className={cn(
           'absolute inset-0',
-          mobile ? 'bg-slate-950/25 backdrop-blur-[1px]' : 'bg-transparent',
+          mobile && !nestedInSheet
+            ? 'bg-slate-950/25 backdrop-blur-[1px]'
+            : 'bg-transparent',
         )}
         onMouseDown={() => {
           setOpen(false);
@@ -306,18 +320,21 @@ export function TimeRangeControl({
       />
       <div
         ref={popoverRef}
+        data-range-popover="true"
         role="dialog"
-        aria-modal={mobile}
+        aria-modal={mobile && !nestedInSheet}
         aria-labelledby="timeRangeTitle"
         onKeyDown={trapFocus}
         className={cn(
-          'flex max-h-[calc(100dvh-24px)] flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl',
-          mobile
+          'range-popover-enter flex flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl',
+          mobile && !nestedInSheet
             ? 'absolute inset-x-3 bottom-3 max-h-[86dvh] rounded-2xl'
-            : 'fixed rounded-xl',
+            : mobile
+              ? 'fixed max-h-[62dvh] rounded-xl'
+              : 'fixed max-h-[calc(100dvh-24px)] rounded-xl',
         )}
         style={
-          mobile
+          mobile && !nestedInSheet
             ? undefined
             : {
                 left: position.left,

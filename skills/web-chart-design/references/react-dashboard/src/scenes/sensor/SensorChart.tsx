@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '../../components/EChart';
-import { useMediaQuery } from '../../lib/useElementWidth';
-import type { ChartDisplaySettings } from '../../lib/useChartDisplaySettings';
-import {
-  clamp,
+import type {
+  ChartAnimationStyle,
+  ChartDisplaySettings,
+} from '../../lib/chartMotion';
+import { clamp,
   formatAxisTime,
   formatDecimal,
   formatShortDateTime,
@@ -51,6 +52,10 @@ interface SensorChartProps {
   height: number;
   columns: 1 | 2;
   display: ChartDisplaySettings;
+  animationEnabled: boolean;
+  animationStyle: ChartAnimationStyle;
+  replayKey?: string;
+  onWheelStep?: (factor: number) => void;
 }
 
 const THRESHOLD_COLOR = '#f59e0b';
@@ -251,13 +256,15 @@ export function SensorChart({
   height,
   columns,
   display,
+  animationEnabled,
+  animationStyle,
+  replayKey,
+  onWheelStep,
 }: SensorChartProps) {
-  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  // 只有系列或 grid 数量变化时才重建组件；实时数据更新走 merge，不重播动画。
+  // 只有系列或 grid 数量变化时才重建组件；实时数据更新走 merge，不重播入场动画。
   const structureKey = `${viewMode}|${visibleProbes.join(',')}`;
 
   const option = useMemo<EChartsOption>(() => {
-    const animationEnabled = display.animation && !reduceMotion;
     const spanSec = (xRange.end - xRange.start) / 1000;
     const crossDay = !sameLocalDay(xRange.start, xRange.end);
     const labelFormatter = (value: number) =>
@@ -276,17 +283,15 @@ export function SensorChart({
         xAxisIndex: axisIndex,
         yAxisIndex: axisIndex,
         data: dataForProbe(probe.id, mode, samples, buckets),
+        symbol: 'circle',
+        symbolSize: split ? 4 : 6,
         showSymbol: display.showSymbol,
-        symbolSize: 4,
         connectNulls: false,
         smooth: display.smooth,
         lineStyle: { width: display.lineWidth, color: probe.color },
         itemStyle: { color: probe.color },
         areaStyle: { color: areaGradient(probe.color) },
         emphasis: { focus: 'series' as const },
-        animation: animationEnabled,
-        animationDuration: animationEnabled ? 320 : 0,
-        animationDurationUpdate: 0,
         markArea:
           split || index === 0
             ? buildMarkArea(events, spanSec, showEventLabels)
@@ -394,9 +399,6 @@ export function SensorChart({
         ];
 
     return {
-      animation: animationEnabled,
-      animationDuration: animationEnabled ? 320 : 0,
-      animationDurationUpdate: 0,
       color: PROBES.map((probe) => probe.color),
       grid,
       xAxis,
@@ -410,19 +412,23 @@ export function SensorChart({
           start: zoom.start,
           end: zoom.end,
           filterMode: 'none',
+          moveOnMouseMove: false,
+          moveOnMouseWheel: false,
+          zoomOnMouseWheel: display.wheelAdjust,
         },
         {
           type: 'slider',
           xAxisIndex: axisIndices,
           start: zoom.start,
           end: zoom.end,
-          height: 18,
+          height: 22,
           bottom: 4,
-          borderColor: '#e2e8f0',
+          showDetail: false,
+          borderColor: 'transparent',
           backgroundColor: '#f8fafc',
-          fillerColor: 'rgba(13,148,136,0.18)',
-          handleStyle: { color: '#0d9488', borderColor: '#ffffff' },
-          moveHandleStyle: { color: '#0d9488' },
+          fillerColor: 'rgba(99,102,241,0.15)',
+          handleStyle: { color: '#6366f1', borderColor: '#ffffff' },
+          moveHandleStyle: { color: '#6366f1' },
           brushSelect: false,
           textStyle: { color: '#64748b', fontSize: 10 },
           filterMode: 'none',
@@ -439,7 +445,6 @@ export function SensorChart({
     xRange,
     bucketSec,
     zoom,
-    reduceMotion,
     columns,
     display,
   ]);
@@ -474,6 +479,13 @@ export function SensorChart({
       replaceMerge={SENSOR_REPLACE_MERGE}
       replaceMergeKey={structureKey}
       events={{ datazoom: handleZoom }}
+      animationEnabled={animationEnabled}
+      animationStyle={animationStyle}
+      replayKey={replayKey}
+      onBoxZoom={onZoom}
+      wheelAdjust={display.wheelAdjust}
+      wheelStep={display.wheelStep}
+      onWheelStep={onWheelStep}
       ariaLabel={`冷链温度趋势图，显示 ${names || '无系列'}，安全区间 ${TEMP_MIN} 到 ${TEMP_MAX} 摄氏度`}
     />
   );

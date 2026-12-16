@@ -1,8 +1,11 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import { EChart } from '../../components/EChart';
+import type {
+  ChartAnimationStyle,
+  ChartDisplaySettings,
+} from '../../lib/chartMotion';
 import { useMediaQuery } from '../../lib/useElementWidth';
-import type { ChartDisplaySettings } from '../../lib/useChartDisplaySettings';
 import {
   clamp,
   formatAxisCount,
@@ -40,6 +43,10 @@ interface RequestLogChartProps {
   height: number;
   columns: 1 | 2;
   display: ChartDisplaySettings;
+  animationEnabled: boolean;
+  animationStyle: ChartAnimationStyle;
+  replayKey?: string;
+  onWheelStep?: (factor: number) => void;
 }
 
 const GRID_LINE = '#f1f5f9';
@@ -153,6 +160,10 @@ export function RequestLogChart({
   height,
   columns,
   display,
+  animationEnabled,
+  animationStyle,
+  replayKey,
+  onWheelStep,
 }: RequestLogChartProps) {
   const narrow = useMediaQuery('(max-width: 640px)');
   const splitMode = viewMode === 'split';
@@ -257,8 +268,9 @@ export function RequestLogChart({
           xAxisIndex: index,
           yAxisIndex: index,
           data: buckets.map((bucket) => bucket.counts[status]),
-          showSymbol: display.showSymbol,
+          symbol: 'circle',
           symbolSize: 4,
+          showSymbol: display.showSymbol,
           connectNulls: false,
           smooth: display.smooth,
           lineStyle: {
@@ -268,8 +280,6 @@ export function RequestLogChart({
           itemStyle: { color: STATUS_COLORS[status] },
           areaStyle: { color: areaGradient(STATUS_COLORS[status]) },
           emphasis: { focus: 'series' as const },
-          animation: display.animation ? 240 : false,
-          animationDurationUpdate: 0,
         }),
       );
 
@@ -324,8 +334,9 @@ export function RequestLogChart({
           xAxisIndex: p95Index,
           yAxisIndex: p95Index,
           data: buckets.map((bucket) => bucket.p95),
-          showSymbol: display.showSymbol,
+          symbol: 'circle',
           symbolSize: 4,
+          showSymbol: display.showSymbol,
           connectNulls: false,
           smooth: display.smooth,
           lineStyle: { width: display.lineWidth, color: P95_COLOR },
@@ -343,14 +354,10 @@ export function RequestLogChart({
             },
             data: [{ yAxis: P95_TARGET_MS }],
           },
-          animation: display.animation ? 240 : false,
-          animationDurationUpdate: 0,
         });
       }
 
       return {
-        animation: display.animation ? 240 : false,
-        animationDurationUpdate: 0,
         color: STATUS_CLASSES.map((status) => STATUS_COLORS[status]),
         grid,
         xAxis,
@@ -368,6 +375,9 @@ export function RequestLogChart({
             start: zoom.start,
             end: zoom.end,
             filterMode: 'none',
+            moveOnMouseMove: false,
+            moveOnMouseWheel: false,
+            zoomOnMouseWheel: display.wheelAdjust,
           },
           {
             type: 'slider',
@@ -376,13 +386,14 @@ export function RequestLogChart({
             end: zoom.end,
             left: '4%',
             right: '4%',
-            height: 16,
+            height: 22,
             bottom: 4,
-            borderColor: '#e2e8f0',
+            showDetail: false,
+            borderColor: 'transparent',
             backgroundColor: '#f8fafc',
-            fillerColor: 'rgba(99,102,241,0.16)',
-            handleStyle: { color: P95_COLOR, borderColor: '#ffffff' },
-            moveHandleStyle: { color: P95_COLOR },
+            fillerColor: 'rgba(99,102,241,0.15)',
+            handleStyle: { color: '#6366f1', borderColor: '#ffffff' },
+            moveHandleStyle: { color: '#6366f1' },
             brushSelect: false,
             textStyle: { color: '#64748b', fontSize: 10 },
             filterMode: 'none',
@@ -462,8 +473,9 @@ export function RequestLogChart({
           xAxisIndex: 0,
           yAxisIndex: index,
           data: buckets.map((bucket) => bucket.counts[status]),
+          symbol: 'circle',
+          symbolSize: 6,
           showSymbol: display.showSymbol,
-          symbolSize: 4,
           connectNulls: false,
           smooth: display.smooth,
           lineStyle: {
@@ -472,8 +484,6 @@ export function RequestLogChart({
           },
           itemStyle: { color: STATUS_COLORS[status] },
           emphasis: { focus: 'series' as const },
-          animation: display.animation ? 240 : false,
-          animationDurationUpdate: 0,
         });
       });
     } else {
@@ -492,8 +502,6 @@ export function RequestLogChart({
           })),
           itemStyle: { color: STATUS_COLORS[status] },
           emphasis: { focus: 'series' as const },
-          animation: display.animation ? 240 : false,
-          animationDurationUpdate: 0,
         });
       }
     }
@@ -520,8 +528,9 @@ export function RequestLogChart({
         xAxisIndex: 1,
         yAxisIndex: p95AxisIndex,
         data: buckets.map((bucket) => bucket.p95),
-        showSymbol: display.showSymbol,
+        symbol: 'circle',
         symbolSize: 4,
+        showSymbol: display.showSymbol,
         connectNulls: false,
         smooth: display.smooth,
         lineStyle: { width: display.lineWidth, color: P95_COLOR },
@@ -539,8 +548,6 @@ export function RequestLogChart({
           },
           data: [{ yAxis: P95_TARGET_MS }],
         },
-        animation: display.animation ? 240 : false,
-        animationDurationUpdate: 0,
       });
     }
 
@@ -598,8 +605,6 @@ export function RequestLogChart({
     const xAxisIndex = showP95 ? [0, 1] : [0];
 
     return {
-      animation: display.animation ? 240 : false,
-      animationDurationUpdate: 0,
       color: STATUS_CLASSES.map((status) => STATUS_COLORS[status]),
       grid: grids,
       xAxis: xAxes,
@@ -617,19 +622,23 @@ export function RequestLogChart({
           start: zoom.start,
           end: zoom.end,
           filterMode: 'none',
+          moveOnMouseMove: false,
+          moveOnMouseWheel: false,
+          zoomOnMouseWheel: display.wheelAdjust,
         },
         {
           type: 'slider',
           xAxisIndex,
           start: zoom.start,
           end: zoom.end,
-          height: 18,
-          bottom: 3,
-          borderColor: '#e2e8f0',
+          height: 22,
+          bottom: 4,
+          showDetail: false,
+          borderColor: 'transparent',
           backgroundColor: '#f8fafc',
-          fillerColor: 'rgba(99,102,241,0.16)',
-          handleStyle: { color: P95_COLOR, borderColor: '#ffffff' },
-          moveHandleStyle: { color: P95_COLOR },
+          fillerColor: 'rgba(99,102,241,0.15)',
+          handleStyle: { color: '#6366f1', borderColor: '#ffffff' },
+          moveHandleStyle: { color: '#6366f1' },
           brushSelect: false,
           textStyle: { color: '#64748b', fontSize: 10 },
           filterMode: 'none',
@@ -679,6 +688,13 @@ export function RequestLogChart({
       replaceMerge={LOG_REPLACE_MERGE}
       replaceMergeKey={structureKey}
       events={{ datazoom: handleZoom }}
+      animationEnabled={animationEnabled}
+      animationStyle={animationStyle}
+      replayKey={replayKey}
+      onBoxZoom={onZoom}
+      wheelAdjust={display.wheelAdjust}
+      wheelStep={display.wheelStep}
+      onWheelStep={onWheelStep}
       ariaLabel={`请求状态${
         splitMode ? '分图' : combinedMode ? '多轴曲线' : '堆叠柱'
       }与 P95 延迟图，共 ${buckets.length} 个聚合桶，每桶 ${bucketSec} 秒`}

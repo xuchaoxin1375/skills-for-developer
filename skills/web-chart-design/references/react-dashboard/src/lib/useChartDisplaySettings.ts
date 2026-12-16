@@ -1,54 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import {
+  defaultChartDisplaySettings,
+  normalizeChartDisplaySettings,
+  prefersReducedMotion,
+  type ChartDisplaySettings,
+} from './chartMotion';
 
-export interface ChartDisplaySettings {
-  smooth: boolean;
-  showSymbol: boolean;
-  lineWidth: number;
-  animation: boolean;
-  splitShowX: boolean;
-}
-
-const DEFAULTS: ChartDisplaySettings = {
-  smooth: true,
-  showSymbol: false,
-  lineWidth: 2,
-  animation: true,
-  splitShowX: false,
-};
-
-function normalize(raw: unknown): ChartDisplaySettings {
-  if (!raw || typeof raw !== 'object') return DEFAULTS;
-  const value = raw as Partial<ChartDisplaySettings>;
-  const lineWidth =
-    typeof value.lineWidth === 'number' && Number.isFinite(value.lineWidth)
-      ? Math.min(3, Math.max(1, value.lineWidth))
-      : DEFAULTS.lineWidth;
-  return {
-    smooth: typeof value.smooth === 'boolean' ? value.smooth : DEFAULTS.smooth,
-    showSymbol:
-      typeof value.showSymbol === 'boolean'
-        ? value.showSymbol
-        : DEFAULTS.showSymbol,
-    lineWidth,
-    animation:
-      typeof value.animation === 'boolean'
-        ? value.animation
-        : DEFAULTS.animation,
-    splitShowX:
-      typeof value.splitShowX === 'boolean'
-        ? value.splitShowX
-        : DEFAULTS.splitShowX,
-  };
-}
+export type { ChartAnimationStyle, ChartDisplaySettings } from './chartMotion';
 
 export function useChartDisplaySettings(storageKey: string) {
   const [display, setDisplay] = useState<ChartDisplaySettings>(() => {
-    if (typeof window === 'undefined') return DEFAULTS;
+    const reducedMotion = prefersReducedMotion();
+    if (typeof window === 'undefined') {
+      return defaultChartDisplaySettings(reducedMotion);
+    }
     try {
       const raw = window.localStorage.getItem(storageKey);
-      return raw ? normalize(JSON.parse(raw)) : DEFAULTS;
+      return raw
+        ? normalizeChartDisplaySettings(JSON.parse(raw), reducedMotion)
+        : defaultChartDisplaySettings(reducedMotion);
     } catch {
-      return DEFAULTS;
+      return defaultChartDisplaySettings(reducedMotion);
     }
   });
 
@@ -60,8 +32,19 @@ export function useChartDisplaySettings(storageKey: string) {
     }
   }, [display, storageKey]);
 
+  // 全局“动画”开关关闭时，连同界面过渡一起停用，与参考稿的 no-animation 行为一致。
+  useLayoutEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.toggle('no-animation', !display.animation);
+    return () => {
+      document.body.classList.remove('no-animation');
+    };
+  }, [display.animation]);
+
   const update = (patch: Partial<ChartDisplaySettings>) => {
-    setDisplay((current) => normalize({ ...current, ...patch }));
+    setDisplay((current) =>
+      normalizeChartDisplaySettings({ ...current, ...patch }),
+    );
   };
 
   return { display, update };

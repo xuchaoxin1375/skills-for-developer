@@ -20,6 +20,7 @@ import {
   formatDecimal,
   formatDuration,
 } from '../../lib/time';
+import { isChartMotionActive } from '../../lib/chartMotion';
 import { useElementWidth, useMediaQuery } from '../../lib/useElementWidth';
 import { useChartDisplaySettings } from '../../lib/useChartDisplaySettings';
 import { SensorAlarmList } from './SensorAlarmList';
@@ -88,6 +89,8 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
   );
   const isNarrow = useMediaQuery('(max-width: 767px)');
   const wide = useMediaQuery('(min-width: 1024px)');
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const animationEnabled = isChartMotionActive(display, reduceMotion);
   const columns: 1 | 2 = wide ? 2 : 1;
   const effectiveViewMode =
     isNarrow || state.visibleProbes.length < 2 ? 'combined' : state.viewMode;
@@ -104,6 +107,10 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
       : 360;
   const zoomed = state.zoom.start > 0.5 || state.zoom.end < 99.5;
   const history = state.mode === 'history';
+  const [baselineWindowSec, setBaselineWindowSec] = useState(
+    () => state.windowSec,
+  );
+  const windowAdjusted = !history && state.windowSec !== baselineWindowSec;
 
   const alerts = useMemo(() => {
     if (state.mode === 'live') {
@@ -181,9 +188,33 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
         MAX_LIVE_POINTS * state.samplingSec,
       )}；请先改小采样间隔`;
     }
+    setBaselineWindowSec(sec);
     actions.setWindow(sec);
     actions.setMode('live');
     return null;
+  };
+
+  const handleWheelStep = (factor: number) => {
+    if (state.mode !== 'live') return;
+    const minWindow = Math.max(10, state.samplingSec);
+    const maxWindow = Math.min(
+      RETENTION_SEC,
+      MAX_LIVE_POINTS * state.samplingSec,
+    );
+    const raw =
+      Math.round((state.windowSec * factor) / state.samplingSec) *
+      state.samplingSec;
+    if (!Number.isFinite(raw)) return;
+    const next = Math.min(maxWindow, Math.max(minWindow, raw));
+    if (next !== state.windowSec) actions.setWindow(next);
+  };
+
+  const handleResetView = () => {
+    if (windowAdjusted) {
+      actions.setWindow(baselineWindowSec);
+    } else {
+      actions.resetZoom();
+    }
   };
 
   const applyHistory = (range: { start: number; end: number }) =>
@@ -308,8 +339,8 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
             <ActionButton
               size="xs"
               icon="rotate"
-              onClick={actions.resetZoom}
-              disabled={!zoomed}
+              onClick={handleResetView}
+              disabled={!zoomed && !windowAdjusted}
             >
               重置视角
             </ActionButton>
@@ -426,7 +457,12 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
               onReturnLive={() => actions.setMode('live')}
             />
 
-            <ChartDisplayControls value={display} onChange={updateDisplay} />
+            <ChartDisplayControls
+              value={display}
+              onChange={updateDisplay}
+              splitMode={effectiveViewMode === 'split'}
+              reducedMotion={reduceMotion}
+            />
 
             {state.mode === 'live' ? (
               <div className="rounded-lg border border-slate-200 bg-white/70 p-2.5">
@@ -455,13 +491,13 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
                   pointCount={model.historyPointCount}
                   targetPoints={model.targetPoints}
                   maxPoints={MAX_HISTORY_POINTS}
-                  allowCustom
                   minBucketSec={SOURCE_RESOLUTION_SEC}
-                  maxBucketSec={RETENTION_SEC}
+                  sourceSec={SOURCE_RESOLUTION_SEC}
+                  durationSec={Math.max(
+                    1,
+                    (state.historyRange.end - state.historyRange.start) / SECOND,
+                  )}
                 />
-                <p className="mt-1.5 text-[10px] text-slate-500">
-                  源分辨率固定 {SOURCE_RESOLUTION_SEC} 秒；桶内按均值聚合，tooltip 含 min–max 与样本数。
-                </p>
               </div>
             )}
 
@@ -533,6 +569,7 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
                 points: [
                   '历史桶使用均值，tooltip 额外给出 min–max 与样本数。',
                   '当前桶可能未满，按已到达样本聚合，不虚构成完整桶。',
+                  '显示设置支持节点、线宽 1–5、分图X轴（仅分图）与落线/绘制/淡入；关闭动画立即落终态。',
                   '所有数据由确定性模型生成，仅用于演示图表交互。',
                 ],
               },
@@ -580,6 +617,10 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
               height={chartHeight}
               columns={columns}
               display={display}
+              animationEnabled={animationEnabled}
+              animationStyle={display.animationStyle}
+              replayKey={state.mode}
+              onWheelStep={history ? undefined : handleWheelStep}
             />
           )}
 
@@ -593,12 +634,26 @@ export function SensorScene({ tabs }: { tabs?: ReactNode }) {
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-[10px] text-slate-500 tabular-nums sm:px-12">
-          <span>{formatDateTime(displayRange.start, false)}</span>
-          <span className="hidden text-slate-400 sm:inline">
-            滑条两端为当前窗口首尾；缩放只改显示，不改查询窗口
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 text-[11px] text-slate-500 tabular-nums sm:px-12">
+          <span className="font-medium text-indigo-600">
+            {formatDateTime(
+              displayRange.start +
+                (displayRange.end - displayRange.start) *
+                  (state.zoom.start / 100),
+              false,
+            )}
           </span>
-          <span>{formatDateTime(displayRange.end, false)}</span>
+          <span className="hidden text-slate-400 sm:inline">
+            滑条两端为当前可见首尾；缩放只改显示，不改查询窗口
+          </span>
+          <span className="font-medium text-indigo-600">
+            {formatDateTime(
+              displayRange.start +
+                (displayRange.end - displayRange.start) *
+                  (state.zoom.end / 100),
+              false,
+            )}
+          </span>
         </div>
       </DashboardPanel>
 

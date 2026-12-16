@@ -1,13 +1,79 @@
-import { useMemo } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   bucketLabel,
   countPoints,
   formatInt,
-  type BucketMode,
 } from '../lib/time';
-import { SegmentedControl } from './SegmentedControl';
+import { cn } from '../lib/cn';
 import { TimeValueControl } from './TimeValueControl';
 
+function BucketLiveProgress({
+  elapsedSec,
+  totalSec,
+}: {
+  elapsedSec: number;
+  totalSec: number;
+}) {
+  const total = Math.max(1, Math.round(totalSec));
+  const elapsed = Math.max(0, Math.min(total, Math.round(elapsedSec)));
+  const pct = Math.min(100, (elapsed / total) * 100);
+  const fillRef = useRef<HTMLElement | null>(null);
+  const previousRef = useRef(elapsed);
+
+  useLayoutEffect(() => {
+    const fill = fillRef.current;
+    if (!fill) return;
+    const previous = previousRef.current;
+    if (elapsed < previous) {
+      // 满桶后归零进入下一桶：直接落位，不让进度条倒着扫回去。
+      fill.style.transition = 'none';
+      fill.style.width = `${pct}%`;
+      void fill.offsetWidth;
+      fill.style.transition = '';
+    } else {
+      fill.style.width = `${pct}%`;
+    }
+    previousRef.current = elapsed;
+  }, [elapsed, pct]);
+
+  return (
+    <span
+      className="bucket-live"
+      role="progressbar"
+      aria-label="末桶收集进度"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={elapsed}
+      aria-valuetext={`${elapsed}/${total} 秒`}
+      title="最后一个桶的收集进度；满桶后归零进入下一桶"
+    >
+      <span className="bucket-live-dot" aria-hidden="true" />
+      <span className="bucket-live-label">末桶</span>
+      <span className="bucket-live-track" aria-hidden="true">
+        <i
+          ref={fillRef}
+          className="bucket-live-fill"
+          style={{ width: `${pct}%` }}
+        />
+      </span>
+      <span className="bucket-live-text">
+        {elapsed}/{total}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * 聚合粒度控件：复刻单文件 HTML 参考稿的分组结构
+ * 组头（聚合粒度 + 自动/手动）｜桶宽（数值 + 单位 + 分组预设）｜桶数（N / 目标约 N 桶）
+ * 共享脚注放自动/手动说明与每桶样本数；实时末桶进度用独立胶囊常驻显示。
+ */
 export function BucketControl({
   mode,
   onModeChange,
@@ -19,12 +85,13 @@ export function BucketControl({
   targetPoints,
   maxPoints,
   disabled = false,
-  allowCustom = false,
-  minBucketSec,
-  maxBucketSec,
+  minBucketSec = 1,
+  sourceSec = 1,
+  durationSec,
+  liveProgress = null,
 }: {
-  mode: BucketMode;
-  onModeChange: (mode: BucketMode) => void;
+  mode: 'auto' | 'manual';
+  onModeChange: (mode: 'auto' | 'manual') => void;
   bucketSec: number;
   manualBucketSec: number;
   onManualChange: (sec: number) => void | string | null;
@@ -33,140 +100,186 @@ export function BucketControl({
   targetPoints: number;
   maxPoints: number;
   disabled?: boolean;
-  allowCustom?: boolean;
   minBucketSec?: number;
-  maxBucketSec?: number;
+  sourceSec?: number;
+  durationSec?: number;
+  liveProgress?: { elapsedSec: number; totalSec: number } | null;
 }) {
-  const options = useMemo(() => {
-    const values = new Set([...optionsSec, manualBucketSec, bucketSec]);
-    return [...values]
-      .filter((value) => Number.isFinite(value) && value > 0)
-      .sort((a, b) => a - b);
-  }, [optionsSec, manualBucketSec, bucketSec]);
+  const hintId = useId();
+  const warnId = useId();
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [comboResetKey, setComboResetKey] = useState(0);
+  const currentBucketSec = mode === 'manual' ? manualBucketSec : bucketSec;
+  const duration =
+    typeof durationSec === 'number' &&
+    Number.isFinite(durationSec) &&
+    durationSec > 0
+      ? durationSec
+      : Math.max(currentBucketSec, bucketSec * Math.max(1, pointCount));
 
-  // 预设列表只保留当前窗口/区间预算内的档位；用当前桶宽 × 桶数近似窗口时长。
-  const budgetDurationSec = bucketSec * Math.max(1, pointCount);
-  const budgetOptions = options.filter(
-    (value) => countPoints(budgetDurationSec, value) <= maxPoints,
-  );
-  const selectableOptions = budgetOptions.length > 0 ? budgetOptions : options;
+  const selectableOptions = useMemo(() => {
+    const values = new Set<number>();
+    const lowerBound = Math.max(minBucketSec, sourceSec);
+    for (const value of [
+      ...optionsSec,
+      bucketSec,
+      manualBucketSec,
+      currentBucketSec,
+    ]) {
+      if (!Number.isFinite(value) || value <= 0) continue;
+      if (value < lowerBound - 1e-9) continue;
+      if (value > duration + 1e-9) continue;
+      if (countPoints(duration, value) > maxPoints) continue;
+      values.add(value);
+    }
+    return [...values].sort((a, b) => a - b);
+  }, [
+    bucketSec,
+    currentBucketSec,
+    duration,
+    manualBucketSec,
+    maxPoints,
+    minBucketSec,
+    optionsSec,
+    sourceSec,
+  ]);
 
-  const tooMany = pointCount > 300;
+  const samples = Math.max(1, Math.round(bucketSec / sourceSec));
+  const manualSamples = Math.max(1, Math.round(manualBucketSec / sourceSec));
+  const sampleText = (count: number) =>
+    sourceSec === 1
+      ? `每桶 ${count} 个 1 秒样本`
+      : `每桶 ${count} 个 ${sourceSec} 秒样本的均值`;
+
+  let hint: string;
+  if (mode === 'auto') {
+    hint = '随选中范围自动调整 · 改桶宽即转手动';
+    if (samples > 1) hint += ` · ${sampleText(samples)}`;
+    if (
+      pointCount < targetPoints * 0.8 &&
+      Math.abs(bucketSec - sourceSec) < 1e-9
+    ) {
+      hint += ` · 受 ${sourceSec} 秒源分辨率限制`;
+    }
+  } else {
+    hint = '手动锁定';
+    if (manualSamples > 1) hint += ` · ${sampleText(manualSamples)}`;
+  }
+
   const overBudget = pointCount > maxPoints;
+  const budgetWarning = overBudget
+    ? `当前 ${formatInt(pointCount)} 个桶，超过 ${formatInt(maxPoints)} 个桶的渲染上限；请增大桶宽或缩小范围。`
+    : pointCount > 300
+      ? `当前 ${formatInt(pointCount)} 个桶，超过 300 个桶的交互预警；${
+          mode === 'manual'
+            ? '可增大桶宽或切回自动。'
+            : '可缩小范围或增大桶宽。'
+        }`
+      : pointCount <= 1
+        ? '当前范围不足 2 个桶，仅 1 个桶；请缩小桶宽或增大窗口'
+        : '';
+  const warning = inputError || budgetWarning;
 
-  // 自动模式下只有真正改了桶宽才转手动；只切单位、数值不变时保持自动
-  const handleManualChange = (sec: number) => {
+  const handleManualChange = (sec: number): string | null => {
+    // 自动模式下改成当前同值不切手动（只切单位时尤其重要）。
     if (mode === 'auto' && sec === bucketSec) return null;
     const message = onManualChange(sec);
-    return typeof message === 'string' ? message : null;
+    return typeof message === 'string' && message ? message : null;
   };
 
   return (
-    <div className={disabled ? 'opacity-50' : undefined}>
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <SegmentedControl
-          label="聚合粒度"
-          value={mode}
-          options={[
-            {
-              value: 'auto',
-              label: '自动',
-              title: '按选中范围与图表宽度自动匹配桶宽',
-            },
-            {
-              value: 'manual',
-              label: '手动',
-              title: '锁定桶宽；范围变化时只提示桶数，不自动改桶',
-            },
-          ]}
-          onChange={(value) =>
-            onModeChange(value === 'manual' ? 'manual' : 'auto')
-          }
-          ariaLabel="聚合粒度模式"
-          disabled={disabled}
+    <div className={cn('bucket-group', disabled && 'opacity-50')}>
+      <div className="bucket-row">
+        <div className="bucket-item bucket-item-head">
+          <span className="text-xs font-semibold text-slate-700">
+            聚合粒度
+          </span>
+          <div
+            className="bucket-mode-group"
+            role="group"
+            aria-label="聚合粒度模式"
+            aria-describedby={hintId}
+          >
+            {(
+              [
+                ['auto', '自动'],
+                ['manual', '手动'],
+              ] as const
+            ).map(([value, label]) => {
+              const active = mode === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={disabled}
+                  title={
+                    value === 'auto'
+                      ? '按选中范围与图表宽度自动匹配桶宽'
+                      : '锁定桶宽；范围变化时只提示桶数，不自动改桶'
+                  }
+                  onClick={() => {
+                    setInputError(null);
+                    setComboResetKey((current) => current + 1);
+                    onModeChange(value);
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <span className="bucket-divider" aria-hidden="true" />
+
+        <TimeValueControl
+          key={comboResetKey}
+          label="桶宽"
+          valueSec={currentBucketSec}
+          onChange={handleManualChange}
+          invalid={Boolean(inputError)}
+          onError={setInputError}
+          minSec={Math.max(minBucketSec, sourceSec)}
+          maxSec={Math.max(duration, currentBucketSec)}
+          presets={selectableOptions.map((value) => ({
+            sec: value,
+            label: bucketLabel(value),
+          }))}
+          ariaLabel="聚合桶宽"
+          describedBy={`${hintId} ${warnId}`}
         />
 
-        {allowCustom ? (
-          <TimeValueControl
-            label="桶宽"
-            valueSec={mode === 'manual' ? manualBucketSec : bucketSec}
-            onChange={handleManualChange}
-            minSec={
-              minBucketSec ?? Math.min(...optionsSec, manualBucketSec, bucketSec)
-            }
-            maxSec={
-              maxBucketSec ?? Math.max(...optionsSec, manualBucketSec, bucketSec)
-            }
-            presets={selectableOptions.map((value) => ({
-              sec: value,
-              label: bucketLabel(value),
-            }))}
-            ariaLabel="聚合桶宽"
-            hintSuffix={
-              mode === 'manual'
-                ? '手动锁定'
-                : '随选中范围自动调整 · 改值即转手动'
-            }
-            disabled={disabled}
-          />
-        ) : (
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="whitespace-nowrap text-[11px] font-medium text-slate-500">
-                桶宽
-              </span>
-              <select
-                aria-label="聚合桶宽"
-                value={mode === 'manual' ? manualBucketSec : bucketSec}
-                disabled={disabled}
-                onChange={(event) =>
-                  handleManualChange(Number(event.target.value))
-                }
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed"
-              >
-                {selectableOptions.map((value) => (
-                  <option key={value} value={value}>
-                    {bucketLabel(value)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <span className="text-[10px] text-slate-500">
-              {mode === 'manual'
-                ? '手动锁定，不随区间变化'
-                : '随选中范围自动调整 · 改值即转手动'}
-            </span>
-          </div>
-        )}
+        <span className="bucket-divider" aria-hidden="true" />
 
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex items-baseline gap-1.5">
-            <span className="whitespace-nowrap text-[11px] font-medium text-slate-500">
-              桶数
+        <div className="bucket-item">
+          <span className="bucket-label">桶数</span>
+          <span className="bucket-readout">
+            <span className="bucket-count">{formatInt(pointCount)}</span>
+            <span className="bucket-readout-sep" aria-hidden="true">
+              /
             </span>
-            <span className="text-[11px] font-semibold text-slate-700 tabular-nums">
-              {formatInt(pointCount)}
+            <span className="bucket-target">
+              目标约 {formatInt(targetPoints)} 桶
             </span>
-          </div>
-          <span className="text-[10px] text-slate-500">
-            目标约 {formatInt(targetPoints)} 桶
           </span>
         </div>
       </div>
 
-      {overBudget ? (
-        <p className="mt-1.5 text-[10px] font-medium text-red-600" role="alert">
-          当前 {formatInt(pointCount)} 个桶，超过 {formatInt(maxPoints)}{' '}
-          个桶的渲染上限；请增大桶宽或缩小范围。
+      <div className="bucket-foot">
+        {liveProgress ? (
+          <BucketLiveProgress
+            elapsedSec={liveProgress.elapsedSec}
+            totalSec={liveProgress.totalSec}
+          />
+        ) : null}
+        <p className="bucket-note" id={hintId}>
+          {hint}
         </p>
-      ) : tooMany ? (
-        <p className="mt-1.5 text-[10px] font-medium text-amber-600" role="status">
-          当前 {formatInt(pointCount)} 个桶，超过 300 个桶的交互预警；
-          {mode === 'manual'
-            ? '可增大桶宽或切回自动。'
-            : '可缩小范围或增大桶宽。'}
-        </p>
-      ) : null}
+      </div>
+      <p className="bucket-warn" id={warnId} role="status">
+        {warning}
+      </p>
     </div>
   );
 }
