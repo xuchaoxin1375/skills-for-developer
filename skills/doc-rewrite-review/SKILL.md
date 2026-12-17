@@ -2,7 +2,7 @@
 name: doc-rewrite-review
 description: >
   基于已有正文、草稿、讨论记录或多方材料做实质性改写、审校与结构重整，合并去重并整理成正式文档。
-  用户要求润色改写、按子话题重整目录，或补读者背景、概念解释、示例输出与验收口径时使用。
+  用户要求改进、完善、优化、补全、精简、润色、审校、规范化既有文档，或按子话题重整目录、补读者背景、概念解释、示例输出与验收口径时使用。
   教学文档的教学设计与编排走 learning-doc-design，已有教学正文的纯文本改写、合并与审校仍按本文流程；
   通用技术文档从零写作走 general-doc-writing；只调排版走 markdown-style；归档定稿走 note-blog-archivist；
   需新调研走 tech-learning-research；资料提炼成 skill 走 reference-to-skill；项目配套文档规划走 project-docs。
