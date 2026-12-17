@@ -9,7 +9,7 @@
      且该行有说明与关键词列（过短时给警告）。
   3. 红线路径：skill 正文/引用/示例/配套脚本不得出现仓库外真实路径。
   4. 选中 harness 安装数：每个真源 skill 在 `--harness` 选中的目录里都是指向真源的链接
-     （默认 agents；all 覆盖六套）。
+     （默认 agents；all 覆盖本机检测到的 harness，加 --include-uninstalled 才覆盖六套）。
   5. 推荐部署名单：config/recommended-skills.txt 的名字须有对应真源目录；
      含 package.json（需依赖安装）却不在名单中的给出提醒。
   6. 第三方推荐名单：config/third-party-skills.txt 的格式、重名与真源冲突。
@@ -23,6 +23,7 @@
   python3 scripts/check-skills.py
   python3 scripts/check-skills.py --harness opencode
   python3 scripts/check-skills.py --harness all
+  python3 scripts/check-skills.py --harness all --include-uninstalled
   python3 scripts/check-skills.py --include doc-rewrite-review,htmlmini
   python3 scripts/check-skills.py --no-harness      # 只查仓库侧（含 CI）
   python3 scripts/check-skills.py --repo <path>     # 指定仓库根（默认脚本上级）
@@ -38,6 +39,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from harness_detect import detect_installed_harnesses, harness_target_dirs
 from skill_deps import load_manifest, validate_manifest, validate_profiles
 
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -495,27 +497,8 @@ def uninitialized_submodules(repo):
     return paths
 
 
-def harness_targets(spec: str = "agents"):
-    home = Path.home()
-    agents = Path(
-        os.environ.get("DSH_AGENTS_HOME") or (home / ".agents")
-    )
-    dsh = Path(os.environ.get("DSH_HOME") or (home / ".dsh"))
-    # WorkBuddy 只扫自身配置目录：国际版 .workbuddy-ai、国内版 .workbuddy。
-    wb_intl = home / ".workbuddy-ai"
-    wb_domestic = home / ".workbuddy"
-    workbuddy = Path(
-        os.environ.get("WORKBUDDY_CONFIG_DIR")
-        or (wb_intl if wb_intl.is_dir() or not wb_domestic.is_dir() else wb_domestic)
-    )
-    all_targets = [
-        ("opencode", home / ".config" / "opencode" / "skills"),
-        ("codex", home / ".codex" / "skills"),
-        ("claude", home / ".claude" / "skills"),
-        ("agents", agents / "skills"),
-        ("dsh", dsh / "skills"),
-        ("workbuddy", workbuddy / "skills"),
-    ]
+def harness_targets(spec: str = "agents", include_uninstalled: bool = False):
+    all_targets = harness_target_dirs()
     items = [item.strip().lower() for item in (spec or "agents").split(",") if item.strip()]
     if not items:
         items = ["agents"]
@@ -528,7 +511,15 @@ def harness_targets(spec: str = "agents"):
     if "all" in items and len(items) > 1:
         raise ValueError("harness all 不能与其他 harness 组合")
     if "all" in items:
-        return all_targets
+        if include_uninstalled:
+            return all_targets
+        detected = set(detect_installed_harnesses())
+        if not detected:
+            raise ValueError(
+                "未检测到已安装的 harness；请显式指定 --harness <名单>"
+                "（如 --harness opencode），或加 --include-uninstalled 处理全部六套目录"
+            )
+        return [(label, path) for label, path in all_targets if label in detected]
     selected = set(items)
     return [(label, path) for label, path in all_targets if label in selected]
 
@@ -540,7 +531,9 @@ def main(argv=None):
     ap.add_argument("--no-harness", action="store_true",
                     help="只查仓库侧（frontmatter/索引/红线），跳过 harness 安装数")
     ap.add_argument("--harness", default="agents",
-                    help="检查的 harness，逗号分隔；默认 agents，可 all（默认: %(default)s）")
+                    help="检查的 harness，逗号分隔；默认 agents，all 只检查本机检测到的 harness（默认: %(default)s）")
+    ap.add_argument("--include-uninstalled", action="store_true",
+                    help="与 --harness all 配合时包含全部六套目录（包括本机未检测到的 harness）")
     ap.add_argument("--repo", default="",
                     help="仓库根（默认由脚本位置推导）")
     ap.add_argument("--strict", action="store_true",
@@ -648,7 +641,7 @@ def main(argv=None):
     # harness 安装数
     if not args.no_harness:
         try:
-            targets = harness_targets(args.harness)
+            targets = harness_targets(args.harness, include_uninstalled=args.include_uninstalled)
         except ValueError as exc:
             errors.append(str(exc))
             targets = []

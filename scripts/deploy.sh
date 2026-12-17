@@ -5,11 +5,12 @@
 # 结束时打印各阶段耗时与效率复盘提示，便于发现部署流程劣化。
 #
 # 用法（仓库根）：
-#   scripts/deploy.sh                      # 默认：只链 Agents 通用目录（~/.agents/skills）
+#   scripts/deploy.sh                      # 交互：检测已安装 harness，询问要部署的目标
 #   scripts/deploy.sh --harness opencode    # 只处理 OpenCode（含插件与全局 AGENTS.md）
 #   scripts/deploy.sh --harness workbuddy   # 只处理 WorkBuddy（含全局规则 CODEBUDDY.md）
 #   scripts/deploy.sh --harness opencode,codex
-#   scripts/deploy.sh --harness all         # 六套目录全量
+#   scripts/deploy.sh --harness all         # 本机检测到的全部 harness
+#   scripts/deploy.sh --harness all --include-uninstalled  # 强制六套目录
 #   scripts/deploy.sh --plan               # 只预览，不修改
 #   scripts/deploy.sh --verify-only        # 只校验选中的 harness，不修改
 #   scripts/deploy.sh --quiet              # 隐藏逐项成功/进度行，保留警告与汇总
@@ -18,7 +19,10 @@
 #   scripts/deploy.sh --skip-dep-check     # 跳过依赖套餐检查
 #   scripts/deploy.sh --skip-submodules    # 跳过 git submodule 初始化/检查
 #
-# 未选择 opencode 时，插件与 cli.json 自动跳过；未选择 opencode/workbuddy 时全局规则同步跳过。
+# 不传 --harness 时：交互终端下检测已安装 harness 并询问目标；非交互环境列出检测结果后退出，
+# 要求显式指定 --harness，不擅自创建未检测到的 harness 目录。
+# --harness all 只处理检测到的 harness；强制六套用显式名单或配合 --include-uninstalled。
+# 未选择 opencode 时插件与全局规则同步跳过；检测到或选中 OpenCode 时仍会询问推荐 cli.json。
 #
 # 以下开关原样转给 link-skills.sh：
 #   --apply-recommended-cli / --skip-recommended-cli
@@ -29,6 +33,10 @@
 # ZCode 仅在 ~/.zcode 存在时尝试 symlink 到 OpenCode 副本；无符号链接权限时跳过，不复制、不计失败。
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=scripts/harness-common.sh
+source "$SCRIPT_DIR/harness-common.sh"
+
 PLAN=0
 VERIFY_ONLY=0
 QUIET=0
@@ -36,7 +44,9 @@ SKIP_PLUGINS=0
 SKIP_AGENTS=0
 SKIP_DEPS=0
 SKIP_SUBMODULES=0
-HARNESS_SPEC="agents"
+HARNESS_SPEC=""
+HARNESS_EXPLICIT=0
+INCLUDE_UNINSTALLED=0
 SKILL_ARGS=()
 
 while [[ $# -gt 0 ]]; do
@@ -74,12 +84,16 @@ while [[ $# -gt 0 ]]; do
     ;;
   --harness)
     HARNESS_SPEC="${2:-}"
-    SKILL_ARGS+=(--harness "$HARNESS_SPEC")
+    HARNESS_EXPLICIT=1
     shift 2
     ;;
   --harness=*)
     HARNESS_SPEC="${1#--harness=}"
-    SKILL_ARGS+=(--harness "$HARNESS_SPEC")
+    HARNESS_EXPLICIT=1
+    shift
+    ;;
+  --include-uninstalled)
+    INCLUDE_UNINSTALLED=1
     shift
     ;;
   --apply-recommended-cli)
@@ -111,7 +125,7 @@ while [[ $# -gt 0 ]]; do
     shift
     ;;
   -h | --help)
-    sed -n '2,28p' "$0"
+    sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'
     exit 0
     ;;
   *)
@@ -145,43 +159,136 @@ zcode_link_matches() {
 }
 
 opencode_present() {
-  # 只看命令或已有配置文件，不把链接脚本刚创建的 skills/ 目录当成 OpenCode 已安装。
-  command -v opencode >/dev/null 2>&1 && return 0
-  local dir="$HOME/.config/opencode"
-  [[ -f "$dir/AGENTS.md" || -f "$dir/opencode.json" || -f "$dir/auth.json" || -f "$dir/cli.json" ]]
+  # 命令可用或配置目录里有 skills 以外的条目；只有 skills 目录不算已安装。
+  harness_present opencode
 }
 
 opencode_selected() {
-  # 本次 --harness 是否包含 opencode；all 覆盖全部 harness。
+  # 本次选中的 harness 是否包含 opencode。
   local spec
   spec="$(printf '%s' "$HARNESS_SPEC" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
   case ",$spec," in
-  *,all,* | *,opencode,*) return 0 ;;
+  *,opencode,*) return 0 ;;
   esac
   return 1
-}
-
-workbuddy_home() {
-  # WorkBuddy 只扫描自身配置目录：国际版 .workbuddy-ai、国内版 .workbuddy。
-  if [[ -n "${WORKBUDDY_CONFIG_DIR:-}" ]]; then
-    printf '%s\n' "$WORKBUDDY_CONFIG_DIR"
-  elif [[ -d "$HOME/.workbuddy-ai" ]]; then
-    printf '%s\n' "$HOME/.workbuddy-ai"
-  elif [[ -d "$HOME/.workbuddy" ]]; then
-    printf '%s\n' "$HOME/.workbuddy"
-  else
-    printf '%s\n' "$HOME/.workbuddy-ai"
-  fi
 }
 
 workbuddy_selected() {
-  # 本次 --harness 是否包含 workbuddy；all 覆盖全部 harness。
+  # 本次选中的 harness 是否包含 workbuddy。
   local spec
   spec="$(printf '%s' "$HARNESS_SPEC" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
   case ",$spec," in
-  *,all,* | *,workbuddy,*) return 0 ;;
+  *,workbuddy,*) return 0 ;;
   esac
   return 1
+}
+
+resolve_harness_selection() {
+  # 未传 --harness 时交互检测并询问；显式 --harness 跳过询问。
+  # --harness all 只展开为已检测 harness，--include-uninstalled 才强制六套。
+  local h input detected skipped item dup
+  local -a all_harnesses=(opencode codex claude agents dsh workbuddy)
+  local -a selected=()
+  local -a requested=()
+  detected="$(detected_harnesses)"
+  if [[ $HARNESS_EXPLICIT -eq 1 ]]; then
+    input="$(printf '%s' "$HARNESS_SPEC" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+  else
+    if [[ ! -t 0 ]]; then
+      echo "未指定 --harness，且当前为非交互环境。" >&2
+      if [[ -n "$detected" ]]; then
+        echo "已检测到 harness: $detected" >&2
+      else
+        echo "未检测到已安装的 harness。" >&2
+      fi
+      echo "请显式指定目标，例如: scripts/deploy.sh --harness opencode 或 --harness all（all 只处理已检测项；--include-uninstalled 才包含未检测项）。" >&2
+      exit 2
+    fi
+    echo "== 选择部署目标 harness =="
+    for h in "${all_harnesses[@]}"; do
+      if harness_present "$h"; then
+        printf '  %-10s 已检测\n' "$h"
+      else
+        printf '  %-10s 未检测\n' "$h"
+      fi
+    done
+    if [[ -n "$detected" ]]; then
+      printf '已检测到: %s\n' "$detected"
+      read -r -p "要部署到哪些 harness？直接回车=已检测项，none=取消，all=已检测项，也可输入逗号分隔名单强制指定: " input || input="none"
+    else
+      printf '未检测到已安装的 harness（可选: %s）。\n' "$(IFS=,; echo "${all_harnesses[*]}")"
+      read -r -p "请输入逗号分隔的 harness 名单（none=取消）: " input || input="none"
+    fi
+    input="$(printf '%s' "$input" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+    if [[ -z "$input" ]]; then
+      if [[ -z "$detected" ]]; then
+        echo "未选择 harness，已取消部署。" >&2
+        exit 2
+      fi
+      input="$detected"
+    fi
+    case "$input" in
+    none | n | q | quit | cancel)
+      echo "已取消部署。"
+      exit 0
+      ;;
+    esac
+  fi
+
+  if [[ -z "$input" ]]; then
+    echo "未指定 harness（--harness 不能为空）。" >&2
+    exit 2
+  fi
+  IFS=',' read -ra requested <<<"$input"
+  local has_all=0 count=0
+  for item in "${requested[@]}"; do
+    [[ -z "$item" ]] && continue
+    count=$((count + 1))
+    case "$item" in
+    all) has_all=1 ;;
+    opencode | codex | claude | agents | dsh | workbuddy) ;;
+    *)
+      echo "未知 harness: ${item}（可选: opencode, codex, claude, agents, dsh, workbuddy, all）" >&2
+      exit 2
+      ;;
+    esac
+  done
+  if [[ $has_all -eq 1 && $count -gt 1 ]]; then
+    echo "--harness all 不能与其他 harness 组合" >&2
+    exit 2
+  fi
+  if [[ $has_all -eq 1 ]]; then
+    if [[ $INCLUDE_UNINSTALLED -eq 1 ]]; then
+      selected=("${all_harnesses[@]}")
+    else
+      if [[ -z "$detected" ]]; then
+        echo "未检测到已安装的 harness；请显式指定 --harness <名单>（如 --harness opencode），或加 --include-uninstalled 处理全部六套目录。" >&2
+        exit 1
+      fi
+      IFS=',' read -ra selected <<<"$detected"
+      skipped=()
+      for h in "${all_harnesses[@]}"; do
+        [[ ",$detected," == *",$h,"* ]] || skipped+=("$h")
+      done
+      if [[ ${#skipped[@]} -gt 0 ]]; then
+        echo "未检测到 harness，已跳过: $(IFS=,; echo "${skipped[*]}")（强制全量用 --include-uninstalled 或显式名单）"
+      fi
+    fi
+  else
+    for item in "${requested[@]}"; do
+      [[ -z "$item" ]] && continue
+      dup=0
+      for h in "${selected[@]+"${selected[@]}"}"; do
+        [[ "$h" == "$item" ]] && dup=1
+      done
+      [[ $dup -eq 0 ]] && selected+=("$item")
+    done
+  fi
+  HARNESS_SPEC="$(IFS=,; echo "${selected[*]}")"
+  SKILL_ARGS+=(--harness "$HARNESS_SPEC")
+  if [[ $INCLUDE_UNINSTALLED -eq 1 ]]; then
+    SKILL_ARGS+=(--include-uninstalled)
+  fi
 }
 
 uninitialized_submodules() {
@@ -228,6 +335,8 @@ sync_submodules() {
     echo "WARN: 子模块初始化失败，继续部署其他 skill；可稍后手动运行: git -C \"$REPO_ROOT\" submodule update --init --depth 1" >&2
   fi
 }
+
+resolve_harness_selection
 
 failures=0
 timings=()

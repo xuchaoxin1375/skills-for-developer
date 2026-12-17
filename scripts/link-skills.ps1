@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
   [Windows 专用] 将本仓库 skills/ 下的每个 skill 通过 Junction 链接到选中的 harness skills 目录。
-  默认 agents；用 -Harness 选择，all 为六套目录。Linux/macOS 请用 scripts/link-skills.sh（symlink）。
+  默认 agents；用 -Harness 选择，all 只处理本机检测到的 harness。Linux/macOS 请用 scripts/link-skills.sh（symlink）。
 
 .DESCRIPTION
   唯一真源: <repo>/skills/<name>/ (内含 SKILL.md)。
@@ -24,6 +24,10 @@
   但目标已不存在的悬空链接 (重命名/删除 skill 的残留);
   不会动 harness 自带内容 (如 Codex 的 .system/、AGENTS.md)。
 
+  -Harness all 只处理本机检测到的 harness (命令可用, 或配置目录里有 skills 以外的条目;
+  已存在但只有 skills 的配置目录不视为已安装), 未检测到的跳过并提示。
+  需要强制六套目录时显式列出 harness 名单, 或 -Harness all -IncludeUninstalled。
+
 .PARAMETER RepoRoot
   仓库根目录, 默认自动推导为脚本所在目录的上级。
 
@@ -33,7 +37,12 @@
 .PARAMETER Harness
   目标 harness 列表, 逗号分隔: opencode/codex/claude/agents/dsh/workbuddy/all。
   默认 agents, 只链接到 $env:DSH_AGENTS_HOME\skills (默认 $env:USERPROFILE\.agents\skills);
-  all 恢复六套目录全量链接。
+  all 只处理本机检测到的 harness, 未检测到的跳过并提示;
+  强制六套目录用显式名单或配合 -IncludeUninstalled。
+
+.PARAMETER IncludeUninstalled
+  与 -Harness all 配合时包含全部六套目录 (包括本机未检测到的 harness);
+  未检测到的目录会按选中目标创建/校验。
 
 .PARAMETER Unlink
   移除本仓库创建的 Junction (仅移除指向本仓库的链接, 实体目录不动)。
@@ -50,6 +59,7 @@
 .PARAMETER ApplyRecommendedCli
   直接应用仓库推荐的 opencode cli.json (config/opencode/cli.json),
   不询问。原文件先备份为同目录 cli.json.bak-<时间戳>。
+  选中 opencode 或本机检测到 OpenCode 时处理; 跳过的判定会明确提示。
 
 .PARAMETER SkipRecommendedCli
   跳过推荐 cli.json 的询问与应用。
@@ -85,6 +95,8 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\link-skills.ps1 -Harness all
 .EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\link-skills.ps1 -Harness all -IncludeUninstalled
+.EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\link-skills.ps1 -SyncThirdPartySkills
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -102,10 +114,17 @@ param(
   [switch]$SkipRecommendedSkills,
   [switch]$ApplyThirdPartySkills,
   [switch]$SkipThirdPartySkills,
-  [switch]$SyncThirdPartySkills
+  [switch]$SyncThirdPartySkills,
+  [switch]$IncludeUninstalled
 )
 
 $ErrorActionPreference = 'Stop'
+
+# 默认 UTF-8：5.1 控制台默认 GBK，尽早设置，确保检测与提示里的中文可读。
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+
+. (Join-Path $PSScriptRoot 'harness-common.ps1')
 
 # -Quiet 只隐藏逐项成功/进度行，警告、失败和最终汇总照常输出。
 function Write-Step([string]$Message) { if (-not $Quiet) { Write-Host $Message } }
@@ -124,10 +143,10 @@ if ($Include) {
   $Include = @($Include | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
 
-# 默认只链接 Agents 通用目录；-Harness all 恢复六套目录全量链接。
+# 默认只链接 Agents 通用目录；-Harness all 只处理本机检测到的 harness。
 if (-not $Harness -or $Harness.Count -eq 0) { $Harness = @('agents') }
 $Harness = @($Harness | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
-$validHarnesses = @('opencode', 'codex', 'claude', 'agents', 'dsh', 'workbuddy')
+$validHarnesses = @(Get-HarnessNames)
 $unknownHarnesses = @($Harness | Where-Object { $validHarnesses -notcontains $_ -and $_ -ne 'all' })
 if ($unknownHarnesses.Count -gt 0) {
   Write-Error "未知 harness: $($unknownHarnesses -join ', ')（可选: opencode, codex, claude, agents, dsh, workbuddy, all）" -ErrorAction Continue
@@ -138,16 +157,24 @@ if ($Harness -contains 'all') {
     Write-Error '-Harness all 不能与其他 harness 组合' -ErrorAction Continue
     exit 2
   }
-  $Harness = $validHarnesses
+  if ($IncludeUninstalled) {
+    $Harness = $validHarnesses
+  } else {
+    $detected = @(Get-DetectedHarnesses)
+    if ($detected.Count -eq 0) {
+      Write-Error '未检测到已安装的 harness；请显式指定 -Harness <名单>（如 -Harness opencode），或加 -IncludeUninstalled 处理全部六套目录。' -ErrorAction Continue
+      exit 1
+    }
+    $skipped = @($validHarnesses | Where-Object { $detected -notcontains $_ })
+    if ($skipped.Count -gt 0) {
+      Write-Host "未检测到 harness，已跳过: $($skipped -join ',')（强制全量用 -IncludeUninstalled 或显式名单）"
+    }
+    $Harness = @($detected)
+  }
 }
 $Harness = @($Harness | Select-Object -Unique)
 
 function Test-OpenCodeSelected { return $Harness -contains 'opencode' }
-
-# 默认 UTF-8：5.1 控制台默认 GBK，直接输出中文会被采集侧按 UTF-8 解错；
-# 脚本内设为 UTF-8（仅影响本进程），pwsh 7 下同样无害。
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
 
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
   $base = $PSScriptRoot
@@ -179,31 +206,10 @@ if ($gitCommand) {
   }
 }
 
-$dshHome = if (-not [string]::IsNullOrWhiteSpace($env:DSH_HOME)) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
-$agentsHome = if (-not [string]::IsNullOrWhiteSpace($env:DSH_AGENTS_HOME)) { $env:DSH_AGENTS_HOME } else { Join-Path $env:USERPROFILE '.agents' }
-# WorkBuddy 只扫描自身配置目录下的 skills：国际版 .workbuddy-ai、国内版 .workbuddy，可用 WORKBUDDY_CONFIG_DIR 覆盖。
-$workbuddyHome = if (-not [string]::IsNullOrWhiteSpace($env:WORKBUDDY_CONFIG_DIR)) {
-  $env:WORKBUDDY_CONFIG_DIR
-} elseif (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.workbuddy-ai') -PathType Container) {
-  Join-Path $env:USERPROFILE '.workbuddy-ai'
-} elseif (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.workbuddy') -PathType Container) {
-  Join-Path $env:USERPROFILE '.workbuddy'
-} else {
-  Join-Path $env:USERPROFILE '.workbuddy-ai'
-}
-
-$harnessDirs = @{
-  opencode = (Join-Path $env:USERPROFILE '.config\opencode\skills')
-  codex = (Join-Path $env:USERPROFILE '.codex\skills')
-  claude = (Join-Path $env:USERPROFILE '.claude\skills')
-  agents = (Join-Path $agentsHome 'skills')
-  dsh = (Join-Path $dshHome 'skills')
-  workbuddy = (Join-Path $workbuddyHome 'skills')
-}
 $targets = @()
 $targetHarness = @{}
 foreach ($h in $Harness) {
-  $dir = $harnessDirs[$h]
+  $dir = Get-HarnessDir $h
   $targets += $dir
   $targetHarness[$dir] = $h
 }
@@ -305,6 +311,10 @@ if (-not $Plan) {
 foreach ($targetDir in $targets) {
   Write-Step "== $targetDir =="
   if (-not (Test-Path $targetDir -PathType Container)) {
+    if ($Unlink) {
+      Write-Step "  目录不存在，跳过 (Unlink 不创建): $targetDir"
+      continue
+    }
     if ($VerifyOnly) {
       Write-Warning "  缺失目录 (VerifyOnly, 不创建): $targetDir"
       $failures++
@@ -717,12 +727,16 @@ function Get-PlanTpState([string]$Name) {
   return '未安装'
 }
 
+function Test-OpenCodeCliRelevant {
+  return (Test-OpenCodeSelected) -or (Test-HarnessPresent 'opencode')
+}
+
 function Show-DeployPlan {
   $counts = Get-PlanLinkCounts
   Write-Host '== 部署计划（只预览，不修改）=='
-  Write-Host "  harness: $($Harness -join ',')（默认 agents；全量用 -Harness all）"
+  Write-Host "  harness: $($Harness -join ',')（all 只含已检测项；-IncludeUninstalled 强制六套）"
   Write-Host "  链接: $(@($skills).Count) 个 skill -> $($targets.Count) 个目录；新建 $($counts.Create)，修正/替换 $($counts.Replace)，已就绪 $($counts.Ok)；缺目录 $($counts.MissingDirs)"
-  if (Test-OpenCodeSelected) {
+  if (Test-OpenCodeCliRelevant) {
     switch (Get-PlanCliState) {
       'same' { Write-Host '  cli.json: 已是最新（跳过）' }
       'missing' { Write-Host '  cli.json: 目标不存在（交互默认应用，-ApplyRecommendedCli 可直接应用）' }
@@ -730,7 +744,7 @@ function Show-DeployPlan {
       'absent' { Write-Host '  cli.json: 仓库没有推荐文件（跳过）' }
     }
   } else {
-    Write-Host '  cli.json: 未选择 opencode（跳过）'
+    Write-Host '  cli.json: 未选择 opencode，且未检测到 OpenCode（跳过）'
   }
   foreach ($s in @(Get-RecommendedSkills)) {
     $st = Get-PlanRecState $s
@@ -754,8 +768,8 @@ function Show-DeployPlan {
 function Show-DeploySummary {
   Write-Host '== 完成 =='
   Write-Host "- skill 链接: 已处理 $(@($skills).Count) 个 -> $($targets.Count) 个目录（$($Harness -join ',')）"
-  if (-not (Test-OpenCodeSelected)) {
-    Write-Host '- cli.json: 未选择 opencode（跳过）'
+  if (-not (Test-OpenCodeCliRelevant)) {
+    Write-Host '- cli.json: 未选择 opencode，且未检测到 OpenCode（跳过）'
   } elseif ($SkipRecommendedCli) {
     Write-Host '- cli.json: 已跳过（-SkipRecommendedCli）'
   } else {
@@ -794,11 +808,14 @@ if ($Plan) {
 }
 
 if (-not $Unlink -and -not $VerifyOnly) {
-  # 推荐 cli.json: 缺失或与真源不一致时, 交互终端下询问是否应用;
-  # 非交互环境默认跳过 (用 -ApplyRecommendedCli 显式应用)。
-  if (-not (Test-OpenCodeSelected)) {
-    Write-Host "已跳过推荐 cli.json（本次 -Harness $($Harness -join ',') 未选择 opencode）。"
+  # 推荐 cli.json: 选中 opencode 或检测到 OpenCode 且缺失/与真源不一致时,
+  # 交互终端下询问是否应用; 非交互环境默认跳过 (用 -ApplyRecommendedCli 显式应用)。
+  if (-not (Test-OpenCodeCliRelevant)) {
+    Write-Host '已跳过推荐 cli.json（未选择 opencode，且未检测到 OpenCode）。'
   } else {
+    if (-not (Test-OpenCodeSelected)) {
+      Write-Host '检测到 OpenCode（本次未选择 opencode 的 skill 链接），检查推荐 cli.json。'
+    }
     $repoCli = Join-Path (Join-Path (Join-Path $RepoRoot 'config') 'opencode') 'cli.json'
     if (Test-Path -LiteralPath $repoCli -PathType Leaf) {
       $dstDir = Join-Path $env:USERPROFILE '.config\opencode'

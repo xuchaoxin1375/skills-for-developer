@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # 将本仓库 skills/ 下的每个 skill 通过 symlink 链接到选中的 agent harness skills 目录。
-# 默认 agents；用 --harness 选择，all 为六套目录。Linux/macOS 用；Windows 用 scripts/link-skills.ps1。
+# 默认 agents；用 --harness 选择，all 表示本机检测到的全部 harness。Linux/macOS 用；Windows 用 scripts/link-skills.ps1。
 #
 # 唯一真源: <repo>/skills/<name>/（内含 SKILL.md）。
 # Harness 侧只放 symlink，不存实体：
@@ -13,8 +13,11 @@
 #   - WorkBuddy: ${WORKBUDDY_CONFIG_DIR:-$HOME/.workbuddy-ai}/skills（国际版 .workbuddy-ai，
 #     国内版 .workbuddy；只扫自身配置目录，不读 ~/.agents）
 #
-# 默认只处理 Agents 通用目录；用 --harness 选择一个或多个 harness，或用
-# --harness all 恢复六套目录全量链接。未选择的目录不会创建、修正或清理链接。
+# 默认只处理 Agents 通用目录；用 --harness 选择一个或多个 harness。
+# --harness all 只处理本机检测到的 harness：命令可用，或配置目录里有 skills 以外的条目
+# （已存在但只有 skills 的配置目录不视为已安装）；未检测到的跳过并提示。
+# 需要强制六套目录时显式列出 harness 名单，或 --harness all --include-uninstalled。
+# 未选择的目录不会创建、修正或清理链接。
 #
 # 幂等，可反复执行。只管理仓库中存在的 skill 名，并顺手清理指向本仓库
 # 但目标已不存在的悬空链接（重命名/删除 skill 的残留）；
@@ -23,7 +26,8 @@
 # 用法：
 #   scripts/link-skills.sh --harness agents    # 默认：只链接到 ~/.agents/skills
 #   scripts/link-skills.sh --harness opencode,codex
-#   scripts/link-skills.sh --harness all       # 六套目录全量链接
+#   scripts/link-skills.sh --harness all       # 本机检测到的全部 harness
+#   scripts/link-skills.sh --harness all --include-uninstalled  # 强制六套目录
 #   scripts/link-skills.sh --plan              # 只打印部署计划，不修改
 #   scripts/link-skills.sh --verify-only       # 只检查选中的 harness，不修改
 #   scripts/link-skills.sh --unlink            # 移除选中 harness 中本仓库创建的链接与命令
@@ -36,6 +40,8 @@
 #   scripts/link-skills.sh --skip-third-party-skills   # 跳过第三方 skill 安装与校验
 #   scripts/link-skills.sh --sync-third-party-skills   # 同步第三方 skill（安装缺失并更新版本）
 #
+# 推荐 cli.json：选中 opencode 或本机检测到 OpenCode 时，交互终端下询问是否应用；
+# 目标缺失默认应用，已有差异默认保留（覆盖前备份）；非交互环境跳过并提示显式开关。
 # 推荐 skill（config/recommended-skills.txt，需外部依赖或命令安装的复杂 skill，
 # 当前为 htmlmini）：只对未就绪项询问，依赖与命令合并确认；
 # 非交互默认跳过依赖，命令仍装到 ~/.local/bin。
@@ -43,6 +49,10 @@
 # 实体放 $THIRD_PARTY_SKILLS_HOME/<name>（默认 ~/.local/share/skills-for-developer/third-party），
 # 各已登记的 harness 目录都用链接指向它。
 set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck source=scripts/harness-common.sh
+source "$SCRIPT_DIR/harness-common.sh"
 
 # 让本次校验能看到脚本安装到 ~/.local/bin 的命令（当前进程未必继承更新后的 PATH）
 export PATH="$HOME/.local/bin:$PATH"
@@ -65,39 +75,17 @@ SKIP_REC_SKILLS=0
 APPLY_TP=0
 SKIP_TP=0
 SYNC_TP=0
+INCLUDE_UNINSTALLED=0
 QUIET=0
 
 # -Quiet 只隐藏逐项成功/进度行，警告、失败和最终汇总照常输出。
 say() { [[ $QUIET -eq 1 ]] || echo "$@"; }
 
-harness_dir() {
-  case "$1" in
-  opencode) printf '%s\n' "$HOME/.config/opencode/skills" ;;
-  codex) printf '%s\n' "$HOME/.codex/skills" ;;
-  claude) printf '%s\n' "$HOME/.claude/skills" ;;
-  agents) printf '%s\n' "${DSH_AGENTS_HOME:-$HOME/.agents}/skills" ;;
-  dsh) printf '%s\n' "${DSH_HOME:-$HOME/.dsh}/skills" ;;
-  workbuddy) printf '%s\n' "$(workbuddy_home)/skills" ;;
-  *) return 1 ;;
-  esac
-}
-
-workbuddy_home() {
-  # WorkBuddy 只扫描自身配置目录下的 skills；国际版 .workbuddy-ai、国内版 .workbuddy。
-  if [[ -n "${WORKBUDDY_CONFIG_DIR:-}" ]]; then
-    printf '%s\n' "$WORKBUDDY_CONFIG_DIR"
-  elif [[ -d "$HOME/.workbuddy-ai" ]]; then
-    printf '%s\n' "$HOME/.workbuddy-ai"
-  elif [[ -d "$HOME/.workbuddy" ]]; then
-    printf '%s\n' "$HOME/.workbuddy"
-  else
-    printf '%s\n' "$HOME/.workbuddy-ai"
-  fi
-}
-
 parse_harnesses() {
   # 解析 --harness 列表：默认 agents；all 只能单独使用；未知名称快速失败。
-  local spec="$1" item h dup
+  # all 默认只展开为已检测到的 harness；--include-uninstalled 才展开六套目录。
+  local spec="$1" item h dup detected skipped
+  local -a all_harnesses=(opencode codex claude agents dsh workbuddy)
   local -a requested=() selected=()
   spec="$(printf '%s' "$spec" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
   [[ -n "$spec" ]] || spec="agents"
@@ -121,7 +109,23 @@ parse_harnesses() {
     exit 2
   fi
   if [[ $has_all -eq 1 ]]; then
-    selected=(opencode codex claude agents dsh workbuddy)
+    if [[ $INCLUDE_UNINSTALLED -eq 1 ]]; then
+      selected=("${all_harnesses[@]}")
+    else
+      detected="$(detected_harnesses)"
+      if [[ -z "$detected" ]]; then
+        echo "未检测到已安装的 harness；请显式指定 --harness <名单>（如 --harness opencode），或加 --include-uninstalled 处理全部六套目录。" >&2
+        exit 1
+      fi
+      IFS=',' read -ra selected <<<"$detected"
+      skipped=()
+      for h in "${all_harnesses[@]}"; do
+        [[ ",$detected," == *",$h,"* ]] || skipped+=("$h")
+      done
+      if [[ ${#skipped[@]} -gt 0 ]]; then
+        echo "未检测到 harness，已跳过: $(IFS=,; echo "${skipped[*]}")（强制全量用 --include-uninstalled 或显式名单）"
+      fi
+    fi
   else
     for item in "${requested[@]}"; do
       [[ -z "$item" ]] && continue
@@ -192,6 +196,10 @@ while [[ $# -gt 0 ]]; do
     SYNC_TP=1
     shift
     ;;
+  --include-uninstalled)
+    INCLUDE_UNINSTALLED=1
+    shift
+    ;;
   --include)
     INCLUDE="${2:-}"
     shift 2
@@ -209,7 +217,7 @@ while [[ $# -gt 0 ]]; do
     shift
     ;;
   -h | --help)
-    sed -n '2,36p' "$0"
+    sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'
     exit 0
     ;;
   *)
@@ -340,6 +348,10 @@ if [[ $PLAN -eq 0 ]]; then
     tag="${TARGET_HARNESSES[$idx]}"
     say "== ${target}（${tag}） =="
     if [[ ! -d "$target" ]]; then
+      if [[ $UNLINK -eq 1 ]]; then
+        say "  目录不存在，跳过（Unlink 不创建）: $target"
+        continue
+      fi
       if [[ $VERIFY_ONLY -eq 1 ]]; then
         echo "  缺失目录（VerifyOnly，不创建）: $target" >&2
         failures=$((failures + 1))
@@ -732,12 +744,16 @@ verify_recommended_skills() {
 }
 
 apply_recommended_cli() {
-  # 推荐 cli.json：缺失或与真源不一致时，交互终端下询问是否应用；
+  # 推荐 cli.json：选中 opencode 或检测到 OpenCode 时，缺失或与真源不一致才处理。
+  # 交互终端下询问（缺失默认应用 [Y/n]，已有差异默认保留 [y/N] 且覆盖前备份）；
   # 非交互环境默认跳过（用 --apply-recommended-cli 显式应用）。
   [[ $UNLINK -eq 1 || $VERIFY_ONLY -eq 1 ]] && return 0
-  if ! opencode_selected; then
-    echo "已跳过推荐 cli.json（本次 --harness ${HARNESS_LABEL} 未选择 opencode）。"
+  if ! opencode_selected && ! harness_present opencode; then
+    echo "已跳过推荐 cli.json（未选择 opencode，且未检测到 OpenCode）。"
     return 0
+  fi
+  if ! opencode_selected; then
+    echo "检测到 OpenCode（本次未选择 opencode 的 skill 链接），检查推荐 cli.json。"
   fi
   local repo_cli="$REPO_ROOT/config/opencode/cli.json"
   [[ -f "$repo_cli" ]] || return 0
@@ -867,9 +883,9 @@ print_deploy_plan() {
   local create replace ok missing_dirs state skill need_deps need_cmd name repo ref
   IFS='|' read -r create replace ok missing_dirs <<<"$(plan_link_counts)"
   echo "== 部署计划（只预览，不修改）=="
-  echo "  harness: ${HARNESS_LABEL}（默认 agents；全量用 --harness all）"
+  echo "  harness: ${HARNESS_LABEL}（all 只含已检测项；--include-uninstalled 强制六套）"
   echo "  链接: ${#SKILLS[@]} 个 skill -> ${#TARGETS[@]} 个目录；新建 ${create}，修正/替换 ${replace}，已就绪 ${ok}；缺目录 ${missing_dirs}"
-  if opencode_selected; then
+  if opencode_selected || harness_present opencode; then
     case "$(plan_cli_state)" in
     same) echo "  cli.json: 已是最新（跳过）" ;;
     missing) echo "  cli.json: 目标不存在（交互默认应用，--apply-recommended-cli 可直接应用）" ;;
@@ -877,7 +893,7 @@ print_deploy_plan() {
     absent) echo "  cli.json: 仓库没有推荐文件（跳过）" ;;
     esac
   else
-    echo "  cli.json: 未选择 opencode（跳过）"
+    echo "  cli.json: 未选择 opencode，且未检测到 OpenCode（跳过）"
   fi
   while IFS='|' read -r skill need_deps need_cmd; do
     state=""
@@ -903,8 +919,8 @@ print_deploy_summary() {
   local skill need_deps need_cmd name state
   echo "== 完成 =="
   echo "- skill 链接: 已处理 ${#SKILLS[@]} 个 -> ${#TARGETS[@]} 个目录（${HARNESS_LABEL}）"
-  if ! opencode_selected; then
-    echo "- cli.json: 未选择 opencode（跳过）"
+  if ! opencode_selected && ! harness_present opencode; then
+    echo "- cli.json: 未选择 opencode，且未检测到 OpenCode（跳过）"
   elif [[ $SKIP_RECOMMENDED -eq 1 ]]; then
     echo "- cli.json: 已跳过（--skip-recommended-cli）"
   else

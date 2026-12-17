@@ -92,7 +92,9 @@ skills-for-developer/
 4. **本机分发**：Windows 跑 `scripts\link-skills.ps1 -Harness opencode`（可先 `-VerifyOnly` 预检，
    可用 `-Include <name>` 只处理新 skill）；Linux 跑 `./scripts/link-skills.sh --harness opencode`。
    两者默认只处理 `agents` 目录，不显式选 harness 时 OpenCode 侧不会出现链接；要覆盖多套用
-   `-Harness opencode,codex` 或 `all`。
+   `-Harness opencode,codex`；`all` 只处理本机检测到的 harness（未检测项跳过），强制六套用
+   `-Harness all -IncludeUninstalled` 或显式名单。`deploy` 不传 harness 时交互检测并询问目标，
+   非交互环境要求显式指定。
    如 skill 需外部依赖或提供 CLI 命令：将其加入 `config/recommended-skills.txt`
    （仅限本仓库自定义 skill；第三方走 `config/third-party-skills.txt`），
    并在链接脚本的命令登记分支补入口（sh 的 `skill_command_name` /
@@ -233,24 +235,23 @@ harness 侧出现**实体目录**（非链接）即视为漂移：链接脚本�
 
 1. **比对**：逐字段比较本机与真源（JSON 展平后分新增 / 缺失 / 值不同三类），不只看文件是否相同。
 2. **取舍**：环境相关或临时调试项留在本机；可跨机的偏好合入真源。偏好条目写判断原则与思维方式；具体操作、检查项、命令和领域流程放对应 skill，只保留选择、覆盖或指针，不复制清单。
-3. **写入**：`cli.json` 让真源与本机字节一致（链接脚本按文件 hash 判断“已是最新”，不一致时下次部署会提示覆盖）；`global-AGENTS.md` 允许本机自定义副本，但新增的通用条目要两边一致；本机差异只写末尾「个性化规则补充」，与通用条目冲突时按该节说明处理（本机环境差异就地覆盖并注明覆盖对象，通用条目过时先询问再改真源）。修改被 harness 加载的 `AGENTS.md` 会触发指令重载，定稿后一次写入，避免先加后改。
+3. **写入**：`cli.json` 让真源与本机字节一致（链接脚本按文件 hash 判断“已是最新”，不一致时下次部署检测到或选中 OpenCode 会提示覆盖）；`global-AGENTS.md` 允许本机自定义副本，但新增的通用条目要两边一致；本机差异只写末尾「个性化规则补充」，与通用条目冲突时按该节说明处理（本机环境差异就地覆盖并注明覆盖对象，通用条目过时先询问再改真源）。修改被 harness 加载的 `AGENTS.md` 会触发指令重载，定稿后一次写入，避免先加后改。
 4. **校验**：`python3 scripts/check-skills.py --no-harness`，以及
    `scripts\link-skills.ps1 -VerifyOnly`（Linux `./scripts/link-skills.sh --verify-only`）。`-VerifyOnly` 不判失败，只按方向报告 OpenCode 副本的全局 AGENTS 漂移；ZCode 链接缺失或不可用只提示：
    - **真源独有行 > 0**：本机副本缺内容，通常是旧版缩略或改写过通用条目，按真源对齐；改写过的条目保留本机判断时，写明覆盖对象。
    - **仅本机独有行**：属允许的本机定制；确认通用条目两边一致即可，可跨机的条目回写真源。
 5. **报告**：列出采纳与保留项及依据；提交与同步按当前有效的全局或仓库授权。
 
-反向分发（真源 → 本机）由链接脚本承担：`-ApplyRecommendedCli`（Linux `--apply-recommended-cli`）
-应用推荐配置，覆盖前备份为同目录 `cli.json.bak-<时间戳>`；`-SkipRecommendedCli` 跳过，
-非交互环境默认跳过。`-VerifyOnly` 只提示 `config/global-AGENTS.md` 漂移并给出差异方向，不检查 `cli.json`。
+反向分发（真源 → 本机）由链接脚本承担：选中 `opencode` 或检测到 OpenCode 时，交互终端询问是否应用推荐 `cli.json`（缺失默认应用，已有差异默认保留）；`-ApplyRecommendedCli`（Linux `--apply-recommended-cli`）直接应用，覆盖前备份为同目录 `cli.json.bak-<时间戳>`；`-SkipRecommendedCli` 跳过，非交互环境默认跳过。`-VerifyOnly` 只提示 `config/global-AGENTS.md` 漂移并给出差异方向，不检查 `cli.json`。
 
 ZCode 全局 `AGENTS.md` 不保存副本：`~/.zcode` 存在时，部署脚本尝试把它 symlink 到 `~/.config/opencode/AGENTS.md`；本机不允许创建符号链接（常见于 Windows）时跳过 ZCode 全局规则同步，不落回副本，也不计失败。ZCode 后续若支持公共 `AGENTS.md`，改为直接共享并移除专用链接。
 
 ## 验证协议
 
 1. Windows：`scripts\link-skills.ps1 -Harness all -VerifyOnly` 通过；
-   Linux：`./scripts/link-skills.sh --harness all --verify-only` 通过。不传 harness 时只查 `agents`，
-   其他 harness 不算已核验。
+   Linux：`./scripts/link-skills.sh --harness all --verify-only` 通过。不传 harness 时只查 `agents`；
+   `all` 只检查本机检测到的 harness，未检测项不算已核验；要核验六套加 `-IncludeUninstalled` /
+   `--include-uninstalled`。
 2. 仓库侧：`python scripts/check-skills.py --no-harness --strict` 与 `python scripts/check-links.py` 通过。
 3. 新 skill 在 harness 中可见/可加载（出现在可用 skill 列表即算通过；dsh 差异见 `references/dsh-skills.md`）。
 4. 抽查正文：描述的触发条件在对应请求下能命中加载，含 skill 变更/查变更触发；命中后按[命中后可用性复核](references/usability-review.md)检查可执行性与人类可读性。

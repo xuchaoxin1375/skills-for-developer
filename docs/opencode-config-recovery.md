@@ -67,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Harness opencode -A
 powershell -ExecutionPolicy Bypass -File scripts\link-plugins.ps1 -VerifyOnly
 ```
 
-`-Harness opencode` 与 `-ApplyRecommendedCli` 是恢复的关键：默认 `-Harness agents` 只链 Agents 通用目录，会跳过插件、全局 `AGENTS.md` 与 `cli.json`；只跑默认部署或带 `-SkipRecommendedCli` 时，`cli.json` 不会被改写。`apply_recommended_cli` 会先把现有 live 文件备份为同目录 `cli.json.bak-<时间戳>`。
+`-Harness opencode` 与 `-ApplyRecommendedCli` 是恢复的关键：只链 Agents 通用目录时插件与全局 `AGENTS.md` 会跳过；`cli.json` 在检测到或选中 OpenCode 的交互终端会询问，非交互环境默认跳过，因此恢复时显式带 `-ApplyRecommendedCli`（带 `-SkipRecommendedCli` 则明确跳过）。`apply_recommended_cli` 会先把现有 live 文件备份为同目录 `cli.json.bak-<时间戳>`。
 
 命令中的 `-SkipRecommendedSkills` / `-SkipThirdPartySkills` 只恢复核心配置与普通 skill；随后跑 `link-skills -VerifyOnly` 若报告推荐命令或第三方链接缺失，属于本次跳过项，不是配置恢复失败。需要时再单独补推荐或第三方 skill。
 

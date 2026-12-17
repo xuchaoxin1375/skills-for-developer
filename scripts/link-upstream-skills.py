@@ -130,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
             "Examples: python scripts/link-upstream-skills.py --verify-only; "
             "python scripts/link-upstream-skills.py --include grill-me; "
             "python scripts/link-upstream-skills.py --harness all; "
+            "python scripts/link-upstream-skills.py --harness all --include-uninstalled; "
             "python scripts/link-upstream-skills.py --replace; "
             "python scripts/link-upstream-skills.py --unlink --include grill-me. "
             "Missing clones are optional; version/source drift fails. --replace backs up entities, "
@@ -142,7 +143,12 @@ def main(argv: list[str] | None = None) -> int:
         "--harness",
         default=None,
         help="Target harnesses: opencode/codex/claude/agents/dsh/workbuddy/all; "
-        "default agents, unlink defaults to all",
+        "default agents, unlink defaults to all; all means detected harnesses only",
+    )
+    parser.add_argument(
+        "--include-uninstalled",
+        action="store_true",
+        help="With --harness all, include all six harness directories even if not detected",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify-only", action="store_true", help="Read-only source/version/link verification")
@@ -154,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         harness = args.harness
         if harness is None:
             harness = "all" if args.unlink else "agents"
-        helpers.set_harness_selection(harness)
+        helpers.set_harness_selection(harness, include_uninstalled=args.include_uninstalled)
         include = {name.strip() for value in args.include for name in value.split(",") if name.strip()}
         targets = helpers.harness_targets()
         selected = sources(args.repo_root.resolve(), include, targets)

@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File scripts\link-skills.ps1 -Harness workbu
 ./scripts/link-skills.sh --harness workbuddy --verify-only
 ```
 
-- `-Harness all` / `--harness all` 现覆盖六套目录（含 WorkBuddy）。
+- `-Harness all` / `--harness all` 只处理本机检测到的 harness（含检测到的 WorkBuddy）；强制六套用显式名单或 `--harness all --include-uninstalled`。
 - 第三方 skill 沿用同一 harness 名单：`python -X utf8 scripts/third-party-skills.py install --harness workbuddy`。
 - 结构校验：`python -X utf8 scripts/check-skills.py --harness workbuddy`。
 - 只链不改：WorkBuddy 的 `skills/` 下除链接外还有自身的迁移标记文件（`.disable_to_model_invocation_migration.json` 等），链接脚本不动它们。

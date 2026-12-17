@@ -6,7 +6,10 @@
 .DESCRIPTION
   串联 git submodule 检查、link-skills.ps1、link-plugins.ps1 与全局 AGENTS.md 同步，避免分开执行时漏步。
   未初始化的子模块默认自动拉取，失败只警告，不阻塞其他 skill。
-  默认只链 Agents 通用目录；未选择 opencode 时自动跳过插件与 cli.json。
+  不传 -Harness 时：交互终端下检测本机已安装 harness 并询问目标；非交互环境列出检测结果后退出，
+  要求显式指定 -Harness，不擅自创建未检测到的 harness 目录。
+  -Harness all 只处理检测到的 harness；强制六套用显式名单或配合 -IncludeUninstalled。
+  未选择 opencode 时自动跳过插件与全局规则同步；检测到或选中 OpenCode 时仍会询问推荐 cli.json。
   全局规则在选中 opencode 时同步到 ~/.config/opencode/AGENTS.md，在选中 workbuddy 时同步到
   <WorkBuddy 配置目录>/CODEBUDDY.md（WorkBuddy 的用户级指令文件不是 AGENTS.md）；
   两者都是缺失才复制，内容不一致只警告。ZCode 仅在 ~/.zcode 存在时尝试
@@ -18,8 +21,14 @@
 
 .PARAMETER Harness
   目标 harness 列表，逗号分隔: opencode/codex/claude/agents/dsh/workbuddy/all。
-  默认 agents，只链 Agents 通用目录；未选择 opencode 时自动跳过插件与 cli.json，
-  未选择 opencode/workbuddy 时跳过全局规则同步。
+  省略时交互检测并询问；非交互环境必须显式指定。
+  all 只处理本机检测到的 harness，未检测到的跳过并提示；
+  强制六套目录用显式名单或配合 -IncludeUninstalled。
+  未选择 opencode 时自动跳过插件与全局规则同步，未选择 opencode/workbuddy 时跳过全局规则同步。
+
+.PARAMETER IncludeUninstalled
+  与 -Harness all 配合时包含全部六套目录（包括本机未检测到的 harness）；
+  未检测到的目录会按选中目标创建/校验。
 
 .PARAMETER Plan
   只预览，不修改任何文件。
@@ -61,15 +70,18 @@
   powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Harness all
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -ApplyRecommendedCli -ApplyRecommendedSkills -SkipThirdPartySkills
+  powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Harness all -IncludeUninstalled
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -VerifyOnly
+  powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Harness opencode -ApplyRecommendedCli -ApplyRecommendedSkills -SkipThirdPartySkills
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Harness opencode -VerifyOnly
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
   [string]$RepoRoot = '',
-  [string]$Harness = 'agents',
+  [string]$Harness = '',
   [switch]$Plan,
   [switch]$VerifyOnly,
   [switch]$Quiet,
@@ -83,10 +95,12 @@ param(
   [switch]$SkipRecommendedSkills,
   [switch]$ApplyThirdPartySkills,
   [switch]$SkipThirdPartySkills,
-  [switch]$SyncThirdPartySkills
+  [switch]$SyncThirdPartySkills,
+  [switch]$IncludeUninstalled
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'harness-common.ps1')
 
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
   $base = $PSScriptRoot
@@ -120,19 +134,13 @@ function Invoke-Phase([string]$Name, [scriptblock]$Action) {
 }
 
 function Test-OpenCodePresent {
-  # 只看命令或已有配置文件，不把链接脚本刚创建的 skills\ 目录当成 OpenCode 已安装。
-  if (Get-Command opencode -ErrorAction SilentlyContinue) { return $true }
-  $dir = Join-Path $env:USERPROFILE '.config\opencode'
-  foreach ($name in @('AGENTS.md', 'opencode.json', 'auth.json', 'cli.json')) {
-    if (Test-Path -LiteralPath (Join-Path $dir $name) -PathType Leaf) { return $true }
-  }
-  return $false
+  # 命令可用或配置目录里有 skills 以外的条目；只有 skills 目录不算已安装。
+  return (Test-HarnessPresent 'opencode')
 }
 
 function Test-HarnessSelected([string]$Name) {
-  # 本次 -Harness 是否包含指定 harness；all 覆盖全部。
-  $items = @($Harness -split ',' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
-  if ($items -contains 'all') { return $true }
+  # 本次已解析的 -Harness 列表是否包含指定 harness。
+  $items = @($Harness -split '[,\s]+' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
   return $items -contains $Name
 }
 
@@ -313,15 +321,6 @@ function Sync-GlobalAgents {
   Sync-ZCodeAgentsLink $opencodeAgents
 }
 
-function Resolve-WorkbuddyHome {
-  if (-not [string]::IsNullOrWhiteSpace($env:WORKBUDDY_CONFIG_DIR)) { return $env:WORKBUDDY_CONFIG_DIR }
-  $intl = Join-Path $env:USERPROFILE '.workbuddy-ai'
-  $domestic = Join-Path $env:USERPROFILE '.workbuddy'
-  if (Test-Path -LiteralPath $intl -PathType Container) { return $intl }
-  if (Test-Path -LiteralPath $domestic -PathType Container) { return $domestic }
-  return $intl
-}
-
 function Sync-WorkbuddyAgents {
   # WorkBuddy 的用户级指令文件是 <配置目录>/CODEBUDDY.md，不是 AGENTS.md：
   # agent runtime 以 MEMORY_FILENAME（默认 CODEBUDDY.md）注入 userMemory。
@@ -331,7 +330,7 @@ function Sync-WorkbuddyAgents {
     $script:Failures++
     return
   }
-  $wbHome = Resolve-WorkbuddyHome
+  $wbHome = Get-WorkbuddyHome
   $target = Join-Path $wbHome 'CODEBUDDY.md'
   $wbPresent = Test-Path -LiteralPath $wbHome -PathType Container
   if (Test-Path -LiteralPath $target -PathType Leaf) {
@@ -372,6 +371,82 @@ function Invoke-DepCheck {
   if (-not $?) { Write-Warning '依赖套餐检查有缺失项（推荐项，不阻断部署）' }
 }
 
+function Resolve-HarnessSelection {
+  # 未传 -Harness 时交互检测并询问；显式 -Harness 跳过询问。
+  # -Harness all 只展开为已检测 harness，-IncludeUninstalled 才强制六套。
+  $valid = @(Get-HarnessNames)
+  $explicit = -not [string]::IsNullOrWhiteSpace($Harness)
+  $detected = @(Get-DetectedHarnesses)
+  $raw = if ($explicit) { $Harness.Trim().ToLowerInvariant() } else { '' }
+  if (-not $explicit) {
+    if (-not ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected)) {
+      $found = if ($detected.Count -gt 0) { $detected -join ',' } else { '无' }
+      [Console]::Error.WriteLine('未指定 -Harness，且当前为非交互环境。')
+      [Console]::Error.WriteLine("已检测到 harness: $found")
+      [Console]::Error.WriteLine('请显式指定目标，例如: scripts\deploy.ps1 -Harness opencode 或 -Harness all（all 只处理已检测项；-IncludeUninstalled 才包含未检测项）。')
+      exit 2
+    }
+    Write-Host '== 选择部署目标 harness =='
+    foreach ($h in $valid) {
+      $mark = if (Test-HarnessPresent $h) { '已检测' } else { '未检测' }
+      Write-Host ("  {0,-10} {1}" -f $h, $mark)
+    }
+    if ($detected.Count -gt 0) {
+      Write-Host "已检测到: $($detected -join ',')"
+      $raw = Read-Host '要部署到哪些 harness？直接回车=已检测项，none=取消，all=已检测项，也可输入逗号分隔名单强制指定'
+    } else {
+      Write-Host "未检测到已安装的 harness（可选: $($valid -join ',')）。"
+      $raw = Read-Host '请输入逗号分隔的 harness 名单（none=取消）'
+    }
+    $raw = if ($null -eq $raw) { '' } else { $raw.Trim().ToLowerInvariant() }
+    if ([string]::IsNullOrWhiteSpace($raw)) {
+      if ($detected.Count -eq 0) {
+        [Console]::Error.WriteLine('未选择 harness，已取消部署。')
+        exit 2
+      }
+      $raw = $detected -join ','
+    }
+    if ($raw -in @('none', 'n', 'q', 'quit', 'cancel')) {
+      Write-Host '已取消部署。'
+      exit 0
+    }
+  }
+  if ([string]::IsNullOrWhiteSpace($raw)) {
+    [Console]::Error.WriteLine('未指定 harness（-Harness 不能为空）。')
+    exit 2
+  }
+  $items = @($raw -split '[,\s]+' | Where-Object { $_ })
+  $unknown = @($items | Where-Object { $valid -notcontains $_ -and $_ -ne 'all' })
+  if ($unknown.Count -gt 0) {
+    [Console]::Error.WriteLine("未知 harness: $($unknown -join ', ')（可选: opencode, codex, claude, agents, dsh, workbuddy, all）")
+    exit 2
+  }
+  if ($items -contains 'all') {
+    if ($items.Count -gt 1) {
+      [Console]::Error.WriteLine('-Harness all 不能与其他 harness 组合')
+      exit 2
+    }
+    if ($IncludeUninstalled) {
+      $selected = $valid
+    } else {
+      if ($detected.Count -eq 0) {
+        [Console]::Error.WriteLine('未检测到已安装的 harness；请显式指定 -Harness <名单>（如 -Harness opencode），或加 -IncludeUninstalled 处理全部六套目录。')
+        exit 1
+      }
+      $selected = $detected
+      $skipped = @($valid | Where-Object { $detected -notcontains $_ })
+      if ($skipped.Count -gt 0) {
+        Write-Host "未检测到 harness，已跳过: $($skipped -join ',')（强制全量用 -IncludeUninstalled 或显式名单）"
+      }
+    }
+  } else {
+    $selected = @($items | Select-Object -Unique)
+  }
+  $script:Harness = @($selected | Select-Object -Unique) -join ','
+}
+
+Resolve-HarnessSelection
+
 # 0. git submodule（未初始化时自动拉取；失败只警告）
 if (-not $SkipSubmodules) {
   Invoke-Phase '子模块' { Sync-Submodules }
@@ -390,6 +465,7 @@ Invoke-Phase 'skill 链接' {
   if ($ApplyThirdPartySkills) { $skillArgs['ApplyThirdPartySkills'] = $true }
   if ($SkipThirdPartySkills) { $skillArgs['SkipThirdPartySkills'] = $true }
   if ($SyncThirdPartySkills) { $skillArgs['SyncThirdPartySkills'] = $true }
+  if ($IncludeUninstalled) { $skillArgs['IncludeUninstalled'] = $true }
   & (Join-Path $RepoRoot 'scripts\link-skills.ps1') @skillArgs
   if (-not $?) { $script:Failures++ }
 }

@@ -3,7 +3,8 @@
 
 实体不入本仓库：首次安装放到第三方共享根目录
 （$THIRD_PARTY_SKILLS_HOME 或 ~/.local/share/skills-for-developer/third-party），
-链接只建到 --harness 选中的目录（默认 agents；all 为六套），避免同一 skill 多份副本。
+链接只建到 --harness 选中的目录（默认 agents；all 只选本机检测到的 harness，
+配合 --include-uninstalled 才为六套），避免同一 skill 多份副本。
 
 日常命令：
   python -X utf8 scripts/third-party-skills.py list
@@ -30,6 +31,11 @@ import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+from harness_detect import HARNESS_NAMES, detect_installed_harnesses
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = REPO_ROOT / "config" / "third-party-skills.txt"
@@ -125,10 +131,13 @@ def third_party_home() -> Path:
 HARNESS_SPEC = "agents"
 
 
-def set_harness_selection(spec: str | None) -> None:
-    """设置本次要处理的 harness；默认 agents，all 表示六套目录。"""
+def set_harness_selection(spec: str | None, include_uninstalled: bool = False) -> None:
+    """设置本次要处理的 harness；默认 agents，all 只包含检测到的 harness。
+
+    include_uninstalled=True 时 all 展开为六套目录。
+    """
     global HARNESS_SPEC
-    valid = ["opencode", "codex", "claude", "agents", "dsh", "workbuddy"]
+    valid = list(HARNESS_NAMES)
     items = [item.strip().lower() for item in (spec or "agents").split(",") if item.strip()]
     if not items:
         items = ["agents"]
@@ -139,7 +148,22 @@ def set_harness_selection(spec: str | None) -> None:
         )
     if "all" in items and len(items) > 1:
         raise RegistryError("harness all 不能与其他 harness 组合")
-    HARNESS_SPEC = "all" if "all" in items else ",".join(dict.fromkeys(items))
+    if "all" in items:
+        if include_uninstalled:
+            selected = valid
+        else:
+            selected = detect_installed_harnesses()
+            if not selected:
+                raise RegistryError(
+                    "未检测到已安装的 harness；请显式指定 --harness <名单>"
+                    "（如 --harness opencode），或加 --include-uninstalled 处理全部六套目录"
+                )
+            skipped = [name for name in valid if name not in selected]
+            if skipped:
+                warn(f"未检测到 harness，已跳过: {', '.join(skipped)}")
+        HARNESS_SPEC = ",".join(selected)
+    else:
+        HARNESS_SPEC = ",".join(dict.fromkeys(items))
 
 
 def harness_targets() -> list[tuple[str, Path]]:
@@ -696,7 +720,12 @@ def add_common(sub, *, require_selection: bool = False) -> None:
         "--harness",
         default=None,
         help="目标 harness，逗号分隔: opencode/codex/claude/agents/dsh/workbuddy/all；"
-        "默认 agents，uninstall 默认 all",
+        "默认 agents，uninstall 默认 all；all 只处理本机检测到的 harness",
+    )
+    sub.add_argument(
+        "--include-uninstalled",
+        action="store_true",
+        help="与 --harness all 配合时包含全部六套目录（包括本机未检测到的 harness）",
     )
     if require_selection:
         sub.add_argument("--all", action="store_true", help="卸载名单内全部（需显式指定）")
@@ -734,7 +763,7 @@ def main(argv: list[str] | None = None) -> int:
         harness = args.harness
         if harness is None:
             harness = "all" if args.command == "uninstall" else "agents"
-        set_harness_selection(harness)
+        set_harness_selection(harness, include_uninstalled=args.include_uninstalled)
         entries = parse_registry()
         names = split_names(args.name)
         if names:

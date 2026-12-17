@@ -184,9 +184,11 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 
 ## Harness 映射（Win / Linux 路径同构，只是家目录写法不同）
 
-默认只部署到 **Agents 通用** 目录（`~/.agents/skills`），它是 Agent Skills 开放目录约定，Codex、OpenCode、Pi、Gemini 等多类工具可读。用 `--harness` / `-Harness` 选择一个或多个 harness，`all` 表示六套目录全量；未选择的目录不会创建、修正或清理。未选择 `opencode` 时，`deploy` 自动跳过 OpenCode 插件、全局 `AGENTS.md` 与 `cli.json`。
+`deploy` 不传 `--harness` / `-Harness` 时：交互终端下检测本机已安装 harness（命令可用，或配置目录里有 `skills` 以外的条目；仅含 `skills` 的目录不算），列出已检测/未检测项并询问部署目标；非交互环境列出检测结果后退出，要求显式指定，不擅自创建未检测目录。显式传 `--harness` 跳过询问。`--harness all` 只处理本机检测到的 harness，未检测到的跳过并提示；强制六套目录用显式名单（如 `--harness opencode,codex,claude,agents,dsh,workbuddy`）或 `--harness all --include-uninstalled`。未选择的目录不会创建、修正或清理。
 
-WorkBuddy 不读 `~/.agents/skills`，只扫自身配置目录下的 `skills/`，因此要显式 `--harness workbuddy`；版本差异与验收见 [WorkBuddy 适配](docs/workbuddy.md)。
+`link-skills.ps1` / `link-skills.sh` 单独调用时仍默认只处理 **Agents 通用** 目录（`~/.agents/skills`，Agent Skills 开放目录约定，Pi 等标准兼容 harness 共用）；`deploy` 默认入口是检测后询问。未选择 `opencode` 时，`deploy` 自动跳过 OpenCode 插件与全局 `AGENTS.md`；但检测到或选中 OpenCode 时仍会交互询问是否应用仓库基础 `cli.json`。
+
+WorkBuddy 不读 `~/.agents/skills`，只扫自身配置目录下的 `skills/`；检测到其配置目录时交互询问默认包含，未检测到时可显式 `--harness workbuddy`；版本差异与验收见 [WorkBuddy 适配](docs/workbuddy.md)。
 
 | Harness          | Windows skills 目录                                                   | Linux skills 目录                        | 说明                                                             |
 | ---------------- | --------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- |
@@ -209,21 +211,25 @@ WorkBuddy 不读 `~/.agents/skills`，只扫自身配置目录下的 `skills/`�
 Windows（PowerShell）：
 
 ```powershell
-# 一键部署（默认只链 Agents 通用目录；含子模块检查与依赖检查, 末尾打印效率复盘）
+# 一键部署（交互：检测已安装 harness 并询问目标；含子模块检查与依赖检查, 末尾打印效率复盘）
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
+# 非交互环境必须显式指定 harness
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness agents
 # 指定 harness（OpenCode 会同时处理插件、AGENTS.md 与 cli.json）
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness opencode
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness opencode,codex
-# 六套目录全量
+# 本机检测到的全部 harness（强制六套加 -IncludeUninstalled）
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness all
-powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Plan
-powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -VerifyOnly
-powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -SkipSubmodules
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness all -IncludeUninstalled
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness agents -Plan
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness agents -VerifyOnly
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1 -Harness agents -SkipSubmodules
 
 # 默认只链 Agents 通用目录（幂等）
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1
-# 六套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
+# 本机检测到的全部 harness（加 -IncludeUninstalled 强制六套；首次迁移 / 新增 skill / 换机器后恢复）
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness all
+powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness all -IncludeUninstalled
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness opencode,codex
 
 # 只预览部署计划, 不修改
@@ -257,16 +263,19 @@ powershell -ExecutionPolicy Bypass -File scripts/link-plugins.ps1 -Unlink
 Linux：
 
 ```bash
-# 一键部署（默认只链 Agents 通用目录；含子模块与依赖检查）
+# 一键部署（交互：检测已安装 harness 并询问目标；含子模块与依赖检查）
 ./scripts/deploy.sh
+# 非交互环境必须显式指定 harness
+./scripts/deploy.sh --harness agents
 # 指定 harness（OpenCode 会同时处理插件、AGENTS.md 与 cli.json）
 ./scripts/deploy.sh --harness opencode
 ./scripts/deploy.sh --harness opencode,codex
-# 六套目录全量
+# 本机检测到的全部 harness（强制六套加 --include-uninstalled）
 ./scripts/deploy.sh --harness all
-./scripts/deploy.sh --plan
-./scripts/deploy.sh --verify-only
-./scripts/deploy.sh --skip-submodules
+./scripts/deploy.sh --harness all --include-uninstalled
+./scripts/deploy.sh --harness agents --plan
+./scripts/deploy.sh --harness agents --verify-only
+./scripts/deploy.sh --harness agents --skip-submodules
 
 # 先把仓库同步过去（以 remote 为准，两边推拉即可；路径不必与 Windows 一致）
 # codex-model-config 是 submodule；zip/打包分发不含其内容，需要时用 --recurse-submodules
@@ -278,8 +287,9 @@ git submodule update --init --depth 1
 
 # 默认只链 Agents 通用目录（幂等）
 ./scripts/link-skills.sh
-# 六套目录全量（首次迁移 / 新增 skill / 换机器后恢复）
+# 本机检测到的全部 harness（加 --include-uninstalled 强制六套；首次迁移 / 新增 skill / 换机器后恢复）
 ./scripts/link-skills.sh --harness all
+./scripts/link-skills.sh --harness all --include-uninstalled
 ./scripts/link-skills.sh --harness opencode,codex
 
 # 只预览部署计划，不修改
@@ -319,7 +329,7 @@ git submodule update --init --depth 1
 
 - 部署时交互询问，**默认 No**（第三方上游代码，安装前可先看名单与仓库）；非交互环境默认跳过。
   显式安装用 `-ApplyThirdPartySkills` / `--apply-third-party-skills`；链接跟随本次选中的 harness，
-  单独运行 Python 工具时用 `--harness agents|opencode|codex|claude|dsh|all`（默认 `agents`，`uninstall` 默认 `all`）。
+  单独运行 Python 工具时用 `--harness agents|opencode|codex|claude|dsh|workbuddy|all`（默认 `agents`，`uninstall` 默认 `all`；`all` 只处理本机检测到的 harness，加 `--include-uninstalled` 才为六套）。
 - 实体只放一份：第三方共享根目录 `$THIRD_PARTY_SKILLS_HOME/<name>`
   （默认 `~/.local/share/skills-for-developer/third-party/<name>`）；选中的 harness 目录用
   Junction/symlink 指向它，避免 Key 与 `runtime.conf` 出现多份副本。
@@ -341,11 +351,11 @@ git submodule update --init --depth 1
 
 ## 部署清单（新机 / 首次 / 代理执行）
 
-部署 = 子模块检查 + 推荐基线依赖 + 选中 harness 的 skill 链接 + （选中 OpenCode 时）插件与全局 AGENTS.md + 两级校验。默认只链 Agents 通用目录；`-Harness` / `--harness` 选 `opencode`、`codex`、`claude`、`agents`、`dsh`、`workbuddy` 或 `all`。按下列顺序一次跑完，避免来回补步；各步细则见对应小节，此处只给顺序与开关。
+部署 = 子模块检查 + 推荐基线依赖 + 选中 harness 的 skill 链接 + （选中 OpenCode 时）插件与全局 AGENTS.md + 两级校验。`deploy` 不传 harness 时在交互终端检测已安装 harness 并询问目标，非交互环境要求显式传 `-Harness` / `--harness`；`link-skills` 单独调用默认只处理 `agents`。`-Harness` / `--harness` 选 `opencode`、`codex`、`claude`、`agents`、`dsh`、`workbuddy` 或 `all`；`all` 只处理本机检测到的 harness，强制六套用显式名单或 `--include-uninstalled`。按下列顺序一次跑完，避免来回补步；各步细则见对应小节，此处只给顺序与开关。
 
-先跑 `--plan` / `-Plan` 可预览链接新建与替换数量、cli.json、推荐 skill 和第三方状态，不修改任何文件。交互模式只对未就绪项提问：cli.json 缺失默认应用、已存在差异默认保留；推荐依赖默认安装；第三方 skill 默认不装。完成后会打印已处理与未处理的摘要。
+先跑 `--plan` / `-Plan` 可预览链接新建与替换数量、cli.json、推荐 skill 和第三方状态，不修改任何文件（不传 harness 时交互终端仍会先询问目标）。交互模式只对未就绪项提问：cli.json 缺失默认应用、已存在差异默认保留；推荐依赖默认安装；第三方 skill 默认不装。完成后会打印已处理与未处理的摘要。
 
-优先用一键脚本 `scripts/deploy.ps1`（Windows）/ `scripts/deploy.sh`（Linux）串起下面各步（子模块检查、skill 链接、插件链接、全局 AGENTS.md、依赖检查），并在末尾打印各阶段耗时与效率复盘；分步命令只在排障或只做单步时使用。一键脚本同样支持 `-Plan` / `--plan`、`-VerifyOnly` / `--verify-only`、`-Quiet` / `--quiet`、`-SkipSubmodules` / `--skip-submodules` 与 `-Harness` / `--harness`。未选择 `opencode` 时插件与 cli.json 自动跳过；未选择 `opencode`/`workbuddy` 时全局规则同步跳过。
+优先用一键脚本 `scripts/deploy.ps1`（Windows）/ `scripts/deploy.sh`（Linux）串起下面各步（子模块检查、skill 链接、插件链接、全局 AGENTS.md、依赖检查），并在末尾打印各阶段耗时与效率复盘；分步命令只在排障或只做单步时使用。一键脚本同样支持 `-Plan` / `--plan`、`-VerifyOnly` / `--verify-only`、`-Quiet` / `--quiet`、`-SkipSubmodules` / `--skip-submodules` 与 `-Harness` / `--harness`。未选择 `opencode` 时插件与全局规则同步跳过（检测到或选中 OpenCode 时仍会询问 cli.json）；未选择 `opencode`/`workbuddy` 时全局规则同步跳过。
 
 `codex-model-config` 是 git submodule：一键脚本默认检测并初始化（失败只警告，不阻塞其他 skill）；zip/部分包不含子模块内容时该 skill 会被跳过。只要 skill 链接、不处理 OpenCode 专属步骤的轻量环境（如 arena 沙箱）可用：
 
@@ -353,7 +363,7 @@ git submodule update --init --depth 1
 ./scripts/deploy.sh --harness agents --skip-dep-check
 ```
 
-只链 OpenCode 或需要恢复 OpenCode 本机配置时，必须显式选择 `opencode`，否则插件、AGENTS.md 与 cli.json 会被跳过：
+只链 OpenCode 或需要恢复 OpenCode 本机配置时，必须显式选择 `opencode`，否则插件与 `AGENTS.md` 会被跳过（若本机已检测到 OpenCode，`cli.json` 仍会单独询问）：
 
 ```bash
 ./scripts/deploy.sh --harness opencode
@@ -362,7 +372,7 @@ git submodule update --init --depth 1
 链接只对支持原生 skill 发现/扫描的 harness 有意义；链接存在、`--verify-only` 通过都不等于当前会话已发现或触发 skill。没有 Skill 工具或列表接口的环境（如部分沙箱）直接按路径读取 `skills/<name>/SKILL.md`，`references/`、`scripts/` 同样按相对路径读取；需要把技能放进工作区时，复制或链接到工作区可读目录，并在任务说明中给出路径。原生发现是否生效以宿主暴露的 skill 列表/调用结果为准，不能从链接推断。
 
 1. **推荐基线依赖（强烈建议）**：按 `minimal` / `standard` / `full` 选套餐（默认 `standard`，含全局 mmdc；PowerShell 7 仅 Windows）；`full` 再补 uv、jq 与 Scrapling（推荐项）。检测到本机 OpenCode 或选中 opencode 时部署脚本改用 `opencode` 套餐，额外检查 `browse`（真实浏览器接管，推荐项）；两者都没有时不检查、也不建议安装。它们覆盖 resource-inventory、htmlmini、mermaid-render-fix、browser-automation、network-access 等，缺了会退化到在线回退、人工路径或能力不全。基础命令行工具 git、ripgrep、fd 与 Playwright、Scrapling、browse 为推荐项（缺失只警告），部署脚本结束时会检测并提示安装命令，不阻断部署。检查命令、browse 安装与配对明细见 [依赖套餐](docs/skill-dependencies.md#部署基线)。
-2. **链接安装（选中 OpenCode 时首跑即定 cli.json）**：命令见「常用操作」，默认只处理 `agents`，需要其他 harness 时加 `--harness`。交互终端只对未就绪项询问；非交互环境（代理执行、CI）没有询问环节，默认跳过，若要应用推荐配置必须在**同一次**执行带开关，否则得二次全量跑：
+2. **链接安装（检测到或选中 OpenCode 时首跑即定 cli.json）**：命令见「常用操作」；`deploy` 不传 harness 时交互选择，`link-skills` 单独调用默认只处理 `agents`。交互终端只对未就绪项询问：检测到或选中 `opencode` 时询问推荐 `cli.json`（缺失默认应用，已有差异默认保留）；非交互环境（代理执行、CI）没有询问环节，默认跳过，若要应用推荐配置必须在**同一次**执行带开关，否则得二次补步：
    ```bash
    ./scripts/link-skills.sh --harness opencode --apply-recommended-cli   # 应用推荐 TUI 配置
    ./scripts/link-skills.sh --harness opencode --skip-recommended-cli    # 保持本机 TUI 配置
@@ -378,7 +388,7 @@ git submodule update --init --depth 1
    非交互用 `--apply-third-party-skills` 安装，或用 `--sync-third-party-skills` 同步名单版本；实体共享，链接只建到选中的 harness。
    插件（`plugins/`）只在选中 `opencode` 时由一键脚本处理；分步执行时跑 `scripts/link-plugins.sh`（Windows `scripts\link-plugins.ps1`），链到 `~/.config/opencode/plugins/`；只对 OpenCode 生效，不进 skills 目录。
 3. **全局规则恢复/合并（选中 OpenCode / WorkBuddy 时）**：见「全局 AGENTS.md 同步与合并」——OpenCode 的 `AGENTS.md`、WorkBuddy 的 `CODEBUDDY.md` 缺才复制，不一致只提示；未检测到 OpenCode（命令不在 PATH 且无现有配置）时只提示，不计失败；ZCode 仅在 `~/.zcode` 存在时尝试 symlink 到 OpenCode 副本，失败跳过（不复制）。`cli.json`、插件链接或 AGENTS.md 被环境重置/误删时，按 [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md) 处理；恢复时必须带 `--harness opencode`，并显式带 `--apply-recommended-cli` / `-ApplyRecommendedCli`。
-4. **结构校验**：`python3 scripts/check-skills.py --harness <选中名单>`，frontmatter、README 索引、红线路径、第三方名单与选中 harness 的安装数全过；默认只查 `agents`，全量用 `--harness all`，只看仓库侧用 `--no-harness`。见「结构校验」。
+4. **结构校验**：`python3 scripts/check-skills.py --harness <选中名单>`，frontmatter、README 索引、红线路径、第三方名单与选中 harness 的安装数全过；默认只查 `agents`，`--harness all` 只查本机检测到的 harness（加 `--include-uninstalled` 才查六套），只看仓库侧用 `--no-harness`。见「结构校验」。
 5. **链接校验**：`./scripts/link-skills.sh --verify-only --harness <选中名单>`（Windows `-VerifyOnly -Harness ...`），须回显「全部链接正常」；该命令只校验选中 harness 的链接与推荐/第三方 skill，不校验全局 AGENTS.md（选中 `opencode` 时由 `deploy.sh --verify-only` / `deploy.ps1 -VerifyOnly` 负责）。插件另跑 `scripts/link-plugins.sh --verify-only`（Windows `scripts\link-plugins.ps1 -VerifyOnly`），仅在选中 `opencode` 时需要。
 6. **服务端计数对照（选中 OpenCode 时）**：`opencode reload` 后拉 `skill.list` 落盘计数，真源须全部在列，片段见「结构校验」末尾。
 
@@ -396,8 +406,9 @@ WSL（Windows 子系统）首次部署除上述步骤外，还要复用 Windows 
 ## 推荐的 OpenCode TUI 设置
 
 真源：`config/opencode/cli.json`（图片预览、侧栏、tabs、主题等本机备份）。
-只有选中 `opencode` 时才会处理；交互终端下若目标缺失或不一致会询问是否应用
-（覆盖前原文件备份为同目录 `cli.json.bak-<时间戳>`）；非交互环境默认跳过：
+选中 `opencode` 或本机检测到 OpenCode 时都会检查；交互终端下若目标缺失或不一致会询问是否应用
+（缺失默认 Yes，已有差异默认 No；覆盖前原文件备份为同目录 `cli.json.bak-<时间戳>`）；
+非交互环境默认跳过并提示显式开关：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness opencode -ApplyRecommendedCli
@@ -421,10 +432,11 @@ powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness openco
 改 skill 后跑一遍零依赖的 `scripts/check-skills.py`（Windows/Linux 通用）：
 
 ```powershell
-# 默认检查 agents；其他 harness 用 --harness，六套全量用 all
+# 默认检查 agents；其他 harness 用 --harness，all 只检查本机检测到的 harness
 python3 scripts/check-skills.py
 python3 scripts/check-skills.py --harness opencode
 python3 scripts/check-skills.py --harness all
+python3 scripts/check-skills.py --harness all --include-uninstalled
 
 # 只查仓库侧（含 CI，不碰 harness）
 python3 scripts/check-skills.py --no-harness

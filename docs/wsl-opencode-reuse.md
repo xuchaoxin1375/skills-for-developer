@@ -2,7 +2,7 @@
 
 WSL 与 Windows 是两套彼此独立的 OpenCode 实例：配置目录、数据目录互不相通，但 Windows 用户目录在 WSL 中可经 `/mnt/c/Users/<用户>` 直接读取。本文让 WSL 一次补齐 Windows 侧完整配置（含模型配置）。skill 分发不走本文，仍由仓库链接脚本负责（见 README「部署清单」）。
 
-顺序：先完成部署清单步骤 1–2（skill 链接、`AGENTS.md`、`cli.json`），再做本文步骤，最后回清单做校验。本文只处理模型相关的三件套，不重复部署清单已对齐项。WSL 侧使用 OpenCode，因此部署时必须显式加 `--harness opencode`（或 `--harness all`）；默认 `agents` 只链 `~/.agents/skills`，不会创建 `~/.config/opencode/skills`、`AGENTS.md` 或 `cli.json`。
+顺序：先完成部署清单步骤 1–2（skill 链接、`AGENTS.md`、`cli.json`），再做本文步骤，最后回清单做校验。本文只处理模型相关的三件套，不重复部署清单已对齐项。WSL 侧使用 OpenCode，因此部署时建议显式加 `--harness opencode`（或交互选择 opencode / `--harness all` 会自动包含检测到的 OpenCode；不传 harness 时交互终端检测并询问，非交互环境必须显式指定）。只部署 `agents` 不会创建 `~/.config/opencode/skills` 与 `AGENTS.md`；检测到或选中 OpenCode 时会询问 `cli.json`（非交互环境用 `--apply-recommended-cli`）。
 
 ### 完整清单：什么算“完整”
 
