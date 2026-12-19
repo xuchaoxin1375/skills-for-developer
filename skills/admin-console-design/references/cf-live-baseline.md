@@ -42,6 +42,24 @@
 - 约 768px：搜索 + Filters 一行，Display options 一行，Import/Export/Add 一行。
 - 约 750px 以下：搜索独占一行；Add record 保留图标 + 文字；Import/Export/Filters 收成图标按钮并保留可访问名称；Display options 在实况中直接消失，这是需要补的缺口，不是可复制行为。
 
+## Filters 面板
+
+2026-12-19 复核（Edge 登录态，DNS records 页，桌面 1710×954；窄屏 390×844 且已有一条生效筛选）。参考图：[筛选面板](../assets/reference-shots/cloudflare-dns-filter-panel.webp)、[已应用筛选徽标与条件 chip](../assets/reference-shots/cloudflare-dns-filter-active.webp)（测试输入为 `www`，不含真实记录）。
+
+| 项 | 实况 |
+|---|---|
+| 入口 | 工具栏 `Filters` 按钮（36px）；打开后 `aria-expanded="true"`，面板锚定在按钮下方、左对齐 |
+| 面板 | 桌面宽 560px，8px 圆角，发丝边与轻阴影；内边距 12px 16px；`role="dialog"`，标题 `Filters` 14px/500，关闭按钮 26×26 |
+| 条件行 | 字段与操作符选择器各 120×36px，值输入 240×36px（`Name` 占位符 `hostname`），移除按钮 26×26；圆角 8px，间距 6px |
+| 字段与操作符 | 字段：Name、Type、Content、Proxy status、Managed by product、Comment；`Name` 的操作符：contains、equals、starts with、ends with；下拉列表宽 120px、选项行高 33px、圆角 4px |
+| 多条件 | `Add filter` 新增一行；两行起标题旁出现 `Match all (AND)` 切换按钮（26px 高，`aria-label` 为 “Filter match mode: all. Click to switch.”） |
+| 底部动作 | 左侧 `Add filter`（12px/500，带加号），右侧 `Press Enter to apply` 提示与 `Apply`（49×26px，圆角 6px）；值输入为空时 Apply 禁用（淡蓝），输入后启用为品牌蓝；在已应用条件下重新打开会多出 `Clear all` |
+| 应用后 | 面板关闭，`Filters` 按钮带蓝色数量徽标（`aria-label="Filters 1 active filters"`）；工具栏下方出现条件 chip（28px 高，圆角 8px，`Name contains www`，含编辑按钮 `Edit ... filter` 与 × 移除按钮）；在已应用条件下重新打开面板显示 `Clear all` |
+
+窄屏（390×844，已有一条生效条件）：面板宽 358px（左右各约 5px 边距），字段行保持单行不换行；字段／操作符各 120px 后，值输入只剩约 38px（只能显示约两个字符），`Add filter`、`Press Enter to apply`、`Clear all`、`Apply` 同挤一行。2026-12-05 记录的“字段行换行”在本次复核未复现；这是当前实况的可用性缺口，目标窄屏应让条件行换行或分两行布局，并保持值输入可读、动作条不拥挤。
+
+未覆盖：其他字段的操作符／占位符切换、`Match all (AND)` 点击后的文案与行为、深色、键盘与读屏、真实触屏、320px 宽度；关闭未应用草稿沿用 2026-12-05 的观察（不自动应用）。截图裁切到工具栏与面板范围，未含真实账号、域名或记录。
+
 ## 表卡、表头与行
 
 | 项 | 实况 |
@@ -185,7 +203,7 @@ DNS 表不是原生 `<table>`，而是 `div` 组合的 ARIA table：容器 `role
 
 - 桌面工具栏：搜索、Filters、Display options、Import、Export、Add record；Filters 打开锚定面板，字段/操作符/值 + Add filter + Apply，关闭不自动应用；表头排序和列宽把手保留。
 - 390：侧栏收为汉堡；搜索独占一行；Add record 保留文字，Import/Export/Filters 为图标按钮并保留可访问名；Display options 在当前实况中不可见，仍是需要补齐的缺口。
-- 390 的 DNS 记录自动变为卡片列表：复选框、类型徽标、代理状态、更多菜单、hostname/content、可展开的 TTL 行；筛选面板仍为锚定浮层，字段行换行；页面无横向溢出。
+- 390 的 DNS 记录自动变为卡片列表：复选框、类型徽标、代理状态、更多菜单、hostname/content、可展开的 TTL 行；筛选面板仍为锚定浮层；页面无横向溢出。2026-12-19 复核时字段行未换行而是挤压值输入，见 [Filters 面板](#filters-面板)。
 - 本次未复核深色、读屏、真实触屏和 Firefox/WebKit。
 
 ## 维护

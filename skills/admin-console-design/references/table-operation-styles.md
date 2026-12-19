@@ -47,11 +47,21 @@
 - 不要把 Excel 表头筛选箭头再叠加到同一列头上；表头只保留排序和列宽把手。
 - 只加少量固定条件或单条件时可用轻量变体，见后文“轻量变体（简化版）”。
 
-实测补充（2026-12-05，Edge 登录态，`dash.cloudflare.com` 的 DNS records 页，桌面 1719×903、窄屏 390×844）：
+![Cloudflare DNS records 筛选面板](../assets/reference-shots/cloudflare-dns-filter-panel.webp)
+
+Cloudflare DNS records 的 Filters 锚定面板：工具栏下方展开，字段／操作符／值一行，底部 Add filter、Enter 提示与 Apply；输入值前 Apply 禁用。
+
+![Cloudflare 已应用筛选的工具栏徽标与条件 chip](../assets/reference-shots/cloudflare-dns-filter-active.webp)
+
+已应用一条筛选后：Filters 按钮显示数量徽标，工具栏下方出现可编辑、可移除的条件 chip（截图中的 `www` 为测试输入，不含真实记录）。
+
+实测补充（2026-12-05 首次取样；2026-12-19 复核筛选面板，Edge 登录态，`dash.cloudflare.com` 的 DNS records 页，桌面 1719×903、1710×954 与 390×844）：
 
 - 桌面工具栏是“搜索 + Filters + Display options + Import/Export + Add record”，Filters 打开锚定面板：字段／操作符／值三列，Add filter、Apply，关闭不自动应用；表头保留排序图标和列宽拖动热区。
+- 2026-12-19 复核：字段面板宽 560px、8px 圆角、36px 高控件；字段下拉有 Name／Type／Content／Proxy status／Managed by product／Comment，Name 的操作符有 contains／equals／starts with／ends with；添加第二行后标题旁出现 `Match all (AND)`；输入值后 Apply 从禁用变为蓝色可用；应用后 Filters 按钮带数量徽标，工具栏下方出现 `Name contains www` 条件 chip，带编辑与 × 移除按钮，重新打开面板显示 Clear all。几何与交互明细见[Cloudflare 实况基线](cf-live-baseline.md#filters-面板)。
 - 390 窄屏：搜索独占一行，Add record 保留文字，Import／Export／Filters 收为图标按钮并保留可访问名；Display options 在当前实况中不可见，这是缺口，不应作为目标规范。
-- 390 的记录自动变为卡片列表：复选框、类型徽标、代理状态、更多菜单、hostname／content、可展开的 TTL 行；筛选面板仍是锚定浮层，字段行在窄宽度换行。页面无横向溢出。
+- 390×844 且已有一条生效筛选时复核：筛选面板仍是 5px 边距的锚定浮层（宽 358px），字段行没有换行——字段／操作符各 120px，值输入被压到约 38px，只能显示约两个字符；底部 Add filter、Enter 提示、Clear all、Apply 挤在一行。不要把这种窄屏压缩当作目标规范，应让条件行换行或分两行布局。
+- 390 的记录自动变为卡片列表：复选框、类型徽标、代理状态、更多菜单、hostname／content、可展开的 TTL 行；页面无横向溢出。
 
 ## NewAPI 形态
 
