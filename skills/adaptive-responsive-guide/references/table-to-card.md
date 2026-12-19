@@ -97,4 +97,4 @@
 - Cloudflare DNS records：2026-12-05 Edge 登录态桌面与 390 实测；深色、读屏、真实触屏未取样。
 - NewAPI channels：2026-12-05 Edge 登录态桌面与 390 实测，同时阅读其开源前端；未复制源码或视觉资产。
 - WPS 在线表格（kdocs）：2026-12-05 Edge 登录态实测分享链接，桌面和 390 均确认保留网格与横向滚动，列头筛选面板在窄屏扩展为接近全宽；未测桌面 Excel 客户端、Excel 网页版、读屏和深色。
-- 本文是响应式形态选型，不替代 `admin-console-design` 的表格视觉几何和筛选形态对照。
+- 本文是响应式形态选型，不替代 `admin-console-design` 的表格视觉几何和筛选形态对照；表格规范入口见[表格设计标准索引](../../admin-console-design/references/table-standards-map.md)。

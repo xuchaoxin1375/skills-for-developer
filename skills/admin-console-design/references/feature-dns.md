@@ -6,7 +6,7 @@
 
 本页 fable 用原生 `<table>`；Cloudflare 实况用 `div` 组合的 ARIA table。本文的视觉与交互规范同样适用于二者，元素选型按[表格的 DOM 与语义选型](tables.md#dom-与语义选型)。
 
-视觉对照可看已归档的 [1440px DNS](builds/shots/fable-dns-1440-2026-10-08.webp) 与 [390px DNS](builds/shots/fable-dns-390-2026-10-08.webp)；编辑、错误和浮层等其他状态仍需实际打开预览。
+视觉对照可看历史归档的 [1440px DNS](builds/shots/fable-dns-1440.webp) 与 [390px DNS](builds/shots/fable-dns-390.webp)；它们属于历史截图，不代表侧栏修复后的当前构建（说明见[构建快照与截图](builds/README.md)）；编辑、错误和浮层等其他状态仍需实际打开预览。
 
 ## 源码定位
 

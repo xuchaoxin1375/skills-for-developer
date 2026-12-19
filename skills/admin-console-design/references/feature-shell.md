@@ -2,7 +2,7 @@
 
 默认对象为 fable 当前归档源码。本页是[功能目录](feature-catalog.md)的外壳部分；实现规则见[外壳与侧栏](shell-sidebar.md)，依赖取用见[模板单元](template-units.md)。下表“已实现”均指源码状态，运行证据另见[工程对照](builds-comparison.md#已执行抽查与已知缺口)。
 
-视觉对照可看已归档的 [Rail](builds/shots/fable-rail-1440-2026-10-08.webp) 与 [peek](builds/shots/fable-peek-1440-2026-10-08.webp)；它们只证明相应视口和状态的外观。
+视觉对照可看已归档的 [peek](builds/shots/fable-peek-1440-2026-10-08.webp)；它只证明相应视口和状态的外观。
 
 ## 源码定位
 

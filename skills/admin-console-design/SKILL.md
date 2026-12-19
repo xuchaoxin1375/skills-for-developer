@@ -38,6 +38,8 @@ description: >
 
 需要知道参考稿具体有哪些设计和交互，或按模板核对遗漏时，查[功能目录](references/feature-catalog.md)，再只读选定区域的细目。目录区分源码已实现、演示/占位和复用需补项；不可将三个来源的能力并集当作任一模板现状。
 
+表格任务先看[表格设计标准索引](references/table-standards-map.md)定位按任务要读的 reference、典型设计的规范落点与跨 skill 分工；动手门禁见下方表格。
+
 | 处理的区域 | 必读 | 复用素材 |
 |---|---|---|
 | 外壳、顶栏、折叠/悬停/抽屉 | [外壳与侧栏](references/shell-sidebar.md) | fable `src/components/shell/`；完整状态模型看 sonnet `src/dashboard/Sidebar.tsx` |

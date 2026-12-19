@@ -12,21 +12,18 @@
 
 ## 截图状态
 
-`shots/`原九张WebP为 **历史截图，原拍摄日期未记录**；没有把它们写成当前版本已验证证据。尤其sonnet-add/legacy的展示舞台不是新dock状态，旧fable Rail图也不能代表侧栏修复后的版本。未变的gpt产物也不意味着旧图覆盖所有状态。
+`shots/` 中未带日期的为 **历史截图，原拍摄日期未记录**；没有把它们写成当前版本已验证证据。带 `2026-10-08` 的为对应修复后的实拍，但仍只代表该视口与状态。
 
 | 文件组 | 用途 |
 |---|---|
-| `fable-dns-1440/390`、`fable-dns-edit-1440`、`fable-dns-rail-1440` | DNS布局、编辑、Rail历史状态 |
+| `fable-dns-1440`、`fable-dns-390`、`fable-dns-edit-1440` | DNS 布局与编辑历史状态 |
 | `fable-form-create-1440` | 长表单分组与辅助大纲 |
-| `gpt-dns-1440` | DNS预览；导入原子性无法从图证明 |
-| `sonnet-dns-1440`、`sonnet-add-1440`、`sonnet-legacy-1440` | 表格/表单/对照历史状态 |
-| `sonnet-stage-2026-10-08.webp` | 新Stage默认dock收起状态，2026-10-08实拍 |
-| `fable-dns-1440-2026-10-08.webp`、`fable-dns-390-2026-10-08.webp` | 外部侧栏修复及后续OpenCode修复最终构建的DNS页面 |
-| `fable-rail-1440-2026-10-08.webp`、`fable-peek-1440-2026-10-08.webp` | 修复后Rail与peek对照；主图标x保持不变，回焦/目标身份另见对照表 |
+| `sonnet-dns-1440` | 表格历史状态 |
+| `fable-peek-1440-2026-10-08.webp` | 修复后 peek 状态对照；主图标 x 保持不变，回焦/目标身份另见对照表 |
 
-本轮1440/390和舞台截图及浏览器日志在真源仓库的本地`.workspaces/admin-console-design-workspace/2026-10-08-review/`，属于评估证据，不随skill分发。上表新Stage截图随快照归档。
+相关浏览器日志与其它评估证据在真源仓库的本地 `.workspaces/admin-console-design-workspace/2026-10-08-review/`，不随 skill 分发；当前随快照分发的 2026-10-08 实拍仅保留 `fable-peek-1440-2026-10-08.webp`。
 
-fable修复证据在本地`.workspaces/admin-console-design-workspace/2026-10-08-fable-refresh/`；最终版本在`after-opencode/`，包括构建哈希、7项侧栏检查、4条路径、八视口记录与对应PNG。初轮结果只代表各自版本，不混作最终证据；上表带日期的四张fable WebP来自最终版本，随快照分发。
+fable 修复证据在本地 `.workspaces/admin-console-design-workspace/2026-10-08-fable-refresh/`；最终版本在 `after-opencode/`，包括构建哈希、7项侧栏检查、4条路径、八视口记录与对应 PNG。初轮结果只代表各自版本，不混作最终证据；其中 `fable-peek-1440-2026-10-08.webp` 来自最终版本，随快照分发。
 
 ## 打开相关页面
 
