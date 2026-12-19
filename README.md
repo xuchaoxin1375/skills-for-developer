@@ -37,7 +37,7 @@ git remote -v
 | 明确要求测试驱动实现 | 上游 `tdd` | 不因引用而安装整套上游流程 |
 | 需要测试覆盖、真实集成与回归 | [web-app-testing](skills/web-app-testing/SKILL.md) | 不另建验收等级或重复计划 |
 | 难 bug 或性能回归需要定位 | 上游 `diagnosing-bugs` | 不凭猜测直接改实现 |
-| 评审提交差异 | 上游 `code-review` | 未提交/暂存范围按本地快照约定另核；评审不等于验收 |
+| 评审改动差异 | 上游 `code-review` | 默认覆盖合并基准到工作区并列出未跟踪文件；暂存/未暂存区分与未跟踪内容按本地快照约定另核；评审不等于验收 |
 | 判断是否真的做完、证据是否足够 | [ai-verified-delivery](skills/ai-verified-delivery/SKILL.md) | 首次使用与继承约束也要有 AC 和真实走查；不重跑版本与范围匹配的评审/测试 |
 
 跨模块工程约束和长期运行用 `swe-gov`，仓库配置用 `repo-gov`，项目配套文档用 `project-docs`，通用技术文档用 `general-doc-writing`；前端、网络与环境问题仍按下方领域索引选取。详细职责只在 [共用边界表](skills/web-app-testing/references/skill-boundaries.md)维护。
@@ -325,7 +325,7 @@ git submodule update --init --depth 1
 
 `skills/` 只存本仓库自定义的真源；第三方 skill 不复制进来，统一登记在
 `config/third-party-skills.txt`。每条记录为
-`name | repo | kind | ref | preserve | description`，当前登记 `anysearch` v3.1.1。
+`name | repo | kind | ref | preserve | description`，当前登记 `anysearch` v4.0.0。
 
 - 部署时交互询问，**默认 No**（第三方上游代码，安装前可先看名单与仓库）；非交互环境默认跳过。
   显式安装用 `-ApplyThirdPartySkills` / `--apply-third-party-skills`；链接跟随本次选中的 harness，

@@ -12,11 +12,13 @@
 
 | 代号 | 入口 | 负责的功能 |
 |---|---|---|
-| D1 | [DnsRecordsPage](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordsPage.tsx) | 页面、数据管线、列配置、选择、编辑容器、保存删除、导入导出 |
+| D1 | [DnsRecordsPage](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordsPage.tsx) | 页面、数据管线、列配置、选择、编辑容器、保存删除、导入导出；持有筛选 `draft`／`applied` 状态并接线 D6／D7 |
 | D2 | [DnsRecordForm](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordForm.tsx) | 字段布局、类型联动、校验、提交、dirty |
 | D3 | [records](../assets/sources/fable5.1-high/src/data/records.ts) | 记录类型、初始数据、名称规范化、TTL 文案、字段校验 |
 | D4 | [table](../assets/sources/fable5.1-high/src/components/ui/table.tsx) | 列宽状态、拖拽、键盘和持久化 |
-| D5 | [primitives](../assets/sources/fable5.1-high/src/components/ui/primitives.tsx) / [overlays](../assets/sources/fable5.1-high/src/components/ui/overlays.tsx) | Field、输入控件、Dialog/Popover/Toast |
+| D5 | [primitives](../assets/sources/fable5.1-high/src/components/ui/primitives.tsx) / [overlays](../assets/sources/fable5.1-high/src/components/ui/overlays.tsx) | Field、输入控件、Dialog/Popover/Toast；Popover 打开时优先聚焦表单控件、Esc 回焦触发按钮 |
+| D6 | [filterModel](../assets/sources/fable5.1-high/src/components/filter/filterModel.ts) | 筛选字段 schema、文本／枚举操作符、归一化、匹配与条件摘要（纯 TS） |
+| D7 | [FiltersPanel](../assets/sources/fable5.1-high/src/components/filter/FiltersPanel.tsx) | 受控筛选面板与生效 chips：字段联动、匹配方式、行数上限、清除与焦点定位 |
 
 ## 页面层次与查找
 
@@ -26,8 +28,8 @@
 | Recommendations | 可折叠卡片，状态概括在标题右侧 | 展开查看 All set / No recommendations 示例 | 静态内容，没有推荐规则引擎，D1 |
 | 工具栏 | 搜索优先，Filters/Display/Import/Export/Add 分组；宽屏左右排列，窄屏堆叠/换行 | 各入口打开对应面板或执行；新建打开时主 Add 禁用 | 控件收纳也是模板，不能只复制列表，D1 |
 | 文本搜索 | 前置放大镜、清除按钮；与条件 chips 区分 | name/type/content/comment 忽略大小写；150ms debounce；路由 `q` 初始化；清除后回输入焦点 | 不检索 proxy/TTL；不同于另外两稿 deferred value，D1 |
-| 多条件筛选 | Popover 每行字段/操作符/值；新增/删除行，底部 Apply；生效条件显示 chips | name/type/content/comment；contains/equals/startsWith；有效行以 AND 组合；草稿关闭不应用；Enter 可提交 | 空值忽略、全空禁用 Apply、最后一行不可删；chip 移除只改 applied，草稿可能仍保留旧条件，D1 |
-| 清除筛选 | 搜索清除、chip 单删、Filters 内 Clear、空态 Clear search & filters | Filters 内 Clear 重置 draft/applied；空态清搜索和 applied | 空态动作/chip 移除未同步草稿；重开面板需核对，不能把两套状态混为一个，D1 |
+| 多条件筛选 | Popover 每行字段／操作符／值；文本字段支持 contains／equals／startsWith／endsWith，枚举字段 Type、Proxy status 固定 equals 并用下拉显式选值；字段切换重置不允许的操作符与旧值；最多 5 行；草稿两行起显示 `Match all (AND)`／`Match any (OR)` 切换；底部 Apply／Enter 应用 | 草稿／应用分离；关闭、Esc、点外不应用草稿；应用后关闭并回焦触发按钮；生效条件以 chips 展示匹配方式与摘要，chips 可点击编辑并聚焦对应行或单独移除；无效条件不提交 | 空值行忽略、无有效条件禁用 Apply、达到上限禁用 Add filter 并说明、只剩一行时移除禁用；面板内 Clear all 立即清空草稿与生效条件并保持打开；不含 URL／API 同步与服务端分页，D1/D6/D7 |
+| 清除筛选 | 搜索清除、chip 单删、chips Clear all、面板 Clear all、空态 Clear search & filters | 所有清除统一更新生效状态、数量徽标、匹配方式与结果；面板 Clear all 同步重置草稿并把焦点移回第一行字段；空态同时清搜索与生效条件 | 清除后重新打开面板从生效条件重建草稿，不保留已关闭草稿；chips 与面板共用同一清空动作，D1/D6/D7 |
 | 空结果 | 空态与查找工具保留 | 搜索/筛选变更后重新得到记录 | 区分无记录和无匹配，并验证目标空态动作；本地列表无真实加载/网络错误态，D1 |
 
 ## 桌面列表、卡片与列控制

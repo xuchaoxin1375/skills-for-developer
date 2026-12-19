@@ -29,7 +29,7 @@
 
 ## 查找形态选型
 
-表格级搜索、筛选和排序有三类常见主形态及其轻量变体，先选一种主形态，再补必要的列显隐或窄屏等价入口。完整对照、反模式和验收用例见[表格操作风格](table-operation-styles.md)（含 Cloudflare 与 Excel 轻量版及 yacd 类列头筛选样例）。实现层选型（自研／headless 表格引擎／完整数据网格）见[表格组件复用与选型](table-component-selection.md)；查找形态与实现层分开决定。
+表格级搜索、筛选和排序有三类常见主形态及其轻量变体，先选一种主形态，再补必要的列显隐或窄屏等价入口。完整对照、反模式和验收用例见[表格操作风格](table-operation-styles.md)（含 Cloudflare 与 Excel 轻量版及 yacd 类列头筛选样例）。各形态的用户上手成本、实现难点、参考代码现状与 Agent 默认顺序见同一文件的“用户上手、实现成本与 Agent 推荐”；完整 Cloudflare 字段／操作符／值筛选器的标准设计与实现见[Cloudflare 筛选器标准](cloudflare-filter.md)。实现层选型（自研／headless 表格引擎／完整数据网格）见[表格组件复用与选型](table-component-selection.md)；查找形态与实现层分开决定。
 
 | 形态 | 主入口 | 适合 |
 | --- | --- | --- |

@@ -1,10 +1,10 @@
 # 可复用源码素材
 
-本目录是三参考工程的源码快照，2026-10-08归档；另附一份 2026-11-23 的 Vue 3 同栈候选移植。用于复制和适配完整交互单元，解决只有压缩产物无法整块复用的问题。原始源码/文档可能有演示限制或缺陷；行为取舍以[三工程对照](../../references/builds-comparison.md)与领域reference为准。
+本目录是三参考工程的源码快照，2026-10-08归档；另附一份 2026-11-23 的 Vue 3 同栈候选移植。fable 的筛选器于 2026-12-19 抽取为标准可复用组件并重建构建快照。用于复制和适配完整交互单元，解决只有压缩产物无法整块复用的问题。原始源码/文档可能有演示限制或缺陷；行为取舍以[三工程对照](../../references/builds-comparison.md)与领域reference为准。
 
 | 目录 | 内容 | 常用入口 |
 |---|---|---|
-| `fable5.1-high/` | src、docs、根配置、依赖锁文件，含2026-10-08外部侧栏修复与后续OpenCode焦点/节点/点击修复 | `src/components/shell/`、`src/pages/dns/`、`src/index.css` |
+| `fable5.1-high/` | src、docs、根配置、依赖锁文件，含2026-10-08外部侧栏修复与后续OpenCode焦点/节点/点击修复；2026-12-19抽取标准筛选器组件（`src/components/filter/`）并更新文档 | `src/components/shell/`、`src/components/filter/`、`src/pages/dns/`、`src/index.css` |
 | `sonnet5.5xhigh/` | src、docs、根配置、依赖锁文件，含用户新Stage | `src/ui/columns.tsx`、`src/dashboard/data.tsx`、`src/showcase/Stage.tsx` |
 | `gpt6astra-max/` | src、public、tests、根配置、依赖锁文件 | `src/components/DnsConsole.tsx`、`public/docs/`、`tests/acceptance.spec.ts` |
 | `vue3-cloudflare-shell/` | Vue 3 + TypeScript 外壳候选移植：App、SidebarNav、Icon、宿主导出样式与验证记录；只复刻布局与交互 | `App.vue`、`components/SidebarNav.vue`、`style.css`、`verification.json` |
@@ -19,4 +19,4 @@
 
 [manifest.json](manifest.json)记录来源标识、文件SHA-256、归档日期和对应产物SHA-256；文本校验先把CRLF归一为LF，避免跨平台Git换行转换造成假漂移。原文件内部措辞保持原样作为审查对象，不是skill新增的强制规则。
 
-新增增强示例（非归档快照，可运行）位于 `../examples/`，不写入本目录、不登记到归档 manifest；当前列顺序示例见 `../examples/column-order/README.md`。
+新增增强示例（非归档快照，可运行）位于 `../examples/`，不写入本目录、不登记到归档 manifest；当前列顺序示例见 `../examples/column-order/README.md`。Cloudflare 字段／操作符／值筛选器的标准见 `../../references/cloudflare-filter.md`，实现参考三份归档源码中的 DNS 列表页。

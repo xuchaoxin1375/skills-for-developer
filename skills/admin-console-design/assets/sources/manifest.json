@@ -15,10 +15,10 @@
         "docs/02-tokens.md": "2c5baae85fff4bc8d13a7d1380747e9230d70d834cc5f8d57fcc4b4e153900ad",
         "docs/03-shell-and-sidebar.md": "cfce0942cef26ce615adc63f0e0384d2de535c1881d2e717bbcdd052ea8c651d",
         "docs/04-forms.md": "e35ce54d53a2153d531ce23fb03e0115a1d9ce7cc08b02eaf29087e5a17acb98",
-        "docs/05-tables-and-lists.md": "99d8fdc93a9bf7e08128e2cb656c3476ac66e362a6241167c86b89a769fa430d",
+        "docs/05-tables-and-lists.md": "03c1a5ed6d0b78f3a46b8922d949a32f730245b6fb9fee0afd4916a7f769ffc6",
         "docs/06-responsive.md": "106761c9a338c5c7374c66f30b32a749a85dedb535ba789890e4d873f62f7d2a",
         "docs/07-accessibility.md": "183fb480f79260d5f71ec98456a77eca35a6a6914d44b6bc949e0c00be277469",
-        "docs/08-deployment.md": "7f0b86cf1e2d607eb97dfdcbc81efba7b85e2570eed5b4bec42c9e7a5b447721",
+        "docs/08-deployment.md": "0dc9fc0f04fdc14f6fdfb7846cd73b96029fdafed3e158a7dc0d17f3147f5240",
         "docs/README.md": "4d19f9b9e391d32e8304f9624bb8270238db2c0bcc0137ffb40c0e370cf1561e",
         "src/App.tsx": "fc11668b6b809fb253d21a62ae6375fcc0d21f4b0c20396f4a56fadda24ded57",
         "src/index.css": "7df5258e8018f2b637afaa2eb7d74374e87a5ebbc2e469c8935431f536d85874",
@@ -35,7 +35,7 @@
         "src/pages/SettingsPage.tsx": "6b2235a961a22b5c933a5c4e69a65df8a4e9921fae693e04e6c42657e3d5c90f",
         "src/utils/cn.ts": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
         "src/pages/dns/DnsRecordForm.tsx": "e8504901aa4335b180e98b2275a16d6025ac0bb43356ba358d7225d7e462e271",
-        "src/pages/dns/DnsRecordsPage.tsx": "a19b3837dba24d66c39da69de57233e61cf0218849d94eca4d4c7999b1f1c7cd",
+        "src/pages/dns/DnsRecordsPage.tsx": "b31061ab3aac6008a0c8f209011659ac6335401909e878ff179158eb7a13177b",
         "src/pages/forms/FormPatternsPage.tsx": "fd5a5997a8b0fd8eb44da3ce09c3687838ae359cd3fbe6b63888a05d90c7f1a5",
         "src/components/shell/AppShell.tsx": "f6e9a05bb0b5902110cfc0b3fcaf2ca7ea178aa77d4d1597d0db08d7dba79d7e",
         "src/components/shell/CommandPalette.tsx": "622b29e911d6216f3de23bb0dd0fcf1009f9ba3c842d5fd52a7eeb4d1081c976",
@@ -43,19 +43,30 @@
         "src/components/shell/Sidebar.tsx": "1082e8c41e4adc3f60338f67dd9fd5aff37ada68c29b85a8949cbe6b6d65e983",
         "src/components/shell/TopBar.tsx": "77d418e212e5588fd374884889acf437266be2303f6500cbd574ad69cb3e5aa0",
         "src/components/ui/layout.tsx": "9b9442d072fed34f7587d633c831b31b3b1d69a6fc2aec7cb181a103e86c6d0c",
-        "src/components/ui/overlays.tsx": "f282c94963760569b24b4d9ca13a887599b45b3ef2342ee7c9e5e0687b1de341",
+        "src/components/ui/overlays.tsx": "66f3497e15d6a741145e5cd334538e4ae9344064134a41eec0396d14f7b09416",
         "src/components/ui/primitives.tsx": "2deb628787f0e31d3b3020fc3aff40a6581d2ec77eef344af51e8fd4a5c5feeb",
-        "src/components/ui/table.tsx": "77bcc8226cc4e212b92d6b9eb72f00b47aea188bf106e01f6cea0119eef2e394"
+        "src/components/ui/table.tsx": "77bcc8226cc4e212b92d6b9eb72f00b47aea188bf106e01f6cea0119eef2e394",
+        "src/components/filter/filterModel.ts": "5c2501624558eaa4a5b65ef4b78469406655216952b89a31f8523936f0fcdb23",
+        "src/components/filter/FiltersPanel.tsx": "97435ef8e577d3b9549fe81697f476c02c8e82e11a08432bba431daae64fa25a"
       },
-      "source_bytes": 355718,
+      "source_bytes": 372315,
       "build_path": "references/builds/fable5.1-high/index.html",
-      "build_sha256": "8df0619c8f3d9c2a0a365e6c29449d7fbc91ebb8f4c32bb1257c318079f61850",
-      "build_provenance": "rebuilt after external sidebar corrections and opencode/muse-spark-1.3-contributor-free repair; independently checked on 2026-10-08",
+      "build_sha256": "e95a7423c0f6b94a676684a495a96acde4ee0e287dbf9fc852deab59627e4cc5",
+      "build_provenance": "rebuilt after external sidebar corrections and opencode/muse-spark-1.3-contributor-free repair; independently checked on 2026-10-08. 2026-12-19 extracted reusable filter component/model and rebuilt.",
       "refreshed_on": "2026-10-08",
       "refresh_scope": [
         "docs/03-shell-and-sidebar.md",
         "src/components/shell/ShellContext.tsx",
         "src/components/shell/Sidebar.tsx"
+      ],
+      "updated_on": "2026-12-19",
+      "update_scope": [
+        "docs/05-tables-and-lists.md",
+        "docs/08-deployment.md",
+        "src/components/filter/filterModel.ts",
+        "src/components/filter/FiltersPanel.tsx",
+        "src/components/ui/overlays.tsx",
+        "src/pages/dns/DnsRecordsPage.tsx"
       ]
     },
     "gpt6astra-max": {

@@ -680,11 +680,15 @@ def conda_info(timeout: float) -> dict[str, Any]:
     return info
 
 
-GIT_PATTERN = r"^(http|https)\.(proxy|sslverify)$|^url\..*\.insteadof$"
+GIT_PATTERN = (
+    r"^(http|https)\.(proxy|sslverify)$"
+    r"|^(http|https)\..+\.(proxy|sslverify)$"
+    r"|^url\..*\.insteadof$"
+)
 
 
 def parse_git_config_output(text: str, scope: str) -> list[dict[str, str]]:
-    """解析 git --show-origin --get-regexp 的输出。"""
+    """解析 git config --show-origin --get-regexp 的输出。"""
     entries: list[dict[str, str]] = []
     for line in text.splitlines():
         if "\t" not in line:
@@ -705,34 +709,49 @@ def parse_git_config_output(text: str, scope: str) -> list[dict[str, str]]:
     return entries
 
 
+def is_git_proxy_key(key: str) -> bool:
+    """匹配通用 http.proxy / https.proxy 与 URL 级 http.<url>.proxy。"""
+    lowered = key.lower()
+    return lowered in ("http.proxy", "https.proxy") or (
+        lowered.startswith(("http.", "https.")) and lowered.endswith(".proxy")
+    )
+
+
 def git_info(project_roots: Sequence[Path], timeout: float) -> dict[str, Any]:
     """Git 的 URL 改写与代理配置；私有凭据不输出。"""
     if shutil.which("git") is None:
         return {"available": False, "reason": "PATH 上无 git"}
     entries: list[dict[str, str]] = []
-    scopes = (("system", ["--system"]), ("global", ["--global"]))
-    for scope, prefix in scopes:
+    seen: set[tuple[str, str, str]] = set()
+
+    def collect(stdout: str, scope: str) -> None:
+        for item in parse_git_config_output(stdout, scope):
+            marker = (item["origin"], item["key"], item["value"])
+            if marker in seen:
+                continue
+            seen.add(marker)
+            entries.append(item)
+
+    for scope, prefix in (("system", ["--system"]), ("global", ["--global"])):
         code, stdout, _stderr = run_command(
-            ["git", *prefix, "--show-origin", "--get-regexp", GIT_PATTERN],
+            ["git", "config", *prefix, "--show-origin", "--get-regexp", GIT_PATTERN],
             timeout,
         )
         if code == 0:
-            entries.extend(parse_git_config_output(stdout, scope))
-    local_entries: list[dict[str, str]] = []
-    for root in project_roots:
-        if not (root / ".git").exists():
-            continue
+            collect(stdout, scope)
+    roots = [root for root in project_roots if (root / ".git").exists()]
+    if not project_roots and (Path.cwd() / ".git").exists():
+        roots = [Path.cwd()]
+    for root in roots:
         code, stdout, _stderr = run_command(
-            ["git", "-C", str(root), "--local", "--show-origin", "--get-regexp", GIT_PATTERN],
+            ["git", "-C", str(root), "config", "--show-origin", "--get-regexp", GIT_PATTERN],
             timeout,
         )
         if code == 0:
-            local_entries.extend(parse_git_config_output(stdout, "local"))
-    entries.extend(local_entries)
+            # 在仓库内查询有效配置，才能带出 includeIf 条件包含与仓库本地项。
+            collect(stdout, "effective")
     instead_of = [item for item in entries if item["key"].lower().endswith(".insteadof")]
-    proxies = [
-        item for item in entries if item["key"].lower() in ("http.proxy", "https.proxy")
-    ]
+    proxies = [item for item in entries if is_git_proxy_key(item["key"])]
     ssl_verify = [item for item in entries if item["key"].lower().endswith(".sslverify")]
     return {
         "available": True,

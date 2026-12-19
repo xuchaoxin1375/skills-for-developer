@@ -13,7 +13,7 @@
 | `grilling` | 方法 | 按设计树逐轮澄清方案与取舍 |
 | `domain-modeling` | 方法 | 澄清业务概念、维护术语表与必要 ADR |
 | `codebase-design` | 方法 | 深模块、接口与测试边界的设计语言 |
-| `code-review` | 方法 | 对固定起点到 HEAD 的提交差异做规范/规格分轴评审 |
+| `code-review` | 方法 | 对固定起点到工作区的差异（含未跟踪文件清单）做规范/规格分轴评审 |
 | `diagnosing-bugs` | 方法 | 用反馈回路、最小化和可证伪假设定位难 bug |
 | `tdd` | 方法 | 红—绿—重构的小步测试驱动开发 |
 | `scrapling-official` | 方法 | 构建期编写 Scrapling 采集代码：请求、浏览器、解析、Spider 与 CLI |
@@ -65,7 +65,7 @@ python -X utf8 scripts/link-upstream-skills.py --verify-only
 - 上游访谈与领域建模方法不在本地复制。已有规格与术语先复用；只讨论不默认改代码，写入范围依用户请求确定。
 - 工程约束与可选 ADR 结构由 `swe-gov` 维护；文档规划由 `project-docs` 维护。上游简短 ADR 模板不是缺陷，不强制替换为本地完整模板。
 - 测试覆盖、替身与真实集成的证明范围由 `web-app-testing` 维护；不能因接口测试新增就未经覆盖核对删除旧用例。
-- 上游 `code-review` 的提交范围不覆盖全部工作区，本地调用方按 [差异快照](../skills/ai-verified-delivery/references/diff-scope.md)补齐并明确未执行部分；最终交付证据仍归 `ai-verified-delivery`。
+- 上游 `code-review` 用 `git diff --merge-base <fixed-point>` 加未跟踪文件清单评审，覆盖到工作区的已跟踪改动但不区分暂存/未暂存；需要暂存快照或未跟踪内容时，本地调用方按 [差异快照](../skills/ai-verified-delivery/references/diff-scope.md)补齐并明确未执行部分；最终交付证据仍归 `ai-verified-delivery`。
 - 上游委派、工具、安装和写入要求仍受有效权限与费用授权约束；缺条件时说明偏离或暂停，不修改上游来假装执行了完整流程。
 
 ### 迁移验证范围
