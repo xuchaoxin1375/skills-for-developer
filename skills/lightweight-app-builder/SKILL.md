@@ -202,7 +202,7 @@ flowchart TD
 - **换行统一 LF**：根 `.gitattributes` 写 `* text=auto eol=lf`；需要直接执行的 `.sh`/`.py` 才加 shebang 并保留可执行位（Windows 的 git 处理见[脚本与自动化](references/scripts-automation.md)）；仅通过解释器调用的脚本不加 shebang；`.bat`/`.cmd` 必须 CRLF（cmd.exe 解析），`.ps1` 不强制 CRLF。
 - **编码 UTF-8 无 BOM**，读写显式声明；Windows 启动设 `PYTHONUTF8=1` 或重配 stdout。
 - **配置放系统标准目录**（`%APPDATA%` / `~/Library/Application Support` / `~/.config`），用 `platformdirs`/`dirs` 类库，不写安装目录。
-- **日志分两级**：默认简洁，`--verbose` 才详细，落标准目录；输出颜色/进度前判 TTY 与 `NO_COLOR`。
+- **日志三级、默认可见进度**：默认显示计划、阶段/逐项进展、错误与汇总，不静默；`--verbose` 才展开详细原始输出，`--quiet` 仅错误与最终汇总；落标准目录。长任务的进度字段、状态落盘与对账恢复按 [scripting-best-practices](../scripting-best-practices/references/progress-and-logs.md)。输出颜色/进度前判 TTY 与 `NO_COLOR`。
 - **退出码语义化**：0 成功、1 一般错误、2 用法错误；结果走 stdout，日志报错走 stderr。
 - **不要静默失败**：禁空 `except`；错误带码（`E_...` 集中一处），用户看到人话 + 下一步动作。
 - **界面状态同源、文案说人话**：按钮能不能点、显示成功还是失败，一律由核心状态算出来，不许界面自己猜；同一动作全文案用同一个词，按钮写动词 + 对象。详见 `references/engineering-standards.md` 的“界面状态与文案纪律”。
