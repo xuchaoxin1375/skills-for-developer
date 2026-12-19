@@ -4,6 +4,18 @@
 
 `opencode.json` 的 providers、`service.json` 的密钥与 `auth.json` 的登录态不在本文范围：它们不入本仓库、不能从真源恢复，按 `opencode-provider-config` 与 [WSL 复用 Windows 侧 OpenCode 配置](wsl-opencode-reuse.md)的密钥红线处理。
 
+## 其他客户端设置（不同步）
+
+`cli.json` 只控制终端 TUI。桌面端与 WebUI 的界面/外观设置存在各自客户端，不能通过仓库配置同步或从真源恢复：
+
+| 客户端 | 存储位置 | 同步边界 |
+| --- | --- | --- |
+| 桌面端 | 应用数据目录内的内部存储（如 `opencode.global.dat` 的 `settings.v3` 等） | 没有受支持的配置文件入口，格式可能随版本变化；不要手工复制进仓库 |
+| WebUI | 浏览器 `localStorage`（按浏览器与 origin 隔离） | 不在服务端，换端口或清站点数据会重置；手工导出仅作临时备份 |
+| `opencode.json` | 服务端/项目配置（providers、模型、MCP、权限等） | 各客户端共用，但仓库只收非密配置；providers 与密钥不入库 |
+
+截至 OpenCode 2.6.4（2026-12），没有桌面端 `desktop.json` 或 WebUI 服务端偏好同步机制，也不要把这些客户端偏好写进 `config/`。
+
 ## 红线
 
 不要把“删除或重建整个 `~/.config/opencode`”当作恢复或排障的常规手段，也不要用会清空该目录的脚本或安装步骤间接重置。除非用户明确要求重置并确认会丢失偏好/插件，否则先备份仍存在的文件，再按缺失范围恢复；整目录重置会连 `cli.json`、`plugins/`、`AGENTS.md`、`skills/` 一起丢失，`opencode.json`、`auth.json`、`service.json` 也无法从本仓库恢复。

@@ -230,6 +230,7 @@ harness 侧出现**实体目录**（非链接）即视为漂移：链接脚本�
 （Linux `~/.config/opencode/cli.json`）；全局偏好真源是 `config/global-AGENTS.md`。
 该比对只在用户明确要求“同步配置”时执行，不随默认“同步”触发。
 仓库 `config/` 只收非密配置；`opencode.json`（providers）与密钥（`service.json`、`auth.json`）不入库。
+桌面端设置（应用数据目录内的 `opencode.global.dat` 等内部存储）与 WebUI 设置（浏览器 `localStorage`）只存在各自客户端，没有受支持的配置文件或服务端同步入口，不回写到 `config/`；详见 [OpenCode 本机配置丢失与恢复](../../docs/opencode-config-recovery.md)。
 
 先按[治理规范](references/skill-governance.md)的“用户级偏好与 skill 的归属”定位置并查重，再执行下面的比对与写入：
 

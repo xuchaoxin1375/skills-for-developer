@@ -422,6 +422,8 @@ powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1 -Harness openco
 
 `opencode.json`（供应商）与密钥（`service.json`/`auth.json`）不在此列，
 按需走 `opencode-provider-config` 与 `opencode auth import` 另行处理。
+桌面端与 WebUI 的界面设置保存在各自客户端（应用数据 / 浏览器 `localStorage`），
+无法通过 `cli.json` 或仓库配置同步；详见 [OpenCode 本机配置丢失与恢复](docs/opencode-config-recovery.md)。
 
 本机偏好改动后如何回写真源、哪些项只留本机，见 `skills/skill-authoring-sync/SKILL.md` 的「同步 harness 配置偏好（本机 → 真源）」；本页只维护分发命令。
 
