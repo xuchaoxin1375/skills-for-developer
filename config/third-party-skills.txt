@@ -15,4 +15,4 @@
 #
 # 名称不得与 skills/ 下的自定义 skill 重名。修改 ref 即切换推荐版本；
 # 用户主动要求“同步第三方 skill”时运行 sync。
-anysearch | anysearch-ai/anysearch-skill | tag | v3.1.1 | .env,runtime.conf | 统一实时搜索：网页/垂直领域/批量搜索与整页提取
+anysearch | anysearch-ai/anysearch-skill | tag | v4.0.0 | .env,runtime.conf | 统一实时搜索：网页/垂直领域/批量搜索与整页提取
