@@ -7,7 +7,7 @@
     "wrap": "word"
   },
   "session": {
-    "sidebar": "hide",
+    "sidebar": "auto",
     "scrollbar": true,
     "thinking": "show",
     "permissions": "autoaccept",
@@ -23,12 +23,15 @@
   },
   "tabs": {
     "layout": "vertical",
-    "indicators": "numbers",
+    "indicators": "status",
     "mode": "auto",
     "scope": "cwd"
   },
+  "terminal": {
+    "copy": "manual"
+  },
   "debug": {
-    "devtools": false,
+    "devtools": true,
     "turn_tokens": "verbose",
     "timing": false
   },
@@ -36,7 +39,7 @@
     "notifications": false
   },
   "theme": {
-    "mode": "system"
+    "mode": "light"
   },
   "experimental": {
     "new-designs": true
