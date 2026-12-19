@@ -167,6 +167,7 @@ if [ "$LANG_STACK" = "auto" ] || [ "$LANG_STACK" = "python" ]; then
   check_tool pipx optional "$(pkg_hint pipx)"
   check_tool ruff optional "uv tool install ruff  /  pipx install ruff"
   check_tool mypy optional "uv tool install mypy"
+  check_tool pyright optional "uv tool install pyright  /  npm i -g pyright"
 fi
 
 if [ "$LANG_STACK" = "auto" ] || [ "$LANG_STACK" = "node" ]; then
