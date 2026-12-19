@@ -17,9 +17,17 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
-import { Badge, Button, Checkbox, Input, Segmented, Select, Textarea, Toggle } from "@/components/ui/primitives";
+import { Badge, Button, Checkbox, Input, Segmented, Textarea, Toggle } from "@/components/ui/primitives";
 import { Alert, Card, CollapsibleCard, EmptyState, InfoTip, PageHeader } from "@/components/ui/layout";
 import { Dialog, Popover, Tooltip, useToast } from "@/components/ui/overlays";
+import { FilterChips, FiltersPanel } from "@/components/filter/FiltersPanel";
+import {
+  createDraft,
+  emptyFilterState,
+  matchesFilterState,
+  normalizeFilterState,
+  type FilterState,
+} from "@/components/filter/filterModel";
 import { INITIAL_RECORDS, RECORD_TYPES, ZONE, displayName, toFqdn, ttlLabel, type DnsRecord, type RecordFormValues } from "@/data/records";
 import { useDebounced, useLocalStorage } from "@/lib/hooks";
 import { useRouter } from "@/lib/router";
@@ -43,31 +51,6 @@ const COLUMN_DEFS: (ColumnDef & { label: string; optional?: ColKey })[] = [
   { key: "details", label: "Details", width: 120, min: 90, max: 240, optional: "details" },
   { key: "actions", label: "Actions", width: 88, fixed: true },
 ];
-interface FilterRow {
-  id: number;
-  field: "name" | "type" | "content" | "comment";
-  op: "contains" | "equals" | "startsWith";
-  value: string;
-}
-
-const FIELD_OPTS = [
-  { value: "name", label: "Name" },
-  { value: "type", label: "Type" },
-  { value: "content", label: "Content" },
-  { value: "comment", label: "Comment" },
-];
-const OP_OPTS = [
-  { value: "contains", label: "contains" },
-  { value: "equals", label: "equals" },
-  { value: "startsWith", label: "starts with" },
-];
-
-function matches(r: DnsRecord, f: FilterRow) {
-  const hay = String(r[f.field] ?? "").toLowerCase();
-  const v = f.value.trim().toLowerCase();
-  if (!v) return true;
-  return f.op === "contains" ? hay.includes(v) : f.op === "equals" ? hay === v : hay.startsWith(v);
-}
 
 export function DnsRecordsPage() {
   const { query } = useRouter();
@@ -86,8 +69,9 @@ export function DnsRecordsPage() {
 
   // filters: draft (in popover) vs applied
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [draft, setDraft] = useState<FilterRow[]>([{ id: 1, field: "name", op: "contains", value: "" }]);
-  const [applied, setApplied] = useState<FilterRow[]>([]);
+  const [draft, setDraft] = useState<FilterState>(() => createDraft(emptyFilterState()));
+  const [applied, setApplied] = useState<FilterState>(emptyFilterState);
+  const [filterFocusId, setFilterFocusId] = useState<number | null>(null);
 
   const [displayOpen, setDisplayOpen] = useState(false);
   const [cols, setCols] = useLocalStorage<Record<ColKey, boolean>>("cfui.dns.cols", { proxy: true, ttl: true, comment: true, details: true });
@@ -140,7 +124,7 @@ export function DnsRecordsPage() {
   const visible = useMemo(() => {
     const s = dq.trim().toLowerCase();
     let out = records.filter((r) => (s ? [r.name, r.type, r.content, r.comment ?? ""].some((x) => x.toLowerCase().includes(s)) : true));
-    out = out.filter((r) => applied.every((f) => matches(r, f)));
+    out = out.filter((r) => matchesFilterState(r, applied));
     if (sort) {
       const m = sort.dir === "asc" ? 1 : -1;
       out = [...out].sort((a, b) => a[sort.key].localeCompare(b[sort.key]) * m);
@@ -222,7 +206,70 @@ export function DnsRecordsPage() {
   };
 
   const rowPad = density === "compact" ? "py-1.5" : "py-2.5";
-  const activeFilterCount = applied.filter((f) => f.value.trim()).length;
+  const activeFilterCount = applied.conditions.length;
+
+  const focusFilterTrigger = () => {
+    requestAnimationFrame(() => {
+      document.getElementById("dns-filters-trigger")?.focus();
+    });
+  };
+
+  function handleFiltersOpenChange(next: boolean) {
+    if (next) {
+      setDraft(createDraft(applied));
+      setFilterFocusId(null);
+    }
+    setFiltersOpen(next);
+  }
+
+  function closeFilters() {
+    setFiltersOpen(false);
+    setFilterFocusId(null);
+    focusFilterTrigger();
+  }
+
+  function applyFilters(next: FilterState) {
+    setApplied(next);
+    setFiltersOpen(false);
+    setFilterFocusId(null);
+    focusFilterTrigger();
+  }
+
+  function clearAllFilters() {
+    setApplied(emptyFilterState());
+    setDraft(createDraft(emptyFilterState()));
+    setFilterFocusId(null);
+  }
+
+  function editFilter(id: number) {
+    setDraft(createDraft(applied));
+    setFilterFocusId(id);
+    setFiltersOpen(true);
+  }
+
+  function refocusAfterChipChange() {
+    requestAnimationFrame(() => {
+      const nextControl =
+        document.querySelector<HTMLElement>('[aria-label="Applied filters"] button') ??
+        document.getElementById("dns-filters-trigger");
+      nextControl?.focus();
+    });
+  }
+
+  function removeFilter(id: number) {
+    setApplied(
+      normalizeFilterState({
+        match: applied.match,
+        conditions: applied.conditions.filter((condition) => condition.id !== id),
+      }),
+    );
+    refocusAfterChipChange();
+  }
+
+  function clearFiltersFromChips() {
+    clearAllFilters();
+    refocusAfterChipChange();
+  }
 
   const SortBtn = ({ k, children }: { k: SortKey; children: React.ReactNode }) => {
     const active = sort?.key === k;
@@ -291,55 +338,25 @@ export function DnsRecordsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Popover
             open={filtersOpen}
-            onOpenChange={setFiltersOpen}
+            onOpenChange={handleFiltersOpenChange}
             width={560}
             label="Filters"
             trigger={
-              <Button icon={<Filter className="size-4" />}>
+              <Button id="dns-filters-trigger" icon={<Filter className="size-4" />}>
                 Filters
                 {activeFilterCount > 0 && <Badge tone="info">{activeFilterCount}</Badge>}
               </Button>
             }
           >
-            <form
-              className="p-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setApplied(draft.filter((d) => d.value.trim()));
-                setFiltersOpen(false);
-              }}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base font-semibold text-fg">Filters</h3>
-                <Button variant="ghost" size="sm" square aria-label="Close filters" onClick={() => setFiltersOpen(false)} icon={<X className="size-4" />} />
-              </div>
-              <div className="space-y-2">
-                {draft.map((f, i) => (
-                  <div key={f.id} className="grid grid-cols-[1fr_auto] sm:grid-cols-[120px_130px_1fr_auto] gap-2 items-center">
-                    <Select aria-label={`Filter ${i + 1} field`} value={f.field} onChange={(e) => setDraft((d) => d.map((x) => (x.id === f.id ? { ...x, field: e.target.value as FilterRow["field"] } : x)))} options={FIELD_OPTS} className="col-span-1" />
-                    <Select aria-label={`Filter ${i + 1} operator`} value={f.op} onChange={(e) => setDraft((d) => d.map((x) => (x.id === f.id ? { ...x, op: e.target.value as FilterRow["op"] } : x)))} options={OP_OPTS} className="row-start-2 sm:row-start-auto" />
-                    <Input aria-label={`Filter ${i + 1} value`} placeholder={f.field === "name" ? "hostname" : f.field === "type" ? "A, TXT…" : "value"} value={f.value} onChange={(e) => setDraft((d) => d.map((x) => (x.id === f.id ? { ...x, value: e.target.value } : x)))} className="row-start-2 sm:row-start-auto col-span-1" />
-                    <Button variant="ghost" size="md" square aria-label="Remove filter" disabled={draft.length === 1} onClick={() => setDraft((d) => d.filter((x) => x.id !== f.id))} icon={<Trash2 className="size-4" />} className="row-start-1 sm:row-start-auto" />
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-line">
-                <Button variant="ghost" size="sm" icon={<Plus className="size-4" />} onClick={() => setDraft((d) => [...d, { id: Date.now(), field: "name", op: "contains", value: "" }])}>
-                  Add filter
-                </Button>
-                <div className="flex items-center gap-3">
-                  <span className="hidden sm:inline text-xs text-fg-3">Press Enter to apply</span>
-                  {applied.length > 0 && (
-                    <Button variant="ghost" size="sm" onClick={() => { setApplied([]); setDraft([{ id: Date.now(), field: "name", op: "contains", value: "" }]); }}>
-                      Clear
-                    </Button>
-                  )}
-                  <Button variant="primary" size="sm" type="submit" disabled={!draft.some((d) => d.value.trim())}>
-                    Apply
-                  </Button>
-                </div>
-              </div>
-            </form>
+            <FiltersPanel
+              draft={draft}
+              appliedCount={applied.conditions.length}
+              focusConditionId={filterFocusId}
+              onChange={setDraft}
+              onApply={applyFilters}
+              onClearAll={clearAllFilters}
+              onClose={closeFilters}
+            />
           </Popover>
 
           <Popover open={displayOpen} onOpenChange={setDisplayOpen} width={300} label="Display options" trigger={<Button icon={<SlidersHorizontal className="size-4" />}>Display options</Button>}>
@@ -387,19 +404,12 @@ export function DnsRecordsPage() {
         </div>
       </div>
 
-      {applied.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
-          <span className="text-fg-3">Active filters:</span>
-          {applied.map((f) => (
-            <span key={f.id} className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full bg-primary-soft text-primary-text">
-              {FIELD_OPTS.find((o) => o.value === f.field)?.label} {OP_OPTS.find((o) => o.value === f.op)?.label} “{f.value}”
-              <button type="button" aria-label="Remove filter" onClick={() => setApplied((a) => a.filter((x) => x.id !== f.id))} className="size-5 inline-flex items-center justify-center rounded-full hover:bg-primary/15">
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+      <FilterChips
+        applied={applied}
+        onEdit={editFilter}
+        onRemove={removeFilter}
+        onClearAll={clearFiltersFromChips}
+      />
 
       {adding && (
         <Card className="mb-4 border-primary/40">
@@ -418,7 +428,7 @@ export function DnsRecordsPage() {
           <span>
             You have used <strong className="text-fg">{records.length} of 200</strong> available DNS records for this domain.
           </span>
-          {(dq || applied.length > 0) && <span className="text-fg-3">{visible.length} match{visible.length === 1 ? "" : "es"}</span>}
+          {(dq || applied.conditions.length > 0) && <span className="text-fg-3">{visible.length} match{visible.length === 1 ? "" : "es"}</span>}
         </div>
 
         {visible.length === 0 ? (
@@ -430,7 +440,7 @@ export function DnsRecordsPage() {
               records.length === 0 ? (
                 <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>Add record</Button>
               ) : (
-                <Button onClick={() => { setSearch(""); setApplied([]); }}>Clear search & filters</Button>
+                <Button onClick={() => { setSearch(""); setApplied(emptyFilterState()); }}>Clear search & filters</Button>
               )
             }
           />

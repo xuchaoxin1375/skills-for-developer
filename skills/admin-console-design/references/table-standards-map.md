@@ -32,7 +32,7 @@
 | 四档能力分层 | 基础表、查找表、操作表、工作台表；先按任务选起点，再组合选择、列宽、批量、编辑等能力 | [表格能力分层](table-capability-layers.md) |
 | 三种主查找形态与轻量变体 | Cloudflare 顶部工具栏、NewAPI 统一工具栏与 faceted chip、Excel 每列表头筛选；一张表只选一种主形态，轻量版按入口归属选择 Cloudflare 固定条件或 Excel 列头值清单（yacd 类） | [表格操作风格](table-operation-styles.md) |
 | 筛选上手、实现成本与参考代码 | 各形态的熟悉度、实现难度、参考实现现状与 Agent 默认顺序；默认从 Cloudflare 轻量版起步，按触发条件升级 | [表格操作风格](table-operation-styles.md) 的“用户上手、实现成本与 Agent 推荐”；[可复用源码素材](../assets/sources/README.md) |
-| Cloudflare 字段筛选器 | 字段／操作符／值构建器的目标标准、状态契约、窄屏重排与验收；现有实现为三份归档模板，参考并补齐差距 | [Cloudflare 筛选器标准](cloudflare-filter.md)、[可复用源码素材](../assets/sources/README.md) |
+| Cloudflare 字段筛选器 | 字段／操作符／值构建器的目标标准、状态契约、窄屏重排与验收；fable 归档已抽取可复用组件与模型，sonnet／gpt 仍为页面内嵌参考，接入时补齐 URL／API 同步 | [Cloudflare 筛选器标准](cloudflare-filter.md)、[可复用源码素材](../assets/sources/README.md) |
 | 参考模板与实况观测 | fable、sonnet、gpt 三套 Cloudflare-inspired 独立样例与 Cloudflare DNS records 实况；用于取用模板、原值与缺口对照 | [三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md)、[Cloudflare 实况基线](cf-live-baseline.md) |
 | 列顺序增强 | 表头整格拖动加 Display options 顺序列表双入口；三套模板和实况都未实现 | [表格](tables.md#列顺序)、[列顺序参考示例](../assets/examples/column-order/README.md) |
 | 窄屏表格形态 | 自动响应式卡片、共享 table/card 视图切换，以及电子表格类保留网格横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) |

@@ -27,7 +27,7 @@
 | 形态 | 用户熟悉度与首次上手 | 主要学习点 | 实现难度 | skill 内参考代码与现状 |
 | --- | --- | --- | --- | --- |
 | Cloudflare 轻量版 | 通用后台用户最容易上手：搜索旁只有一个“筛选”按钮，面板内是常见的下拉、复选等固定字段 | 打开面板、选择固定字段、点击应用、用 chip 单项移除或清除全部 | 低–中：固定字段配置、草稿／生效状态、chips、关闭与焦点 | 无独立代码示例；按本文轻量变体段实现，项目内实现仅作本地参考 |
-| Cloudflare 完整版（字段／操作符／值） | 熟悉 SaaS 后台的用户能理解；首次使用者要理解“字段＋操作符＋值”条件行、AND 和草稿／应用 | 构造条件行、字段联动操作符／值、AND 组合、关闭不应用草稿 | 中–高：动态条件行、字段相关控件、校验及 URL／API 序列化 | 标准设计见[Cloudflare 筛选器标准](cloudflare-filter.md)；三份归档模板有页面内嵌实现，可参考状态流，非独立组件 |
+| Cloudflare 完整版（字段／操作符／值） | 熟悉 SaaS 后台的用户能理解；首次使用者要理解“字段＋操作符＋值”条件行、AND 和草稿／应用 | 构造条件行、字段联动操作符／值、AND 组合、关闭不应用草稿 | 中–高：动态条件行、字段相关控件、校验及 URL／API 序列化 | 标准设计见[Cloudflare 筛选器标准](cloudflare-filter.md)；fable 归档已有可复用筛选器组件，sonnet／gpt 仍为页面内嵌参考 |
 | NewAPI faceted | 选项少且带标签时直观；选项多时 chip 行与多个搜索／重置入口会增加辨认成本 | chip 与字段的对应、选项搜索／多选与计数、Search／Reset 的生效边界 | 中–高：分面计数、可搜索多选浮层；后端不提供分面时成本明显上升 | skill 内无代码；仅观察外部 NewAPI 开源前端，未复制源码或视觉资产 |
 | Excel 轻量版（yacd 类列头漏斗） | 电子表格习惯或按列枚举值的用户顺手；普通 Web 后台用户需要先发现表头漏斗，触屏上命中区更小、发现性弱 | 发现列头漏斗、勾选即生效、清除单列／全部、与全局搜索和表头排序分工 | 中：表头排序／漏斗／列宽命中区隔离、逐列锚定浮层、值清单与计数、即时应用、移动端替代入口 | 无可运行代码示例；仅 yacd 实况观察 |
 | Excel 完整版 | 电子表格重度用户熟悉；普通后台用户学习成本最高，大量选项与后台列表主任务关系弱 | 多标签（按选项／按颜色／按条件）、值搜索与计数、全选／反选／重复项、协作附加项 | 高：多标签面板、颜色与条件、重复／唯一、空白项、草稿／应用、状态条与表格交互联动 | 仅 WPS 实况与参考截图，无代码；不建议在普通后台复刻 |
@@ -46,9 +46,9 @@
 | 来源 | 覆盖形态 | 能否直接复用 | 使用注意 |
 | --- | --- | --- | --- |
 | [Cloudflare 筛选器标准](cloudflare-filter.md) | Cloudflare 完整版（字段／操作符／值） | 目标规范与验收清单；不是代码组件 | 定义字段类型、操作符矩阵、AND／OR、草稿与清除契约、窄屏两行布局及 URL／API 契约 |
-| [fable DnsRecordsPage](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordsPage.tsx) | Cloudflare 完整版 | 页面内嵌实现，可复制结构后抽取；不是组件 | 值统一为文本输入；chip 移除只改生效条件，草稿可能保留旧值，见[DNS 功能](feature-dns.md) |
-| [sonnet DnsRecords 的 FiltersPanel](../assets/sources/sonnet5.5xhigh/src/dashboard/pages/DnsRecords.tsx) | Cloudflare 完整版 | 页面内嵌实现，可参考字段相关值控件与操作符禁用 | 与页面状态耦合，复用前抽取共享组件并补测试 |
-| [gpt DnsConsole](../assets/sources/gpt6astra-max/src/components/DnsConsole.tsx) | Cloudflare 完整版 | 页面内嵌实现，附基础 Playwright 用例可改造成目标验收 | 生效条件只显示数量摘要，没有逐条 chip；清除筛选未同步重置草稿，不要照抄缺口 |
+| [fable 筛选器组件](../assets/sources/fable5.1-high/src/components/filter/FiltersPanel.tsx) 与 [filterModel](../assets/sources/fable5.1-high/src/components/filter/filterModel.ts) | Cloudflare 完整版（标准参考实现） | 受控组件 + 纯 TS 模型，优先参考；宿主接线见 [DnsRecordsPage](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordsPage.tsx) | 已实现字段 schema（文本／枚举）、字段联动、匹配方式、草稿／应用、chips 编辑／移除、面板与 chips 清除、行数上限与窄屏两行布局；不含 URL／API 同步与服务端分页，见[DNS 功能](feature-dns.md) |
+| [sonnet DnsRecords 的 FiltersPanel](../assets/sources/sonnet5.5xhigh/src/dashboard/pages/DnsRecords.tsx) | Cloudflare 完整版（页面内嵌） | 页面内嵌实现，可参考字段相关值控件与操作符禁用 | 与页面状态耦合，复用前抽取共享组件并补测试 |
+| [gpt DnsConsole](../assets/sources/gpt6astra-max/src/components/DnsConsole.tsx) | Cloudflare 完整版（页面内嵌） | 页面内嵌实现，附基础 Playwright 用例可改造成目标验收 | 生效条件只显示数量摘要，没有逐条 chip；清除筛选未同步重置草稿，不要照抄缺口 |
 | `domain-dashboard` 项目内实现 | Cloudflare 轻量版固定字段面板；`/design/table-lab` 有工作台筛选器与 chips | 仅项目内参考，不在本 skill 分发 | 生产页面板尚未完整覆盖 Esc／点外关闭／回焦等约定；复用前按本页规则补齐 |
 | NewAPI、WPS、yacd 实测 | 对应形态的交互观察 | 仅作交互参考，未复制源码或视觉资产 | NewAPI 开源前端可另行阅读；WPS／yacd 无可用代码样例 |
 
@@ -60,7 +60,7 @@ Agent 做表格设计或实现时按以下顺序决定，不把可用样式都�
 
 - **先查项目现状**：项目已有筛选入口、共享原语或已验收实现时沿用，并按本页规则补齐；没有先例才使用本 skill 默认方案。
 - **默认用 Cloudflare 轻量版**：顶部工具栏全局搜索 + 单个 Filters 按钮 + 固定字段面板 + 草稿／应用 + 生效 chips + 表头排序；按本文轻量变体段实现。它覆盖多数日常后台列表，首次上手成本最低。
-- **满足条件才升级 Cloudflare 完整版**：用户需要自选字段／操作符／值动态组合，或固定字段面板已放不下且确实需要多条件构造；按[Cloudflare 筛选器标准](cloudflare-filter.md)实现，从归档模板提取状态流并修掉已知差异，抽成共享筛选组件。
+- **满足条件才升级 Cloudflare 完整版**：用户需要自选字段／操作符／值动态组合，或固定字段面板已放不下且确实需要多条件构造；按[Cloudflare 筛选器标准](cloudflare-filter.md)实现，优先复用 fable 归档的 `src/components/filter/` 组件与模型并补齐 URL／API 同步与服务端分页，sonnet／gpt 可参考细节。
 - **选项多且有计数才用 NewAPI faceted**：需要按状态／类型／分组多选，选项数量大且后端提供分面计数；保留一套主搜索，不与无计数下拉混成多套入口。
 - **按列枚举值才用 Excel 轻量版**：用户主要按列检查或排除值（电子表格习惯），列值是有限枚举；与顶部全局搜索、表头排序分工清楚，移动端保留替代入口。
 - **不要默认做 Excel 完整版**：颜色／条件／重复项／唯一项／协作能力不解决普通后台列表查找，实现与验收成本最高。
@@ -252,5 +252,5 @@ WPS 在线表格列头筛选弹窗（按选项；值清单与条件摘要中的�
 - NewAPI：2026-12-05 阅读公开仓库 `QuantumNous/new-api` 的 `channels` 页面、`data-table` 工具栏和 faceted filter 源码，并在 Edge 登录态实测桌面和 390 窄屏；确认视图模式共享持久化、表格模式与卡片模式两种窄屏形态、筛选弹层与计数。未复制其代码或视觉资产。
 - Excel：2026-12-05 在 Edge 登录态实测用户提供的 WPS 在线表格分享链接，桌面和 390×844 均打开列头筛选面板；验证值清单与计数、值搜索、全选／取消、草稿取消、确认应用、筛选状态条和清除筛选。2026-12-19 复核另一份 WPS 在线表格（桌面 1900×1007），确认升序／降序／颜色排序，“按选项／按颜色／按条件”标签，搜索与名称／计数排序，全选／反选／重复项／唯一项，空白项与计数，条件摘要，清除筛选／导出／取消／确认，以及“筛选对所有人可见”开关；弹窗截图已裁切并脱敏业务文本，存于 [WPS 在线表格筛选弹窗](../assets/reference-shots/wps-online-filter-options.webp)。在线协作附加项只记录，不作为通用规范。未复核桌面 Excel 客户端、Excel 网页版和其他电子表格产品，也未做深色与读屏取样。
 - yacd 连接列表：2026-12-19 在 Edge 登录态只读查看“连接”页，确认列头漏斗按钮、锚定弹层（查找、复选值、计数、清空、即时应用）、激活态与“关闭筛选结果”按钮，以及顶部全局搜索、表头排序和底部范围状态共存；仅作为 Excel 轻量版的交互样例，未做完整键盘、读屏与触屏复核。
-- 上手与实现成本评估：本页熟悉度、实现难度为设计判断，依据前述实况观察与参考实现审计，不是受控用户测试。参考代码现状按 skill 归档 `assets/sources/` 与项目内实现核对（2026-12-19）；Cloudflare 完整版字段构建器的标准、窄屏重排与验收见[Cloudflare 筛选器标准](cloudflare-filter.md)。
+- 上手与实现成本评估：本页熟悉度、实现难度为设计判断，依据前述实况观察与参考实现审计，不是受控用户测试。参考代码现状按 skill 归档 `assets/sources/` 与项目内实现核对（2026-12-19）；Cloudflare 完整版字段构建器的标准、窄屏重排与验收见[Cloudflare 筛选器标准](cloudflare-filter.md)。fable 筛选器组件与构建于 2026-12-19 抽取并重建，已通过 `tsc --noEmit`、`vite build` 与 Playwright 1280×900／390×844 验证。
 - 三种风格是选型语言，不是强制模板。项目已有设计系统优先，只有查找入口需要调整时才局部替换。

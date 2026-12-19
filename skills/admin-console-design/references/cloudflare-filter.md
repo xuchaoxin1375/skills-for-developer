@@ -100,13 +100,13 @@
 
 归档模板已作为源码与构建快照保存在本 skill 内，直接复用它们，不另写一套单 HTML 设计：
 
-| 归档来源 | 可借鉴 | 与本标准的差距 |
-| --- | --- | --- |
-| [fable DnsRecordsPage](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordsPage.tsx) | 工具栏入口、锚定 Popover、草稿／应用分离、生效 chips、空态清除 | 值统一为文本输入，无枚举／布尔值域；无匹配方式切换；chip 移除不同步草稿 |
-| [sonnet DnsRecords 的 FiltersPanel](../assets/sources/sonnet5.5xhigh/src/dashboard/pages/DnsRecords.tsx) | 字段相关值控件、离散字段操作符禁用、草稿／应用、chips 单删与清除 | 与页面状态耦合，无匹配方式切换与统一清除契约，缺窄屏重排与完整错误提示 |
-| [gpt DnsConsole](../assets/sources/gpt6astra-max/src/components/DnsConsole.tsx) | 字段／操作符／值行、上限控制、`Add filter`、基础 Playwright 验收用例 | 生效条件只有数量摘要、无逐条 chip；清除筛选未重置草稿；默认预填条件；无匹配方式切换 |
+| 归档来源 | 覆盖形态 | 可复用能力 | 与标准的差距／使用注意 |
+| --- | --- | --- | --- |
+| [fable FiltersPanel](../assets/sources/fable5.1-high/src/components/filter/FiltersPanel.tsx) 与 [filterModel](../assets/sources/fable5.1-high/src/components/filter/filterModel.ts) | Cloudflare 完整版（标准参考实现） | 受控 `FiltersPanel` + `FilterChips` 与纯 TS 模型：字段类型／操作符矩阵、字段联动重置、枚举显式选值、AND／OR 切换、草稿／应用、chips 编辑与单删、面板与 chips 清除、行数上限与窄屏两行布局均已实现；宿主接线见 [DnsRecordsPage](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordsPage.tsx) | 不含 URL／API 序列化、服务端查询与分页；业务字段在 `FILTER_FIELDS` 扩展，视觉按项目令牌适配 |
+| [sonnet DnsRecords 的 FiltersPanel](../assets/sources/sonnet5.5xhigh/src/dashboard/pages/DnsRecords.tsx) | Cloudflare 完整版（页面内嵌） | 可参考字段相关值控件、离散字段操作符禁用、草稿／应用与 chips | 与页面状态耦合，无匹配方式切换与统一清除契约，缺窄屏重排与完整错误提示 |
+| [gpt DnsConsole](../assets/sources/gpt6astra-max/src/components/DnsConsole.tsx) | Cloudflare 完整版（页面内嵌） | 可参考字段／操作符／值行、上限控制、`Add filter` 与基础 Playwright 验收用例 | 生效条件只有数量摘要、无逐条 chip；清除筛选未重置草稿；默认预填条件；无匹配方式切换 |
 
-三份参考的运行预览分别在 `references/builds/fable5.1-high/index.html`、`references/builds/gpt6astra-max/index.html`、`references/builds/sonnet5.5xhigh/index.html`；具体差异与已知缺口见[表格操作风格](table-operation-styles.md)的“参考代码与复用现状”。它们都没有完整实现 AND／OR 切换、枚举／布尔值域校验、三处清除一致、窄屏两行布局与 URL／API 往返契约，实现标准时按本页补齐，不把模板现状称为标准。
+三份参考的运行预览分别在 `references/builds/fable5.1-high/index.html`、`references/builds/gpt6astra-max/index.html`、`references/builds/sonnet5.5xhigh/index.html`；具体差异与已知缺口见[表格操作风格](table-operation-styles.md)的“参考代码与复用现状”。fable 组件已按本页标准抽取，并通过 `tsc --noEmit`、`vite build` 与 Playwright 1280×900／390×844 验证；sonnet／gpt 仍为局部参考。三者都不含 URL／API 往返、服务端筛选与分页，接入时按本页补齐。
 
 `domain-dashboard` 项目内的固定字段面板属于 Cloudflare 轻量版；`/design/table-lab` 的筛选器可参考布局与定位，但不应作为本标准的完整实现。
 
