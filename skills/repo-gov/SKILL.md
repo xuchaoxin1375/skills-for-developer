@@ -309,12 +309,13 @@ PR 聚焦一个完整目的，说明问题与结果、影响面、实际验证�
 
 - 公开仓库：直接 `GET /repos/<owner>/<repo>/actions/runs?head_sha=<sha>`（可加 `per_page`），按 `head_sha` 取本次提交触发的 workflow，读 `status` 与 `conclusion`。只读 API 走原站，不用 GitHub 文件加速镜像。
 - 私有仓库：需要具备 Actions 读取权限的凭据，发现与验证方式见上文“远程仓库创建与凭据发现”；只在内存中使用，不回显、不落盘。
+- **先确认规范仓库路径**：`origin` URL 可能保留改名或转移前的旧 owner／repo；Git 的 fetch／push 会跟随重定向，但 REST API 与网页可能直接返回 404。API 404 时先用已认证的仓库列表或仓库页最终地址核对当前 `<owner>/<repo>`，不要把旧路径的 404 当成缺少 Actions 权限或凭据失效。
 - 判定：`status=completed` 且 `conclusion=success` 才算通过；`cancelled`、`skipped`、`failure`、`timed_out` 都不算。没触发 workflow 时先确认是否被路径过滤，按项目声明记为预期，不计失败，也不能因此记通过。
 - 未完成时给出行链接和当前 `status`，不要用“已安排运行”代替结论；轮询有上限，超时就报告实际观测到的最后状态。
 
 ### 读取 CI 失败日志（GitHub Actions）
 
-只有失败通知、没有失败测试或 traceback 时，先取日志再判断，不把重跑当诊断。先询问用户选择：只读使用本机已有 GitHub 凭据（发现方式见上文“远程仓库创建与凭据发现”），或由用户粘贴失败片段；使用凭据前说明将读取哪个仓库的 run/job 日志，不索要明文 token。
+只有失败通知、没有失败测试或 traceback 时，先取日志再判断，不把重跑当诊断。优先只读使用本机已有 GitHub 凭据读取目标仓库的 run/job 日志（发现与验证方式见上文“远程仓库创建与凭据发现”，先按上节核对规范仓库路径；不回显、不落盘、不索要明文 token）；凭据不可用、权限不足或用户明确拒绝时，再请用户粘贴失败片段或补充有 Actions 读取权限的 token。
 
 - 用 `GET /repos/<owner>/<repo>/actions/runs?per_page=<n>` 按 `head_sha` 找到本次 run，再 `GET /actions/runs/<run_id>/jobs` 找失败 job；只读 API 走原站，不用 GitHub 文件加速镜像。
 - 下载 `GET /repos/<owner>/<repo>/actions/jobs/<job_id>/logs`，请求头带 `Authorization: Bearer <token>`；未认证通常返回 403。classic token 的 `repo` scope 通常可读，fine-grained token 需要 Actions 读取权限；先 `GET /user` 验证凭据可用，再按实际 403 判断权限，不猜 scope。
