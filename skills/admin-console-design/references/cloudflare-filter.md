@@ -12,7 +12,7 @@
 ## 结构
 
 - **触发按钮**：工具栏 `Filters`（或“筛选”）按钮，36px 高、8px 圆角，前置筛选图标 + 文字；生效条件数大于 0 时显示数量徽标，并以可访问名称表达数量（如“筛选，2 项已生效”）。`aria-haspopup="dialog"`、`aria-expanded`、`aria-controls` 指向面板。
-- **锚定面板**：桌面宽 560px，最大不超过 `calc(100vw - 16px)`，8px 圆角，1px 发丝边与轻阴影，内边距 `12px 16px`。`role="dialog"` 并用标题作为可访问名称；最大高度 `calc(100dvh - 16px)`，超出滚动。锚定在触发按钮下方、优先左对齐，按视口夹取；下方空间不足时翻到上方或夹取，滚动与窗口缩放时重新定位。
+- **锚定面板**：桌面宽 560px（固定字段轻量版可按宿主取 520px），最大不超过 `calc(100vw - 16px)`，8px 圆角，1px 发丝边与轻阴影，内边距 `12px 16px`。`role="dialog"` 并用标题作为可访问名称；采用三段式：固定标题行、唯一滚动的条件区、固定底栏动作（Add filter / Clear / Apply），面板自身不滚动。锚定在触发按钮下方间隔约 12px、优先左对齐，按视口夹取；带 12×12 旋转箭头指向触发按钮中心并位于面板上/下沿外；下方空间不足时翻到上方并改由上方限高；滚动/缩放/触发按钮或容器尺寸变化时重新定位。共享外壳/定位与参考实现见 [浮层与反馈](feature-patterns.md#锚定气泡面板工具栏筛选--显示选项) 与 `domain-dashboard` 的 AnchoredPopover 模式。
 - **标题行**：标题 `Filters`（14px/500）；草稿有两行及以上时显示匹配方式按钮（`Match all (AND)`／`Match any (OR)`）；右侧关闭按钮视觉 26×26px。
 - **条件行**：桌面网格 `120px 120px minmax(160px, 1fr) 32px`（字段、操作符、值、移除），间距 6px，控件高 36px、圆角 8px。每行有稳定本地 id，用于草稿更新、焦点与错误关联。
 - **底部动作**：左侧 `Add filter`；右侧 `Press Enter to apply` 提示、`Clear all`（有生效条件或非空草稿时可用）与 `Apply`。`Apply` 在没有任何有效条件时禁用；窄屏隐藏 Enter 提示并让动作换行。
@@ -108,7 +108,7 @@
 
 三份参考的运行预览分别在 `references/builds/fable5.1-high/index.html`、`references/builds/gpt6astra-max/index.html`、`references/builds/sonnet5.5xhigh/index.html`；具体差异与已知缺口见[表格操作风格](table-operation-styles.md)的“参考代码与复用现状”。fable 组件已按本页标准抽取，并通过 `tsc --noEmit`、`vite build` 与 Playwright 1280×900／390×844 验证；sonnet／gpt 仍为局部参考。三者都不含 URL／API 往返、服务端筛选与分页，接入时按本页补齐。
 
-`domain-dashboard` 项目内的固定字段面板属于 Cloudflare 轻量版；`/design/table-lab` 的筛选器可参考布局与定位，但不应作为本标准的完整实现。
+`domain-dashboard` 项目内的固定字段面板属于 Cloudflare 轻量版，使用共享锚定三段式气泡外壳（固定标题、唯一滚动字段区、取消/应用筛选底栏、指向筛选按钮的箭头，520px）；`/design/table-lab` 的筛选器可参考布局与定位，但不应作为本标准的完整实现。
 
 ## 验收清单
 
