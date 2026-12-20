@@ -704,14 +704,14 @@ input[type="range"]{width:160px;accent-color:var(--accent);cursor:pointer}
       <div class="boundary-head">
         <p class="eyebrow">BOUNDARY / 边界</p>
         <h2 id="boundaryTitle">什么时候不要用拆分按钮</h2>
-        <p>拆分按钮的前提是“一个明确默认动作”，且菜单里至少有两个同对象变体。不满足时，先把选择摆出来，比把动作塞进箭头更重要。</p>
+        <p>拆分按钮的前提是“一个明确默认动作”，且把同组动作收拢后能减少直接披露的按钮数量；只有 1 个次级动作时先看能否收口为单一入口。</p>
       </div>
       <div class="boundary-grid">
         <article class="boundary-card is-bad">
           <span class="boundary-tag">不推荐</span>
-          <h3>下拉只有一项</h3>
-          <p>菜单里只有 1 个选项时，展开后再点唯一选项是多出的一步；把该动作直接作为主按钮旁的并列按钮露出。</p>
-          <div class="mini-actions" aria-hidden="true"><span class="mini-btn primary">主操作</span><span class="mini-btn">更多操作…</span></div>
+          <h3>单项菜单处理不当</h3>
+          <p>菜单只有 1 项时，不要机械拆成两个文字按钮，也不要让 chevron 直接弹窗；低频动作被弹窗默认值覆盖时收口为单一入口，否则用贴合动作图标次按钮。</p>
+          <div class="mini-actions" aria-hidden="true"><span class="mini-btn primary">选择范围…</span></div>
         </article>
         <article class="boundary-card is-bad">
           <span class="boundary-tag">不推荐</span>
@@ -739,7 +739,7 @@ input[type="range"]{width:160px;accent-color:var(--accent);cursor:pointer}
       <div class="note-card note-lead">
         <span class="note-kicker">设计判断</span>
         <h2>一个主操作，<br />其余是它的变体</h2>
-        <p>拆分按钮适合“同一个下载动作的不同范围/格式”，且菜单至少有两项。如果菜单里只有一项，直接改成并列按钮；如果是无关动作，退回“主按钮 + 更多”，不要让箭头变成第二个主菜单。</p>
+        <p>拆分按钮适合“同一个下载动作的不同范围/格式”，也能把同组动作收拢以减少直接披露的按钮数量。若菜单只有一项，先看低频动作是否已被弹窗默认值覆盖（是则收口为单一入口），否则用贴合动作图标次按钮或保留拆分菜单；不要默认拆成两个文字按钮，也不要让 chevron 直接弹窗。</p>
       </div>
 
       <div class="note-card">
