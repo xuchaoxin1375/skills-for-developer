@@ -49,7 +49,7 @@
 | [fable 筛选器组件](../assets/sources/fable5.1-high/src/components/filter/FiltersPanel.tsx) 与 [filterModel](../assets/sources/fable5.1-high/src/components/filter/filterModel.ts) | Cloudflare 完整版（标准参考实现） | 受控组件 + 纯 TS 模型，优先参考；宿主接线见 [DnsRecordsPage](../assets/sources/fable5.1-high/src/pages/dns/DnsRecordsPage.tsx) | 已实现字段 schema（文本／枚举）、字段联动、匹配方式、草稿／应用、chips 编辑／移除、面板与 chips 清除、行数上限与窄屏两行布局；不含 URL／API 同步与服务端分页，见[DNS 功能](feature-dns.md) |
 | [sonnet DnsRecords 的 FiltersPanel](../assets/sources/sonnet5.5xhigh/src/dashboard/pages/DnsRecords.tsx) | Cloudflare 完整版（页面内嵌） | 页面内嵌实现，可参考字段相关值控件与操作符禁用 | 与页面状态耦合，复用前抽取共享组件并补测试 |
 | [gpt DnsConsole](../assets/sources/gpt6astra-max/src/components/DnsConsole.tsx) | Cloudflare 完整版（页面内嵌） | 页面内嵌实现，附基础 Playwright 用例可改造成目标验收 | 生效条件只显示数量摘要，没有逐条 chip；清除筛选未同步重置草稿，不要照抄缺口 |
-| `domain-dashboard` 项目内实现 | Cloudflare 轻量版固定字段面板；`/design/table-lab` 有工作台筛选器与 chips | 仅项目内参考，不在本 skill 分发 | 生产页面板尚未完整覆盖 Esc／点外关闭／回焦等约定；复用前按本页规则补齐 |
+| `domain-dashboard` 项目内实现 | Cloudflare 轻量版固定字段面板；`/design/table-lab` 有工作台筛选器与 chips | 仅项目内参考，不在本 skill 分发 | 生产页面板已对齐锚定三段式、点击外部/Esc 关闭（点外不抢焦点、Esc/取消/应用回焦）、推开式抽屉边界避让与窄屏折行；复用前仍按本页规则核对当前版本 |
 | NewAPI、WPS、yacd 实测 | 对应形态的交互观察 | 仅作交互参考，未复制源码或视觉资产 | NewAPI 开源前端可另行阅读；WPS／yacd 无可用代码样例 |
 
 实现层上，Kumo Table、headless 表格引擎与完整数据网格的取舍见[表格组件复用与选型](table-component-selection.md)：Kumo Table 不代管筛选接线，headless 引擎提供筛选状态但没有现成筛选界面；已采用的完整网格（如 Ant Design Table、AG Grid）可能自带列头筛选，可直接复用现成能力，但接入前须核对版本、许可、主题与受控模式。本 skill 未打包可直接安装的筛选组件，独立轻量页面不要为了筛选入口引入完整网格。
