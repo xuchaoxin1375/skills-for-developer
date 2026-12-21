@@ -109,7 +109,7 @@ Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.
 
 ### NEVER（两种模式通用）
 
-无替代的`outline:none`、`div onClick`按钮、仅hover功能、`window.alert`、素按钮/素开关（按钮必须有可辨外观：边框/底色/图标至少其一；开关需有轨道/滑块/状态；动态生成的控件同样适用；`清除选择`、`重置筛选` 等工具条动作同样按按钮处理）、禁用提交代替校验（表单场景；状态门见 `references/interaction.md` 二选一）、禁粘贴/禁缩放、未经主张检验的纯装饰渐变/满屏毛玻璃/标题emoji/卡片套卡片（有主张支撑且通过减法检验的见 `references/taste.md`，可用）、不可关闭的持久通知条/横幅（通知类界面须有可访问名称的关闭入口，toast 同时自动消失；持久提示关闭只隐藏当前事件且条件变化后重现，见 `references/interaction.md`）、任何欺骗模式。详见 `references/anti-patterns.md`；需按编号深查时转 `frontend-qa`。
+无替代的`outline:none`、`div onClick`按钮、仅hover功能、`window.alert`、素按钮/素开关（按钮必须有可辨外观：边框/底色/图标至少其一；开关需有轨道/滑块/状态；动态生成的控件同样适用；`清除选择`、`重置筛选` 等工具条动作同样按按钮处理）、禁用提交代替校验（表单场景；状态门见 `references/interaction.md` 二选一）、禁粘贴/禁缩放、未经主张检验的纯装饰渐变/满屏毛玻璃/标题emoji/卡片套卡片（有主张支撑且通过减法检验的见 `references/taste.md`，可用）、通知生命周期错误（不可关闭的持久通知条/横幅；短暂成功提示或保存栏永久占位、无关闭且无定时收起；带操作或错误通知被定时隐藏；关闭只隐藏当前事件且条件变化后重现，见 `references/interaction.md`）、任何欺骗模式。详见 `references/anti-patterns.md`；需按编号深查时转 `frontend-qa`。
 
 ### 协助式模式（用户选择）
 
