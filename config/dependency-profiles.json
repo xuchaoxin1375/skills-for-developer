@@ -15,9 +15,9 @@
     },
     "full": {
       "label": "完整全局",
-      "description": "在标准套餐上补 uv、jq 与 Scrapling（推荐项）；想一次装齐常用全局 CLI 与抓取能力时使用。",
+      "description": "在标准套餐上补 uv、jq、ffmpeg 与 Scrapling（推荐项）；想一次装齐常用全局 CLI、抓取与音频处理能力时使用。",
       "extends": "standard",
-      "tools": ["uv", "jq", "scrapling"]
+      "tools": ["uv", "jq", "ffmpeg", "scrapling"]
     },
     "opencode": {
       "label": "OpenCode 真实浏览器",
@@ -213,6 +213,22 @@
       "impact": "约 1 MB；Windows 默认没有。",
       "alternative": "用 python3 -m json.tool 或 PowerShell ConvertFrom-Json。"
     },
+    "ffmpeg": {
+      "label": "ffmpeg",
+      "why": "audio-stem-separation 的音频解码、重编码、静音裁剪与声像扫描；image-processing 的可选备用路径",
+      "requirement": {
+        "id": "ffmpeg",
+        "kind": "command",
+        "name": "ffmpeg"
+      },
+      "install": {
+        "windows": "winget install Gyan.FFmpeg",
+        "linux": "sudo apt install ffmpeg",
+        "macos": "brew install ffmpeg"
+      },
+      "impact": "写入系统或用户目录，Linux 连同编解码与滤镜依赖约百余 MB。",
+      "alternative": "image-processing 缺失时可不用备用路径；audio-stem-separation 必需 ffmpeg。"
+    },
     "scrapling": {
       "label": "Scrapling（抓取/挑战页求解框架）",
       "why": "resilient-browser-fetch 的层 2 引擎；挑战页、动态渲染与反爬场景的抓取能力",
@@ -227,7 +243,7 @@
         "linux": "uv tool install 'scrapling[fetchers]'",
         "macos": "uv tool install 'scrapling[fetchers]'"
       },
-      "impact": "需 Python 与联网；首次还要 scrapling install 下载浏览器，可能数百 MB。",
+      "impact": "需 Python 与联网；首次还要 scrapling install 安装 Patchright 对应 revision 的浏览器，约占数百 MB；与 Playwright 浏览器通常不共享，同时安装时缓存合计可达 1 GB 以上。",
       "alternative": "不装时按 resilient-browser-fetch 分层降级到 Playwright/HTTP；也可装进项目虚拟环境。"
     },
     "browse": {
@@ -261,8 +277,8 @@
         "linux": "python3 -m pip install playwright && python3 -m playwright install chromium",
         "macos": "python3 -m pip install playwright && python3 -m playwright install chromium"
       },
-      "impact": "Python 包约 5 MB；浏览器约 100–300 MB，写入 Playwright 缓存目录。",
-      "alternative": "已有系统 Chrome/Edge 时可直接复用；项目内用 pnpm/npm 安装，或装进项目虚拟环境。Scrapling 的 fetchers 会附带 playwright 包，但 CLI 与浏览器仍需单独安装。"
+      "impact": "Python 包约 5 MB；浏览器完整 Chromium 加 headless shell 约 300–500 MB，写入 Playwright 缓存目录。",
+      "alternative": "已有系统 Chrome/Edge 时可直接复用；项目内用 pnpm/npm 安装，或装进项目虚拟环境。Scrapling 0.5.x 的 fetchers 依赖 Patchright 而非 Playwright；两者的浏览器 revision 可能不同，仍需分别安装。"
     }
   }
 }
