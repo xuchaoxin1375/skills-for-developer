@@ -47,6 +47,27 @@ def test_environment_executable_prefers_current_interpreter_directory(
     assert subject.environment_executable("scrapling") == command
 
 
+def test_environment_executable_falls_back_to_sysconfig_scripts(
+    monkeypatch, tmp_path: Path
+) -> None:
+    suffix = ".exe" if subject.os.name == "nt" else ""
+    interpreter_dir = tmp_path / "usr" / "bin"
+    interpreter_dir.mkdir(parents=True)
+    scripts_dir = tmp_path / "local" / "bin"
+    scripts_dir.mkdir(parents=True)
+    interpreter = interpreter_dir / f"python{suffix}"
+    command = scripts_dir / f"scrapling{suffix}"
+    command.touch()
+    monkeypatch.setattr(subject.sys, "executable", str(interpreter))
+    monkeypatch.setattr(
+        subject.sysconfig,
+        "get_path",
+        lambda name: str(scripts_dir) if name == "scripts" else None,
+    )
+
+    assert subject.environment_executable("scrapling") == command
+
+
 def test_python_environment_detail_identifies_conda(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(subject.sys, "prefix", str(tmp_path))
     monkeypatch.setenv("CONDA_PREFIX", str(tmp_path))
@@ -126,6 +147,8 @@ def test_interpreter_candidates_dedups_and_keeps_sources(monkeypatch, tmp_path: 
     monkeypatch.setattr(subject, "conda_env_prefixes", lambda: [])
     monkeypatch.setattr(subject, "virtualenv_prefixes", lambda: [])
     monkeypatch.setattr(subject, "launcher_pythons", lambda: [])
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    monkeypatch.delenv("CONDA_PREFIX", raising=False)
 
     candidates = subject.interpreter_candidates()
 
@@ -133,12 +156,18 @@ def test_interpreter_candidates_dedups_and_keeps_sources(monkeypatch, tmp_path: 
 
 
 def test_interpreter_candidates_skips_missing_prefixes(monkeypatch, tmp_path: Path) -> None:
+    interpreter = tmp_path / "sys" / "bin" / "python"
+    interpreter.parent.mkdir(parents=True)
+    interpreter.touch()
+    monkeypatch.setattr(subject.sys, "executable", str(interpreter))
     monkeypatch.setattr(subject.shutil, "which", lambda _name: None)
     monkeypatch.setattr(subject, "conda_env_prefixes", lambda: [tmp_path / "gone"])
     monkeypatch.setattr(subject, "virtualenv_prefixes", lambda: [])
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    monkeypatch.delenv("CONDA_PREFIX", raising=False)
 
     assert subject.interpreter_candidates() == [
-        {"path": str(Path(subject.sys.executable).resolve()), "source": "current"}
+        {"path": str(interpreter.resolve()), "source": "current"}
     ]
 
 
@@ -170,6 +199,28 @@ def test_project_venv_prefixes_finds_bounded_nested_envs(tmp_path: Path) -> None
     assert empty not in found, "没有解释器的空 .venv 不能算候选"
     assert ignored not in found, "node_modules 下的 .venv 不扫"
     assert too_deep not in found, "超过深度上限的 .venv 不扫"
+
+
+def test_virtualenv_prefixes_includes_uv_tool_environments(
+    monkeypatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(subject.Path, "home", classmethod(lambda cls: tmp_path))
+    environment = tmp_path / ".local" / "share" / "uv" / "tools" / "scrapling"
+    interpreter = _make_venv(environment)
+    (environment / "pyvenv.cfg").write_text("home = /usr/bin\nuv = 0.14.0\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(subject, "conda_env_prefixes", lambda: [])
+    monkeypatch.setattr(subject.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(subject, "launcher_pythons", lambda: [])
+
+    found = subject.virtualenv_prefixes()
+    candidates = subject.interpreter_candidates()
+
+    assert environment in found
+    assert {
+        "path": str(interpreter.parent.resolve() / interpreter.name),
+        "source": "venv-dirs",
+    } in candidates
 
 
 def test_interpreter_candidates_marks_project_venv_source(
