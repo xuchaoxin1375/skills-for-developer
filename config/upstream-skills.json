@@ -3,7 +3,7 @@
     {
       "url": "https://github.com/mattpocock/skills.git",
       "directory": "third-party/mattpocock-skills",
-      "revision": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
+      "revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "skills": {
         "grill-me": "skills/productivity/grill-me",
         "grill-with-docs": "skills/engineering/grill-with-docs",
@@ -18,7 +18,7 @@
     {
       "url": "https://github.com/D4Vinci/Scrapling.git",
       "directory": "third-party/scrapling",
-      "revision": "e00416f065f4793e2f2f01a48b2c8787560fbdda",
+      "revision": "47eb841fe5c8873d629f9dc5b5a09dddedc0f259",
       "skills": {
         "scrapling-official": "agent-skill/Scrapling-Skill"
       }

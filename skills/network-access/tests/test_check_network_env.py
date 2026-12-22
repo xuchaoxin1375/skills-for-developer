@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -235,6 +236,107 @@ def test_git_config_output_parsing_and_masking() -> None:
     assert entries[0]["value"] == "https://github.com/"
     assert entries[1]["value"] == "http://***@proxy.example:8080"
     assert entries[1]["scope"] == "global"
+
+
+def test_git_proxy_key_matcher_accepts_url_scoped_forms() -> None:
+    module = load_module()
+    assert module.is_git_proxy_key("http.proxy")
+    assert module.is_git_proxy_key("https.proxy")
+    assert module.is_git_proxy_key("http.https://github.com.proxy")
+    assert module.is_git_proxy_key("https.https://*.example.test.proxy")
+    assert not module.is_git_proxy_key("http.https://github.com.sslverify")
+    assert not module.is_git_proxy_key("url.https://mirror.example/proxy")
+
+
+def test_git_info_queries_config_and_merges_effective_entries() -> None:
+    module = load_module()
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        (repo / ".git").mkdir()
+        calls: list[list[str]] = []
+
+        def fake_run(
+            args: list[str], timeout: float, extra_env: dict[str, str] | None = None
+        ) -> tuple[int, str, str]:
+            calls.append(list(args))
+            if args[:3] == ["git", "config", "--global"]:
+                return (
+                    0,
+                    'file:"/home/dev/.gitconfig"\thttp.https://github.com.proxy http://127.0.0.1:1080\n',
+                    "",
+                )
+            if args[:2] == ["git", "-C"] and args[3:4] == ["config"]:
+                return (
+                    0,
+                    (
+                        'file:"/home/dev/.gitconfig"\thttp.https://github.com.proxy http://127.0.0.1:1080\n'
+                        'file:"/home/dev/.config/git/github-mirror.inc"\t'
+                        "url.https://mirror.example/https://github.com/.insteadof https://github.com/\n"
+                        f'file:"{repo.as_posix()}/.git/config"\t'
+                        "http.https://example.test.sslverify false\n"
+                    ),
+                    "",
+                )
+            return 1, "", ""
+
+        with (
+            mock.patch.object(module.shutil, "which", return_value="/usr/bin/git"),
+            mock.patch.object(module, "run_command", side_effect=fake_run),
+        ):
+            info = module.git_info([repo], 2.0)
+
+    assert calls[0][:3] == ["git", "config", "--system"]
+    assert calls[1][:3] == ["git", "config", "--global"]
+    assert calls[2][:4] == ["git", "-C", str(repo), "config"]
+    assert "--local" not in calls[2]
+    assert [item["key"] for item in info["proxies"]] == ["http.https://github.com.proxy"]
+    assert len(info["insteadOf"]) == 1
+    assert info["insteadOf"][0]["scope"] == "effective"
+    assert [item["key"] for item in info["sslVerify"]] == ["http.https://example.test.sslverify"]
+
+
+def test_git_info_reads_real_git_config_and_conditional_include() -> None:
+    module = load_module()
+    if shutil.which("git") is None:
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        repo = root / "repo"
+        repo.mkdir()
+        global_config = root / "global.gitconfig"
+        include_file = root / "extra.inc"
+        subprocess.run(
+            ["git", "-C", str(repo), "init", "-q"],
+            capture_output=True,
+            timeout=30,
+            check=True,
+        )
+        include_file.write_text(
+            '[url "https://mirror.example/https://github.com/"]\n'
+            "\tinsteadOf = https://github.com/\n",
+            encoding="utf-8",
+        )
+        pattern = repo.as_posix().rstrip("/") + "/"
+        global_config.write_text(
+            '[http "https://github.com"]\n'
+            "\tproxy = http://user:secret@127.0.0.1:1080\n"
+            f'[includeIf "gitdir/i:{pattern}"]\n'
+            f"\tpath = {include_file.as_posix()}\n",
+            encoding="utf-8",
+        )
+        with mock.patch.dict(
+            os.environ,
+            {"GIT_CONFIG_GLOBAL": str(global_config), "GIT_CONFIG_NOSYSTEM": "1"},
+        ):
+            info = module.git_info([repo], 10.0)
+
+    assert info["available"] is True
+    assert [item["key"] for item in info["proxies"]] == ["http.https://github.com.proxy"]
+    assert info["proxies"][0]["value"] == "http://***@127.0.0.1:1080"
+    assert len(info["insteadOf"]) == 1
+    assert info["insteadOf"][0]["scope"] == "effective"
+    assert info["insteadOf"][0]["value"] == "https://github.com/"
+    assert "secret" not in json.dumps(info)
 
 
 def test_classify_status() -> None:

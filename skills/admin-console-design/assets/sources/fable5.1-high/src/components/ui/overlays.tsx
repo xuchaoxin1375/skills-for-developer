@@ -180,12 +180,16 @@ export function Popover({
     anchor.current?.focus();
   }, open);
 
-  // focus first focusable inside panel on open
+  // focus first form control on open; explicit opt-in > field controls > any interactive element
+  const hasPosition = pos !== null;
   useEffect(() => {
-    if (!open || !panel.current) return;
-    const el = panel.current.querySelector<HTMLElement>("input,select,button,textarea,[tabindex]:not([tabindex='-1'])");
+    if (!open || !hasPosition || !panel.current) return;
+    const el =
+      panel.current.querySelector<HTMLElement>("[data-autofocus]") ??
+      panel.current.querySelector<HTMLElement>('input:not([type="hidden"]),select,textarea') ??
+      panel.current.querySelector<HTMLElement>("button,[href],[tabindex]:not([tabindex='-1'])");
     el?.focus();
-  }, [open]);
+  }, [open, hasPosition]);
 
   const trig = cloneElement(trigger, {
     ref: (el: HTMLElement | null) => {

@@ -10,7 +10,7 @@
 | 业务概念、术语与 ADR 的记录方法 | 上游 `domain-modeling` | 主动澄清或写入时调用；本地可选记录结构见 [决策记录](../../swe-gov/references/decision-records.md) |
 | 局部模块/接口、深度与可测试边界的设计 | 上游 `codebase-design` | 本地调用方仅补接口判断；已有项目术语不因方法词汇批量改名 |
 | 测试驱动开发循环 | 已安装且可用的外部 `tdd` | 按需调用，不复制循环规则或自动安装；覆盖与集成证明仍按测试侧政策 |
-| 提交差异的规范与规格分轴评审 | 上游 `code-review` | 复用范围与版本匹配的发现；工作区与暂存范围由本地 [快照约定](../../ai-verified-delivery/references/diff-scope.md)补齐，不代替验收 |
+| 改动差异的规范与规格分轴评审 | 上游 `code-review` | 复用范围与版本匹配的发现；默认覆盖合并基准到工作区，暂存区分与未跟踪内容由本地 [快照约定](../../ai-verified-delivery/references/diff-scope.md)补齐，不代替验收 |
 | Web 测试覆盖层、用例设计、编写时机、数据环境与测试维护 | [web-app-testing 正文](../SKILL.md)及其三个实施参考 | 按需引用方法，保留本领域的验收结果，不复制详细实施表 |
 | 测试层与开发侧/独立测试阶段的区分 | [覆盖与分层](coverage-and-layers.md#测试层测试阶段与责任) | 交付等级、独立验收与发布批准仍按 ai-verified-delivery；测试层选择按 web-app-testing |
 | 长期应用架构、ADR、契约演进、运行目标与维护方法 | [swe-gov](../../swe-gov/SKILL.md)及其领域参考 | 提供产品约束与工程决策，测试负责验证，交付负责证据与完成判断 |
@@ -40,7 +40,7 @@
 | 完整应用只有业务流程文档（SOP）、非技术用户，需要把需求具体化 | [swe-gov 的业务需求具体化](../../swe-gov/references/business-requirements-discovery.md) | 访谈轮次借 grilling，术语借 domain-modeling，原型借 frontend-design，AC 借 ai-verified-delivery |
 | 统一业务术语、关系或记录重要取舍 | domain-modeling | 模块设计与工程约束分别按需协作，不重启完整访谈 |
 | 改进某个模块接口、减少薄包装或修改扩散 | codebase-design | 跨模块契约/兼容迁移才加 swe-gov；不默认改代码 |
-| 检查 PR、分支或提交差异 | 上游 code-review | 未提交/暂存范围按本地快照约定另核；最终交付结论才进入交付侧 |
+| 检查 PR、分支或提交差异 | 上游 code-review | 默认含合并基准到工作区与未跟踪清单；暂存区分与未跟踪内容按本地快照约定另核；最终交付结论才进入交付侧 |
 | 测什么、补回归、测试难维护 | web-app-testing | 有交付定级/验收需求才读交付政策；有 UI 专项才读 QA |
 | 建立应用规范、架构/接口演进、存量项目体检/纠偏、运行与长期维护 | swe-gov | 工程约束交给测试验证；仓库配置和交付判断分别按需协作 |
 | 功能是否完整、能否交付、证据是否足够 | ai-verified-delivery | Web 测试设计/环境缺口交给测试 skill，UI 专项交给 QA |

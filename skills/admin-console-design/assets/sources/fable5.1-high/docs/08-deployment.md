@@ -28,6 +28,8 @@ src/
     ui/overlays.tsx          Tooltip Popover Dialog Toast Menu
     ui/layout.tsx            Card* CollapsibleCard Alert PageHeader InfoTip EmptyState Stat Kbd
     ui/table.tsx             useColumnWidths（列宽状态/持久化）+ ColumnResizer（拖拽/键盘把手）
+    filter/filterModel.ts    筛选字段 schema、操作符、匹配与归一化（纯 TS，可单独复用）
+    filter/FiltersPanel.tsx  受控筛选面板 FiltersPanel + 生效 chips FilterChips
     shell/ShellContext.tsx   侧边栏状态机、快捷键
     shell/Sidebar.tsx        桌面侧边栏（pinned/rail/peek）+ 移动抽屉
     shell/TopBar.tsx         顶栏
@@ -87,7 +89,7 @@ npm run preview    # 本地预览构建产物
 - [ ] 删除在编辑态内，确认对话框主按钮为动词；高风险需输入名称。
 
 ### 表格
-- [ ] 筛选草稿/应用分离；Enter 应用；chips 可移除；显示选项持久化。
+- [ ] 筛选草稿/应用分离；字段类型与枚举值校验；Enter 应用；AND/OR 匹配方式；chips 可编辑/移除；窄屏两行布局；显示选项持久化。
 - [ ] 排序 `aria-sort`；全选/半选；批量操作浮条；删除后 Undo。
 - [ ] 列宽可拖拽（有 min/max），键盘可调，双击/一键还原，拖动结束才持久化。
 - [ ] Edit 列 sticky 常驻；横向滚动时出现分隔阴影；悬停/选中态背景不透明一致。

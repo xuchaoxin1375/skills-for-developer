@@ -3,7 +3,8 @@ name: python-runtime-setup
 description: >
   Windows、Linux、macOS 上安装与切换 Python 运行时、安装 uv，并为项目选择隔离环境与依赖锁定方式的选型与验收。
   按“全局 uv 工具 + 全局缓存 + 每项目解释器/venv/锁文件”分层，覆盖 uv 是否全局可用、PATH 冲突、多份安装、
-  uv.lock/uv sync/uv run、--locked/--frozen、缓存复用与清理、uv tool/uvx、PEP 723 与 CI。
+  uv.lock/uv sync/uv run、--locked/--frozen、缓存复用与清理、uv tool/uvx、PEP 723 与 CI，
+  以及 ruff、pyright、mypy、pytest 的项目内/全局安装与国内源配置。
   项目依赖镜像/代理/下载失败归 network-access，脚本编写归 scripting-best-practices，本机环境盘点归 resource-inventory。
 ---
 
@@ -84,7 +85,7 @@ description: >
 ## 工具与脚本
 
 - 一次性命令用 `uvx <tool>`；需要长期在 PATH 上则 `uv tool install <tool>`，升级用 `uv tool upgrade <tool>`。工具环境由 uv 管理，不手工 pip 修改。
-- 项目内的 pytest、ruff、mypy 等开发工具应装进项目环境（如 `uv add --dev`），用 `uv run pytest`；只有需要脱离项目、供其他程序调用的 CLI 才用 `uv tool`。
+- 项目内的 pytest、ruff、mypy、pyright 等开发工具应装进项目环境（如 `uv add --dev`），用 `uv run pytest`；只有需要脱离项目、供其他程序调用的 CLI 才用 `uv tool`。跨平台安装、国内源配置与验收见[安装与 PATH](references/install-and-path.md)。
 - 单文件脚本用 PEP 723 内联依赖，`uv run script.py` 自动建临时环境；脚本结构、参数与编码规范按 [scripting-best-practices](../scripting-best-practices/SKILL.md) 的 Python 参考。
 - 不要用 `uv tool` 安装项目运行依赖，也不要把项目依赖装进 tool 环境。
 
@@ -131,7 +132,7 @@ description: >
 
 | 条件 | 入口 |
 | --- | --- |
-| 需要平台安装命令、PATH 写法、升级/卸载与验收 | [安装与 PATH](references/install-and-path.md) |
+| 需要平台安装命令、PATH 写法、升级/卸载、开发工具安装与验收 | [安装与 PATH](references/install-and-path.md) |
 | 多份安装、解释器、锁文件、缓存、PEP 668 的具体诊断 | [排障](references/troubleshooting.md) |
 | 索引、镜像、代理、下载失败与构建失败 | [network-access](../network-access/SKILL.md) |
 | 脚本结构、参数、编码与 PEP 723 写法 | [scripting-best-practices](../scripting-best-practices/SKILL.md) |

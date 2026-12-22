@@ -300,6 +300,8 @@ PR 聚焦一个完整目的，说明问题与结果、影响面、实际验证�
 本节维护仓库工作流与合并保护，不另定义业务测试覆盖或验收状态。Web 用例设计按需读 [web-app-testing](../web-app-testing/SKILL.md)，统一验证和报告采用 [验证入口规范](../ai-verified-delivery/references/verify-and-templates.md)；复用项目检查入口，不为同一测试重复建立工作流。
 
 - 沿用实际 CI 平台和项目入口，运行适用 lint/type/test/build 及必要安全/架构检查；无对应构建环节不能为“三件套”造无效 job。必需集合和汇总政策由交付正本决定，实际取消/跳过不能记通过。
+- **避免重复验证**。调整提交检查或 CI 前展开脚本、钩子和工作流的调用链。若汇总命令已在相同输入、配置和环境下完成子检查，同一轮只保留一次执行，核对失败仍能向上返回。例如，构建已含类型检查，单独检查后可调用项目已有的纯打包入口。保留独立平台、制品和合并保护要求的检查。
+- **路径分流前先查实际输入**。从任务反查跨目录读取的样例、脚本、依赖锁和运行时版本文件。用单目录、共享输入和未知影响的变更核对触发与必需结果，影响不明时保留完整验证。
 - 依赖更新沿用已有机器人或人工责任/复查机制，不强制 GitHub、Dependabot 或统一 weekly；按实际生态选择扫描能力，解释发现与例外。
 - Formatter/Linter 按现有栈和项目采用；不把工具清单全部安装。执行权限、非可信 PR、固定依赖和制品证据按 [CI 与供应链](references/ci-and-supply-chain.md)。
 
@@ -309,12 +311,13 @@ PR 聚焦一个完整目的，说明问题与结果、影响面、实际验证�
 
 - 公开仓库：直接 `GET /repos/<owner>/<repo>/actions/runs?head_sha=<sha>`（可加 `per_page`），按 `head_sha` 取本次提交触发的 workflow，读 `status` 与 `conclusion`。只读 API 走原站，不用 GitHub 文件加速镜像。
 - 私有仓库：需要具备 Actions 读取权限的凭据，发现与验证方式见上文“远程仓库创建与凭据发现”；只在内存中使用，不回显、不落盘。
+- **先确认规范仓库路径**：`origin` URL 可能保留改名或转移前的旧 owner／repo；Git 的 fetch／push 会跟随重定向，但 REST API 与网页可能直接返回 404。API 404 时先用已认证的仓库列表或仓库页最终地址核对当前 `<owner>/<repo>`，不要把旧路径的 404 当成缺少 Actions 权限或凭据失效。
 - 判定：`status=completed` 且 `conclusion=success` 才算通过；`cancelled`、`skipped`、`failure`、`timed_out` 都不算。没触发 workflow 时先确认是否被路径过滤，按项目声明记为预期，不计失败，也不能因此记通过。
 - 未完成时给出行链接和当前 `status`，不要用“已安排运行”代替结论；轮询有上限，超时就报告实际观测到的最后状态。
 
 ### 读取 CI 失败日志（GitHub Actions）
 
-只有失败通知、没有失败测试或 traceback 时，先取日志再判断，不把重跑当诊断。先询问用户选择：只读使用本机已有 GitHub 凭据（发现方式见上文“远程仓库创建与凭据发现”），或由用户粘贴失败片段；使用凭据前说明将读取哪个仓库的 run/job 日志，不索要明文 token。
+只有失败通知、没有失败测试或 traceback 时，先取日志再判断，不把重跑当诊断。优先只读使用本机已有 GitHub 凭据读取目标仓库的 run/job 日志（发现与验证方式见上文“远程仓库创建与凭据发现”，先按上节核对规范仓库路径；不回显、不落盘、不索要明文 token）；凭据不可用、权限不足或用户明确拒绝时，再请用户粘贴失败片段或补充有 Actions 读取权限的 token。
 
 - 用 `GET /repos/<owner>/<repo>/actions/runs?per_page=<n>` 按 `head_sha` 找到本次 run，再 `GET /actions/runs/<run_id>/jobs` 找失败 job；只读 API 走原站，不用 GitHub 文件加速镜像。
 - 下载 `GET /repos/<owner>/<repo>/actions/jobs/<job_id>/logs`，请求头带 `Authorization: Bearer <token>`；未认证通常返回 403。classic token 的 `repo` scope 通常可读，fine-grained token 需要 Actions 读取权限；先 `GET /user` 验证凭据可用，再按实际 403 判断权限，不猜 scope。
@@ -341,7 +344,7 @@ PR 聚焦一个完整目的，说明问题与结果、影响面、实际验证�
 1. `git status --short` + `git diff --cached --stat`：在根目录执行（覆盖全仓库，子目录视角会遗漏根部文件）：确认仅含本次任务文件，无 `.env` / 密钥 / 二进制混入。
 2. 密钥与敏感标识扫描：`gitleaks detect --source .`（无工具时至少执行 `git diff --cached | grep -nEi 'password|passwd|secret|token|api[_-]?key|BEGIN [A-Z ]*PRIVATE KEY'`）；再按“敏感信息规则”扫域名、IP、邮箱与账号名，覆盖所有常见 TLD、大小写不敏感，并检查 mock、草稿、notebook、fixture 与二进制数据库。
 3. 规范检查：提交信息/分支按项目政策校验；变更记录遵循实际发布机制，不强制新增工具或重复生成日志。
-4. 门禁：本次适用 lint/test/build 与必需检查须有实际结果，纯文档不机械新增行为测试；确认 CI 已安排运行不等于验证通过，未运行或缺证据如实记录。
+4. 门禁：核对累计差异和已执行步骤，补齐尚缺的检查。本次适用 lint/test/build 与必需检查须有实际结果，纯文档不机械新增行为测试；确认 CI 已安排运行不等于验证通过，未运行或缺证据如实记录。
    涉及文档或实现变化时，核对上述文档维护规则的受影响正文、当前能力声明、地图／Skill及引用；重合、兼容例外和删除取舍在同一变更中说明，无未解释的偏差。
 5. 红线复核：`git commit/push` 须有有效授权（当次明确指示，或用户已给出的长期授权）；敏感或大文件改动核对来源、用途及项目/平台限制，不能仅靠固定大小放行。
 6. 提交信息编码：含非 ASCII 的提交信息禁用 `git commit -m` 经 Windows PowerShell 5.1 命令行或脚本参数传递（5.1 按系统代码页转码，易致入库乱码）；一律先写 UTF-8 信息文件，再执行 `git commit -F <信息文件>`（`--amend` 同理）；提交后复验 `git log` 相应文字可读，乱码即停并报告，不得推送。

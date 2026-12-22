@@ -1,0 +1,17 @@
+{
+  "name": "opencode-context-checkpoint",
+  "version": "2026.12.20.1601",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode 插件：提供 context_checkpoint 工具，在长任务阶段边界提交检查点摘要并触发原生上下文压缩",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./index.ts"
+  },
+  "main": "./index.ts",
+  "scripts": {
+    "test": "node --test test/plugin.test.ts",
+    "stamp": "node scripts/stamp-version.mjs"
+  },
+  "license": "MIT"
+}
