@@ -158,13 +158,31 @@ fnm list
 
 `apt install nodejs`、`dnf install nodejs` 的版本常落后于当前 LTS，需要新版本时用 fnm、nvm-sh 或 NodeSource；`brew install node` 跟随最新 Current，需要 LTS 同样用 fnm。
 
+### 系统级 tarball（手工安装）
+
+从官方或带 `SHASUMS256.txt` 的镜像取 `<version>` 的 Linux 压缩包，解压到固定目录，把 `node`/`npm`/`npx` 链接到 PATH。`npm` 的全局前缀默认可能落在 Node 目录内，`npm i -g` 生成的命令随之不在 PATH：
+
+```bash
+npm config get prefix
+# 普通用户：npm config set prefix "$HOME/.local"
+# 管理员或容器：npm config set prefix <prefix>  （<prefix>/bin 需在 PATH）
+npm i -g pnpm
+command -v pnpm && pnpm -v
+```
+
+若仍找不到命令，检查 `<prefix>/bin` 是否在 PATH；不要重复安装 Node。
+
 ### pnpm
 
 ```bash
 npm i -g pnpm
+command -v pnpm || echo '检查 npm config get prefix 是否在 PATH'
+pnpm -v
 # 或独立脚本
 curl -fsSL https://get.pnpm.io/install.sh | sh -
 ```
+
+npm 11+ 安装带生命周期脚本的全局包时会提示 `install-scripts` 未放行。先确认命令是否可用；确实需要运行安装脚本时只对目标包放行，例如 `npm i -g --allow-scripts=pnpm pnpm`，不要全局放开所有脚本。
 
 ## 校验安装包
 

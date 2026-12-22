@@ -57,6 +57,8 @@ Node.js **25 起不再分发 Corepack**，`corepack enable` 在 26 上直接报�
 
 - 项目已用 `packageManager` 锁定 pnpm 版本时保留该字段；安装方式由执行环境决定，不改写项目声明。
 - **全局工具不跟 pnpm 优先**：pnpm 的全局 bin 默认不在 PATH，`mmdc` 之类用 `npm i -g`。
+- **先确认 npm 全局前缀在 PATH**：用系统级 tarball 安装 Node 时，`npm config get prefix` 默认指向 Node 目录自身，`npm i -g` 产出的 `pnpm`/`mmdc` 可能不在 PATH。安装前后检查 `npm config get prefix` 与 `command -v pnpm`；需要时把 `<prefix>/bin` 加入 PATH，或设定可写的全局前缀（普通用户用 `npm config set prefix "$HOME/.local"`，管理员或容器设为 `<prefix>/bin` 已在 PATH 中的系统前缀）后再装并验证 `pnpm -v`。
+- **npm 11+ 生命周期脚本按包放行**：安装带 `preinstall`/`postinstall` 的全局包会出现 `install-scripts ... not yet covered by allowScripts` 提示；先核对命令是否可用，确认必须执行脚本时仅对目标包用 `npm i -g --allow-scripts=<包名>` 放行，不用 `--dangerously-allow-all-scripts`，也不把放行写进全局配置。
 - pnpm 复用 npm 的 `.npmrc`，registry 通常不必重复设置；Yarn 2+ 改用 `.yarnrc.yml`，不要混用。
 - **依赖构建脚本按项目放行**：pnpm 10+ 默认拦截依赖的 `postinstall`/原生构建，报 `ERR_PNPM_IGNORED_BUILDS` 时只对必要依赖在项目配置（`allowBuilds` / `pnpm approve-builds`）放行，不关闭全局保护；改完复核 YAML 无占位行或重复键。带下载型安装脚本的依赖（如 Electron 工具链）装完还要确认关键二进制存在，缺失时执行包内 `install.js` 并配置制品镜像（见 network-access）。
 - Windows 无开发者模式时，pnpm 对项目目录退化为 junction，普通安装依赖不需要提权；项目 `postinstall` 直接调用 `symlinkSync(..., "dir")` 仍可能 `EPERM`，优先改脚本或为当前用户开权限。
@@ -92,7 +94,7 @@ Node.js **25 起不再分发 Corepack**，`corepack enable` 在 26 上直接报�
 
 - [ ] `node -v`、`npm -v` 有输出，版本在计划的支持线内。
 - [ ] `where.exe node` / `command -v node` 只指向计划保留的那一套安装。
-- [ ] `npm config get prefix` 在用户目录，`npm i -g` 不需要管理员。
+- [ ] `npm config get prefix` 指向计划使用的全局前缀且其 bin 目录在 PATH（普通用户优先用户目录，管理员或容器可用系统级前缀），`npm i -g` 后的命令无需重新定位即可执行。
 - [ ] `pnpm -v` 正常，且 PATH 中只有一个 pnpm 来源。
 - [ ] 多版本工具能看到目标版本，项目目录的版本文件能触发自动切换。
 - [ ] 手工下载的安装包经过哈希校验，或来自可信的包管理器渠道。
