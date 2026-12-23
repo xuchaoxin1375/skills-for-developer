@@ -227,7 +227,7 @@ python <skill-dir>/scripts/check_environment.py --list-envs --require-stealth  #
    conda:    conda run -n scrapling --no-capture-output python -X utf8 <scripts>/resilient_fetch.py --url <URL>
 ```
 
-候选来源包括当前解释器、`VIRTUAL_ENV`/`CONDA_PREFIX`、PATH 上的 `python`/`python3`/`python3.1x`、Windows `py -0p` 启动器、conda 环境（`~/.conda/environments.txt` 与常见根目录及其 `envs/`）、venv/virtualenv/uv 常见目录；按解析后的真实路径去重，最多探测 12 个，每个用子进程 `-X utf8` 探测，不 activate、不改环境。`--list-envs` 可与 `--json` 组合，便于脚本解析。
+候选来源包括当前解释器、`VIRTUAL_ENV`/`CONDA_PREFIX`、PATH 上的 `python`/`python3`/`python3.1x`、Windows `py -0p` 启动器、conda 环境（`~/.conda/environments.txt` 与常见根目录及其 `envs/`）、venv/virtualenv/uv 常见目录（含 `uv tool` 的 `~/.local/share/uv/tools/<tool>` 环境）；按解析后的真实路径去重，最多探测 12 个，每个用子进程 `-X utf8` 探测，不 activate、不改环境。`--list-envs` 可与 `--json` 组合，便于脚本解析。
 
 只有明确需要 CloakBrowser 指纹底座（层 3）时才安装可选依赖；默认安装到层 2 即可，`cloak-cdp` 不参与 `auto`：
 

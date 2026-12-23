@@ -84,7 +84,7 @@ python -X utf8 scripts/check-skill-deps.py --strict
 
 新机部署时先装一组，覆盖大多数带运行时的 skill。它们不是每个 skill 的硬门槛，但缺了会退化到在线回退、人工路径或能力不全；命令按本机包管理器调整，不自动执行。
 
-git、ripgrep 与 fd 是基础命令行工具的推荐项（`required: false`）：缺失只显示 `OPTIONAL`、不阻断部署，部署脚本会在结束时检测三者是否可用并提示安装命令。Playwright 属 `standard` 套餐的推荐项，Scrapling 属 `full` 套餐的推荐项，browse 属 `opencode` 套餐的推荐项；缺失同样只警告。`opencode` 不是通用档位，只在检测到本机 OpenCode 或部署选中 opencode 时自动启用。
+git、ripgrep 与 fd 是基础命令行工具的推荐项（`required: false`）：缺失只显示 `OPTIONAL`、不阻断部署，部署脚本会在结束时检测三者是否可用并提示安装命令。ffmpeg 属 `full` 套餐的必需项（`audio-stem-separation`）；Playwright 属 `standard` 套餐的推荐项，Scrapling 属 `full` 套餐的推荐项，browse 属 `opencode` 套餐的推荐项，推荐项缺失只警告。`opencode` 不是通用档位，只在检测到本机 OpenCode 或部署选中 opencode 时自动启用。
 
 rust/cargo、go 等通用运行时只在 `resource-inventory` 的运行时报里扫描，不进入依赖套餐，部署时既不推荐也不计为缺失。
 
@@ -94,10 +94,12 @@ rust/cargo、go 等通用运行时只在 `resource-inventory` 的运行时报里
 |---|---|---|
 | `minimal` | Python、Node、浏览器、git、ripgrep、fd（git/ripgrep/fd 为推荐项，缺失只警告） | 想尽量少装，接受 npx/dlx/kroki 回退 |
 | `standard`（默认） | `minimal` + pnpm、mmdc（全局）、PowerShell 7（仅 Windows）、Playwright（推荐项） | 日常使用；mmdc 直接可用，减少回退判断 |
-| `full` | `standard` + uv、jq、Scrapling（推荐项） | 想一次装齐常用全局 CLI 与抓取能力 |
+| `full` | `standard` + uv、jq、ffmpeg、Scrapling（推荐项） | 想一次装齐常用全局 CLI、抓取与音频处理能力 |
 | `opencode` | `standard` + browse（推荐项） | 检测到 OpenCode 或选中 opencode；让 agent 接管用户已登录的 Chrome/Edge |
 
-套餐只覆盖依赖层：`full` 是“完整全局”依赖档，`opencode` 是按 harness 自动选择的扩展套餐，都不等于完整部署。[部署清单](../README.md)还包括 skill 链接安装、全局 AGENTS.md 合并与两级校验；只跑 `--profile full` 不会安装或链接 skill。用户只说“完整部署”时，先确认是“依赖装到 full”还是“按部署清单全流程”。检查命令本身只报告状态与安装命令，不执行安装。
+套餐只覆盖依赖层：`full` 是“完整全局”依赖档，`opencode` 是按 harness 自动选择的扩展套餐，都不等于完整部署。[部署清单](../README.md)还包括 skill 链接安装、全局 AGENTS.md 合并与两级校验；只跑 `--profile full` 不会安装或链接 skill。用户只说“完整部署”时，先确认是“依赖装到 full”还是“按部署清单全流程”。检查命令本身只报告状态与安装命令，不执行安装。`full` 也不等于所有 skill 必需项的并集，部署后仍应运行一次不带 `--profile` 的 `check-skill-deps.py` 核对各 skill 的必需项。
+
+**下载体积与耗时**：`standard` 与 `full` 同时安装 Playwright 与 Scrapling 时，两者各自下载自己 revision 的完整 Chromium 与 headless shell，缓存不会复用；Playwright 1.66 + Scrapling 0.5 实测两套合计约 1.4 GB，再加上 Linux 系统库、Node 与 Python 包，完整部署通常是分钟级。只需要浏览器自动化、截图或 E2E 时选 `standard`（或 OpenCode 的 `opencode`）即可；只有需要挑战页求解时才叠加 `full`。
 
 ```bash
 python -X utf8 scripts/check-skill-deps.py --profile standard
@@ -123,6 +125,7 @@ python -X utf8 scripts/check-skill-deps.py --list-profiles
 | standard | Playwright（推荐，命令 `playwright`） | browser-automation、web-app-testing、ai-verified-delivery 的自动化、截图与 E2E | `python -m pip install playwright; python -m playwright install chromium` | `python3 -m pip install playwright && python3 -m playwright install chromium` |
 | full | uv | resource-inventory、resilient-browser-fetch 的 Python 环境与引擎 | `winget install astral-sh.uv` | `brew install uv` / `curl -LsSf https://astral.sh/uv/install.sh -o uv-install.sh && sh uv-install.sh` |
 | full | jq | opencode-provider-config 的手工 JSON 过滤 | `winget install jqlang.jq` | `brew install jq` / `sudo apt install jq` |
+| full | ffmpeg | audio-stem-separation 的音频处理（必需）、image-processing 的备用路径 | `winget install Gyan.FFmpeg` | `brew install ffmpeg` / `sudo apt install ffmpeg` |
 | full | Scrapling（推荐，命令 `scrapling`） | resilient-browser-fetch 的层 2 抓取与挑战页求解 | `uv tool install "scrapling[fetchers]"` 后用 `scrapling install` 装浏览器 | 同左（`uv tool install 'scrapling[fetchers]'`） |
 | opencode | browse（推荐，命令 `browse`） | OpenCode 的真实浏览器接管（扩展 relay） | `irm https://opencode.ai/browse/install.ps1 \| iex` | `curl -fsSL https://opencode.ai/browse/install \| bash` |
 
@@ -181,7 +184,7 @@ Python 的默认路径：项目已有声明就沿用（`requirements.txt` → pi
 
 - 这些命令会联网下载并写入用户或系统目录，可能修改 PATH；Python/Node 安装包通常几十 MB，浏览器更大。先说明再执行，不静默安装。
 - git、ripgrep、fd 属推荐项：缺失不阻断部署；git 用于跨机器同步与变更检查，rg/fd 缺失时可用 grep、Select-String 与 find、Get-ChildItem 替代。
-- Scrapling 属 `full` 套餐的推荐项：缺失只警告；首次使用还要 `scrapling install` 下载浏览器，体积与耗时较大，按需装。`scrapling[fetchers]` 会带入 playwright 的 Python 包；用 `uv tool install` 时只在工具环境内，独立的 `playwright` CLI 与浏览器仍需按 `standard` 的 Playwright 项安装。
+- Scrapling 属 `full` 套餐的推荐项：缺失只警告；首次使用还要 `scrapling install` 下载浏览器，体积与耗时较大，按需装。Scrapling 0.5.x 的 `scrapling[fetchers]` 依赖 Patchright 而非 Playwright；`scrapling install` 安装 Patchright 对应 revision 的浏览器，与独立 Playwright 浏览器通常不共享，二者需分别安装。用 `uv tool install` 时 Scrapling 位于独立工具环境，需要导入它的脚本按 `check_environment.py --list-envs` 选择该解释器或另装进项目 venv。
 - Playwright 属 `standard` 套餐的推荐项：缺失只警告；`playwright install chromium` 会下载浏览器，已有系统 Chrome/Edge 时也可先复用。
 - browse 属 `opencode` 套餐的推荐项：缺失只警告，不影响非 OpenCode harness；它接管用户真实浏览器，扩展未安装或未配对时退回 Playwright 或人工截图。
 - Linux 发行版的系统 Python 可能受 PEP 668 保护：`python -m pip install` 被拒时改用 venv、`uv tool install`、pipx 或发行版包管理器，不把 `--break-system-packages` 写进默认部署命令。

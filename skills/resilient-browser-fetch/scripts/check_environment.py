@@ -10,6 +10,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import sysconfig
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -154,11 +155,18 @@ def executable_version(name: str) -> str | None:
 
 
 def environment_executable(name: str) -> Path | None:
-    """Find a console script beside the Python interpreter running this check."""
+    """Find a console script beside the Python interpreter or in its scripts directory."""
 
     suffix = ".exe" if os.name == "nt" else ""
-    candidate = Path(sys.executable).parent / f"{name}{suffix}"
-    return candidate if candidate.exists() else None
+    beside_interpreter = Path(sys.executable).parent / f"{name}{suffix}"
+    if beside_interpreter.exists():
+        return beside_interpreter
+    scripts = sysconfig.get_path("scripts")
+    if scripts:
+        candidate = Path(scripts) / f"{name}{suffix}"
+        if candidate.exists():
+            return candidate
+    return None
 
 
 def python_environment_detail() -> str:
@@ -320,12 +328,14 @@ def virtualenv_prefixes() -> list[Path]:
         Path.home() / ".venv",
         Path.home() / ".local" / "share" / "uv" / "python",
         Path.home() / ".local" / "share" / "uv" / "venvs",
+        Path.home() / ".local" / "share" / "uv" / "tools",
         Path.home() / "AppData" / "Roaming" / "uv" / "python",
+        Path.home() / "AppData" / "Roaming" / "uv" / "tools",
     ]
     for root in roots:
         if not root.is_dir():
             continue
-        if root.name in {"virtualenvs", "venvs", "python"}:
+        if root.name in {"virtualenvs", "venvs", "python", "tools"}:
             try:
                 prefixes.extend(sorted(entry for entry in root.iterdir() if entry.is_dir()))
                 continue
@@ -372,14 +382,22 @@ def interpreter_candidates(project_roots: Sequence[Path] = ()) -> list[dict[str,
     def add(path: Path | None, source: str) -> None:
         if path is None or not path.is_file():
             return
+        prefix = path.parent.parent
+        is_environment = (prefix / "pyvenv.cfg").is_file() or (prefix / "conda-meta").is_dir()
         try:
-            key = str(path.resolve())
+            if is_environment:
+                # 保留环境内解释器路径，避免解析到基础 Python 后丢失该环境的包。
+                key = str(prefix.resolve())
+                value = str(path.parent.resolve() / path.name)
+            else:
+                key = str(path.resolve())
+                value = key
         except OSError:
             return
         if key in seen:
             return
         seen.add(key)
-        found.append({"path": key, "source": source})
+        found.append({"path": value, "source": source})
 
     add(Path(sys.executable), "current")
     for variable, source in (("VIRTUAL_ENV", "env:VIRTUAL_ENV"), ("CONDA_PREFIX", "env:CONDA_PREFIX")):
