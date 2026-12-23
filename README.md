@@ -183,7 +183,7 @@ Matt 的 `to-spec`、`to-tickets`、`implement-spec` 等**用户调用流程入�
 - [代理客户端配置与节点体检](skills/network-access/references/mihomo-inspection.md)：mihomo/Clash 系的 profile、节点池、分组选中与默认链路怎么读；三层对象、只读 API、出口轮换策略的场景取舍与常见陷阱。
 - [普通浏览器截图与 Playwright](skills/browser-automation/references/screenshot-workflow.md#普通浏览器与-playwright-的区别)：人工截图、自动化、测试运行器与资源托管的分工，已安装 Chrome/Edge 的复用及 CDP 会话边界。
 - [查找已安装的浏览器](skills/browser-automation/references/browser-discovery.md)：只读列候选与显式自动选择，覆盖 Windows 注册表/Scoop、macOS 应用包及 Linux 常用目录，区分原生文件、包装器与沙箱安装。
-- [浏览器工具与框架决策](skills/browser-automation/references/tool-and-framework-choice.md)：检查现有浏览器工具，选择控制库及测试运行器；含浏览器归属三态与接管已登录会话的取舍，自动化操作指导由 browser-automation 维护，测试设计沿用 web-app-testing。
+- [浏览器工具与框架决策](skills/browser-automation/references/tool-and-framework-choice.md)：检查现有浏览器工具，选择控制库及测试运行器；含浏览器归属三态、接管已登录会话与真实浏览器 MCP/代码化回归的效率取舍，自动化操作指导由 browser-automation 维护，测试设计沿用 web-app-testing。
 
 ## Harness 映射（Win / Linux 路径同构，只是家目录写法不同）
 
