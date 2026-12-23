@@ -35,7 +35,7 @@
 
 ## States & fixtures
 
-- [ ] loading/empty/error/forbidden/offline/partial/success-stale; empty has next action; error has retry; refresh keeps data. Loading shows a visible progress/spinner plus what is being fetched and for which object; a bare skeleton, blank area or static placeholder is not enough for discovery/detail waits. [S]
+- [ ] loading/empty/error/forbidden/offline/partial/success-stale; empty has next action; error has retry; refresh keeps data (retain previous data while refetching; no fallback-list expansion or in-flow loading row during interaction refresh). Loading shows a visible progress/spinner plus what is being fetched and for which object; a bare skeleton, blank area or static placeholder is not enough for discovery/detail waits. [S,V-15]
 - [ ] Build/asset version updates with an old client: lazy chunk 404 or dynamic import failure shows an error fallback or bounded automatic recovery instead of a blank page; version prompts do not unconditionally discard unsaved input. [S-14]
 - [ ] Desktop two-pane layouts expose an operable divider: pointer drag, keyboard arrows/Home/End, double-click/Enter reset, persisted width, and min/max plus a minimum main-content width; narrow view stacks and hides the handle. [L]
 - [ ] 模型/术语迁移：所有受影响表面不再出现已废弃术语/动作，或明确标记 `legacy`；实际加载的构建制品与当前构建一致；负向断言覆盖被移除的概念。 [S,G]
