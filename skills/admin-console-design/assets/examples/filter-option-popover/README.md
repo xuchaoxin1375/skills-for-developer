@@ -1,6 +1,6 @@
 # 列头值筛选弹窗参考组件（FilterOptionPopover）
 
-- 类型：本 skill 的可运行参考实现，不是归档快照，也不是可直接安装的 npm 包；规则与组件契约见 [列头值筛选弹窗标准](../../../references/filter-option-popover.md)。
+- 类型：本 skill 的可运行参考实现，不是归档快照，也不是可直接安装的 npm 包；规则与组件契约见 [列头值筛选弹窗标准](../../../references/filter-option-popover.md)。纯 React 子组件与 hooks 拆分参考原型见 [React 组件复用参考原型](../../../../frontend-design/assets/examples/react-component-reuse/README.md)。
 - 目标：把固定外框筛选气泡里的外壳、字段页签、搜索/排序、批量操作、值清单、行级“仅看此项”、底栏动作和移动端左滑手势，拆成可复制、可替换宿主框架的组件边界。
 - 范围：桌面上锚定列头触发按钮；真实窄视口（示例断点 `<=820px`）自动切换全屏底部抽屉；支持即时生效与草稿确认两种模式、加载/错误/空态、导出菜单、宽度拖动/键盘调整。
 

@@ -98,4 +98,5 @@
 ## 参考实现
 
 - [列头值筛选弹窗参考示例](../assets/examples/filter-option-popover/README.md)：无依赖 HTML/CSS/JS 参考实现、可运行演示、配置/事件示意、React 19 类型化适配组件（`FilterOptionPopover.tsx`）与适配说明。
+- 纯 React 子组件与 hooks 拆分参考原型见 [React 组件复用参考原型](../../frontend-design/assets/examples/react-component-reuse/README.md)（`frontend-design` skill，含桌面锚定、移动底部抽屉与左滑防漏色结构）。
 - Cloudflare 完整字段筛选器可复用组件与模型见 [Cloudflare 筛选器标准](cloudflare-filter.md) 与[可复用源码素材](../assets/sources/README.md)。
