@@ -649,12 +649,27 @@ def process_entries(processes: list[dict]) -> list[dict]:
 
 
 def dedupe_entries(entries: list[dict]) -> list[dict]:
-    seen, unique = set(), []
+    """按真实配置路径与进程 PID 去重；同一实例经 junction/软链路径只保留先出现的条目。"""
+    seen_paths, seen_pids, unique = set(), set(), []
     for entry in entries:
-        key = os.path.normcase(os.path.abspath(entry["runtime_config"]))
-        if key in seen:
-            continue
-        seen.add(key)
+        path = str(entry.get("runtime_config") or "")
+        path_key = ""
+        if path:
+            try:
+                path_key = os.path.normcase(os.path.realpath(os.path.abspath(path)))
+            except OSError:
+                path_key = os.path.normcase(os.path.abspath(path))
+            if path_key in seen_paths:
+                continue
+        proc = entry.get("process") or {}
+        pid = proc.get("pid")
+        if pid not in (None, "", "-"):
+            pid_key = str(pid)
+            if pid_key in seen_pids:
+                continue
+            seen_pids.add(pid_key)
+        if path:
+            seen_paths.add(path_key)
         unique.append(entry)
     return unique
 
@@ -790,6 +805,8 @@ def summarize_instance(entry: dict) -> dict:
         "profilesFile": entry.get("profiles_file"),
         "controller": entry.get("controller_override") or keys.get("external-controller") or "",
         "mixedPort": keys.get("mixed-port") or "",
+        "httpPort": keys.get("port") or "",
+        "socksPort": keys.get("socks-port") or "",
         "listeners": listeners,
         "strategies": strategies,
         "discovery": entry.get("discovery"),

@@ -254,6 +254,8 @@ def test_summarize_instance_separates_entry_controller_and_listeners() -> None:
     module = load_module()
     text = """\
 mixed-port: 17897
+port: 17898
+socks-port: 17899
 external-controller: 127.0.0.1:19097
 secret: topsecret
 listeners:
@@ -277,10 +279,36 @@ proxy-groups:
     summary = module.summarize_instance(entry)
     assert summary["pid"] == 123
     assert summary["mixedPort"] == "17897"
+    assert summary["httpPort"] == "17898"
+    assert summary["socksPort"] == "17899"
     assert summary["controller"] == "127.0.0.1:19097"
     assert summary["listeners"][0]["port"] == 17200
     assert summary["strategies"] == ["consistent-hashing"]
     assert "topsecret" not in json.dumps(summary, ensure_ascii=False)
+
+
+def test_dedupe_entries_collapses_same_process_and_duplicate_paths() -> None:
+    module = load_module()
+    entries = [
+        {
+            "client": "Clash Verge Rev",
+            "runtime_config": "<home>/clash-verge.yaml",
+            "process": {"pid": 37976, "name": "verge-mihomo.exe"},
+        },
+        {
+            "client": "Clash Verge Rev",
+            "runtime_config": "<other>/clash-verge.yaml",
+            "process": {"pid": 37976, "name": "verge-mihomo.exe"},
+        },
+        {
+            "client": "mihomo",
+            "runtime_config": "<home>/clash-verge.yaml",
+            "process": None,
+        },
+    ]
+    unique = module.dedupe_entries(entries)
+    assert len(unique) == 1
+    assert unique[0]["client"] == "Clash Verge Rev"
 
 
 def test_client_label_separates_gui_and_standalone_mihomo() -> None:

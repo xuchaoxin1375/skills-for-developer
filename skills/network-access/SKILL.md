@@ -101,6 +101,7 @@ python -X utf8 <skill>/scripts/inspect_mihomo.py --json --delay --group PROXY --
 - **多实例**：默认报告只覆盖一个实例，发现多个代理相关进程时会在 stderr 提示；先用 `--list-instances` 枚举 PID、`-d`/`-f`、mixed-port、external-controller、listeners 与策略，再逐个用 `--config`/`--controller` 检查。
 - **覆盖范围**：`--list-instances` 只覆盖 mihomo/Clash 系客户端；v2ray/xray、sing-box 等先用 `probe_local_proxies.py` 看入口，配置体检暂无等价能力。
 - **订阅与规则集**：报告给出更新周期、缓存路径与新鲜度，不触发下载；节点数和订阅对不上时用 `--compare-subscriptions` 对比当前响应（会计入订阅流量）。
+- **候选入口**：发现本机 HTTP 代理时，可从实例清单的 `mixedPort`/`httpPort` 与完整报告 `/configs` 的运行时端口取 mihomo 候选（排除 `socksPort`、控制口与控制管道），再与 `probe_local_proxies.py` 的进程监听端口一起实测；方法见[代理登记](references/proxy-registry.md)。
 - **边界**：判读口径、轮换策略与常见陷阱见[客户端体检](references/mihomo-inspection.md)；启动/停止与 `--verify` 健康门禁由实例管理脚本负责（如 learnProxy 的 `mihomo_instance.py`）；入口探测仍用 `probe_local_proxies.py`，两者不互相替代。
 
 ## 选路默认
@@ -143,7 +144,7 @@ python -X utf8 <skill>/scripts/inspect_mihomo.py --json --delay --group PROXY --
 | 需指定代理、诊断超时／403／5xx、使用 GitHub 镜像或 Git | [网络诊断与回退](references/network-access.md)的相关章节 |
 | 已确认挑战页、需要渲染 DOM，或要判断单站能否抓取 | [resilient-browser-fetch](../resilient-browser-fetch/SKILL.md)：按有头 → `chrome-late`／`cdp-attach` 的阶梯处理；不要在本 skill 内手写浏览器探针或反复换出口 |
 | 部署新机、换网络、确认镜像/源配置、系统代理或装得慢 | `scripts/check_network_env.py` 的帮助；默认只读配置，`--probe` 做有界探测 |
-| 代理登记缺失或失效、需要发现候选 | [代理登记](references/proxy-registry.md)；已有脚本 `scripts/probe_local_proxies.py`，参数查其帮助，不另写扫描器 |
+| 代理登记缺失或失效、需要发现候选（含从 mihomo 配置/控制 API 取候选端口） | [代理登记](references/proxy-registry.md)；已有脚本 `scripts/probe_local_proxies.py` 与 `scripts/inspect_mihomo.py --list-instances`，参数查其帮助，不另写扫描器 |
 | 需要看 mihomo/Clash 的 profile、节点池、分组选中与失效节点 | `scripts/inspect_mihomo.py`；多实例先用 `--list-instances` 枚举，再逐个 `--config`/`--controller` 检查；判读与陷阱见[客户端体检](references/mihomo-inspection.md)，只读，`--delay` 才出网 |
 | 需要核验、更换或体检 GitHub 加速前缀 | [网络诊断与回退](references/network-access.md#github-加速镜像)的「失效更换与健康检查」；`scripts/check_github_mirrors.py` 的帮助；镜像首页可用不代表目标资源可用 |
 | 大文件单连接慢、考虑 aria2c 多连接 | [多连接下载](references/network-access.md#多连接下载)的适用条件与参数；先确认 Range、单连接瓶颈与并发许可 |

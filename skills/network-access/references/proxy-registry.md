@@ -65,6 +65,23 @@ ps -eo pid,comm,args | grep -Ei 'mihomo|clash|sing-box|xray|v2ray|ss-local|shado
 - 收尾按结论**分堆点名**：可用入口逐个给 URL（http 优先，只有 socks5 通才给 `socks5://`）、出口 IP、来源（进程名(pid) / 登记名 / `--port`）与排序（非直连出口优先，协议多的在前，同档按耗时）。多入口时首个标“排序第一”，不是任务默认；`egressMatchesDirect: true` 的入口排在最后并标注“可能没真正生效”。随后点名不可判定、不是代理入口、未监听的分别是哪几个。**只有本轮没有可用入口时才展开盲区**，不输出“没有代理”。
 - `--json` 除 `candidates[]` 外另给 `usable[]` 与 `instances[]`：`usable[]` 为 `{host, port, url, protocols, egress, sources, pids, processes, verdict, egressMatchesDirect}`；agent 不必自己过滤排序，但不要把 `egressMatchesDirect: true` 当默认出口；`blindSpots[]` 恒在。
 
+### 从进程配置与控制 API 补候选（mihomo / Clash）
+
+`probe_local_proxies.py` 只按进程监听端口、登记条目与 `--port` 枚举；mihomo 系实例还可以从内核进程的 `-d`/`-f` 找运行时配置，并通过回环控制 API 核对实际端口，两者结合再交给 `probe_local_proxies.py` 实测：
+
+```bash
+python -X utf8 <skill>/scripts/inspect_mihomo.py --list-instances --json
+# instances[] 给出 pid、runtimeConfig、mixedPort、httpPort、socksPort、controller、listeners
+python -X utf8 <skill>/scripts/inspect_mihomo.py --config <runtime> --controller <host:port> --json
+# runtime.mixedPort / runtime.httpPort 来自只读 GET /configs，是内核当前值
+```
+
+- 候选入口取 `mixedPort`、`httpPort` 与 `listeners` 中 `type` 为 `http`/`mixed` 的端口；`socksPort` 与 `type: socks` 的 listener 只作 SOCKS 线索，不要当 HTTP 入口；`controller`、`external-controller-pipe` 与 Unix socket 控制口只供 API 使用，不是代理入口（见[客户端体检](mihomo-inspection.md#常见结构与陷阱)）。
+- `secret` 只从运行时配置或进程的 `-ext-ctl`/`-secret` 参数读入内存用于 `Authorization: Bearer` 请求，不写入报告、登记或代理 URL；配置里的端口与 `/configs` 不一致时以 API 的当前运行时值为准，配置可继续用来解释 `listeners`。
+- 客户端数据目录可能经 junction/软链映射到另一路径；同一 PID 的多条配置或相同真实路径只算一个实例。`inspect_mihomo.py` 按 PID 与真实路径去重，外部脚本汇总时也要按同一规则归组，避免把同一实例算成多个。
+- v2rayN/xray 等没有 Clash 兼容控制 API 的客户端仍以 `probe_local_proxies.py` 实测为准；其 `guiConfigs/guiNConfig.json` 的 `Inbound[].LocalPort`/`Protocol` 只作端口线索，协议字段可能与实际监听能力不一致（标为 `socks` 的入口可能同时接受 HTTP CONNECT），不要据此跳过 HTTP 探测。
+- 若配置/API 给出的端口未出现在宿主监听表（WSL、容器、端口转发或权限受限），把端口作为 `probe_local_proxies.py --port <port>` 补入候选，仍以真实请求结果定论；不要按端口段盲扫。
+
 ## 文件格式（JSON）
 
 ```json
