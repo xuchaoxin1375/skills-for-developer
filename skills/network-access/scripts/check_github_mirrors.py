@@ -27,6 +27,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -41,10 +42,14 @@ from urllib.parse import urlsplit
 UA = "check-github-mirrors/1.0"
 
 # 种子只是起点，不代表可用；正式候选仍从收录页或用户处取得。
+# 2026-12-24 当次四类核验见 references/local-observations.md；与 PowerShell TestLinks 候选按同次记录同步。
 SEED_PREFIXES = (
     "https://gh-proxy.com/",
     "https://ghproxy.net/",
+    "https://v4.gh-proxy.org/",
+    "https://gh-proxy.org/",
     "https://ghfast.top/",
+    "https://ghfile.geekertao.top/",
 )
 
 RAW_URL = "https://raw.githubusercontent.com/octocat/Hello-World/master/README"
@@ -138,7 +143,7 @@ def http_probe(opener, url, byte_range, timeout, max_bytes):
 
 def looks_like_html(sample):
     head = sample.lstrip(b"\xef\xbb\xbf \r\n\t").lower()
-    return head.startswith(b"<!doctype") or head.startswith(b"<html") or head.startswith(b"<?xml")
+    return head.startswith((b"<!doctype", b"<html", b"<?xml"))
 
 
 def classify(kind, result):
@@ -166,29 +171,80 @@ def speed_kbps(result):
     return round(result["bytes"] / seconds / 1024, 1)
 
 
+def terminate_process_tree(proc):
+    """超时后连同子进程一起结束；Windows 下 git 会派生 remote-https，只杀父进程会因管道未释放继续挂起。"""
+    if proc.poll() is not None:
+        return
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, OSError):
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
 def check_git(prefix, timeout):
     if not shutil.which("git"):
         return {"ok": False, "error": "git 未安装", "skipped": True}
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
     start = time.monotonic()
+    limit = max(timeout * 2, 10)
+    kwargs = {
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "errors": "replace",
+        "env": env,
+    }
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    else:
+        kwargs["start_new_session"] = True
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             ["git", "ls-remote", "--heads", prefix + GIT_REPO],
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=max(timeout * 2, 10),
-            env=env,
+            **kwargs,
         )
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "git 超时（不可判定，换其他候选或路线）", "timeout": True}
     except OSError as exc:
         return {"ok": False, "error": f"git 启动失败：{exc}"}
+    try:
+        stdout, stderr = proc.communicate(timeout=limit)
+    except subprocess.TimeoutExpired:
+        terminate_process_tree(proc)
+        try:
+            proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            for stream in (proc.stdout, proc.stderr):
+                try:
+                    if stream:
+                        stream.close()
+                except OSError:
+                    pass
+            proc.kill()
+        return {"ok": False, "error": "git 超时（不可判定，换其他候选或路线）", "timeout": True}
     elapsed = round(time.monotonic() - start, 2)
-    refs = [line for line in proc.stdout.splitlines() if line.strip()]
+    refs = [line for line in stdout.splitlines() if line.strip()]
     if proc.returncode == 0 and refs:
         return {"ok": True, "refs": len(refs), "seconds": elapsed}
-    detail = (proc.stderr or "").strip().splitlines()
+    detail = (stderr or "").strip().splitlines()
     return {
         "ok": False,
         "error": f"git 退出码 {proc.returncode}" + (f"：{detail[0][:120]}" if detail else ""),
@@ -319,17 +375,16 @@ def main(argv=None):
             pool.submit(check_prefix, prefix, targets, args.timeout, args.range_bytes, args.proxy, args.direct): prefix
             for prefix in candidates
         }
-        for future in futures:
-            prefix = futures[future]
+        for future, prefix in futures.items():
             try:
                 entries.append(future.result())
-            except Exception as exc:  # 单个前缀的异常不影响其余候选
+            except Exception as exc:  # noqa: BLE001 - 单个前缀的异常不影响其余候选
                 entries.append({"prefix": prefix, "results": {}, "usable_for": [], "error": f"{type(exc).__name__}: {exc}"})
 
     entries.sort(key=lambda item: (-len(item["usable_for"]), item["prefix"]))
     route = "direct" if args.direct else (args.proxy or "环境变量/默认")
     payload = {
-        "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),  # noqa: UP017
         "timeout_s": args.timeout,
         "range_bytes": args.range_bytes,
         "route": route,

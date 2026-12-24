@@ -450,3 +450,22 @@ pip/uv/npm/pnpm/Yarn 与 Playwright 相关官方页面经本地代理读取并�
 - 慢的是 npmjs 经该本地代理出口，不是 npmmirror；同一时段 npmjs 直连正常，curl 经该代理 15 秒只取回 1.37/7.21 MB。
 - `npm view` 取完整 packument，只取一个字段也要下载整包元数据；npmmirror 的 DNS 解析偶发 1.2–1.6 秒，冷启动叠加后约 1–2 秒，缓存热后约 0.5 秒。
 - 未验证：其他包与大版本、跨日稳定性、其他代理节点、Linux/macOS、项目级 `.npmrc` 与锁文件固定源。
+
+## 2026-12-24 GitHub 加速前缀四类核验（Windows）
+
+执行环境：国内 Windows；`python -X utf8 scripts/check_github_mirrors.py --prefix ... --targets raw,archive,release,git --timeout 5 --workers 4 --json`，默认沿用当前进程网络环境（未做出口回显）。Release/archive 为 Range 前 262144 字节小样本；耗时与速度只描述当次。
+
+| 前缀 | raw | archive | release | git | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| `https://gh-proxy.com/` | ok | ok | ok（约 102 KB/s） | ok（4 refs，3.3 s） | 四类可用 |
+| `https://ghproxy.net/` | ok | ok（偏慢） | ok（约 28 KB/s） | ok（4 refs，1.8 s） | 四类可用 |
+| `https://v4.gh-proxy.org/` | ok | ok | ok（约 117 KB/s） | 超时 | raw/archive/release 可用，git 不可判定 |
+| `https://gh-proxy.org/` | ok | ok | 超时 | 429（`remote: 429 Too Many Requests`） | raw/archive 可用；git 直接换候选或直连 |
+| `https://ghfast.top/` | ok | ok | DNS 失败 | DNS 失败（Could not resolve host） | raw/archive 可用 |
+| `https://ghfile.geekertao.top/` | 连接拒绝 | ok | ok（约 83 KB/s） | HTTP 错误（退出码 128） | archive/release 可用 |
+| `https://cors.isteed.cc/` | 403 | 超时 | 429 | 超时 | 四类均未通过，从默认候选移除 |
+
+- 当次四类都通过的只有 `gh-proxy.com` 与 `ghproxy.net`；`gh-proxy.org` 的 git 返回 429，按 429 立即换下一候选或直连处理，不等待 `Retry-After` 或在同一镜像重试。
+- 内置种子与 PowerShell `TestLinks` 候选按本条观测同步。`gh-proxy.com` 与 2026-11-22 的 403 观测不同；同日稍后 PowerShell 复测中 `gh-proxy.org` 的 git 传输又成功，说明前缀状态随时段变化；本条只作当次记录，不是长期可用清单。
+- 修复 `check_github_mirrors.py` 的 Windows 超时挂起：此前超时只结束父进程，`git remote-https` 孙进程仍占用管道，导致整个探测等待不返回；现在超时结束进程树并回收输出。本次 `cors.isteed.cc` 的 git 超时已按预期返回不可判定。
+- 未验证：大文件持续速度、clone/fetch 长连接、跨日和其他网络环境；raw/archive/release 仅覆盖各自的公开小样本入口。
