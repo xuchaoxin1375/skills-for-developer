@@ -1,0 +1,141 @@
+# 表格工作台基线 · 组件复用综合案例
+
+- 类型：本 skill 的可运行 React 19 + TypeScript 参考实现，不是归档快照，也不是可直接安装的 npm 包。
+- 规则：完整设计、分档、组件边界与交互契约见 [表格工作台基线与组件契约](../../../references/table-baseline.md)；视觉与查找主规范见 [表格](../../../references/tables.md)、[表格能力分层](../../../references/table-capability-layers.md)、[筛选标准套餐](../../../references/filter-presets.md) 与 [列头值筛选弹窗标准](../../../references/filter-option-popover.md)。
+- 定位：把表格本体、列偏好、分页与吸底表尾、代理横向滚动条、批量条、右键菜单、显示选项、Cloudflare 条件层、Excel 列头值筛、模态底部抽屉与左滑手势放在同一个可运行宿主里，演示“同一套原语按四档裁剪”，而不是一套不可拆的全功能表格。
+
+## 运行
+
+在仓库根目录执行：
+
+```bash
+cd skills/admin-console-design/assets/examples/table-workbench
+pnpm install
+pnpm dev
+```
+
+构建与检查：
+
+```bash
+pnpm build   # tsc --noEmit && vite build
+pnpm test    # vitest run
+```
+
+## 文件与职责
+
+```text
+src/
+  lib/
+    table-geometry.ts          列宽夹取、默认宽度、总宽与表头文案估宽
+    table-preferences.ts       显隐/列序/列宽偏好控制器与旧偏好迁移
+    pagination.ts              页码项算法与页码夹取
+    filter-condition-model.ts  通用条件模型：规范化、摘要、匹配
+    filter-conditions.ts       条件草稿行与草稿/生效转换
+    filter-option-utils.ts     选项过滤、排序、计数可用性与重复/唯一选择
+    filter-selection.ts        可见项批量选择/取消/反选
+    filter-export.ts           计数 CSV 转义、BOM/CRLF 与文件名
+    filter-values.ts           有序值去重规范化与摘要
+    popover-position.ts        锚定气泡水平位置纯计算
+    popover-width.ts           气泡宽度夹取与 localStorage 读写
+    context-menu.ts            右键菜单视口内翻转夹取
+    use-column-widths.ts       最小独立列宽 hook
+    use-sticky-footer-height.ts 吸底表尾高度测量
+  table/
+    TableParts.tsx             ResizableColgroup、填充表头/表体单元格
+    ColumnResizer.tsx          列宽拖动、键盘、双击恢复、取消与 ARIA
+    useColumnOrderDrag.ts      表头整格拖动排序
+    DisplayPanel.tsx           显示列/列顺序/列宽三页签气泡
+    TablePagination.tsx        分页与跳页
+    TableScrollbar.tsx         吸底代理横向滚动条
+    RowContextMenu.tsx         行/条目右键菜单
+  overlays/
+    AnchoredPopover.tsx        非模态锚定气泡三段式外壳
+    useAnchoredPopover.ts      锚定、夹取、翻转、抽屉避让与重定位
+    PopoverResizeHandle.tsx    气泡宽度把手
+    FilterBottomSheet.tsx      原生 dialog 模态底部抽屉
+    Dialog.tsx                 通用模态弹窗
+  filters/
+    FilterConditionsPanel.tsx  Cloudflare 完整版条件面板
+    FilterConditionChips.tsx   生效条件 chips
+    ColumnFilterPopover.tsx    单字段列头气泡/窄屏底部抽屉组合根
+    FilterGroupTabsPanel.tsx   窄屏多字段底部抽屉组合根
+    FilterOptionList.tsx       搜索、选项排序、批量行、值清单与状态
+    FilterOptionRow.tsx        桌面悬停/聚焦与窄屏左滑行模板
+    FilterOptionBulkBar.tsx    三态全选、反选、重复项/唯一项、说明入口
+    FilterSortBar.tsx          面板内表格排序条
+    FilterPopoverFooter.tsx    固定底栏
+    FilterExportMenu.tsx       导出计数/导出筛选结果菜单
+    FilterHelpPopover.tsx      操作说明浮层
+    useFilterPanelOverlays.ts  内层浮层互斥与 Esc/点外分层
+    useSwipeRevealRow.ts       左滑方向锁定、指针捕获、吸合与取消
+  ui/
+    Icon.tsx                   可替换的静态 SVG 图标适配
+    Chip.tsx                   筛选摘要 chip
+    SplitButton.tsx            导出拆分按钮
+  styles/
+    table-workbench.css        表格/浮层/筛选/抽屉/菜单组件样式与基础令牌
+  demo/
+    App.tsx                    宿主示例：查询、条件/列头筛选、选择、导出、右键菜单与档位切换
+    DemoTable.tsx              表格壳示例：列头、排序、筛选漏斗、选择、行与状态
+    demo-data.ts               中性示例数据、列配置与条件 spec
+    demo-export.ts             示例宿主 CSV/JSON 下载
+    demo.css                   演示页面布局与示例令牌覆盖
+    hooks.ts                   媒体查询 hook
+    main.tsx                   入口
+tests/
+  table-geometry.test.ts
+  pagination.test.ts
+  filter-option-utils.test.ts
+  filter-export.test.ts
+  filter-condition-model.test.ts
+```
+
+## 组件边界与复用方式
+
+| 层 | 可独立复用的入口 | 复用边界 |
+| --- | --- | --- |
+| 表格几何与列宽 | `table-geometry.ts`、`useColumnWidths`、`TableParts.tsx`、`ColumnResizer.tsx` | 传入列规格、当前宽度与回调即可；宽度持久化由 `useColumnWidths`/`useTablePreferences` 或宿主负责 |
+| 表格偏好 | `useTablePreferences.ts` | 管理显隐/列序/列宽与存储键；不包含业务列定义、远端保存或 URL 状态 |
+| 列序与显示选项 | `useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 表头属性注入与三页签偏好面板；图标、列配置和偏好控制器由宿主传入 |
+| 分页/表尾/横滚 | `TablePagination.tsx`、`TableScrollbar.tsx`、`useStickyFooterHeight.ts` | 只负责算法、DOM 代理与表尾高度测量；每页条数、分页请求与批量条内容归宿主 |
+| 右键菜单 | `RowContextMenu.tsx` + `context-menu.ts` | 只渲染菜单与键盘/定位；动作、权限、禁用原因由宿主与可见行操作同源提供 |
+| 浮层外壳 | `AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`Dialog.tsx` | 定位、三段式、关闭原因、宽度把手与模态焦点；不决定业务关闭语义 |
+| 条件筛选 | `FilterConditionsPanel.tsx`、`FilterConditionChips.tsx`、`filter-condition-model.ts`、`filter-conditions.ts` | 字段 spec、草稿、chips 与匹配纯函数；URL/API、查询和业务计数由宿主传入 |
+| 列头值筛 | `ColumnFilterPopover.tsx`、`FilterGroupTabsPanel.tsx` 及其子组件 | 选项、选中、排序、加载/错误、导出回调由宿主传入；示例按即时生效实现，导出/真实计数由宿主接线 |
+| 业务宿主 | `src/demo/App.tsx`、`DemoTable.tsx`、`demo-data.ts` | 展示如何把上述原语接成完整表格页；实际项目替换为自身数据、字段、状态徽标、URL/API 与导出管线 |
+
+### 四档裁剪
+
+演示宿主顶部提供四档切换（仅用于展示配置，对应 `DemoCapabilities`）：
+
+- **基础表**：表格本体、精确列宽与分页；不渲染搜索、排序、筛选漏斗、选择列、操作列、批量条、显示选项、右键菜单和导出。
+- **查找表**：增加排序、搜索与列头值筛选（气泡内搜索、选项排序、批量查找行），不渲染选择列、操作列、批量条、显示选项、条件层和导出。
+- **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条、代理横向滚动条、右键菜单和工具栏导出，不渲染显示选项、列序拖动和条件层。
+- **工作台表**：增加显示选项三页签、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏底部抽屉、筛选气泡导出菜单与计数 CSV。
+
+复用时应按真实任务只保留需要的能力组及其状态、DOM、样式和持久化，不保留空壳按钮或禁用占位；不要复制 `App.tsx` 的演示数据、档位开关或示例状态到生产页面。
+
+## 宿主接线要点
+
+- 数据、查询、URL 同步、选择集合、批量目标、分页请求、导出后端和权限留在宿主；通用组件只接收受控值和回调。
+- 存储键由 `useTablePreferences`/`ColumnFilterPopover` 的配置传入；示例使用 `table-workbench.*` 演示前缀，生产替换为项目命名空间。
+- 计数 CSV 前缀、来源标识与文件名由宿主提供；`downloadFilterCountsCsv` 只保留 BOM、CRLF、转义与原序规则，导出筛选结果只调用宿主回调。
+- `demo-data.ts` 的条件字段 spec 与条件模型示例自包含；接入真实业务时替换为业务共享模型/查询契约，不要把业务字段和接口塞进通用组件。
+- `Icon.tsx` 是简单图标适配层，可按宿主图标系统替换；`Chip`/`SplitButton` 同样可按项目设计系统替换外壳样式。
+- 样式令牌使用 `--c-*`、`--topbar-h` 等 CSS 变量，宿主通过覆盖变量映射到自己的设计系统；`useAnchoredPopover` 用 `[data-popover-drawer="push"]` 标记推开式抽屉边界，示例本身没有抽屉，宿主需要时在对应容器上添加该属性。
+- 示例默认实现即时生效模型；`filter-option-popover.md` 中的草稿/确认模式作为可选边界，综合案例不默认启用。
+- 示例在真实窄视口保持表格容器内横滚并启用底部抽屉；表格转卡片由宿主按 `adaptive-responsive-guide` 提供卡片模板与等价入口，本案例不内置业务卡片。
+
+## 与既有聚焦示例的关系
+
+- 完整工作台案例（本目录）：适合查看表格核心、浮层、条件筛选、列头值筛选和宿主接线如何协作，以及如何按四档裁剪。
+- [列顺序参考示例](../column-order/README.md)：聚焦表头列序拖动与显示选项顺序列表的最小实现。
+- [列头值筛选弹窗参考示例](../filter-option-popover/README.md)：框架无关原生 JS 实现与 React 适配层，适合单独研究筛选弹窗。
+- [React 组件复用参考原型](../../../../frontend-design/assets/examples/react-component-reuse/README.md)：纯 React 子组件拆分的筛选弹窗聚焦示例。
+- 旧模板与来源材料（`fable`、`sonnet`、`gpt`、Cloudflare 实况）保留为替代设计与参数对照，不是默认基线的必选组合。
+
+## 验证记录
+
+- 2026-12-24：`pnpm build` 通过（TypeScript 7 严格检查 + Vite 构建）；`pnpm test` 5 个测试文件 17 项全部通过，覆盖列宽几何、分页边界、选项过滤/排序/批量选择、计数 CSV 与条件模型规范化/匹配。
+- 浏览器走查（Chromium 1360×900、393×852、320×720）：桌面四档切换与能力显隐、搜索、排序、列头值筛（选项排序/搜索/无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板（应用/编辑 chip/回焦）、显示选项三页签（隐藏列/恢复默认）、列宽键盘 +16/Enter 还原、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单（指针与 `Shift+F10`）、代理横向滚动条；窄屏多字段抽屉（原生 dialog 底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、条件与显示选项不溢出 393/320；底栏“完成”主按钮图标与文字同色可见且整体居中；加载/错误/重试/空数据状态；控制台错误 0。
+- 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式以示例令牌呈现，接入真实项目需按宿主令牌与浏览器矩阵复核。

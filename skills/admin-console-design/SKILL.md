@@ -11,9 +11,9 @@ description: >
 
 # 后台控制台设计
 
-把已调整的参考稿作为可复用模板：新建与风格迁移默认保留所选模板的设计和交互，通过内容、配置与业务接线适配。**表格单元是明确例外**：默认采用“CF 实况几何 + sonnet 列宽交互 + gpt/本地窄屏与增强”的声明式混合基线，不逐项复刻任一模板的表格。可选整体主题，也可仅选侧栏、可编辑列表或表单等完整单元；选中的部分仍按模板复用，不逐处重新设计。三工程是 **Cloudflare-inspired 独立设计样例**，不是 Cloudflare 官方组件或规范，也不是通过生产验收的成品。
+把已调整的参考稿作为可复用模板：新建与风格迁移默认保留所选模板的设计和交互，通过内容、配置与业务接线适配。**表格单元是明确例外**：默认采用[表格工作台基线与组件契约](references/table-baseline.md)描述的完整工作台基线，按基础/查找/操作/工作台四档取用所需能力，不逐项复刻任一旧模板的表格。可选整体主题，也可仅选侧栏、可编辑列表或表单等完整单元；选中的部分仍按模板复用，不逐处重新设计。三工程是 **Cloudflare-inspired 独立设计样例**，不是 Cloudflare 官方组件或规范，也不是通过生产验收的成品。
 
-默认偏好：**fable 外壳、导航区域与页面框架**；**表格单元采用声明的混合基线**：视觉几何以 [Cloudflare 实况基线](references/cf-live-baseline.md) 校准，列宽、键盘/非拖动宽度与持久化参考 sonnet，导入校验及验收案例参考 gpt；勾选列粘左、列顺序、批量条与卡片增强按[表格](references/tables.md)。这是唯一有意收敛的单元，其余区域仍保留所选模板的设计和交互。若项目明确采用 fable 整页（含表格），则按 fable 表格原值实现，并在交付中说明没有采用默认表格基线。保持一套视觉语言，明确补充模块与适配理由；不要逐个按钮随意拼出第四种风格。用户指定的模板和任务范围优先；指定模板区域内按模板复用，范围外沿用既有设计系统。
+默认偏好：**fable 外壳、导航区域与页面框架**；**表格单元默认采用完整工作台基线**：同一套共享原语按[表格能力分层](references/table-capability-layers.md)裁剪，完整可参考实现见[表格工作台综合案例](assets/examples/table-workbench/README.md)，视觉、几何、列宽、筛选、批量、导出与验收以[表格工作台基线与组件契约](references/table-baseline.md)及[表格](references/tables.md)为准；原 fable/sonnet/gpt 与 [Cloudflare 实况基线](references/cf-live-baseline.md)保留为替代参考与参数来源。这是唯一有意收敛的单元，其余区域仍保留所选模板的设计和交互。若项目明确采用 fable 整页（含表格），则按 fable 表格原值实现，并在交付中说明没有采用默认表格基线。保持一套视觉语言，明确补充模块与适配理由；不要逐个按钮随意拼出第四种风格。用户指定的模板和任务范围优先；指定模板区域内按模板复用，范围外沿用既有设计系统。
 
 **表格/类表格列表动手前硬门禁（阻断）**：
 
@@ -46,8 +46,8 @@ description: >
 |---|---|---|
 | 外壳、顶栏、折叠/悬停/抽屉 | [外壳与侧栏](references/shell-sidebar.md) | fable `src/components/shell/`；完整状态模型看 sonnet `src/dashboard/Sidebar.tsx` |
 | 视觉、深浅主题、层级 | [令牌](references/tokens.md) | 所选工程的 `src/index.css` 与主题模块 |
-| 列表、列宽、编辑、选择、批量、导入 | 先看[表格](references/tables.md)的复用门槛与基线，再按任务读[表格能力分层](references/table-capability-layers.md)与 [Cloudflare 实况基线](references/cf-live-baseline.md)对应部分 | fable DNS 页；sonnet `ui/columns.tsx`、`dashboard/data.tsx`；gpt `DnsConsole.tsx`；列顺序参考 [示例](assets/examples/column-order/README.md) |
-| 表格搜索、筛选、排序的入口形态与实现评估 | 先读[筛选标准套餐](references/filter-presets.md)选档，再按[表格操作风格](references/table-operation-styles.md)核对选型；需要动态“字段/操作符/值”条件行或明确 Cloudflare 风格时读[Cloudflare 筛选器标准](references/cloudflare-filter.md)（完整版）；仅按列枚举值或普通标准默认用[列头值筛选弹窗标准](references/filter-option-popover.md)（Excel 轻量版）；双入口的分层 AND、组件映射与验收见 filter-presets | Cloudflare 实况、NewAPI 开源前端、WPS 实测与 Excel 行为；含用户上手、实现难度、参考代码现状与 Agent 推荐；Cloudflare 完整版参考 `fable5.1-high` 的 `FiltersPanel`/`filterModel` 与 [可复用源码素材](assets/sources/README.md)；列头值筛选参考实现见[组件示例](assets/examples/filter-option-popover/README.md)；普通标准默认 Excel，双侧需求才用 CF+Excel 双入口并统一分层状态 |
+| 列表、列宽、编辑、选择、批量、导入 | 先看[表格工作台基线与组件契约](references/table-baseline.md)与[表格](references/tables.md)的复用门槛和基线，再按任务读[表格能力分层](references/table-capability-layers.md)；旧模板替代参考见 [Cloudflare 实况基线](references/cf-live-baseline.md) | 完整工作台[综合案例](assets/examples/table-workbench/README.md)；列顺序聚焦[示例](assets/examples/column-order/README.md)；旧模板 fable DNS 页、sonnet `ui/columns.tsx`、gpt `DnsConsole.tsx` 保留作替代参考 |
+| 表格搜索、筛选、排序的入口形态与实现评估 | 先读[筛选标准套餐](references/filter-presets.md)选档，再按[表格操作风格](references/table-operation-styles.md)核对选型；需要动态“字段/操作符/值”条件行或明确 Cloudflare 风格时读[Cloudflare 筛选器标准](references/cloudflare-filter.md)（完整版）；仅按列枚举值或普通标准默认用[列头值筛选弹窗标准](references/filter-option-popover.md)（Excel 轻量版）；双入口的分层 AND、组件映射与验收见 filter-presets | Cloudflare 实况、NewAPI 开源前端、WPS 实测与 Excel 行为；含用户上手、实现难度、参考代码现状与 Agent 推荐；完整表格工作台筛选接线见[综合案例](assets/examples/table-workbench/README.md)；Cloudflare 完整版参考 `fable5.1-high` 的 `FiltersPanel`/`filterModel` 与 [可复用源码素材](assets/sources/README.md)；列头值筛选聚焦实现见[组件示例](assets/examples/filter-option-popover/README.md)；普通标准默认 Excel，双侧需求才用 CF+Excel 双入口并统一分层状态 |
 | 工具栏锚定气泡（筛选、显示选项、列显隐/顺序/列宽） | [浮层与反馈](references/feature-patterns.md) 的“锚定气泡面板”；[Cloudflare 筛选器标准](references/cloudflare-filter.md)；[表格](references/tables.md) 的 Display options | 复用共享锚定三段式外壳（固定标题/可含页签条 + 唯一正文滚动 + 固定底栏），触发按钮锚定与箭头/上下翻转/水平夹取、推开式抽屉边界避让、点击外部/Esc 关闭（筛选取消、即时偏好保留；Esc 回焦、点外不抢焦点）；页签分组（显示列/列顺序/列宽）与底栏动作分组参考 |
 | 表格实现层选型（自研／headless／完整网格） | [表格组件复用与选型](references/table-component-selection.md) | 重复需求先抽共享层；完整网格只在高级能力明显超过迁移成本时评估 |
 | 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md) | 所选工程的表单、校验与数据层 |
@@ -67,10 +67,10 @@ description: >
 
 新建或整体改版页面前，先输出页面清单、关键流程、信息层级、状态矩阵和目标视口线框，经确认再选模板、复用源码和接线；模板字段与 API 字段不能替代信息架构。导航分组、标签和对象归属先按 [信息架构](../frontend-design/references/information-architecture.md) 定；本 skill 负责外壳、路由和模板实现。
 
-1. **明确页面与契约**：当前资源、导航分组、主任务、关键操作、保存方式、数据规模、列表承载与查找（分页/Top N/搜索）和风险，划定采用的模板单元。若来自选定草稿，先按[草稿到模板](references/cf-customization-guide.md#草稿到模板)映射到模板单元，补齐草稿省略但模板要求的状态、输入和验收项；再按 `frontend-design` 协助式模式核对 mock 项与真实契约，列出不能交付的 mock 与连带调整（导航密度、切卡断点、空态）。模板范围外的能力按业务需要添加；选定单元内的控件和交互默认保留，表格单元按下一节的混合基线处理，其余单元明确不适用时才裁剪并处理连带状态。能力来自命令行或旧系统时，先按 `frontend-design` 步骤1的迁移判断逐项定去留，旧载体的操作步骤不自动成为需求。关键交互链路（入口、前置、步骤、反馈、成功/失败、退出/恢复）按 [设计规格](../frontend-design/references/design-spec.md) 补齐。
+1. **明确页面与契约**：当前资源、导航分组、主任务、关键操作、保存方式、数据规模、列表承载与查找（分页/Top N/搜索）和风险，划定采用的模板单元。若来自选定草稿，先按[草稿到模板](references/cf-customization-guide.md#草稿到模板)映射到模板单元，补齐草稿省略但模板要求的状态、输入和验收项；再按 `frontend-design` 协助式模式核对 mock 项与真实契约，列出不能交付的 mock 与连带调整（导航密度、切卡断点、空态）。模板范围外的能力按业务需要添加；选定单元内的控件和交互默认保留，表格单元按[表格工作台基线与组件契约](references/table-baseline.md)的默认基线与分档处理，其余单元明确不适用时才裁剪并处理连带状态。能力来自命令行或旧系统时，先按 `frontend-design` 步骤1的迁移判断逐项定去留，旧载体的操作步骤不自动成为需求。关键交互链路（入口、前置、步骤、反馈、成功/失败、退出/恢复）按 [设计规格](../frontend-design/references/design-spec.md) 补齐。
 2. **确定基底并看成品**：选择一个整体来源；实现交互时打开产物或目标应用，查看相关状态。浏览器脚本可代替手工点击，不要求两者重复。仅咨询或不相关的小改动无需跑全套原型。
 3. **复用完整交互单元**：先过上方表格硬门禁，再按[表格](references/tables.md)的“先复用，不重写”检查项目已有表格设计与实现（`DESIGN.md`、表格 ADR/组件说明、共享表壳与列宽/选择/分页/编辑原语），优先选定一个已验收的同类实现作为模板并逐个继承，能复用或扩展共享层就不新写；没有现成实现时再选参考模板。迁移时连同样式、状态、校验、焦点、依赖一起走；先对照令牌、路由、存储键和事件，再接业务。同栈优先使用实际源码；技术栈不兼容时连同视觉结构和行为契约移植，说明必要差异。已知参考缺陷必须修正，不能为了保真一起搬入。
-4. **保持视觉一致**：宽度、间距、图标、时序采用同一基底。参数原值可以保留；有业务/容器/无障碍理由才调整，不同时保留互斥定义。不要强制把所有稿改成一组凭空“收敛”的数值。**表格单元例外**：按实况基线声明的混合值收敛；其余区域仍保留模板值，不把表格基线扩散到全站。
+4. **保持视觉一致**：宽度、间距、图标、时序采用同一基底。参数原值可以保留；有业务/容器/无障碍理由才调整，不同时保留互斥定义。不要强制把所有稿改成一组凭空“收敛”的数值。**表格单元例外**：按[表格工作台基线与组件契约](references/table-baseline.md)的基线与分档值收敛；其余区域仍保留模板值，不把旧模板的表格参数扩散到全站。
 5. **验证目标实现**：测试涉及的关键路径和失败恢复，记录真实输入、版本与结果。声称“参考行为已复用”须有目标中的行为证据；截图证明外观，构建证明可构建，都不能代替交互测试。
 
 ## 交互底线

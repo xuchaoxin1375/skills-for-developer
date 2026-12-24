@@ -5,15 +5,16 @@
 ## 开始前
 
 - 先在项目内读 `DESIGN.md`、表格规范或组件说明，并选定最接近的已验收实现作为模板；项目已确认的约束优先于本 skill 的默认基线，差异写进计划或交付说明。
-- 任何表格都先读[表格](tables.md)：复用门禁、混合基线、结构与语义、查找、列宽、列顺序、选择与批量、编辑、窄容器及交付前检查都在这里。
+- 默认完整工作台基线、四档裁剪原则、组件边界与契约见[表格工作台基线与组件契约](table-baseline.md)；完整可运行实现见[表格工作台综合案例](../assets/examples/table-workbench/README.md)。
+- 任何表格都先读[表格](tables.md)：复用门禁、默认基线、结构与语义、查找、列宽、列顺序、选择与批量、编辑、窄容器及交付前检查都在这里。
 - 再按下表按任务读取；不要求一次加载全部参考。
 
 ## 按任务阅读路径
 
 | 任务 | 先读 | 再按需 | 协作 skill |
 | --- | --- | --- | --- |
-| 新增或改版一张表 | [表格能力分层](table-capability-layers.md) 定档 | [表格](tables.md) 主规范；[表格组件复用与选型](table-component-selection.md) 定实现层 | [表格操作风格](table-operation-styles.md) 定主查找形态 |
-| 视觉几何、密度或模板还原 | [Cloudflare 实况基线](cf-live-baseline.md) | [三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md) | [表格](tables.md) 的视觉与交互基线及交付前检查 |
+| 新增或改版一张表 | [表格工作台基线与组件契约](table-baseline.md) + [表格能力分层](table-capability-layers.md) 定档 | [表格工作台综合案例](../assets/examples/table-workbench/README.md)；[表格](tables.md) 主规范；[表格组件复用与选型](table-component-selection.md) 定实现层 | [表格操作风格](table-operation-styles.md) 定主查找形态 |
+| 视觉几何、密度或模板还原 | [工作台基线](table-baseline.md) 的视觉与分档 | 旧模板替代参考：[Cloudflare 实况基线](cf-live-baseline.md)、[三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md) | [表格](tables.md) 的视觉与交互基线及交付前检查 |
 | 搜索、筛选、排序入口 | [表格操作风格](table-operation-styles.md)（含用户上手、实现成本、参考代码现状与 Agent 推荐） | [表格](tables.md) 的查找形态选型；列头值清单组件与移动底部抽屉读[列头值筛选弹窗标准](filter-option-popover.md)；完整 Cloudflare 字段构建器读[Cloudflare 筛选器标准](cloudflare-filter.md) | [交互](../../frontend-design/references/interaction.md) 的搜索与筛选输入 |
 | 分页、长列表承载 | [数据列表](../../frontend-design/references/list-density.md) | [表格](tables.md) 的默认视图上限与分页约束；[粘性定位模式](../../sticky-position/references/patterns.md) 的分页表尾吸底 | [粘性定位](../../sticky-position/SKILL.md) |
 | 选择与批量操作 | [表格](tables.md) 的表结构与选择、编辑与批量 | [数据列表](../../frontend-design/references/list-density.md) 的跨页范围；[交互](../../frontend-design/references/interaction.md) 的状态门、确认与警告、拆分按钮、操作行一致性 | [响应式与验证](responsive-a11y.md) 的表格检查 |
@@ -28,13 +29,15 @@
 
 | 典型设计 | 用途 | 规范落点 |
 | --- | --- | --- |
-| 默认混合基线 | 页面层级与编辑反馈取 fable，表头型呈现的视觉几何取 Cloudflare 实况，列宽交互取 sonnet，窄屏等效控件与增强取 gpt/本地；项目明确采用 fable 整页时按 fable 表格原值并说明 | [表格](tables.md)、[三工程对照](builds-comparison.md) |
-| 四档能力分层 | 基础表、查找表、操作表、工作台表；先按任务选起点，再组合选择、列宽、批量、编辑等能力 | [表格能力分层](table-capability-layers.md) |
+| 默认完整工作台基线 | 当前项目式完整表格作为视觉与交互基线，同一套共享原语按四档裁剪；含表格核心、显示选项、列序、分页/吸底横滚/批量条、右键菜单、条件/列头筛选与窄屏抽屉 | [table-baseline.md](table-baseline.md)、[综合案例](../assets/examples/table-workbench/README.md) |
+| 旧模板混合基线（替代参考） | 页面层级与编辑反馈取 fable，视觉几何取 Cloudflare 实况，列宽取 sonnet，窄屏增强取 gpt/本地；仅作替代模板与参数对照 | [表格](tables.md)、[三工程对照](builds-comparison.md) |
+| 四档能力分层 | 基础表、查找表、操作表、工作台表；先按任务选起点，再组合选择、列宽、批量、编辑等能力 | [表格能力分层](table-capability-layers.md)、[table-baseline.md](table-baseline.md) |
 | 筛选标准套餐 | 普通标准默认 → Excel 轻量版；双入口高标准 → Excel 默认层 + Cloudflare 条件层（分层 AND）；仅 CF 完整版；含组件映射与验收 | [筛选标准套餐](filter-presets.md)、[表格操作风格](table-operation-styles.md) |
 | 三种主查找形态与轻量变体 | Cloudflare 顶部工具栏（完整版纵向下拉可覆盖屏幕外字段并串联条件）、NewAPI 统一工具栏与 faceted chip、Excel 每列表头值筛选（前几列/可见列直观）；默认选一种主形态，Cloudflare 完整版与 Excel 轻量版可按分工共存但工作流更大、需统一状态；轻量版按入口归属选择 | [表格操作风格](table-operation-styles.md) |
 | 筛选上手、实现成本与参考代码 | 各形态的熟悉度、实现难度、参考实现现状与 Agent 默认顺序；默认从 Cloudflare 轻量版起步，按触发条件升级 | [表格操作风格](table-operation-styles.md) 的“用户上手、实现成本与 Agent 推荐”；[可复用源码素材](../assets/sources/README.md) |
 | Cloudflare 字段筛选器 | 字段／操作符／值构建器的目标标准、状态契约、窄屏重排与验收；fable 归档已抽取可复用组件与模型，sonnet／gpt 仍为页面内嵌参考，接入时补齐 URL／API 同步 | [Cloudflare 筛选器标准](cloudflare-filter.md)、[可复用源码素材](../assets/sources/README.md) |
 | 列头值筛选弹窗 | Excel 轻量版列头值清单：固定外框、桌面锚定/悬停推开计数、真实窄屏底部抽屉与左滑手势、底栏/导出与状态、组件拆分和可运行参考实现 | [列头值筛选弹窗标准](filter-option-popover.md)、[参考示例](../assets/examples/filter-option-popover/README.md) |
+| 完整表格工作台案例 | 表格核心 + 显示选项 + 列序 + 批量条 + 右键菜单 + 条件/列头筛选 + 窄屏抽屉的综合 React 参考实现与四档演示 | [table-workbench](../assets/examples/table-workbench/README.md) |
 | 参考模板与实况观测 | fable、sonnet、gpt 三套 Cloudflare-inspired 独立样例与 Cloudflare DNS records 实况；用于取用模板、原值与缺口对照 | [三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md)、[Cloudflare 实况基线](cf-live-baseline.md) |
 | 列顺序增强 | 表头整格拖动加 Display options 顺序列表双入口；三套模板和实况都未实现 | [表格](tables.md#列顺序)、[列顺序参考示例](../assets/examples/column-order/README.md) |
 | 窄屏表格形态 | 自动响应式卡片、共享 table/card 视图切换，以及电子表格类保留网格横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) |
@@ -61,7 +64,7 @@
 ## 易错点
 
 - **观察不是规范**：Cloudflare 实况中列宽缺键盘与持久化、移动端 Display 缺失、内联选择条推动行、勾选列不粘左等都在 [Cloudflare 实况基线](cf-live-baseline.md) 标为缺口；目标按[表格](tables.md)实现。
-- **参数不混用**：fable、sonnet、Cloudflare 的表头/行高、列宽键位与切卡阈值不同；默认混合基线的取值来源见[表格](tables.md)与[三工程对照](builds-comparison.md)。选择 fable 整页时按 fable 表格原值并说明，不能把 fable 与 sonnet 的 Home 键含义或键位混写。
+- **参数不混用**：工作台基线以[table-baseline.md](table-baseline.md)的视觉/交互值为默认；fable、sonnet、Cloudflare 等旧模板的表头/行高、列宽键位与切卡阈值只作替代参考，选择旧模板整页时按对应原值实现并说明，不能把不同模板的 Home 键含义或键位混写。
 - **先定主入口，再决定是否组合**：单侧需求时只保留一套主查找入口；确有“列多需横滚仍要全量字段/多条件串联”与“可见列/前几列直观值筛”双侧需求时，Cloudflare 完整版与 Excel 轻量版可按[表格操作风格](table-operation-styles.md)“两风格并存”分工共存，但须共享或同步生效状态、清除与 URL，且不能让同一条件在两边不同步。列头轻量值筛选可与顶部全局搜索、表头排序共存，但分工要明确：全局搜索查跨列关键词，列头漏斗只筛该列值。
 - **轻量筛选不照搬电子表格**：yacd 类“列头漏斗 + 锚定弹层（查找、复选值、计数、清空）+ 即时应用”归 Excel 轻量版；顶部单个 Filters 加少量固定条件归 Cloudflare 轻量版。普通后台列表一般不需要完整 Excel 的按颜色、按条件、重复项/唯一项或筛选对所有人可见等能力，但激活状态、清除入口、键盘关闭回焦与触屏命中区不能省略；桌面悬停推开计数、真实窄屏底部抽屉与左滑手势按[列头值筛选弹窗标准](filter-option-popover.md)实现，不把 `hover:none` 桌面按钮改成行行常显。
 - **默认从轻量版起步**：多数后台列表优先 Cloudflare 轻量版；何时升级到字段构建器、faceted chip 或列头漏斗，以及各形态的实现难度与参考代码现状，见[表格操作风格](table-operation-styles.md)的评估与推荐；完整 Cloudflare 字段构建器的标准与现有源码差距见[Cloudflare 筛选器标准](cloudflare-filter.md)。

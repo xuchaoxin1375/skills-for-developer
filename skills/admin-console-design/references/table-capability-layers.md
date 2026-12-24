@@ -1,6 +1,6 @@
 # 表格能力分层与复用
 
-表不是一套全功能模板，也不是每页各自重写。先用同一套契约分层，再按页面任务组合能力；档位是推荐起点，不是硬编码模板。
+表不是一套全功能模板，也不是每页各自重写。先用同一套契约分层，再按页面任务组合能力；档位是推荐起点，不是硬编码模板。[表格工作台基线与组件契约](table-baseline.md)定义四档与共享组件包的对应和统一验收，完整可运行实现见[表格工作台综合案例](../assets/examples/table-workbench/README.md)。
 
 ## 四层标准
 
@@ -55,10 +55,10 @@
 
 ## 参考实现
 
-- sonnet `src/ui/columns.tsx`：`useColumnWidths`、`ResizeHandle`、填充列协议。
-- sonnet `src/dashboard/pages/DnsRecords.tsx`：`<colgroup>` 与 `<ResizeHandle>` 接线。
-- Cloudflare Kumo `@cloudflare/kumo`：官方开源 React 组件库。Cloudflare 风格项目新建页面优先用它；Table 有选择、粘性列、固定布局和 `ResizeHandle`，但排序/筛选/分页/批量条/列显隐/持久化仍要自接，默认 ResizeHandle 也只是视觉把手，仅悬停可见。若要求常驻分隔线、精确列宽或持久化，用 Kumo Table 外壳 + 自研宽度层（如 `ColumnResizer` / `ResizableColgroup`），不要直接采用默认把手。Kumo 是当前 Cloudflare 设计语言，不是 fable 参考稿的复刻；接入前评估 Tailwind/Base UI 依赖与样式体积。
-- 自研样例：`domain-dashboard` 的 `ColumnResizer`、`ResizableColgroup` 和 `/design/table-lab` 四档对比页。
+- **默认完整基线**：[表格工作台综合案例](../assets/examples/table-workbench/README.md)：React 19 + TypeScript 参考实现，包含四档演示与表格核心、显示选项、列序拖动、分页/吸底表尾/代理横滚、批量条、右键菜单、条件层与列头值筛源码；契约与裁剪边界见[表格工作台基线与组件契约](table-baseline.md)。
+- 替代模板与来源：sonnet `src/ui/columns.tsx`（`useColumnWidths`、`ResizeHandle`、填充列协议）与 `src/dashboard/pages/DnsRecords.tsx`（`<colgroup>` 接线）保留为参数/实现对照。
+- Cloudflare Kumo `@cloudflare/kumo`（可选实现层）：已有项目采用 Cloudflare 风格组件库或明确选择 Kumo 时可评估接入；Table 有选择、粘性列、固定布局和 `ResizeHandle`，但排序/筛选/分页/批量条/列显隐/持久化仍要自接，默认 `ResizeHandle` 也只是悬停可见的视觉把手。需要常驻分隔线、精确列宽或持久化时，用 Kumo Table 外壳 + 自研宽度层，不要直接把默认把手当作完整基线；Kumo 使用 Tailwind/Base UI 体系，接入前评估包体与主题冲突。
+- 四档能力可以用同一套原语组合：基础表省略查找/操作/工作台能力；查找表加入排序、搜索与一套主查找入口；操作表加入选择、批量条、操作列、导出与右键菜单；工作台表再加入完整 Display、列序拖动、双筛选与窄屏抽屉。完整案例顶部档位切换演示了这种裁剪方式。
 
 ## 验收
 

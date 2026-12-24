@@ -1,0 +1,349 @@
+# 表格工作台基线与组件契约
+
+> 何时读：为后台数据表选标准档位、拆共享表格原语、核对完整工作台参考案例，或评审表格是否过重／过轻时。本页定义默认基线、分档原则、组件边界、状态与交互契约，以及综合参考案例的设计；视觉与查找细则仍按[表格](tables.md)、[表格能力分层](table-capability-layers.md)、[表格操作风格](table-operation-styles.md)、[筛选标准套餐](filter-presets.md)与[列头值筛选弹窗标准](filter-option-popover.md)。
+
+- 状态：Implemented（已完成参考实现、验证与 admin-console-design 默认基线入口迁移；完整运行说明见[表格工作台综合案例](../assets/examples/table-workbench/README.md)）。
+
+## 定位与分档
+
+- **完整形态是高标准参考，不是每张表的必选全集**：本基线描述一套已验证的完整工作台表格及配套交互；页面按真实任务取用其子集，不因基线完整就给每张表装上批量、列偏好、双筛选和导出。
+- **同一设计语言下的轻量退化**：轻量场景只省略不需要的能力及其状态、DOM、样式和持久化，不另写一套近似表格、私有单元格样式或“简化版”视觉。表格容器、表头/行高、发丝分隔、固定列宽与填充列、省略与完整值入口、空/载/错状态保持一致。
+- **默认基线替换**：新建或改版后台表格默认以本页描述的完整实现作为视觉与交互基线；原 `fable`／`sonnet`／`gpt` 与 Cloudflare 实况表格材料保留为来源、参数对照与替代模板。项目明确选择其他模板时按其取值实现，并在交付说明记录差异。
+- **抽象边界**：进入 skill 的规则与参考源码不包含具体项目名、业务字段、接口、状态徽标、权限、导出后端、存储键前缀或品牌令牌；这些由宿主注入或留在项目文档。
+- **能力启用即验收**：档位是推荐起点；启用的能力必须满足对应契约和验收项，未启用的能力不渲染假按钮、禁用占位或空壳浮层。
+
+### 四档起点
+
+沿用[表格能力分层](table-capability-layers.md)的档位名称，并明确每档与本基线组件包的关系：
+
+| 档位 | 适用场景 | 本档包含 | 可按任务纳入 | 默认不实例化 |
+| --- | --- | --- | --- | --- |
+| **基础表** | 只读预览、摘要列表、数据量受控的轻量页 | 语义化原生表格、基线视觉几何、固定布局与精确列宽（可调列才需要填充列）、表内横向滚动、空/加载/错误状态；启用列宽调整时复用 `ColumnResizer` 与键盘协议 | 分页或虚拟化（按数据量）、排序或简单搜索、固定窄摘要关闭列宽调整 | 选择列、批量条、行操作列、列显隐/顺序、筛选浮层、右键菜单、导出、触屏手势 |
+| **查找表** | 日常管理列表，以查找和浏览为主 | 基础表 + 表头排序（`aria-sort`）+ 分页/结果计数 + 一套主查找入口；按需保留列显隐 | 轻量列头值筛选或固定字段筛选、搜索框清空回焦、URL 查询还原、可选列宽持久化 | 复选框与批量条、粘性操作列、完整 Display 面板、列顺序拖动、多字段底部抽屉、导出菜单 |
+| **操作表** | 需要选择、批量变更、导出或审核的列表 | 查找表 + 原生选择框与三态全选、44px 粘性选择列、粘性操作列（有行操作时）、固定表尾或表尾分页、停靠在表尾上方的批量条、导出与范围说明 | 行右键上下文菜单、代理横向滚动条、跨页选择策略、部分失败与重试、导出拆分菜单 | 完整列顺序/列宽 Display 面板、双筛选入口、多字段窄屏抽屉、左滑手势 |
+| **工作台表（完整参考）** | 列多、操作密集、需要列偏好、双筛选与完整导出路径的宽表 | 操作表 + 可调列宽与持久化、显示列/列顺序/列宽三页签 `DisplayPanel`、表头列顺序拖动、吸底表尾 + 代理横向滚动条 + 批量条停靠、行右键菜单、Excel 列头值筛与 Cloudflare 条件层按需组合、统一 chips/清除/重叠说明、计数 CSV 与筛选结果导出、真实窄视口模态底部抽屉与左滑等价入口 | 跨字段重叠说明、fresh／数据过期等业务说明、导出范围弹层、账号作用域条等宿主特性；行内编辑、版本冲突、虚拟化属于更高阶可选能力，按任务另读对应规则 | 没有业务理由的装饰性列、仅凭“完整”堆入未使用的能力、项目专属字段与接口 |
+
+**分档约束**：
+
+- 基础表不要求列宽可调；需要列宽调整时仍遵守精确宽度、填充列、键盘与恢复契约。
+- 查找表不因使用列头值筛选就自动升级为工作台表；只需要搜索、计数、全选/反选和清除时，可只装配筛选栈的基础子集。
+- 操作表不自动启用完整 Display 面板和双入口筛选；它们是工作台表的增强项。
+- 工作台表可以在窄屏退化为同一任务模型的卡片或抽屉，不要求把桌面完整 DOM 压缩到窄屏。
+
+## 设计盘点
+
+### 视觉与几何
+
+- 表卡使用共享表面、1px 边框、8px 圆角与轻阴影；表体使用原生 `<table>`、`table-layout: fixed` 与 `width: 100%`。
+- 表头高 40px、14px/500 字重；表体行高 44px、14px 正文；单元格左右内边距 12px、底边 1px 发丝线；表体默认无纵向网格线，仅表头可调列右缘保留 2×20px 发丝短线作为调宽提示。
+- 选择列 44px、粘左；操作列 76px、粘右；两列背景不透明并跟随 hover／selected／active／context-target 状态。数据列与操作列之间用无宽度填充列吸收容器剩余宽度。
+- 长 ID、URL、中文与徽标在单元格内容盒内单行省略或换行，完整值通过 `title`、展开或详情取得；单元格子元素不得越过单元格边界，表头文案与列宽把手矩形重叠为 0。
+- 数值/时间使用等宽数字；可点击行有明确 hover，纯展示行不伪造浮起；选中态优先于 hover，行右键目标态有左侧强调条和背景。
+
+### 布局与响应式
+
+- 页面滚动为主，表格只在自身 `.table-scroll` 容器内横向滚动；容器可聚焦并带可访问名称，页面不产生横向溢出。
+- 宽表在可配置断点切换为卡片或保持表格横滚，切换前把查询、选择、草稿与列偏好提升到共同宿主层；不同时挂载表格与卡片两套等价 DOM。
+- 表尾吸底时保持视口底部；批量条停靠在吸底表尾上方并把高度写入 `--sticky-footer-height`；表尾内可容纳代理横向滚动条行。
+- 桌面锚定气泡与窄屏模态底部抽屉是两种明确形态：桌面默认宽 560px（条件面板）、320px（列头筛选，可调 280–720px）、360px（显示选项）；窄屏列筛选为全宽底部抽屉，无宽度把手和窄屏宽度持久化。
+- 窄视口在真实视口直接进入移动布局，不依赖预览控制条切换；底部抽屉兼容 `100dvh` 与安全区，320px 无横向溢出。
+
+### 交互与焦点
+
+- 排序放表头，`aria-sort` 标在表头；筛选漏斗、状态帮助、排序和列宽把手各有独立命中区，列顺序拖动忽略这些控件。
+- 列宽拖动实时预览、松手提交；方向键 8px、Shift 32px、Home 最小、End 最大、Enter/双击恢复、Esc 取消；指针取消或丢失捕获恢复原宽度；触屏把手满足触控目标或提供等价入口。
+- 列顺序支持表头整格拖动与显示选项顺序列表双入口；触屏不启动表头拖动，使用上移/下移与显示选项。
+- 非模态锚定气泡：点外和 Esc 关闭，不加遮罩与焦点陷阱；Esc/完成回焦触发按钮，点外关闭不抢焦点；内层菜单/说明先于面板处理 Esc；面板避让推开式抽屉。
+- 模态底部抽屉：原生 `<dialog>` 提供背景 inert 与焦点圈定；初始焦点落在容器/标题而非关闭按钮；关闭后恢复先前焦点；Esc 先关内层菜单/说明再关抽屉。
+- 左滑是增强手势：行内操作按钮始终在 Tab 顺序中，聚焦时自动展开裁剪层并用 Enter/Space 激活，操作后回焦该行复选框；不得仅靠 `tabindex=-1` 隐藏唯一入口。
+- `prefers-reduced-motion` 下收敛或关闭过渡；焦点环可见，对比度与触控目标满足可访问性底线。
+
+### 状态与反馈
+
+- 空数据、筛选无匹配、加载中、请求失败与重试有各自文案和动作，不把无匹配写成无数据。
+- 加载中禁用计数依赖动作（排序按计数、重复项/唯一项、导出计数），错误态不显示假计数并在恢复后可重试。
+- 多处清除范围明确：搜索、条件层、各列头字段、窄屏分组抽屉清除范围不同；清除后保持面板/抽屉打开，按宿主约定回到第 1 页。
+- 导出只在具备回调且结果数有效时出现；结果数为 0 或计数不可用时禁用并给出可见原因；禁止假导出、假进度和空壳占位。
+- 长任务与写入成功/失败通过固定提示或 toast 反馈，不以整表重拉代替受影响行更新；不隐藏批量条与表尾重叠。
+
+## 组件盘点
+
+参考实现按“表格核心 / 浮层外壳 / 筛选栈 / 纯函数与模型”分层；每层都可独立取用，不为完整案例强行绑定页面业务。
+
+### 表格核心与偏好
+
+| 模块 | 职责 | 关键输入/输出 | 不承担 |
+| --- | --- | --- | --- |
+| `table-geometry` | 列宽夹取、默认宽度表、总宽与表头文案估宽 | `ColumnWidthSpec`、宽度值 → 夹取宽度/默认映射/`tableMinWidth`/`headerFitWidth` | 读取存储、React 状态 |
+| `useColumnWidths` / `useTablePreferences` | 可独立使用的最小列宽状态；完整偏好控制器管理显隐、列顺序与列宽，含旧偏好迁移与重置 | `storageKey`、列配置、可选列 → `prefs`、`visibleColumns`、set/move/reset 回调 | 业务字段、远端持久化、URL 查询 |
+| `ResizableColgroup` / `FillerHeaderCell` / `FillerBodyCell` | 精确列宽 `<colgroup>` 与无宽度填充列成对协议 | 可见数据列、宽度表、前后固定列宽 | 列显隐、排序、筛选 |
+| `ColumnResizer` | 列宽分隔线指针拖动、键盘调宽、恢复、取消与可访问属性 | label、当前宽、min/max/default、onChange、isLast | 持久化策略、变更其他列 |
+| `useColumnOrderDrag` | 表头整格拖动排序：阈值进入、命中区排除、落点判断、边缘自动横滚、取消与误触 click 抑制、`aria-live` | `getLabel`、`onMove`、表头属性注入 | 持久化与业务列配置 |
+| `DisplayPanel` | 显示列 / 列顺序 / 列宽三页签非模态面板；页签键盘、恢复范围、焦点与播报 | 偏好控制器、列配置、可选列、触发按钮 ref、onClose | 业务数据、表格本体渲染 |
+| `TablePagination` + `pagination` | 首页/末页常驻、中间省略号、当前页、跳页输入与夹取 | page、totalPages、onPageChange、label、disabled | 服务端分页请求、每页条数设置 |
+| `TableScrollbar` | 吸底代理横向滚动条：溢出显隐、与滚动容器双向同步 | 表格滚动容器 ref、可访问名称 | 键盘焦点停靠、表格纵向滚动 |
+| `useStickyFooterHeight` | 测量 sticky 表尾高度写入 `--sticky-footer-height`，供批量条停靠 | 表尾元素 ref → 高度与 setter | 表尾渲染、批量条内容 |
+| `RowContextMenu` + `positionContextMenu` | 行/条目右键上下文菜单：portal、视口翻转夹取、键盘循环、禁用原因、关闭与回焦 | 坐标、目标标签、菜单项/分隔线、focusMode、onClose | 动作实现、权限判断、仅右键可见能力 |
+| `SplitButton` / `Chip` / `Dialog` | 导出拆分按钮、可移除筛选摘要 chip、通用模态弹窗外壳 | 动作项、标签/回调、open/title/footer 等 | 具体业务导出、筛选状态、表单数据 |
+
+### 浮层与外壳
+
+| 模块 | 职责 | 关键输入/输出 | 不承担 |
+| --- | --- | --- | --- |
+| `AnchoredPopover` + `useAnchoredPopover` | 非模态锚定气泡：定位、箭头、水平/垂直夹取、推开式抽屉避让、滚动/resize 重算、Esc/点外关闭、三段式滚动区 | anchor ref、fallback ref、maxWidth、resize、label、onDismiss、blockDismiss、children | 遮罩、焦点陷阱、业务关闭语义 |
+| `popover-position` | 锚定气泡水平位置的纯计算 | 视口、容器、锚点、边界、宽度配置 → left/width | DOM 测量 |
+| `PopoverResizeHandle` + `popover-width` | 气泡右缘宽度把手与存储配置；拖拽、键盘、双击、Esc 取消、夹取与持久化 | 宽度配置、当前宽、preview/commit/reset 回调 | 业务筛选状态 |
+| `FilterBottomSheet` | 原生 `<dialog>` 模态底部抽屉外壳：遮罩、拖动条、标题/关闭、唯一滚动正文、焦点圈定与回焦、Esc 分层请求 | title、closeLabel、onClose(reason)、onEscapeRequest、children | 字段页签、筛选数据、手势 |
+
+### 筛选栈
+
+| 模块 | 职责 | 关键输入/输出 | 不承担 |
+| --- | --- | --- | --- |
+| `FilterConditionsPanel` + `FilterConditionChips` + `filter-conditions` | Cloudflare 完整版条件层：固定标题/AND-OR 切换、唯一滚动条件区、固定底栏、草稿/应用、chips 编辑/移除/清除 | 通用字段 spec、草稿、已应用数、focusConditionId、notice、change/apply/clear/close 回调 | URL 写入、查询接口、分页、业务摘要拼接 |
+| 通用条件模型 | 字段配置、操作符枚举、草稿/生效规范化、摘要、键、重叠检测、URL/API 适配的宿主挂点 | 字段类型 text/enum、操作符集合、默认操作符、枚举选项、最大条数 | 具体业务查询实现 |
+| `ColumnFilterPopover` / `FilterGroupTabsPanel` | 单字段列头气泡与多字段窄屏底部抽屉组合根；切换桌面锚定/窄屏模态、外层关闭与回焦 | 字段/组配置、选项、选中、排序/导出/加载/错误回调、窄屏标记 | 计数计算、URL 写回、真实导出 |
+| `FilterSortBar` / `FilterOptionList` / `FilterOptionRow` / `FilterOptionBulkBar` | 表格排序条、搜索+选项排序、全选/反选/重复项/唯一项、说明入口、唯一滚动值清单、桌面悬停/聚焦“仅看此项”、窄屏左滑裁剪揭示 | 选项、选中、可见集合、加载/错误、窄屏、帮助/浮层状态、行事件 | 直接改表数据、发请求、修改其他字段 |
+| `FilterPopoverFooter` / `FilterExportMenu` / `FilterHelpPopover` / `useFilterPanelOverlays` | 固定底栏、导出菜单、操作说明、内层浮层互斥与 Esc/点外分层、`aria-live` 摘要 | 清除范围、结果数、导出回调、计数可用性、禁用原因 | 后端导出管线、下载文件实现、其他字段清理副本 |
+| `useSwipeRevealRow` | 窄屏左滑方向锁定、指针捕获、距离/速度吸合、`pointercancel` 恢复与一次 click 抑制 | enabled/open、actionWidth、onDragStart/onSettle、suppressClickRef | 行内容渲染、桌面隐藏操作、业务动作 |
+| `filter-option-utils` / `filter-selection` / `filter-export` / `filter-values` | 过滤、原序/名称/计数排序、计数可用性、可选项、重复/唯一选择、批量选择、CSV 转义/BOM/CRLF/文件名、值序规范化与摘要 | 选项、查询、选中、计数、导出 payload | DOM、React 状态、网络请求 |
+
+### 宿主页面职责
+
+宿主页面负责数据与业务语义，不塞进通用组件：
+
+- 列定义、业务字段渲染、单元格模板、行操作与权限、状态帮助内容。
+- 数据源、分页/排序/筛选参数、URL/API 解析与序列化、计数口径（客户端内存或服务端 faceted 响应）、查询防抖与中文输入法保护。
+- 选择策略（本页/全部匹配/跨页保留）、批量目标快照、确认与部分失败/重试、导出后端调用与 toast。
+- 表格转卡片、工具栏布局、筛选 chips 行、页面文案与设计令牌映射。
+
+### 组件关系
+
+```mermaid
+flowchart TB
+  Host["宿主页面<br/>数据、列配置、查询/URL、选择、导出"] --> Prefs["useTablePreferences / useColumnWidths<br/>宽度、显隐、列序偏好"]
+  Host --> Table["表格壳<br/>ResizableColgroup + Filler + ColumnResizer + 表头/行模板"]
+  Prefs --> Table
+  Host --> Display["DisplayPanel<br/>显示列 / 列顺序 / 列宽"]
+  Display --> Shell["AnchoredPopover<br/>useAnchoredPopover + PopoverResizeHandle"]
+  Prelude["TablePagination<br/>pagination 纯函数"] --> Footer["吸底表尾<br/>TableScrollbar + TablePagination + useStickyFooterHeight"]
+  Host --> Footer
+  Footer --> Bulk["批量条<br/>bottom = 表尾高度 + 12px"]
+  Host --> Menu["RowContextMenu<br/>positionContextMenu"]
+  Host --> FilterHost["筛选状态与 chips"]
+  FilterHost --> Cond["FilterConditionsPanel<br/>FilterConditionChips<br/>filter-conditions"]
+  FilterHost --> Excel["ColumnFilterPopover / FilterGroupTabsPanel"]
+  Cond --> Shell
+  Excel --> Shell
+  Excel --> Sheet["FilterBottomSheet<br/>原生 dialog 模态"]
+  Excel --> Options["FilterOptionList / FilterOptionRow / FilterOptionBulkBar<br/>FilterSortBar / FilterPopoverFooter / FilterExportMenu"]
+  Options --> Swipe["useSwipeRevealRow"]
+  Options --> Utils["filter-option-utils / filter-selection / filter-export"]
+  FilterHost --> Utils
+```
+
+## 契约盘点
+
+### 列模型与偏好
+
+最小列规格：
+
+```ts
+interface ColumnWidthSpec<K extends string = string> {
+  key: K;
+  label: string;
+  width: number;
+  min: number;
+  max: number;
+  required?: boolean;
+  sortKey?: string;
+}
+```
+
+- 默认宽度按最终渲染表头文案（含动态后缀）使用 `headerFitWidth` 估算并留出内边距与把手安全区；最小宽度不得小于表头安全区。
+- 完整偏好对象按列 id 保存：`columns: Record<optionalKey, boolean>`、`columnOrder: allKeys[]`、`widths: Record<key, number>`；列序变化不让宽度跟随位置，隐藏列保留相对顺序。
+- 读取损坏、未知或过期存储时回退默认并夹取宽度；旧偏好迁移有明确规则（如旧可选列顺序迁移到完整列序），不覆盖已有显隐与宽度。
+- 控制器只暴露 `setWidth`、`setVisible`、`moveColumn`、`moveColumnTo`、`resetWidths`、`resetOrder`、`reset` 与 `visibleColumns`；所有重置范围在 UI 上有明确 title/说明。
+- 列配置和默认/最小宽度由宿主集中维护，不在多个页面各写一套；存储键由宿主传入，不写死业务前缀。
+
+### 状态归属
+
+| 状态 | 归属 | 生命周期与持久化 | 变更入口 |
+| --- | --- | --- | --- |
+| 数据、分页、排序、查询/筛选参数 | 宿主页面/数据层 | 由宿主决定 URL/内存还原；查询变化按约定回第 1 页 | 宿主回调 |
+| 选择集合、跨页策略、批量目标 | 宿主页面 | 查询变化按策略清空或保留并显示隐藏已选数；确认前冻结目标 | 原生 checkbox / 宿主回调 |
+| 列宽、显隐、列顺序 | 偏好控制器 | 按表存储键持久化；损坏回退；重置分范围 | 列宽把手、列头拖动、`DisplayPanel` |
+| 条件层生效状态与草稿 | 宿主与条件面板 | 生效状态可写 URL；草稿深拷贝、确认提交、取消/点外/Esc 丢弃 | `FilterConditionsPanel` 回调 |
+| 列头值筛选择 | 宿主页面 | 即时生效；关闭不回滚已生效选择；窄屏分组按配置清全部字段 | `ColumnFilterPopover` / `FilterGroupTabsPanel` 回调 |
+| 选项搜索词、选项排序、当前页签、展开行、内层菜单 | 组件本地 | 面板打开期间保留；关闭重开重置默认；切换字段可保留搜索/选项排序 | 组件内部 |
+| 列宽拖动、列序拖动、左滑偏移 | 组件本地瞬时状态 | 取消/失焦/`pointercancel`/页面隐藏恢复；不写入持久化直到提交 | 指针/键盘事件 |
+| 导出结果与 toast | 宿主页面 | 导出中防重入；失败保留原筛选与重试入口；CSV 下载后释放对象 URL | 宿主回调 |
+
+### 表格交互
+
+| 能力 | 触发与结果 | 边界与失败处理 | 可访问与持久化 |
+| --- | --- | --- | --- |
+| 精确列宽 | 拖动只改目标列；填充列吸收剩余宽度或总宽增加 | min/max 夹取；指针取消/丢失捕获/页面隐藏恢复起始宽度；`table-layout: fixed` | 把手 `role=separator`、方向键 8/32、Home/End、Enter/双击恢复、Esc 取消；按列 id 持久化 |
+| 列顺序 | 表头整格横向移动 ≥5px 进入拖动，显示落点并提交列序 | 忽略把手、帮助、筛选、链接、表单控件；拖动结束抑制一次 click；Esc/blur/pointercancel 取消；靠近滚动容器边缘自动横滚；触屏不启用 | before/after 视觉与 `aria-live` 播报；显示选项上移/下移为键盘/触屏等价入口 |
+| 显示选项 | 三页签：显示列、列顺序、列宽；默认显示列；即时生效 | 非模态点外/Esc 关闭，点外不抢焦点，Esc/完成回焦；页签专属恢复与全局恢复分开；隐藏列保留相对位置 | roving tabIndex + 左右/Home/End；`aria-live` 播报；恢复后焦点合理落点；`title` 写明恢复范围 |
+| 分页 | 首页/末页始终存在，中间缺口用省略号，当前页 `aria-current=page` | 跳页只接受整数；非法/空恢复当前页不导航；越界夹取首尾；单页不显示跳页表单；`disabled` 统一禁翻页与跳转 | 输入有可访问名称与总页数提示；不把当前页当全量结果 |
+| 吸底表尾与批量条 | 表尾 `position: sticky; bottom: 0`；批量条位于表卡片内表尾之前，`bottom: calc(var(--sticky-footer-height) + 12px)` | 表卡片用 `overflow: clip` 避免破坏 sticky；无表格时回退页面级固定条；滚动到底部/短表/窄屏均不遮最后一行或表尾；页面无横向溢出 | `useStickyFooterHeight` 从真实 sticky 表尾测量，批量条避免推动表头/行；批量条有可访问名称与操作说明 |
+| 吸底横向滚动条 | 仅 `scrollWidth - clientWidth > 1` 时显示，放在表尾顶部 | 双向同步 `scrollLeft`，差值 <1px 不写回避免回环；无溢出/切换卡片时隐藏且不占高；不改变原滚动容器的键盘与触控横滚 | 代理轨 `tabIndex=-1` 不新增 Tab 停靠，表格滚动容器保留焦点与可访问名；表尾高度变化自动计入批量条偏移 |
+| 行右键菜单 | 右键行或 `ContextMenu`/`Shift+F10` 打开，作用于当前行 | 输入框、链接、表单控件与选中文本保留原生菜单；无可见入口的动作不进菜单；动作权限/禁用原因与可见操作同源；外部点击/滚动/resize/Esc 关闭并回焦（指针模式不抢焦点） | `role=menu/menuitem/separator`；方向键/Home/End/Enter/Space；视口内翻转夹取；不改行高/列宽/滚动/勾选 |
+| 选择与批量 | 本页选择、全部匹配、已选集合分别明确；原生 checkbox 与 indeterminate；确认前冻结目标 | 只读/无权限行禁用并说明；查询变化按策略清空或保留并显示隐藏已选数；部分成功/失败/跳过可区分与重试 | 表头全选只作用于当前页可选行；批量条/范围说明可见；不把当前页 ID 冒充全库 |
+
+### 浮层、筛选与导出
+
+| 区域 | 契约 |
+| --- | --- |
+| 非模态锚定气泡 | 触发按钮提供 ref、`aria-haspopup="dialog"`、`aria-expanded`；面板 `role="dialog"` + 可访问名；默认下方 12px，下方不足且上方更宽时翻转；水平夹取视口与推开式抽屉左缘 12px；`<=640px` 相对工具栏卡片两侧 8px；通过定位祖先绝对定位或视口固定定位降级；捕获滚动、resize、`ResizeObserver` 观察锚点/容器/文档；Esc 对 `defaultPrevented`、输入法组合、其他已打开 dialog 让行；内部控件 Esc 优先由 `blockDismiss`/内层处理。 |
+| 模态底部抽屉 | 原生 `<dialog>` `showModal()`；`aria-modal` 与标题关联；背景 inert；初始焦点容器/标题；关闭/遮罩/Esc 回焦先前触发元素；遮罩点击按视口外坐标判定；`onEscapeRequest` 供内层菜单/说明先消费 Esc；全宽贴底、`height: min(660px, calc(100dvh - 24px))`（可按宿主令牌调整）；不保留窄屏宽度持久化。 |
+| 气泡宽度把手 | 右缘 `role=separator`；拖动预览、松手提交、方向键 8/32、Home/End、Enter/双击恢复、Esc 取消；拖动期间不触发外部点击关闭；`<=640px` 隐藏把手；按存储键保存，读取非法值回退默认并夹取。 |
+| Cloudflare 条件层 | 字段配置驱动 `text`/`enum`；字段切换重置操作符与值；枚举显式选择；最多 5 条至少 1 行；空值行忽略；无有效条件 Apply 禁用并说明；只显示一条时不显示 AND/OR 切换；草稿修改不写生效状态；Apply 或非 composition Enter 提交；关闭/取消/点外/Esc 丢弃草稿；chips 文本编辑与独立移除为两个可聚焦控件；清除全部只清条件层不清搜索。 |
+| Excel 列头值筛 | 选项 `{ id, label, count?, disabled?, disabledReason? }`；搜索匹配 label/id 忽略大小写并回到顶部；选项排序为原序（严格保持传入顺序）、名称、计数三态，再次点击反转，计数不可用禁用；可见未禁用项才参与全选/反选/重复项/唯一项；搜索外已选保留；重复项为计数 >1、唯一项为计数 =1；行级“仅看此项”只保留该字段该值；桌面悬停/键盘聚焦行内展开并推开计数保持可见；窄屏行高 44px，左滑裁剪揭示蓝层不向内容下方透色；清除按配置范围（列头当前字段、窄屏分组全部字段）并保持打开；即时生效，关闭不回滚。 |
+| 双入口组合（启用时） | 搜索 `q` AND Excel 列头层 AND Cloudflare 条件层 AND 其他视图条件；同字段两层约束取交集；统一 chips 与清除范围，各层清除只清自身；同字段重叠显示 `role=note` 说明；URL/API 同时表达两层，严格校验非法参数；分面计数只排除当前列头字段自身选择，条件层始终参与；窄屏提供互斥可达的“条件筛选/列筛选”入口并各自回焦。 |
+| 筛选状态与禁用原因 | 首次加载显示加载文案并禁用批量/计数动作；错误显示重试并保留可勾选兜底清单，不伪造计数；空字段与搜索无匹配文案分开；加载/错误/空/无匹配时外框高度、头部、搜索、底栏位置稳定，只有值清单滚动；导出菜单项在无回调、结果数为 0、计数不可用时禁用并说明原因。 |
+| 导出 | 计数 CSV：UTF-8 BOM + CRLF + `value,count` 表头，按传入选项原顺序，正确转义逗号/引号/换行，文件名包含来源/字段/运行时间戳且由宿主配置前缀；导出计数保持面板打开。导出筛选结果只调用宿主回调（直接导出或打开范围弹层并预选当前筛选），不新建后端接口，不复制导出列/格式规则。 |
+| 左滑与等价入口 | `touch-action: pan-y`；横向移动 >6px 且横向为主才进入拖动并对行捕获指针；左拖最大操作宽（示例 84px），右拖可关闭；松手按半程或速度（示例 ≥0.35px/ms）吸开；`pointercancel` 按拖动前状态恢复并抑制一次 click；一次只展开一行；关闭时裁剪层宽度立即归 0；按钮常驻 Tab 顺序，聚焦自动展开，Enter/Space 激活后回焦复选框。 |
+
+### 焦点回焦矩阵
+
+| 场景 | 结果 | 焦点落点 |
+| --- | --- | --- |
+| 非模态气泡 → Esc / 完成 / 明确应用或取消 | 关闭或提交；筛选草稿按模型处理 | 回触发按钮 |
+| 非模态气泡 → 点击外部 | 关闭；已生效偏好/选择保留，草稿丢弃 | 不抢焦点，留在实际点击目标 |
+| 气泡内层菜单/说明 → Esc 或点外 | 只关内层 | Esc 回对应内层触发按钮；点外不抢 |
+| 模态底部抽屉 → 完成 / 关闭按钮 / Esc / 遮罩 | 关闭；即时选择已生效 | 回打开它的触发按钮（表头漏斗或“列筛选”） |
+| 模态底部抽屉 → Esc 且内层菜单/说明打开 | 只关最内层 | 回对应内层触发按钮，抽屉保持打开 |
+| `DisplayPanel` 页签恢复后按钮禁用 | 偏好重置完成 | 焦点转到当前激活页签 |
+| 右键菜单 → Esc / 选择动作 / 点外 | 关闭菜单 | Esc/动作回打开前焦点或菜单调用方约定；点外不抢 |
+| 列宽/列序拖动中 Esc/取消 | 恢复拖动前状态 | 保留在当前把手/表头 |
+
+### 响应式与降级
+
+- 关键断点、抽屉高度、列宽默认/边界、行高与触控尺寸均可通过宿主配置或令牌覆盖；示例默认值仅作参考。
+- 页面无 JavaScript 或布局 API 不可用时：`AnchoredPopover` 回退固定布局，`TableScrollbar`/`useStickyFooterHeight` 安静降级，筛选与表格主数据仍可操作。
+- 深色主题、缩放 200%/400%、窄视口 320px 与 `prefers-reduced-motion` 纳入交付前检查；无浏览器实测时明确标记未验证，不写成通过。
+
+## 综合参考案例设计
+
+已落地：[表格工作台综合案例](../assets/examples/table-workbench/README.md)（`../assets/examples/table-workbench/`）。案例是完整可运行、可复制拆分的 React 19 + TypeScript 综合参考，不是归档快照，也不是发布 npm 包。
+
+### 目录规划
+
+```text
+table-workbench/
+  package.json
+  tsconfig.json
+  vite.config.ts
+  index.html
+  README.md
+  src/
+    lib/
+      table-geometry.ts
+      table-preferences.ts
+      pagination.ts
+      filter-condition-model.ts
+      filter-conditions.ts
+      filter-option-utils.ts
+      filter-selection.ts
+      filter-export.ts
+      filter-values.ts
+      popover-position.ts
+      popover-width.ts
+      context-menu.ts
+      use-column-widths.ts
+      use-sticky-footer-height.ts
+    table/
+      TableParts.tsx
+      ColumnResizer.tsx
+      useColumnOrderDrag.ts
+      DisplayPanel.tsx
+      TablePagination.tsx
+      TableScrollbar.tsx
+      RowContextMenu.tsx
+    overlays/
+      AnchoredPopover.tsx
+      useAnchoredPopover.ts
+      PopoverResizeHandle.tsx
+      FilterBottomSheet.tsx
+      Dialog.tsx
+    filters/
+      FilterConditionsPanel.tsx
+      FilterConditionChips.tsx
+      ColumnFilterPopover.tsx
+      FilterGroupTabsPanel.tsx
+      FilterOptionList.tsx
+      FilterOptionRow.tsx
+      FilterOptionBulkBar.tsx
+      FilterSortBar.tsx
+      FilterPopoverFooter.tsx
+      FilterExportMenu.tsx
+      FilterHelpPopover.tsx
+      useFilterPanelOverlays.ts
+      useSwipeRevealRow.ts
+    ui/
+      Icon.tsx
+      Chip.tsx
+      SplitButton.tsx
+    styles/
+      table-workbench.css
+    demo/
+      App.tsx
+      DemoTable.tsx
+      main.tsx
+      demo-data.ts
+      demo-export.ts
+      demo.css
+      hooks.ts
+  tests/
+    table-geometry.test.ts
+    pagination.test.ts
+    filter-option-utils.test.ts
+    filter-export.test.ts
+    filter-condition-model.test.ts
+```
+
+### 源码抽象映射
+
+| 生产实现模块 | 案例模块 | 抽象调整 |
+| --- | --- | --- |
+| 表格几何、列宽 hook、偏好控制器 | `src/lib/table-geometry.ts`、`table-preferences.ts`、`src/table/TableParts.tsx`、`ColumnResizer.tsx` | 保留纯函数与控制器 API；移除业务列配置、固定存储键与旧业务迁移；旧偏好迁移作为可选参数/示例。 |
+| 列顺序拖动、显示选项 | `src/table/useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 去掉业务图标默认值、固定文案与业务偏好类型；图标与文案用 props/默认中文文案注入。 |
+| 分页、吸底滚动条、表尾高度、右键菜单 | `src/table/TablePagination.tsx`、`TableScrollbar.tsx`、`RowContextMenu.tsx`、`src/lib/...` | 图标改用轻量图标适配；菜单项、坐标、标签由宿主传入；不绑定业务行操作。 |
+| 锚定气泡与抽屉 | `src/overlays/AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`Dialog.tsx` | 把 `--topbar-h`、推开式抽屉选择器等宿主约定改为可配置参数/CSS 变量；保留三段式、定位、焦点与关闭契约。 |
+| 条件筛选面板与 chips | `src/filters/FilterConditionsPanel.tsx`、`FilterConditionChips.tsx`、`src/lib/filter-condition-*.ts` | 增加自包含的通用条件模型与草稿辅助函数，不依赖具体业务共享包；字段/操作符/选项/文案由 spec 注入。 |
+| 列头值筛气泡与底部抽屉 | `src/filters/ColumnFilterPopover.tsx`、`FilterGroupTabsPanel.tsx`、`FilterOptionList.tsx` 等 | 保留即时生效与全部交互；`entityNoun`、标题、导出回调、宽度配置由宿主注入；示例默认即时模式，草稿模式按标准作为可选扩展不默认启用。 |
+| 筛选导出纯函数 | `src/lib/filter-export.ts` | 来源从业务联合类型改为字符串；文件名前缀/时间戳格式由宿主提供，保留 BOM/CRLF/转义/原序规则。 |
+| 业务页面/组件 | `src/demo/App.tsx`、`DemoTable.tsx`、`demo-data.ts`、`demo-export.ts`、`demo.css`、`hooks.ts` | 使用中性示例数据（如条目名称/状态/分组/配置项）演示工具栏、表格、筛选、显示选项、批量、右键菜单、导出与窄屏；不复制业务状态徽标规则、API、URL schema、权限或 toast 实现。 |
+| 图标与支持控件 | `src/ui/Icon.tsx`、`Chip.tsx`、`SplitButton.tsx` | 提供轻量图标适配、可移除筛选 chip 与导出拆分按钮；宿主可替换为自身图标库与按钮体系。 |
+| 样式 | `src/styles/table-workbench.css` | 提取表格、浮层、筛选、抽屉、菜单所需规则并映射为可覆盖的 `--tw-*` 或现有令牌桥接；不复制业务页面整份 CSS、品牌图形或具名状态颜色体系。 |
+
+### 演示宿主必须覆盖的主任务
+
+- 桌面宽表：排序、列宽拖动/键盘/恢复/持久化、表头列顺序拖动、显示选项三页签、选择与三态全选、批量条停靠、表尾分页跳页、代理横向滚动条、行右键菜单、导出拆分菜单。
+- 筛选：搜索 + 条件层（字段/操作符/值、AND/OR、草稿/应用、chips 编辑/移除/清除）+ Excel 列头层（搜索、原序/名称/计数排序、全选/反选/重复项/唯一项/说明、仅看此项、清除、导出菜单）；两层交集与同字段重叠说明；加载/错误/空/无匹配。
+- 窄屏：真实窄视口直接进入底部抽屉（字段页签、44px 行高、左滑裁剪揭示、Tab 聚焦自动展开与激活、底栏换行、遮罩/Esc/回焦）；示例保留表格容器内横滚并提供单字段/多字段底部抽屉，表格转卡片由宿主按 `adaptive-responsive-guide` 提供卡片模板与等价入口。
+- 分档演示：在演示宿主提供轻量/查找/操作/工作台四档能力切换（仅作为展示配置），验证同屏只装配所选能力时无残留按钮、空壳或无效查询参数；README 用组件清单说明每档如何裁剪与复用。
+
+### 案例验收（已完成）
+
+- `pnpm build`（含 `tsc --noEmit`）通过；`pnpm test` 5 个测试文件 17 项通过，覆盖几何夹取、分页边界、选项排序/过滤/批量、CSV 转义与 BOM/CRLF、条件模型规范化/摘要/匹配。
+- 浏览器走查（Chromium 1360×900、393×852、320×720）通过：四档能力显隐、搜索、排序、列头值筛（选项排序/搜索无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板应用与 chip 编辑回焦、显示选项三页签与恢复默认、列宽键盘与恢复、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单指针与 `Shift+F10`、代理横向滚动条、加载/错误/重试/空状态、窄屏原生 dialog 抽屉（底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、393/320 无页面横向溢出；控制台错误 0。
+- 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式按示例令牌呈现，真实项目需按宿主令牌与浏览器矩阵复核。
+- README 已说明组件边界、复用方式、宿主职责、与既有聚焦示例的关系及不可直接复制的业务部分。
+
+### 不纳入通用案例的内容
+
+业务数据与列语义、状态归一化规则与徽标、状态帮助正文、API 客户端与查询 hooks、URL 查询 schema、认证/权限/审计、真实导出后端与文件列格式、侧栏/路由/页面外壳、项目存储键与导出前缀。这些留在项目文档与宿主实现。
+
+## 现有 skill 文档迁移记录
+
+已执行“默认基线替换、旧模板保留为替代参考、规则不重复维护”：
+
+- `SKILL.md`：默认表格基线改为本页完整基线与分档说明；参考入口加入综合案例；保留旧模板作为替代/来源参考。
+- `tables.md`：开头默认基线与视觉/交互基线改为本页口径，组件细节与契约引用本页；保留查找形态、列宽/选择/窄屏等现有主规范。
+- `table-capability-layers.md`：四档与本页组件包、默认不实例化能力、案例裁剪方式对齐；保留“按任务选档”原则。
+- `table-standards-map.md`：默认基线条目、阅读路径与综合案例入口已更新，旧模板标为替代参考。
+- `table-operation-styles.md`／`filter-presets.md`／`filter-option-popover.md`：综合案例已加入参考实现入口，保留现有聚焦示例；已说明完整工作台案例与单独筛选示例的分工。
+- `table-component-selection.md`：默认自研基线引用已改为本页与综合案例；Kumo／headless／完整网格的选型条件保留。
+- 既有 `assets/examples/column-order/`、`assets/examples/filter-option-popover/` 与 `frontend-design` 下的 React 组件复用原型保留为聚焦参考；综合案例作为完整工作台实现与跨组件协作入口，案例 README 已说明关系与取舍。
