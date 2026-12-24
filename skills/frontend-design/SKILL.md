@@ -77,7 +77,7 @@ Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.
 
 ### 步骤4——交互、动效、文案
 
-读 `references/interaction.md`、`references/motion.md`、`references/icons-motion.md`、`references/ux-copy-modals.md`。选择控件需要搜索、自由输入或异步候选时，读 [组合框](references/combobox.md)；异步视图必须有加载/空/错/成功态且可恢复；刷新保留旧数据。交互按 [交互链路完整性](references/interaction.md#交互链路完整性) 检查：每条代表任务从入口到退出/恢复闭合，空/错/慢/无权限都有下一步，跨页状态可还原。失败路径按 [问题优先的功能与交互设计](references/problem-first-design.md) 核对“用户看得见问题、点得到动作、动作失败还有归宿”；只显示错误或只给“联系管理员”不算闭合。
+读 `references/interaction.md`、`references/motion.md`、`references/icons-motion.md`、`references/ux-copy-modals.md`。选择控件需要搜索、自由输入或异步候选时，读 [组合框](references/combobox.md)；异步视图必须有加载/空/错/成功态且可恢复；刷新保留旧数据。交互按 [交互链路完整性](references/interaction.md#交互链路完整性) 检查：每条代表任务从入口到退出/恢复闭合，空/错/慢/无权限都有下一步，跨页状态可还原。耗时或批量任务先按 [异步视图状态机](references/interaction.md#异步视图状态机) 确认暂停/继续、取消、停止、强制停止与继续剩余/重试/重新开始的取舍与语义，即使不做也要向用户说明并确认。失败路径按 [问题优先的功能与交互设计](references/problem-first-design.md) 核对“用户看得见问题、点得到动作、动作失败还有归宿”；只显示错误或只给“联系管理员”不算闭合。
 诊断/探测类结论必须标明测量条件（走的是哪条路、相对什么基线），不把 A 路结论用于 B 路决策。
 显示与操作分离：只读状态不做成可点样。
 配置类收进设置入口，操作留独立入口。

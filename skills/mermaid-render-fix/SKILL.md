@@ -23,6 +23,7 @@ description: >
    command -v mmdc pnpm npx
    ```
    浏览器写成 puppeteer 配置再传给 `-p`，如 `{"executablePath": "/usr/bin/google-chrome"}`，免下载 Chromium。浏览器探测、临时配置和本步骤其余环节都由 `render_mmd.py` 自动完成。
+   - 裸跑 `mmdc` 报 `Could not find chrome-headless-shell` 是未指定本机浏览器，不是缺少 `mmdc`：用 `render_mmd.py` 自动探测，或写 puppeteer 配置传给 `-p`；不要为此下载 Chromium。
 3. **复现**：优先用 `scripts/render_mmd.py`（Python 3.9+，仅标准库，Windows/Linux/macOS 同一份），一条命令完成预检、渲染与耗时上报；它自动探测浏览器（Chrome/Edge/Chromium，含 Playwright 自带的那份）并生成临时 puppeteer 配置，不下载 Chromium。退出码 0 成功 / 1 输入或用法 / 2 预检 SUSPICIOUS（仅 `-c`）/ 3 无渲染器 / 4 渲染失败或产物缺失 / 5 无浏览器。
    ```bash
    python -X utf8 render_mmd.py -i block.mmd                        # 默认出 PNG：parse 校验与目视一次完成
@@ -111,6 +112,7 @@ description: >
   12.0.0/12.2.0 默认 ELK 与 11.x 不同，显式 `layout: 'dagre'` 即复现 11.x 排布（本次已实跑）。
 - mmdc 对同一块复现失败（非零退出）→修复后成功（零退出），PNG 目视确认。
 - 本机无 mmdc 时，`pnpm dlx` 配 Chrome 可渲染出 SVG（EXIT=0）；`pnpm exec` 在无本地依赖时报 `Command "mmdc" not found`（两者本次已实跑）。
+- 裸 `mmdc` 未传 `-p` 时在 Windows 报 `Could not find chrome-headless-shell`；`render_mmd.py` 自动探测本机 Chrome 并渲染成功（本次已实跑）。
 - `render_mmd.py`：好块 `RENDER=OK`（Windows 用 Chrome、Playwright 自带 Chromium 均通过）；坏块渲染 `RENDER=FAILED` 退出 4、`-c` 退出 2；
   预检脚本抛异常时只告警并继续渲染（退出 0）；无渲染器退出 3、无浏览器退出 5，失败分支在 stderr 追加 `NEXT:` 补救命令；
   Linux（WSL Ubuntu 24，Python 3.12）跑通 `--help`、预检、无渲染器与无浏览器分支（本次已实跑，Linux 侧未做真实渲染）。
