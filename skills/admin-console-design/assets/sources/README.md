@@ -19,4 +19,4 @@
 
 [manifest.json](manifest.json)记录来源标识、文件SHA-256、归档日期和对应产物SHA-256；文本校验先把CRLF归一为LF，避免跨平台Git换行转换造成假漂移。原文件内部措辞保持原样作为审查对象，不是skill新增的强制规则。
 
-新增增强示例（非归档快照，可运行）位于 `../examples/`，不写入本目录、不登记到归档 manifest；当前列顺序示例见 `../examples/column-order/README.md`。Cloudflare 字段／操作符／值筛选器的标准见 `../../references/cloudflare-filter.md`，实现参考三份归档源码中的 DNS 列表页。
+新增增强示例（非归档快照，可运行）位于 `../examples/`，不写入本目录、不登记到归档 manifest；当前列顺序示例见 `../examples/column-order/README.md`，列头值筛选弹窗参考实现见 `../examples/filter-option-popover/README.md`。Cloudflare 字段／操作符／值筛选器的标准见 `../../references/cloudflare-filter.md`，实现参考三份归档源码中的 DNS 列表页。
