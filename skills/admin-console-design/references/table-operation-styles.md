@@ -54,7 +54,7 @@
 | [sonnet DnsRecords 的 FiltersPanel](../assets/sources/sonnet5.5xhigh/src/dashboard/pages/DnsRecords.tsx) | Cloudflare 完整版（页面内嵌） | 页面内嵌实现，可参考字段相关值控件与操作符禁用 | 与页面状态耦合，复用前抽取共享组件并补测试 |
 | [gpt DnsConsole](../assets/sources/gpt6astra-max/src/components/DnsConsole.tsx) | Cloudflare 完整版（页面内嵌） | 页面内嵌实现，附基础 Playwright 用例可改造成目标验收 | 生效条件只显示数量摘要，没有逐条 chip；清除筛选未同步重置草稿，不要照抄缺口 |
 | [列头值筛选弹窗标准](filter-option-popover.md) 与[参考示例](../assets/examples/filter-option-popover/README.md) | Excel 轻量版（列头值清单，桌面锚定 + 移动底部抽屉） | 无依赖参考实现：外壳定位/底部抽屉、字段页签、搜索/排序、批量行、行动作、底栏/导出菜单与错误/空态；组件契约与适配说明可直接参考 | 示例演示手势与视觉；生产接入需补宿主导出/查询/URL、焦点陷阱与左滑的键盘/读屏等价入口 |
-| `domain-dashboard` 项目内实现 | 账号页与域名页均采用双入口高标准：账号页保留 Cloudflare 完整版条件层（工具栏计数徽标、560px 锚定三段式字段／操作符／值条件行、草稿／应用、chips 编辑／移除），叠加 `账号／注册商／连接状态／跳过全量` 4 列 Excel 列头漏斗、320×380px 值筛气泡与窄屏 4 字段页签面板；域名页保留 `域名状态／账号状态／注册商／账号` 4 列 Excel 列头值清单（桌面行悬停推开计数且保持计数可见、窄屏字段页签），叠加独立 Cloudflare 条件层；两页均统一两层 AND、摘要／清除／同字段重叠说明、重复 URL／导出参数与严格校验、窄屏“条件筛选／列筛选”两个互斥入口 | 仅项目内参考，不在本 skill 分发 | 账号页实现可对照 `FilterConditionsPanel` / `FilterConditionChips` / `ColumnFilterPopover` / `FilterGroupTabsPanel` / 共享条件模型与[筛选标准套餐](filter-presets.md)核对双入口契约；列头值筛选按[列头值筛选弹窗标准](filter-option-popover.md)核对行悬停“仅看此项”行内推开计数（0→58px、6px 间距、计数可见）与窄屏结构 |
+| `domain-dashboard` 项目内实现 | 账号页与域名页均采用双入口高标准：账号页保留 Cloudflare 完整版条件层（工具栏计数徽标、560px 锚定三段式字段／操作符／值条件行、草稿／应用、chips 编辑／移除），叠加 `账号／注册商／连接状态／跳过全量` 4 列 Excel 列头漏斗、320×380px 桌面值筛气泡与窄屏 4 字段底部抽屉；域名页保留 `域名状态／账号状态／注册商／账号` 4 列 Excel 列头值清单（桌面排序条、选项排序、批量重复项／唯一项与说明、导出菜单，窄屏底部抽屉、左滑与 Tab 聚焦展开等价入口），叠加独立 Cloudflare 条件层；两页均统一两层 AND、摘要／清除／同字段重叠说明、重复 URL／导出参数与严格校验、窄屏“条件筛选／列筛选”两个互斥入口 | 仅项目内参考，不在本 skill 分发 | 账号页实现可对照 `FilterConditionsPanel` / `FilterConditionChips` / `ColumnFilterPopover` / `FilterGroupTabsPanel` / 共享条件模型与[筛选标准套餐](filter-presets.md)核对双入口契约；列头值筛选按[列头值筛选弹窗标准](filter-option-popover.md)核对行悬停“仅看此项”行内推开计数（0→58px、6px 间距、计数可见）与窄屏底部抽屉结构 |
 | NewAPI、WPS、yacd 实测 | 对应形态的交互观察 | 仅作交互参考，未复制源码或视觉资产 | NewAPI 开源前端可另行阅读；WPS／yacd 无可用代码样例 |
 
 实现层上，Kumo Table、headless 表格引擎与完整数据网格的取舍见[表格组件复用与选型](table-component-selection.md)：Kumo Table 不代管筛选接线，headless 引擎提供筛选状态但没有现成筛选界面；已采用的完整网格（如 Ant Design Table、AG Grid）可能自带列头筛选，可直接复用现成能力，但接入前须核对版本、许可、主题与受控模式。本 skill 未打包可直接安装的筛选组件，独立轻量页面不要为了筛选入口引入完整网格。
@@ -245,7 +245,7 @@ WPS 在线表格列头筛选弹窗（按选项；值清单与条件摘要中的�
 
 ## 移动端与状态
 
-- 移动端优先保留“搜索 + 已生效条件摘要 + 一个筛选入口”；Excel 表头筛选在窄屏可保留列头箭头并把面板扩展为接近全宽的锚定面板，也可折叠为单元格级菜单或工具栏筛选。关键是保留列上下文、已选条件和清除入口。
+- 移动端优先保留“搜索 + 已生效条件摘要 + 一个筛选入口”；Excel 列头筛选在窄屏使用全宽底部抽屉或宿主等价模态表面（多字段用页签），不把桌面锚定面板压缩塞入窄屏，也不以 `tabindex=-1` 隐藏左滑唯一入口。关键是保留列上下文、已选条件和清除入口。
 - 轻量列头筛选在窄屏同样要可发现、可关闭、可清除；漏斗按钮与弹层内选项放大触屏命中区，值多时仍可搜索。
 - 排序、筛选、搜索变化回第 1 页；分页和查询状态可分享时写入 URL。
 - 查询变化默认清空选择；保留选择时必须显示已选总数、隐藏数量和本次批量目标。
