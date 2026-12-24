@@ -1,6 +1,6 @@
 # Cloudflare 筛选器标准：字段／操作符／值面板
 
-> 何时读：实现或评审 Cloudflare 形态的完整筛选器（工具栏 `Filters` + 字段／操作符／值条件行）时。只做固定字段轻量版，读[表格操作风格](table-operation-styles.md)的轻量变体；需要与 Excel 轻量版列头值筛选分工共存时，也读该页“两风格并存”；Cloudflare 实况取样见[Cloudflare 实况基线](cf-live-baseline.md#filters-面板)。本页是目标规范，不照抄实况缺口；现有归档实现与差距见本文末“参考实现与现有模板差距”。
+> 何时读：实现或评审 Cloudflare 形态的完整筛选器（工具栏 `Filters` + 字段／操作符／值条件行）时。只做固定字段轻量版，读[表格操作风格](table-operation-styles.md)的轻量变体；需要与 Excel 轻量版列头值筛选分工共存时，也读该页“两风格并存”；仅 CF 完整版与双入口套餐的选择、组件映射与验收见[筛选标准套餐](filter-presets.md)；Cloudflare 实况取样见[Cloudflare 实况基线](cf-live-baseline.md#filters-面板)。本页是目标规范，不照抄实况缺口；现有归档实现与差距见本文末“参考实现与现有模板差距”。
 
 ## 适用范围
 

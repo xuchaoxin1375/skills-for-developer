@@ -30,6 +30,7 @@
 | --- | --- | --- |
 | 默认混合基线 | 页面层级与编辑反馈取 fable，表头型呈现的视觉几何取 Cloudflare 实况，列宽交互取 sonnet，窄屏等效控件与增强取 gpt/本地；项目明确采用 fable 整页时按 fable 表格原值并说明 | [表格](tables.md)、[三工程对照](builds-comparison.md) |
 | 四档能力分层 | 基础表、查找表、操作表、工作台表；先按任务选起点，再组合选择、列宽、批量、编辑等能力 | [表格能力分层](table-capability-layers.md) |
+| 筛选标准套餐 | 普通标准默认 → Excel 轻量版；双入口高标准 → Excel 默认层 + Cloudflare 条件层（分层 AND）；仅 CF 完整版；含组件映射与验收 | [筛选标准套餐](filter-presets.md)、[表格操作风格](table-operation-styles.md) |
 | 三种主查找形态与轻量变体 | Cloudflare 顶部工具栏（完整版纵向下拉可覆盖屏幕外字段并串联条件）、NewAPI 统一工具栏与 faceted chip、Excel 每列表头值筛选（前几列/可见列直观）；默认选一种主形态，Cloudflare 完整版与 Excel 轻量版可按分工共存但工作流更大、需统一状态；轻量版按入口归属选择 | [表格操作风格](table-operation-styles.md) |
 | 筛选上手、实现成本与参考代码 | 各形态的熟悉度、实现难度、参考实现现状与 Agent 默认顺序；默认从 Cloudflare 轻量版起步，按触发条件升级 | [表格操作风格](table-operation-styles.md) 的“用户上手、实现成本与 Agent 推荐”；[可复用源码素材](../assets/sources/README.md) |
 | Cloudflare 字段筛选器 | 字段／操作符／值构建器的目标标准、状态契约、窄屏重排与验收；fable 归档已抽取可复用组件与模型，sonnet／gpt 仍为页面内嵌参考，接入时补齐 URL／API 同步 | [Cloudflare 筛选器标准](cloudflare-filter.md)、[可复用源码素材](../assets/sources/README.md) |
