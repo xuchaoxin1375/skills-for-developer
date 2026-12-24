@@ -493,6 +493,8 @@ def detect_encoding(path, sample_size=65536):
     raw = Path(path).read_bytes()[:sample_size]
     if raw.startswith(b"\xef\xbb\xbf"):
         return "utf-8-sig"
+    if raw.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        return "utf-32"
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return "utf-16"
     for encoding in ("utf-8", "gb18030"):
@@ -539,8 +541,8 @@ with path.open("r", encoding=encoding, newline="") as f:
 
 要点：
 
-- 有 BOM 的 UTF-8 用 `utf-8-sig` 读取，BOM 会被去掉；UTF-16 用 `utf-16`。
-- 没有 BOM 时先严格试 UTF-8，再试 GB18030；GB18030 覆盖 GBK/GB2312，但两种编码都能解码时仍要看内容是否正常。
+- 有 BOM 时按对应编码读取：UTF-8 BOM 用 `utf-8-sig`（BOM 会被去掉），UTF-16 用 `utf-16`，UTF-32 用 `utf-32`；先判 UTF-32 再判 UTF-16，`FF FE 00 00` 会被 `FF FE` 前缀误判成 UTF-16。BOM 与正文不符时直接报错，不要回退 GB18030。
+- 没有 BOM 时先严格试 UTF-8，再试 GB18030；GB18030 覆盖 GBK/GB2312，但两种编码都能解码时仍要看内容是否正常。回退到非 UTF-8 时记录实际编码并警告一次，建议另存 UTF-8。
 - Excel/WPS 的“CSV（逗号分隔）”在中文 Windows 上常是 ANSI/GBK；“CSV UTF-8”才带 BOM。
 - `sep=;` 是 Excel 的区域设置写法，读取时跳过；写 CSV 时不要把 `sep=` 当数据行。
 - 字段内有换行时不能按行数判断列宽，必须用 `csv.reader` 解析后的行。

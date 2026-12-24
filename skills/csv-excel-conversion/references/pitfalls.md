@@ -39,8 +39,10 @@
 - UTF-8 BOM 是 `EF BB BF`。面向 Excel/WPS 的 CSV 通常需要 BOM 才能正确识别中文；面向程序或数据库时 BOM 可能变成字段的一部分，默认不加。
 - 带 BOM 的 UTF-8 必须用 `utf-8-sig` 读取；用 `utf-8` + 标准库 `csv` 时首字段会保留 `\ufeff`，按列名 `rename`/选列会失败。不要依赖 pandas 或某个工具自动剥 BOM。
 - UTF-16 有 BOM 时用 `utf-16` 读取；不要手工去掉前两个字节再按 UTF-8 解码。
+- UTF-32 BOM 为 `FF FE 00 00`（LE）或 `00 00 FE FF`（BE）；UTF-32LE 的前两字节像 UTF-16LE，必须先判 UTF-32 再判 UTF-16，否则会按 UTF-16 解出夹着 NUL 的错文。
+- BOM 与内容不符（如带 UTF-8 BOM 却不是合法 UTF-8）时直接报错，不回退 GB18030，也不要用 `errors="replace"` 掩盖。
 - 没有 BOM 的中文 CSV 常见是 GBK/GB18030。严格试 UTF-8 失败后再试 GB18030，并用前几行内容核对；不要用 `errors="replace"` 静默继续。
-- 编码候选不要写成 `utf-8`/`gbk`/`gb2312`：GB2312 是 GBK 的子集，排在 GBK 后不会多救回文件；需要覆盖生僻字和四字节字符时用 GB18030。
+- 回退到 GB18030/UTF-16/UTF-32 后记录实际编码并警告一次，建议另存 UTF-8；编码候选不要写成 `utf-8`/`gbk`/`gb2312`：GB2312 是 GBK 的子集，排在 GBK 后不会多救回文件；需要覆盖生僻字和四字节字符时用 GB18030。
 - Windows PowerShell 5.1 的 `Export-Csv` 未指定编码时可能写 ASCII，中文变 `?`；7 的 `UTF8` 又不带 BOM。跨版本脚本显式指定编码，细节见 `shell-pitfalls`。
 
 ## 长数字与前导零

@@ -324,6 +324,8 @@ def detect_encoding(path: Path, override: str | None) -> str:
     raw = read_prefix(path, 65536)
     if raw.startswith(b"\xef\xbb\xbf"):
         return "utf-8-sig"
+    if raw.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        return "utf-32"
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return "utf-16"
     for encoding in ("utf-8", "gb18030"):
@@ -334,7 +336,7 @@ def detect_encoding(path: Path, override: str | None) -> str:
         except UnicodeDecodeError:
             continue
     raise ConversionError(
-        "无法判断编码；请用 --input-encoding 指定（常见：utf-8-sig、gb18030、utf-16）"
+        "无法判断编码；请用 --input-encoding 指定（常见：utf-8-sig、gb18030、utf-16、utf-32）"
     )
 
 

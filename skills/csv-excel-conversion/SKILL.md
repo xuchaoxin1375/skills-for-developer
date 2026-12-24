@@ -121,8 +121,8 @@ uv run --script skills/csv-excel-conversion/scripts/table_convert.py to-csv inpu
 
 ### 编码、分隔符与换行
 
-- 输入 CSV 不要默认 UTF-8：先看 BOM，再按严格 `utf-8`、`gb18030` 依次尝试，并用抽样内容核对；失败就停下报告，不用 `errors="replace"` 静默吞字符。
-- 有 BOM 时直接用 `utf-8-sig`，不要按 `utf-8` 读后再手工去 BOM；标准库 `csv` 会把 BOM 留在首字段，导致首列表头变成 `\ufeff...`。
+- 输入 CSV 不要默认 UTF-8：先看 BOM；带 BOM 时严格按 BOM 对应编码读取：UTF-8 → `utf-8-sig`、UTF-16 → `utf-16`、UTF-32 → `utf-32`（先判 UTF-32，`FF FE 00 00` 以 UTF-16LE BOM 开头）。BOM 与内容不符时直接报错，不回退 GB18030，也不用 `errors="replace"`。
+- 没有 BOM 时按严格 `utf-8`、`gb18030` 依次尝试，并用抽样内容核对；失败就停下报告。回退到非 UTF-8 后记录实际编码并警告一次，建议另存 UTF-8；带 BOM 的 UTF-8 必须按 `utf-8-sig` 读，避免标准库 `csv` 把 BOM 留在首字段，导致首列表头变成 `\ufeff...`。
 - 面向 Excel/WPS 的 CSV 输出用 `utf-8-sig`（带 BOM）；面向程序或数据库用 `utf-8`（不带 BOM）。同一批输出保持一致。
 - Excel/WPS 用 CRLF，程序链路用 LF；`csv.writer` 的 `lineterminator` 显式设置，避免平台默认混入。
 - 读取必须 `newline=""`，不要用 `readlines()` 后手工切分；分隔符、引号、字段内换行按 RFC 4180 处理。
