@@ -2,7 +2,8 @@
 name: sticky-position
 description: >
   CSS position: sticky 粘性定位的实现规范、场景写法与失效排查。凡是要做吸顶/吸底导航、
-  冻结表头与首列、分组标题逐段顶走、侧边目录跟随、章节内浮动操作条，或反馈 sticky 不生效、
+  冻结表头与首列、横向滚动容器内表头吸顶（含单轴滚动容器与 JS 回退）、分组标题逐段顶走、
+  侧边目录跟随、章节内浮动操作条，或反馈 sticky 不生效、
   不粘、粘不住、被顶走时机不对、被遮挡/被盖住时，一律加载本 skill。即使用户只说"吸顶"、
   "置顶"、"吸附"、"表头固定"、"滚动到某个位置停住"、"像钉在那里一样"，没有点名 sticky
   也应使用。也用于评审他人 sticky 代码、排查"我明明写了 position: sticky 却没反应"。
@@ -79,6 +80,8 @@ sticky 永远只能待在这个黄色区域里。定量公式：**可粘行程 �
 | ⑥ 层叠卡片 | 多个 sticky 共享同一包含块，`top` 依次递增 | 卡片要高于视口才有层叠观感；容器结束时一起被推走 |
 | ⑦ 响应式断点切换 | 窄屏抽屉/底部栏 ↔ 宽屏 sticky 常驻，用媒体查询切换 `position` | 切换时 `top`/`bottom` 让位值也要跟着换（见 patterns.md） |
 
+横向滚动容器里的页面级表头吸顶另见 `references/table-header-in-scroll-container.md`：首选单轴滚动容器 + 原生 sticky，不支持环境回退缓存几何 + 浮点 `translateY`。
+
 ## 四、写代码时的强制项
 
 这几条是评审时的硬性检查点，任何一条缺失都按缺陷处理：
@@ -132,6 +135,7 @@ sticky 失效不报错，按固定顺序过一遍即可定位：
 会相对包装滚动口而不是视口。包装顶部就在原表头位置时，表头被下推 56px 并盖住首行。
 容器内改用 `top: 0`，或只在桌面把包装恢复 `overflow-x: visible` 并保留页面级 `top`。
 验收量 `th` 底边 ≤ 首行 `td` 顶边，且列 x/宽度对齐，不能只看页面是否横向滚动。
+必须保留横向滚动又希望表头跟随页面纵向吸顶时，优先改用单轴滚动容器（`overflow-x: auto; overflow-y: clip`）+ 原生 sticky；不支持环境用缓存几何 + 浮点 `translateY` 回退，见 `references/table-header-in-scroll-container.md`。
 
 控制台一次列出嫌疑祖先（`clip` 已排除）：
 
@@ -156,6 +160,7 @@ for (let p = target?.parentElement; p; p = p.parentElement) {
   `.panel { position: relative; }` + `@supports (position: sticky) { .panel { position: sticky; bottom: 20px; } }`
 - 老 Safari 双写：先 `position: -webkit-sticky;` 再 `position: sticky;`。
 - JS 侧可用 `CSS.supports('position', 'sticky')` 做特性检测。
+- 横向滚动包装内的表头吸顶：Chromium 156+ 用单轴滚动容器（`overflow-x: auto; overflow-y: clip` 计算为 `auto clip`）让原生 sticky 相对视口生效；不支持该特性的浏览器回退缓存几何 + 浮点 `translateY`。检测须组合 `named-feature(single-axis-scroll-container)` 与计算值探针，具体与工具栏联动见 `references/table-header-in-scroll-container.md`。
 
 数据与降级示例见 `references/compat-a11y.md`。
 
@@ -189,13 +194,14 @@ for (let p = target?.parentElement; p; p = p.parentElement) {
 3. **嫌疑祖先脚本**：控制台跑第六节脚本，确认没有非预期滚动容器。
 4. **遮挡检查**：点击页内锚点、Tab 遍历焦点，确认不被吸顶区遮住。
 5. **窄屏检查**：移动视口与触屏滚动下，占屏高度与层级正常。
-6. **降级检查**：在不支持 sticky 的环境（或 DevTools 关闭该特性）确认回退符合预期。
+6. **降级检查**：在不支持 sticky 的环境（或 DevTools 关闭该特性）确认回退符合预期；横向滚动容器内的表头按 `references/table-header-in-scroll-container.md` 核对 `overflow: auto clip`、表头顶与工具栏底差 ≤1px 及横向列 X 对齐。
 
 ## 参考文件
 
 - `references/patterns.md` — 七种场景的完整 HTML 结构与成套 CSS（可直接复制）。
 - `references/troubleshooting.md` — 六类失效根因机理、控制台六步诊断脚本、故障基线复现、Kavanagh 五步检查法。
 - `references/compat-a11y.md` — 浏览器支持数据、渐进增强模板、无障碍与性能、感知吸附状态的两种代码方案。
+- `references/table-header-in-scroll-container.md` — 横向滚动容器内表头吸顶：单轴滚动容器检测与属性门控、缓存几何回退、工具栏粘顶联动与验收清单。
 
 ## 延伸阅读（素材来源）
 
