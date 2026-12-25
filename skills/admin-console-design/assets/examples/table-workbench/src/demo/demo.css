@@ -204,26 +204,6 @@
   display: none;
 }
 
-.demo-table-footer {
-  display: block;
-  position: sticky;
-  bottom: 0;
-  z-index: 6;
-  padding: 0;
-  background: var(--c-surface);
-  box-shadow: 0 -10px 24px -18px rgba(16, 20, 24, 0.35);
-}
-
-.demo-table-footer .table-footer-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
-}
-
 .demo-table-state {
   height: 160px;
   padding: 24px 16px !important;
@@ -379,11 +359,6 @@
 
   .demo-toolbar-actions {
     width: 100%;
-  }
-
-  .demo-table-footer .table-footer-main {
-    align-items: flex-start;
-    padding: 8px 10px;
   }
 
   .demo-toast {

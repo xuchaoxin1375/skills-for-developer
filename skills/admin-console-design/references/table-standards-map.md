@@ -16,11 +16,11 @@
 | 新增或改版一张表 | [表格工作台基线与组件契约](table-baseline.md) + [表格能力分层](table-capability-layers.md) 定档 | [表格工作台综合案例](../assets/examples/table-workbench/README.md)；[表格](tables.md) 主规范；[表格组件复用与选型](table-component-selection.md) 定实现层 | [表格操作风格](table-operation-styles.md) 定主查找形态 |
 | 视觉几何、密度或模板还原 | [工作台基线](table-baseline.md) 的视觉与分档 | 旧模板替代参考：[Cloudflare 实况基线](cf-live-baseline.md)、[三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md) | [表格](tables.md) 的视觉与交互基线及交付前检查 |
 | 搜索、筛选、排序入口 | [表格操作风格](table-operation-styles.md)（含用户上手、实现成本、参考代码现状与 Agent 推荐） | [表格](tables.md) 的查找形态选型；列头值清单组件与移动底部抽屉读[列头值筛选弹窗标准](filter-option-popover.md)；完整 Cloudflare 字段构建器读[Cloudflare 筛选器标准](cloudflare-filter.md) | [交互](../../frontend-design/references/interaction.md) 的搜索与筛选输入 |
-| 分页、长列表承载 | [数据列表](../../frontend-design/references/list-density.md) | [表格](tables.md) 的默认视图上限与分页约束；[粘性定位模式](../../sticky-position/references/patterns.md) 的分页表尾吸底 | [粘性定位](../../sticky-position/SKILL.md) |
+| 分页、长列表承载 | [数据列表](../../frontend-design/references/list-density.md) | [表格](tables.md) 的默认视图上限、分页约束与共享吸底 `TableFooter`；[粘性定位模式](../../sticky-position/references/patterns.md) 的分页表尾吸底 | [粘性定位](../../sticky-position/SKILL.md) |
 | 选择与批量操作 | [表格](tables.md) 的表结构与选择、编辑与批量 | [数据列表](../../frontend-design/references/list-density.md) 的跨页范围；[交互](../../frontend-design/references/interaction.md) 的状态门、确认与警告、拆分按钮、操作行一致性 | [响应式与验证](responsive-a11y.md) 的表格检查 |
 | 列宽与列顺序 | [表格](tables.md) 的列宽调节与列顺序 | [列顺序参考示例](../assets/examples/column-order/README.md) 的可运行实现与迁移规则 | [响应式与验证](responsive-a11y.md) |
 | 窄屏、表格转卡片与横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md) | [表格](tables.md) 的窄容器；[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) 的滚动归属 | [自适应布局](../../adaptive-responsive-guide/SKILL.md) 的操作区收纳 |
-| 粘性表头、首列与表尾 | [粘性定位模式](../../sticky-position/references/patterns.md) | [表格](tables.md) 的粘性列与横滚要求 | [粘性定位兼容与无障碍](../../sticky-position/references/compat-a11y.md) |
+| 粘性表头、首列与表尾 | [粘性定位模式](../../sticky-position/references/patterns.md) 的表格粘性写法；分页表尾按[表格](tables.md)复用共享 `TableFooter` | [表格](tables.md) 的粘性列与横滚要求、[table-baseline.md](table-baseline.md) 的 `TableFooter` / `useStickyFooterHeight` 契约 | [粘性定位兼容与无障碍](../../sticky-position/references/compat-a11y.md) |
 | 可访问性与对比度 | [表格](tables.md) 的结构、选择与交付前检查 | [无障碍基线](../../frontend-design/references/a11y.md)、[对比度与可读性](../../frontend-design/references/contrast-readability.md) | [缺陷目录](../../frontend-qa/references/catalog.md) 的 A 类条目 |
 | 验收、缺陷定位与截图 | [表格](tables.md) 的交付前检查 | [缺陷目录](../../frontend-qa/references/catalog.md) 的 D-22、L-14、L-16、V-09、V-14；[视觉验收](../../ai-verified-delivery/references/visual-acceptance.md) | [前端验收](../../frontend-qa/SKILL.md)、本 skill 的验证与交付 |
 | 行内编辑、导入导出与恢复 | [表格](tables.md) 的编辑与批量、Undo 与真实接口、导入导出 | [表单](forms.md) 的共用校验与草稿；[sonnet 与 gpt 的补充功能](feature-supplements.md) 的撤销与导入预检来源 | [交互](../../frontend-design/references/interaction.md) 的确认与警告 |
@@ -29,7 +29,7 @@
 
 | 典型设计 | 用途 | 规范落点 |
 | --- | --- | --- |
-| 默认完整工作台基线 | 当前项目式完整表格作为视觉与交互基线，同一套共享原语按四档裁剪；含表格核心、显示选项、列序、分页/吸底横滚/批量条、右键菜单、条件/列头筛选与窄屏抽屉 | [table-baseline.md](table-baseline.md)、[综合案例](../assets/examples/table-workbench/README.md) |
+| 默认完整工作台基线 | 当前项目式完整表格作为视觉与交互基线，同一套共享原语按四档裁剪；含表格核心、共享吸底 `TableFooter`、显示选项、列序、分页/吸底横滚/批量条、右键菜单、条件/列头筛选与窄屏抽屉 | [table-baseline.md](table-baseline.md)、[综合案例](../assets/examples/table-workbench/README.md) |
 | 旧模板混合基线（替代参考） | 页面层级与编辑反馈取 fable，视觉几何取 Cloudflare 实况，列宽取 sonnet，窄屏增强取 gpt/本地；仅作替代模板与参数对照 | [表格](tables.md)、[三工程对照](builds-comparison.md) |
 | 四档能力分层 | 基础表、查找表、操作表、工作台表；先按任务选起点，再组合选择、列宽、批量、编辑等能力 | [表格能力分层](table-capability-layers.md)、[table-baseline.md](table-baseline.md) |
 | 筛选标准套餐 | 普通标准默认 → Excel 轻量版；双入口高标准 → Excel 默认层 + Cloudflare 条件层（分层 AND）；仅 CF 完整版；含组件映射与验收 | [筛选标准套餐](filter-presets.md)、[表格操作风格](table-operation-styles.md) |

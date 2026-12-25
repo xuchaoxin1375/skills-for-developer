@@ -18,14 +18,15 @@
 
 | 档位 | 适用场景 | 本档包含 | 可按任务纳入 | 默认不实例化 |
 | --- | --- | --- | --- | --- |
-| **基础表** | 只读预览、摘要列表、数据量受控的轻量页 | 语义化原生表格、基线视觉几何、固定布局与精确列宽（可调列才需要填充列）、表内横向滚动、空/加载/错误状态；启用列宽调整时复用 `ColumnResizer` 与键盘协议 | 分页或虚拟化（按数据量）、排序或简单搜索、固定窄摘要关闭列宽调整 | 选择列、批量条、行操作列、列显隐/顺序、筛选浮层、右键菜单、导出、触屏手势 |
-| **查找表** | 日常管理列表，以查找和浏览为主 | 基础表 + 表头排序（`aria-sort`）+ 分页/结果计数 + 一套主查找入口；按需保留列显隐 | 轻量列头值筛选或固定字段筛选、搜索框清空回焦、URL 查询还原、可选列宽持久化 | 复选框与批量条、粘性操作列、完整 Display 面板、列顺序拖动、多字段底部抽屉、导出菜单 |
-| **操作表** | 需要选择、批量变更、导出或审核的列表 | 查找表 + 原生选择框与三态全选、44px 粘性选择列、粘性操作列（有行操作时）、固定表尾或表尾分页、停靠在表尾上方的批量条、导出与范围说明 | 行右键上下文菜单、代理横向滚动条、跨页选择策略、部分失败与重试、导出拆分菜单 | 完整列顺序/列宽 Display 面板、双筛选入口、多字段窄屏抽屉、左滑手势 |
-| **工作台表（完整参考）** | 列多、操作密集、需要列偏好、双筛选与完整导出路径的宽表 | 操作表 + 可调列宽与持久化、显示列/列顺序/列宽三页签 `DisplayPanel`、表头列顺序拖动、吸底表尾 + 代理横向滚动条 + 批量条停靠、行右键菜单、Excel 列头值筛与 Cloudflare 条件层按需组合、统一 chips/清除/重叠说明、计数 CSV 与筛选结果导出、真实窄视口模态底部抽屉与左滑等价入口 | 跨字段重叠说明、fresh／数据过期等业务说明、导出范围弹层、账号作用域条等宿主特性；行内编辑、版本冲突、虚拟化属于更高阶可选能力，按任务另读对应规则 | 没有业务理由的装饰性列、仅凭“完整”堆入未使用的能力、项目专属字段与接口 |
+| **基础表** | 只读预览、摘要列表、数据量受控的轻量页 | 语义化原生表格、基线视觉几何、固定布局与精确列宽（可调列才需要填充列）、表内横向滚动、空/加载/错误状态；分页时使用共享 `TableFooter` 吸底表尾（范围统计、每页条数、`TablePagination`）；启用列宽调整时复用 `ColumnResizer` 与键盘协议 | 分页或虚拟化（按数据量；分页即复用共享吸底表尾）、排序或简单搜索、固定窄摘要关闭列宽调整 | 选择列、批量条、行操作列、列显隐/顺序、筛选浮层、右键菜单、导出、触屏手势 |
+| **查找表** | 日常管理列表，以查找和浏览为主 | 基础表 + 表头排序（`aria-sort`）+ 分页/结果计数（复用共享 `TableFooter` 吸底表尾）+ 一套主查找入口；按需保留列显隐 | 轻量列头值筛选或固定字段筛选、搜索框清空回焦、URL 查询还原、可选列宽持久化 | 复选框与批量条、粘性操作列、完整 Display 面板、列顺序拖动、多字段底部抽屉、导出菜单 |
+| **操作表** | 需要选择、批量变更、导出或审核的列表 | 查找表 + 原生选择框与三态全选、44px 粘性选择列、粘性操作列（有行操作时）、共享 `TableFooter` 吸底分页表尾、停靠在表尾上方的批量条、导出与范围说明 | 行右键上下文菜单、代理横向滚动条、跨页选择策略、部分失败与重试、导出拆分菜单 | 完整列顺序/列宽 Display 面板、双筛选入口、多字段窄屏抽屉、左滑手势 |
+| **工作台表（完整参考）** | 列多、操作密集、需要列偏好、双筛选与完整导出路径的宽表 | 操作表 + 可调列宽与持久化、显示列/列顺序/列宽三页签 `DisplayPanel`、表头列顺序拖动、同一吸底 `TableFooter`（含可选顶部 `TableScrollbar` 槽位）+ 批量条停靠、行右键菜单、Excel 列头值筛与 Cloudflare 条件层按需组合、统一 chips/清除/重叠说明、计数 CSV 与筛选结果导出、真实窄视口模态底部抽屉与左滑等价入口 | 跨字段重叠说明、fresh／数据过期等业务说明、导出范围弹层、账号作用域条等宿主特性；行内编辑、版本冲突、虚拟化属于更高阶可选能力，按任务另读对应规则 | 没有业务理由的装饰性列、仅凭“完整”堆入未使用的能力、项目专属字段与接口 |
 
 **分档约束**：
 
 - 基础表不要求列宽可调；需要列宽调整时仍遵守精确宽度、填充列、键盘与恢复契约。
+- 分页表尾（`TableFooter`）是基础表配套组件：只要启用分页就使用同一吸底表尾，不因轻量档位回退为各页手写的普通底栏，也不等到操作表/工作台表才出现；弹窗、向导与内部限高滚动区保持流内表尾，不强制吸底。
 - 查找表不因使用列头值筛选就自动升级为工作台表；只需要搜索、计数、全选/反选和清除时，可只装配筛选栈的基础子集。
 - 操作表不自动启用完整 Display 面板和双入口筛选；它们是工作台表的增强项。
 - 工作台表可以在窄屏退化为同一任务模型的卡片或抽屉，不要求把桌面完整 DOM 压缩到窄屏。
@@ -44,7 +45,7 @@
 
 - 页面滚动为主，表格只在自身 `.table-scroll` 容器内横向滚动；容器可聚焦并带可访问名称，页面不产生横向溢出。
 - 宽表在可配置断点切换为卡片或保持表格横滚，切换前把查询、选择、草稿与列偏好提升到共同宿主层；不同时挂载表格与卡片两套等价 DOM。
-- 表尾吸底时保持视口底部；批量条停靠在吸底表尾上方并把高度写入 `--sticky-footer-height`；表尾内可容纳代理横向滚动条行。
+- 表尾吸底时保持视口底部：表尾是表格卡片的最后一个直接子元素，表卡用 `overflow: clip` 避免创建滚动容器；表尾 `position: sticky; bottom: 0`、不透明背景与底部安全区，滚到列表末尾后随内容归位。批量条停靠在吸底表尾上方并把高度写入 `--sticky-footer-height`；表尾内可容纳代理横向滚动条行。窄屏表尾可换行，须实测不遮挡最后一行与分页控件。
 - 桌面锚定气泡与窄屏模态底部抽屉是两种明确形态：桌面默认宽 560px（条件面板）、320px（列头筛选，可调 280–720px）、360px（显示选项）；窄屏列筛选为全宽底部抽屉，无宽度把手和窄屏宽度持久化。
 - 窄视口在真实视口直接进入移动布局，不依赖预览控制条切换；底部抽屉兼容 `100dvh` 与安全区，320px 无横向溢出。
 
@@ -80,9 +81,10 @@
 | `ColumnResizer` | 列宽分隔线指针拖动、键盘调宽、恢复、取消与可访问属性 | label、当前宽、min/max/default、onChange、isLast | 持久化策略、变更其他列 |
 | `useColumnOrderDrag` | 表头整格拖动排序：阈值进入、命中区排除、落点判断、边缘自动横滚、取消与误触 click 抑制、`aria-live` | `getLabel`、`onMove`、表头属性注入 | 持久化与业务列配置 |
 | `DisplayPanel` | 显示列 / 列顺序 / 列宽三页签非模态面板；页签键盘、恢复范围、焦点与播报 | 偏好控制器、列配置、可选列、触发按钮 ref、onClose | 业务数据、表格本体渲染 |
-| `TablePagination` + `pagination` | 首页/末页常驻、中间省略号、当前页、跳页输入与夹取 | page、totalPages、onPageChange、label、disabled | 服务端分页请求、每页条数设置 |
-| `TableScrollbar` | 吸底代理横向滚动条：溢出显隐、与滚动容器双向同步 | 表格滚动容器 ref、可访问名称 | 键盘焦点停靠、表格纵向滚动 |
-| `useStickyFooterHeight` | 测量 sticky 表尾高度写入 `--sticky-footer-height`，供批量条停靠 | 表尾元素 ref → 高度与 setter | 表尾渲染、批量条内容 |
+| `TableFooter` | 吸底分页表尾容器：组合顶部可选 `scrollbar` 槽位（`TableScrollbar`）、范围统计、每页条数选择、额外操作与 `pagination`；统一 sticky 定位、不透明背景、底部安全区与窄屏换行；透传 `footerRef` 供 `useStickyFooterHeight` 测量；卡片整块位于视口下方时保持流内 static，进入可吸底区域后才启用 sticky，避免 `sticky bottom` 被夹到卡片顶部 | `summary`、`pageSize`、`pagination`、`scrollbar`、`footerRef`、`children`、`sticky` | 分页数据请求、每页条数持久化、业务批量条内容、表格主体 |
+| `TablePagination` + `pagination` | 首页/末页常驻、中间省略号、当前页、跳页输入与夹取；通常放进 `TableFooter` 的 `pagination` 槽位 | page、totalPages、onPageChange、label、disabled | 服务端分页请求、每页条数设置、表尾容器布局 |
+| `TableScrollbar` | 吸底代理横向滚动条：溢出显隐、与滚动容器双向同步；通过 `TableFooter` 的 `scrollbar` 槽位渲染在表尾顶部 | 表格滚动容器 ref、可访问名称 | 键盘焦点停靠、表格纵向滚动 |
+| `useStickyFooterHeight` | 配合 `TableFooter` 的 `footerRef` 测量 sticky 表尾高度写入 `--sticky-footer-height`，供批量条停靠 | 表尾元素 ref → 高度与 setter | 表尾渲染、批量条内容 |
 | `RowContextMenu` + `positionContextMenu` | 行/条目右键上下文菜单：portal、视口翻转夹取、键盘循环、禁用原因、关闭与回焦 | 坐标、目标标签、菜单项/分隔线、focusMode、onClose | 动作实现、权限判断、仅右键可见能力 |
 | `SplitButton` / `Chip` / `Dialog` | 导出拆分按钮、可移除筛选摘要 chip、通用模态弹窗外壳 | 动作项、标签/回调、open/title/footer 等 | 具体业务导出、筛选状态、表单数据 |
 
@@ -125,7 +127,8 @@ flowchart TB
   Prefs --> Table
   Host --> Display["DisplayPanel<br/>显示列 / 列顺序 / 列宽"]
   Display --> Shell["AnchoredPopover<br/>useAnchoredPopover + PopoverResizeHandle"]
-  Prelude["TablePagination<br/>pagination 纯函数"] --> Footer["吸底表尾<br/>TableScrollbar + TablePagination + useStickyFooterHeight"]
+  Pagination["TablePagination<br/>pagination 纯函数"] --> Footer["TableFooter 吸底表尾<br/>范围统计 / 每页条数 / 分页器<br/>可选 TableScrollbar 槽位"]
+  Sticky["useStickyFooterHeight<br/>测量表尾高度"] --> Footer
   Host --> Footer
   Footer --> Bulk["批量条<br/>bottom = 表尾高度 + 12px"]
   Host --> Menu["RowContextMenu<br/>positionContextMenu"]
@@ -186,7 +189,7 @@ interface ColumnWidthSpec<K extends string = string> {
 | 列顺序 | 表头整格横向移动 ≥5px 进入拖动，显示落点并提交列序 | 忽略把手、帮助、筛选、链接、表单控件；拖动结束抑制一次 click；Esc/blur/pointercancel 取消；靠近滚动容器边缘自动横滚；触屏不启用 | before/after 视觉与 `aria-live` 播报；显示选项上移/下移为键盘/触屏等价入口 |
 | 显示选项 | 三页签：显示列、列顺序、列宽；默认显示列；即时生效 | 非模态点外/Esc 关闭，点外不抢焦点，Esc/完成回焦；页签专属恢复与全局恢复分开；隐藏列保留相对位置 | roving tabIndex + 左右/Home/End；`aria-live` 播报；恢复后焦点合理落点；`title` 写明恢复范围 |
 | 分页 | 首页/末页始终存在，中间缺口用省略号，当前页 `aria-current=page` | 跳页只接受整数；非法/空恢复当前页不导航；越界夹取首尾；单页不显示跳页表单；`disabled` 统一禁翻页与跳转 | 输入有可访问名称与总页数提示；不把当前页当全量结果 |
-| 吸底表尾与批量条 | 表尾 `position: sticky; bottom: 0`；批量条位于表卡片内表尾之前，`bottom: calc(var(--sticky-footer-height) + 12px)` | 表卡片用 `overflow: clip` 避免破坏 sticky；无表格时回退页面级固定条；滚动到底部/短表/窄屏均不遮最后一行或表尾；页面无横向溢出 | `useStickyFooterHeight` 从真实 sticky 表尾测量，批量条避免推动表头/行；批量条有可访问名称与操作说明 |
+| 吸底分页表尾与批量条 | 基础表起只要分页就复用共享 `TableFooter`（表卡内最后一个直接子元素）：`position: sticky; bottom: 0`、不透明背景、阴影与底部安全区，内含范围统计、每页条数与 `TablePagination`，可选 `TableScrollbar` 放在表尾顶部 `scrollbar` 槽位；表卡片用 `overflow: clip`；卡片整块位于视口下方时表尾保持流内 static，进入可吸底区域（视口底部预留表尾与表头高度）后再启用 sticky，避免 `sticky bottom` 被夹到卡片顶部；批量条位于表卡片内表尾之前，`bottom: calc(var(--sticky-footer-height) + 12px)` | 无分页不渲染假表尾；弹窗/向导/内部限高滚动区保持流内表尾不强制吸底；滚动到底部/短表/窄屏均不遮最后一行或表尾；页面无横向溢出 | `useStickyFooterHeight` 从真实 sticky 表尾测量（含 class 切换后重算）；翻页与每页条数可键盘操作；批量条有可访问名称与操作说明 |
 | 吸底横向滚动条 | 仅 `scrollWidth - clientWidth > 1` 时显示，放在表尾顶部 | 双向同步 `scrollLeft`，差值 <1px 不写回避免回环；无溢出/切换卡片时隐藏且不占高；不改变原滚动容器的键盘与触控横滚 | 代理轨 `tabIndex=-1` 不新增 Tab 停靠，表格滚动容器保留焦点与可访问名；表尾高度变化自动计入批量条偏移 |
 | 行右键菜单 | 右键行或 `ContextMenu`/`Shift+F10` 打开，作用于当前行 | 输入框、链接、表单控件与选中文本保留原生菜单；无可见入口的动作不进菜单；动作权限/禁用原因与可见操作同源；外部点击/滚动/resize/Esc 关闭并回焦（指针模式不抢焦点） | `role=menu/menuitem/separator`；方向键/Home/End/Enter/Space；视口内翻转夹取；不改行高/列宽/滚动/勾选 |
 | 选择与批量 | 本页选择、全部匹配、已选集合分别明确；原生 checkbox 与 indeterminate；确认前冻结目标 | 只读/无权限行禁用并说明；查询变化按策略清空或保留并显示隐藏已选数；部分成功/失败/跳过可区分与重试 | 表头全选只作用于当前页可选行；批量条/范围说明可见；不把当前页 ID 冒充全库 |
@@ -255,6 +258,7 @@ table-workbench/
       use-sticky-footer-height.ts
     table/
       TableParts.tsx
+      TableFooter.tsx
       ColumnResizer.tsx
       useColumnOrderDrag.ts
       DisplayPanel.tsx
@@ -309,7 +313,7 @@ table-workbench/
 | --- | --- | --- |
 | 表格几何、列宽 hook、偏好控制器 | `src/lib/table-geometry.ts`、`table-preferences.ts`、`src/table/TableParts.tsx`、`ColumnResizer.tsx` | 保留纯函数与控制器 API；移除业务列配置、固定存储键与旧业务迁移；旧偏好迁移作为可选参数/示例。 |
 | 列顺序拖动、显示选项 | `src/table/useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 去掉业务图标默认值、固定文案与业务偏好类型；图标与文案用 props/默认中文文案注入。 |
-| 分页、吸底滚动条、表尾高度、右键菜单 | `src/table/TablePagination.tsx`、`TableScrollbar.tsx`、`RowContextMenu.tsx`、`src/lib/...` | 图标改用轻量图标适配；菜单项、坐标、标签由宿主传入；不绑定业务行操作。 |
+| 分页、吸底表尾、代理滚动条、表尾高度与右键菜单 | `src/table/TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`RowContextMenu.tsx`、`src/lib/use-sticky-footer-height.ts`、`src/lib/context-menu.ts` | 统一吸底表尾容器、分页、可选滚动条槽位、表尾高度与右键菜单；菜单项、坐标、标签由宿主传入；不绑定业务行操作。 |
 | 锚定气泡与抽屉 | `src/overlays/AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`Dialog.tsx` | 把 `--topbar-h`、推开式抽屉选择器等宿主约定改为可配置参数/CSS 变量；保留三段式、定位、焦点与关闭契约。 |
 | 条件筛选面板与 chips | `src/filters/FilterConditionsPanel.tsx`、`FilterConditionChips.tsx`、`src/lib/filter-condition-*.ts` | 增加自包含的通用条件模型与草稿辅助函数，不依赖具体业务共享包；字段/操作符/选项/文案由 spec 注入。 |
 | 列头值筛气泡与底部抽屉 | `src/filters/ColumnFilterPopover.tsx`、`FilterGroupTabsPanel.tsx`、`FilterOptionList.tsx` 等 | 保留即时生效与全部交互；`entityNoun`、标题、导出回调、宽度配置由宿主注入；示例默认即时模式，草稿模式按标准作为可选扩展不默认启用。 |
@@ -320,15 +324,16 @@ table-workbench/
 
 ### 演示宿主必须覆盖的主任务
 
-- 桌面宽表：排序、列宽拖动/键盘/恢复/持久化、表头列顺序拖动、显示选项三页签、选择与三态全选、批量条停靠、表尾分页跳页、代理横向滚动条、行右键菜单、导出拆分菜单。
+- 桌面宽表：排序、列宽拖动/键盘/恢复/持久化、表头列顺序拖动、显示选项三页签、选择与三态全选、批量条停靠、四档均复用 `TableFooter` 的吸底分页表尾（范围统计/每页条数/跳页）、代理横向滚动条、行右键菜单、导出拆分菜单。
 - 筛选：搜索 + 条件层（字段/操作符/值、AND/OR、草稿/应用、chips 编辑/移除/清除）+ Excel 列头层（搜索、原序/名称/计数排序、全选/反选/重复项/唯一项/说明、仅看此项、清除、导出菜单）；两层交集与同字段重叠说明；加载/错误/空/无匹配。
 - 窄屏：真实窄视口直接进入底部抽屉（字段页签、44px 行高、左滑裁剪揭示、Tab 聚焦自动展开与激活、底栏换行、遮罩/Esc/回焦）；示例保留表格容器内横滚并提供单字段/多字段底部抽屉，表格转卡片由宿主按 `adaptive-responsive-guide` 提供卡片模板与等价入口。
 - 分档演示：在演示宿主提供轻量/查找/操作/工作台四档能力切换（仅作为展示配置），验证同屏只装配所选能力时无残留按钮、空壳或无效查询参数；README 用组件清单说明每档如何裁剪与复用。
 
 ### 案例验收（已完成）
 
-- `pnpm build`（含 `tsc --noEmit`）通过；`pnpm test` 5 个测试文件 17 项通过，覆盖几何夹取、分页边界、选项排序/过滤/批量、CSV 转义与 BOM/CRLF、条件模型规范化/摘要/匹配。
+- `pnpm build`（含 `tsc --noEmit`）通过；`pnpm test` 6 个测试文件 19 项通过，覆盖几何夹取、分页边界、`TableFooter` 渲染、选项排序/过滤/批量、CSV 转义与 BOM/CRLF、条件模型规范化/摘要/匹配。
 - 浏览器走查（Chromium 1360×900、393×852、320×720）通过：四档能力显隐、搜索、排序、列头值筛（选项排序/搜索无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板应用与 chip 编辑回焦、显示选项三页签与恢复默认、列宽键盘与恢复、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单指针与 `Shift+F10`、代理横向滚动条、加载/错误/重试/空状态、窄屏原生 dialog 抽屉（底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、393/320 无页面横向溢出；控制台错误 0。
+- 2026-12-25 增量走查：Chromium 预览下四档（基础表/查找表/操作表/工作台表）均渲染统一 `TableFooter`，进入可吸底区域后计算样式 `position: sticky`、`bottom: 0`、背景不透明；滚动到列表中部时表尾贴视口底部，滚动到卡片底部后归位且最后一行位于表尾上方；操作表/工作台表顶部显示代理滚动条行；控制台错误 0。
 - 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式按示例令牌呈现，真实项目需按宿主令牌与浏览器矩阵复核。
 - README 已说明组件边界、复用方式、宿主职责、与既有聚焦示例的关系及不可直接复制的业务部分。
 

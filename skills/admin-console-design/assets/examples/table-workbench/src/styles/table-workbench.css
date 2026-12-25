@@ -2336,39 +2336,32 @@ body.popover-resizing {
   opacity: 0.4;
 }
 .table-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
   border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+  box-shadow: 0 -10px 24px -18px rgba(16, 20, 24, 0.35);
   color: var(--c-text-3);
   font-size: var(--text-xs);
-  flex-wrap: wrap;
-}
-.table-footer.domains-table-footer,
-.table-footer.accounts-table-footer {
-  display: block;
-  padding: 0;
 }
 .table-footer-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
   flex-wrap: wrap;
 }
-.accounts-table-footer .table-footer-main {
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
+.table-footer-summary {
+  min-width: 0;
 }
-.domains-table-card .table-scroll,
-.accounts-table-card .table-scroll {
-  scrollbar-width: none;
-}
-.domains-table-card .table-scroll::-webkit-scrollbar,
-.accounts-table-card .table-scroll::-webkit-scrollbar {
-  display: none;
+.table-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .table-scrollbar {
   width: 100%;
@@ -2936,9 +2929,6 @@ dialog.modal.modal-import {
 .filter-grid,
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-.table-footer {
-    align-items: flex-start;
   }
 .table-footer-main {
     align-items: flex-start;

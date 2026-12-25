@@ -37,6 +37,7 @@ import {
 import { Dialog } from "../overlays/Dialog.js";
 import { DisplayPanel } from "../table/DisplayPanel.js";
 import { RowContextMenu, type RowContextMenuEntry } from "../table/RowContextMenu.js";
+import { TableFooter } from "../table/TableFooter.js";
 import { TablePagination } from "../table/TablePagination.js";
 import { TableScrollbar } from "../table/TableScrollbar.js";
 import { useColumnOrderDrag } from "../table/useColumnOrderDrag.js";
@@ -930,37 +931,35 @@ export function App() {
               </div>
             </section>
           ) : null}
-          <div className="table-footer demo-table-footer" ref={setStickyFooterElement}>
-            {capabilities.proxyScrollbar ? (
-              <TableScrollbar targetRef={scrollRef} label="横向滚动条目列表" />
-            ) : null}
-            <div className="table-footer-main">
-              <span>
+          <TableFooter
+            footerRef={setStickyFooterElement}
+            scrollbar={
+              capabilities.proxyScrollbar ? (
+                <TableScrollbar targetRef={scrollRef} label="横向滚动条目列表" />
+              ) : null
+            }
+            summary={
+              <>
                 第 {total === 0 ? 0 : start + 1}–{Math.min(start + pageSize, total)} 条，共 {total} 条
-              </span>
-              <label className="page-size">
-                每页
-                <select
-                  className="select"
-                  value={pageSize}
-                  onChange={(event) => {
-                    setPageSize(Number(event.target.value));
-                    setPage(1);
-                  }}
-                >
-                  <option value={5}>5 条</option>
-                  <option value={10}>10 条</option>
-                  <option value={20}>20 条</option>
-                </select>
-              </label>
+              </>
+            }
+            pageSize={{
+              value: pageSize,
+              options: [5, 10, 20],
+              onChange: (next) => {
+                setPageSize(next);
+                setPage(1);
+              },
+            }}
+            pagination={
               <TablePagination
                 page={safePage}
                 totalPages={totalPages}
                 onPageChange={setPage}
                 label="条目分页"
               />
-            </div>
-          </div>
+            }
+          />
         </div>
       </section>
 

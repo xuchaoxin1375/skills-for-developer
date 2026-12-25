@@ -42,6 +42,7 @@ src/
     use-sticky-footer-height.ts 吸底表尾高度测量
   table/
     TableParts.tsx             ResizableColgroup、填充表头/表体单元格
+    TableFooter.tsx           吸底分页表尾：范围统计/每页条数/分页器与可选滚动条槽位
     ColumnResizer.tsx          列宽拖动、键盘、双击恢复、取消与 ARIA
     useColumnOrderDrag.ts      表头整格拖动排序
     DisplayPanel.tsx           显示列/列顺序/列宽三页签气泡
@@ -85,6 +86,7 @@ src/
 tests/
   table-geometry.test.ts
   pagination.test.ts
+  table-footer.test.ts
   filter-option-utils.test.ts
   filter-export.test.ts
   filter-condition-model.test.ts
@@ -97,7 +99,7 @@ tests/
 | 表格几何与列宽 | `table-geometry.ts`、`useColumnWidths`、`TableParts.tsx`、`ColumnResizer.tsx` | 传入列规格、当前宽度与回调即可；宽度持久化由 `useColumnWidths`/`useTablePreferences` 或宿主负责 |
 | 表格偏好 | `useTablePreferences.ts` | 管理显隐/列序/列宽与存储键；不包含业务列定义、远端保存或 URL 状态 |
 | 列序与显示选项 | `useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 表头属性注入与三页签偏好面板；图标、列配置和偏好控制器由宿主传入 |
-| 分页/表尾/横滚 | `TablePagination.tsx`、`TableScrollbar.tsx`、`useStickyFooterHeight.ts` | 只负责算法、DOM 代理与表尾高度测量；每页条数、分页请求与批量条内容归宿主 |
+| 分页/表尾/横滚 | `TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`useStickyFooterHeight.ts` | `TableFooter` 统一吸底表尾结构（范围统计、每页条数、分页器与可选 `scrollbar` 槽位），四档默认复用；其余原语只负责算法、DOM 代理与表尾高度测量；每页条数、分页请求与批量条内容归宿主 |
 | 右键菜单 | `RowContextMenu.tsx` + `context-menu.ts` | 只渲染菜单与键盘/定位；动作、权限、禁用原因由宿主与可见行操作同源提供 |
 | 浮层外壳 | `AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`Dialog.tsx` | 定位、三段式、关闭原因、宽度把手与模态焦点；不决定业务关闭语义 |
 | 条件筛选 | `FilterConditionsPanel.tsx`、`FilterConditionChips.tsx`、`filter-condition-model.ts`、`filter-conditions.ts` | 字段 spec、草稿、chips 与匹配纯函数；URL/API、查询和业务计数由宿主传入 |
@@ -108,16 +110,17 @@ tests/
 
 演示宿主顶部提供四档切换（仅用于展示配置，对应 `DemoCapabilities`）：
 
-- **基础表**：表格本体、精确列宽与分页；不渲染搜索、排序、筛选漏斗、选择列、操作列、批量条、显示选项、右键菜单和导出。
-- **查找表**：增加排序、搜索与列头值筛选（气泡内搜索、选项排序、批量查找行），不渲染选择列、操作列、批量条、显示选项、条件层和导出。
-- **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条、代理横向滚动条、右键菜单和工具栏导出，不渲染显示选项、列序拖动和条件层。
-- **工作台表**：增加显示选项三页签、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏底部抽屉、筛选气泡导出菜单与计数 CSV。
+- **基础表**：表格本体、精确列宽、分页与共享吸底 `TableFooter`（范围统计/每页条数/分页器）；不渲染搜索、排序、筛选漏斗、选择列、操作列、批量条、显示选项、右键菜单和导出。
+- **查找表**：增加排序、搜索与列头值筛选（气泡内搜索、选项排序、批量查找行），分页表尾沿用同一 `TableFooter`；不渲染选择列、操作列、批量条、显示选项、条件层和导出。
+- **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条（停靠在 `TableFooter` 上方）、代理横向滚动条（通过 `TableFooter` 顶部 `scrollbar` 槽位）、右键菜单和工具栏导出，不渲染显示选项、列序拖动和条件层。
+- **工作台表**：增加显示选项三页签、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏底部抽屉、筛选气泡导出菜单与计数 CSV；表尾继续复用同一 `TableFooter`。
 
 复用时应按真实任务只保留需要的能力组及其状态、DOM、样式和持久化，不保留空壳按钮或禁用占位；不要复制 `App.tsx` 的演示数据、档位开关或示例状态到生产页面。
 
 ## 宿主接线要点
 
 - 数据、查询、URL 同步、选择集合、批量目标、分页请求、导出后端和权限留在宿主；通用组件只接收受控值和回调。
+- `TableFooter` 默认吸底，宿主只需提供 `summary`、`pageSize`、`pagination` 与可选 `scrollbar`（通常为 `TableScrollbar`）；`footerRef` 交给 `useStickyFooterHeight` 供批量条/提示停靠，表卡片保持 `overflow: clip`。组件在表卡片顶部进入视口底部可吸底区域（预留表尾与表头高度）前保持流内 static，之后再追加 `table-footer-sticky`，避免卡片整块位于视口下方时 `sticky bottom` 被夹到卡片顶部；内部限高滚动区如需复用可传 `sticky={false}`，不强制吸底。
 - 存储键由 `useTablePreferences`/`ColumnFilterPopover` 的配置传入；示例使用 `table-workbench.*` 演示前缀，生产替换为项目命名空间。
 - 计数 CSV 前缀、来源标识与文件名由宿主提供；`downloadFilterCountsCsv` 只保留 BOM、CRLF、转义与原序规则，导出筛选结果只调用宿主回调。
 - `demo-data.ts` 的条件字段 spec 与条件模型示例自包含；接入真实业务时替换为业务共享模型/查询契约，不要把业务字段和接口塞进通用组件。
@@ -137,5 +140,6 @@ tests/
 ## 验证记录
 
 - 2026-12-24：`pnpm build` 通过（TypeScript 7 严格检查 + Vite 构建）；`pnpm test` 5 个测试文件 17 项全部通过，覆盖列宽几何、分页边界、选项过滤/排序/批量选择、计数 CSV 与条件模型规范化/匹配。
+- 2026-12-25：新增共享 `TableFooter`，四档统一使用吸底分页表尾（`demo.css` 中一次性的 `.demo-table-footer` 样式移除，表尾样式迁入共享 CSS）；组件在表卡片进入可吸底区域前保持流内 static，避免卡片整块位于视口下方时 sticky bottom 被夹到卡片顶部；`useStickyFooterHeight` 观察 class 变化重算高度。`pnpm test` 6 个测试文件 19 项全部通过（新增 `tests/table-footer.test.ts`），`pnpm build` 通过；Chromium 预览走查四档均渲染统一 `TableFooter`，计算样式 `position: sticky; bottom: 0`、背景不透明，滚动到中部贴视口底部、到底部归位且末行在表尾上方，操作/工作台档顶部显示代理滚动条行，控制台错误 0。
 - 浏览器走查（Chromium 1360×900、393×852、320×720）：桌面四档切换与能力显隐、搜索、排序、列头值筛（选项排序/搜索/无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板（应用/编辑 chip/回焦）、显示选项三页签（隐藏列/恢复默认）、列宽键盘 +16/Enter 还原、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单（指针与 `Shift+F10`）、代理横向滚动条；窄屏多字段抽屉（原生 dialog 底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、条件与显示选项不溢出 393/320；底栏“完成”主按钮图标与文字同色可见且整体居中；加载/错误/重试/空数据状态；控制台错误 0。
 - 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式以示例令牌呈现，接入真实项目需按宿主令牌与浏览器矩阵复核。
