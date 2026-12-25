@@ -40,8 +40,8 @@ description: >
 
 ## 使用边界
 
-- **与 `web_fetch` 的分层**：二者都能接 URL，但 `web_fetch` 是通用取回层 (HTTP + 格式转换)，htmlmini 是内容提取层 (抓取 + 去样板 + 多视图)。同一页面任务默认先用 htmlmini，不必先抓一遍再转交；不可用、用户指定其他工具或需要非 HTML／原始响应时，回退内建抓取或 HTTP 客户端；不为一次简单读取自动安装依赖。
-- **内置抓取失败先换路**：`webfetch` 返回错误、403、超时、空壳或正文缺失，不等于来源不可用；先加载 [network-access](../network-access/SKILL.md) 判断路线与失败类型，再用本 skill（必要时 `--proxy`、`--render=always`，或按其辅助渠道用 `tvly extract`）重新提取；挑战/拦截页按[渲染与排障](references/rendering-and-troubleshooting.md)转 [resilient-browser-fetch](../resilient-browser-fetch/SKILL.md)，不原样重试同一 URL。
+- **与 `web_fetch` 的分层**：普通网页正文抓取默认先用 htmlmini，不先调用内置 `webfetch`；`webfetch` 只是下位兜底，仅在 htmlmini 不可用、用户指定、需要原始响应/非 HTML，或 htmlmini 换路后仍失败时使用（国内网络与 Cloudflare/IP 限制场景下 `webfetch` 失败率高，不作为默认网页抓取入口）。htmlmini 是内容提取层（抓取 + 去样板 + 多视图）；同一页面任务不必先抓一遍再转交；不为一次简单读取自动安装依赖。
+- **挑战与拦截页换路**：确认 Cloudflare 挑战/拦截（`cf-mitigated: challenge`、本地化 `Just a moment...` / `请稍候…` 等）时，不在同一路径反复重试，也不据此写成来源不可用。若 harness 有配对好的真实浏览器 MCP/扩展（如 browse），优先用该真实浏览器只读打开目标页并提取正文；否则按 [resilient-browser-fetch](../resilient-browser-fetch/SKILL.md) 阶梯处理（已安装 scrapling 时先走求解引擎，或 `--python-bin auto`，必要时有头人工验证）。`--render=always` 只执行 JS，不负责求解挑战。失败页需记录实际路线、引擎与结果后再声明未取得正文。
 - **托管提取备选**：已配置 Tavily 时，`tvly extract "<url>" --json` 可直接取回 Markdown（默认 `--format markdown`，支持 JS 渲染页面，一次最多 20 个 URL），适合本机提取不可用或不便的公开页面；URL 会交给第三方并按账户额度／套餐计费，登录态、内网和带会话参数的链接不上传，细节见[辅助读取渠道](references/aux-readers.md)。
 - **选路不等于强制代理**：htmlmini 可能继承环境代理，不读取本机登记。需要绕过显式代理时用 `--proxy direct`，确需代理时才显式传入；不要将省略参数等同于直连。
 - **渲染通路的出口是它自己选的**：未显式传 `--proxy` 而进入渲染时，渲染子脚本会读本机登记并取第一个能建立 TCP 连接的候选（见日志 `render script discovers its own`；`--quiet` 下用 `--verbose` 重跑确认）。端口连通不代表该出口能过站点风控，命中 403 时不要据此判定站点不可达——站点对出口敏感时显式指定 `--proxy`，渲染仍失败就先确认日志里实际使用的出口。
@@ -49,7 +49,7 @@ description: >
 - **本地提取不额外按次收费**：可按实际缺口补提取，但不因免费重复联网或穷举模式；第三方 reader 和托管服务另受费用授权约束。
 - **骨架不是采集契约**：清洗产物不保留完整 `class`／`id`／`data-*`。理解与摘要可直接据骨架回答；写选择器、核对内嵌状态或接口字段时，定点回原始或渲染 DOM 验证，不整份读脚本。
 - **覆盖度决定结论**：论坛、列表与榜单核对总数、分页或选中子集，不能把首屏缺席当作无数据。图表精确数字缺失就报告，不凭截图或不相关实体的首个分数填值。
-- **浏览器分工**：本工具负责读懂页面，渲染与挑战处理归 [resilient-browser-fetch](../resilient-browser-fetch/SKILL.md)。先区分网络失败、权限、限流、可解挑战与终局封禁，不一见403／5xx就加渲染开关；`you have been blocked`／Error 1020 是出口级拒绝，换引擎无用，只能换出口。
+- **浏览器分工**：本工具负责读懂页面，渲染与挑战处理归 [resilient-browser-fetch](../resilient-browser-fetch/SKILL.md)。先区分网络失败、权限、限流、可解挑战与终局封禁，不一见403／5xx就加渲染开关；`you have been blocked`／Error 1020 是出口级拒绝，换引擎无用，只能换出口。harness 有配对真实浏览器 MCP/扩展时，优先复用该已放行会话读取公开页面。
 
 ## 调用入口
 
@@ -86,7 +86,8 @@ Agent 与批量调用默认在命令末尾加 `--quiet`：成功时 stderr 零�
 ## 自检与验证
 
 - [ ] 是否先提取且覆盖目标字段，未整份读取原始HTML？
-- [ ] 内置抓取失败、403、超时或只拿到空壳时，是否先按 network-access 选路并用本 skill（或 tvly extract/渲染路径）换路，而非原样重试或直接判来源不可用？
+- [ ] 是否默认先调用 htmlmini、未先把内置 `webfetch` 当默认抓取入口？
+- [ ] 遇到 Cloudflare 等挑战时，是否优先尝试配对真实浏览器 MCP/扩展或 scrapling/有头阶梯，并区分“未取得正文”与“来源不可用”，没有停在 `--render` 单一路径？
 - [ ] 是否先定义目标字段、静态命中即停，未为全量数据盲目渲染？
 - [ ] 常见提取是否直接走基础用法，未先查 `--help`？
 - [ ] agent / 批量调用是否加了 `--quiet`，没有把进度日志灌进上下文？
