@@ -120,7 +120,7 @@ tests/
 ## 宿主接线要点
 
 - 数据、查询、URL 同步、选择集合、批量目标、分页请求、导出后端和权限留在宿主；通用组件只接收受控值和回调。
-- `TableFooter` 默认吸底，宿主只需提供 `summary`、`pageSize`、`pagination` 与可选 `scrollbar`（通常为 `TableScrollbar`）；`footerRef` 交给 `useStickyFooterHeight` 供批量条/提示停靠，表卡片保持 `overflow: clip`。组件在表卡片顶部进入视口底部可吸底区域（预留表尾与表头高度）前保持流内 static，之后再追加 `table-footer-sticky`，避免卡片整块位于视口下方时 `sticky bottom` 被夹到卡片顶部；内部限高滚动区如需复用可传 `sticky={false}`，不强制吸底。
+- `TableFooter` 默认吸底，宿主只需提供 `summary`、`pageSize`、`pagination` 与可选 `scrollbar`（通常为 `TableScrollbar`）；`footerRef` 交给 `useStickyFooterHeight` 供批量条/提示停靠，表卡片保持 `overflow: clip`。组件以最近纵向滚动容器（如弹窗 `.modal-body`）或页面视口作为吸底判定 root，在表卡片进入可吸底区域（预留表尾与表头高度）前保持流内 static，之后再追加 `table-footer-sticky`，避免卡片整块位于可视区下方时 `sticky bottom` 被夹到卡片顶部；弹窗 `open` 变化后重算。弹窗/向导默认不强制吸底，长表弹窗需要分页常驻时可复用同一组件在内部滚动容器内吸底；只需流内表尾可传 `sticky={false}`。
 - 存储键由 `useTablePreferences`/`ColumnFilterPopover` 的配置传入；示例使用 `table-workbench.*` 演示前缀，生产替换为项目命名空间。
 - 计数 CSV 前缀、来源标识与文件名由宿主提供；`downloadFilterCountsCsv` 只保留 BOM、CRLF、转义与原序规则，导出筛选结果只调用宿主回调。
 - `demo-data.ts` 的条件字段 spec 与条件模型示例自包含；接入真实业务时替换为业务共享模型/查询契约，不要把业务字段和接口塞进通用组件。
