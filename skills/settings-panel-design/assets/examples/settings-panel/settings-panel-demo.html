@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SettingsPanel 参考原型 · 设置工作台</title>
+    <link rel="stylesheet" href="./settings-panel.css" />
+  </head>
+  <body>
+    <header class="demo-bar">
+      <div class="demo-brand">
+        <strong>设置面板参考原型</strong>
+        <span>分类树 · 搜索/筛选 · 单节内容 · 即时保存/回滚重试 · 恢复默认</span>
+      </div>
+      <div class="demo-actions">
+        <button class="demo-button" type="button" id="demo-fail">
+          下一次保存失败
+        </button>
+        <button class="demo-button" type="button" id="demo-reset">
+          重置演示数据
+        </button>
+        <span class="demo-status" id="demo-status" role="status">
+          演示数据仅保存在内存
+        </span>
+      </div>
+    </header>
+    <main class="demo-stage">
+      <div id="settings-root"></div>
+    </main>
+    <script src="./settings-panel.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        let failNext = false;
+        const demoStatus = document.getElementById("demo-status");
+        function setDemoStatus(text) {
+          demoStatus.textContent = text;
+        }
+
+        const categories = [
+          {
+            id: "general",
+            title: "通用",
+            sections: [
+              {
+                id: "appearance",
+                title: "外观",
+                items: [
+                  {
+                    id: "theme",
+                    title: "界面主题",
+                    description:
+                      "控制应用使用浅色、深色还是跟随操作系统外观；切换后立即生效。",
+                    keywords: ["主题", "外观", "深浅色", "深色"],
+                    type: "select",
+                    defaultValue: "system",
+                    options: [
+                      { value: "system", label: "跟随系统" },
+                      { value: "light", label: "浅色" },
+                      { value: "dark", label: "深色" },
+                    ],
+                  },
+                  {
+                    id: "compactMode",
+                    title: "紧凑密度",
+                    description:
+                      "减少列表与表格行的纵向留白，在同一屏内展示更多条目。",
+                    keywords: ["密度", "紧凑", "行高", "列表"],
+                    type: "checkbox",
+                    defaultValue: false,
+                  },
+                ],
+              },
+              {
+                id: "startup",
+                title: "启动",
+                items: [
+                  {
+                    id: "restoreSession",
+                    title: "恢复上次会话",
+                    description:
+                      "重新打开应用时恢复上次停留的页面、筛选条件与已选对象。",
+                    keywords: ["启动", "会话", "恢复", "上次"],
+                    type: "checkbox",
+                    defaultValue: true,
+                  },
+                  {
+                    id: "startupPage",
+                    title: "启动页",
+                    description: "决定应用首次打开时进入的默认页面。",
+                    keywords: ["启动页", "首页", "默认"],
+                    type: "select",
+                    defaultValue: "home",
+                    options: [
+                      { value: "home", label: "首页概览" },
+                      { value: "recent", label: "最近使用" },
+                      { value: "blank", label: "空白页" },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: "data",
+            title: "数据与同步",
+            sections: [
+              {
+                id: "sync",
+                title: "自动同步",
+                summary: function (values) {
+                  const enabled = Boolean(values.autoSync);
+                  return (
+                    '<div class="sp-summary-row"><span class="sp-mode-badge ' +
+                    (enabled ? "is-auto" : "is-manual") +
+                    '">' +
+                    (enabled
+                      ? "自动同步已开启"
+                      : "手动模式 · 自动同步已关闭") +
+                    "</span><span>" +
+                    (enabled
+                      ? "按访问触发检查，间隔 " +
+                        values.interval +
+                        " 分钟一次"
+                      : "严格手动：仅主动同步或刷新所选时访问服务；间隔 " +
+                        values.interval +
+                        " 分钟备用") +
+                    '</span><span class="sp-summary-updated">演示数据 · 未写入服务端</span></div>'
+                  );
+                },
+                footer:
+                  '<div class="sp-summary-row"><span>说明：关闭自动同步后任何隐式读取都不访问远端；没有缓存时需主动同步，或只刷新所选条目。</span></div>',
+                items: [
+                  {
+                    id: "autoSync",
+                    title: "启用自动拉取",
+                    description:
+                      "开启后，进入管理页、打开选择器或读取对象时才在快照过期时回源；已有缓存仍会先展示。",
+                    keywords: ["自动同步", "自动拉取", "懒加载", "手动", "缓存"],
+                    type: "checkbox",
+                    defaultValue: false,
+                  },
+                  {
+                    id: "interval",
+                    title: "自动拉取间隔",
+                    description:
+                      "快照超过该间隔后，在访问触发时自动回源；范围 5–1440 分钟，默认 60 分钟。",
+                    keywords: ["间隔", "分钟", "过期", "快照", "ttl"],
+                    type: "number",
+                    defaultValue: 60,
+                    min: 5,
+                    max: 1440,
+                    step: 1,
+                    unit: "分钟",
+                  },
+                ],
+              },
+              {
+                id: "cache",
+                title: "缓存",
+                items: [
+                  {
+                    id: "keepDays",
+                    title: "快照保留天数",
+                    description:
+                      "超过保留天数的本地快照会在下次整理时清理，范围 1–90 天。",
+                    keywords: ["缓存", "快照", "保留", "天"],
+                    type: "number",
+                    defaultValue: 14,
+                    min: 1,
+                    max: 90,
+                    step: 1,
+                    unit: "天",
+                  },
+                  {
+                    id: "autoClean",
+                    title: "自动清理过期快照",
+                    description:
+                      "在后台整理本地快照时自动移除超过保留天数的条目。",
+                    keywords: ["清理", "过期", "快照"],
+                    type: "checkbox",
+                    defaultValue: true,
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: "notifications",
+            title: "通知",
+            sections: [
+              {
+                id: "channels",
+                title: "通知渠道",
+                items: [
+                  {
+                    id: "desktopNotify",
+                    title: "桌面通知",
+                    description:
+                      "任务完成或失败时通过操作系统通知中心提醒，无需停留在当前页面。",
+                    keywords: ["桌面", "通知", "提醒", "系统"],
+                    type: "checkbox",
+                    defaultValue: false,
+                  },
+                  {
+                    id: "notifySound",
+                    title: "提示音",
+                    description: "选择通知出现时播放的提示音强度。",
+                    keywords: ["提示音", "声音", "通知"],
+                    type: "select",
+                    defaultValue: "soft",
+                    options: [
+                      { value: "none", label: "静音" },
+                      { value: "soft", label: "轻提示" },
+                      { value: "alert", label: "强提醒" },
+                    ],
+                  },
+                ],
+              },
+              {
+                id: "rules",
+                title: "通知规则",
+                items: [
+                  {
+                    id: "taskDone",
+                    title: "任务完成提醒",
+                    description: "后台任务全部完成时发送一次通知。",
+                    keywords: ["任务", "完成", "通知"],
+                    type: "checkbox",
+                    defaultValue: true,
+                  },
+                  {
+                    id: "taskFailed",
+                    title: "任务失败提醒",
+                    description:
+                      "存在失败或可重试条目时始终提醒，不因勿扰模式被忽略。",
+                    keywords: ["任务", "失败", "提醒", "勿扰"],
+                    type: "checkbox",
+                    defaultValue: true,
+                  },
+                ],
+              },
+            ],
+          },
+        ];
+
+        const controller = createSettingsPanel({
+          mount: document.getElementById("settings-root"),
+          categories: categories,
+          onSave: function (change) {
+            const shouldFail = failNext;
+            failNext = false;
+            return new Promise(function (resolve, reject) {
+              setTimeout(function () {
+                if (shouldFail) {
+                  setDemoStatus("保存失败已回滚，可在行内点击“重试保存”");
+                  reject(new Error("模拟保存失败，请重试"));
+                  return;
+                }
+                setDemoStatus(
+                  "已保存：" + change.itemId + " = " + JSON.stringify(change.value),
+                );
+                resolve();
+              }, 320);
+            });
+          },
+        });
+
+        document.getElementById("demo-fail").addEventListener("click", function () {
+          failNext = true;
+          setDemoStatus("下一次保存将模拟失败并自动回滚");
+        });
+        document.getElementById("demo-reset").addEventListener("click", function () {
+          failNext = false;
+          controller.reset();
+          setDemoStatus("已重置演示数据");
+        });
+      })();
+    </script>
+  </body>
+</html>

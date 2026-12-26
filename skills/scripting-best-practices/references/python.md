@@ -128,6 +128,10 @@ UTF-8 的 PowerShell）按 UTF-8 解码，错位即乱码——文件读写已�
 - **错误正文有界读取**：确定性结论（如 404 未找到）不读正文；其他 HTTP 错误先看 `Content-Length`，缺失或超过上限（如 64KB）就跳过。代理不结束响应体时，同步读取会把一次请求拖到超时。
 - **代理下的连接复用与首波延迟**：`requests.Session` 经部分代理会报 `SSL: DECRYPTION_FAILED_OR_BAD_RECORD_MAC`，按连接重置重试，必要时回退到每请求新连接，不当证书问题排查；并发第一批明显更慢通常是代理建连开销，用同进程裸请求与业务函数 A/B 计时确认，再改代码。
 
+## 多线程与共享初始化
+
+- **共享懒加载不得提前置完成标记**。`loaded=True` 若在取数前设置，其他线程并发进入会读到尚未填充的 `None` 或空缓存并立即失败。用锁保护初始化并双重检查，保证并发首载只请求一次；失败或空结果是否缓存要明确，避免一次瞬时失败永久降级。为并发首载写确定性测试：阻塞首个线程，让其余线程同时进入，断言只发一次请求且全部拿到同一有效结果。
+
 ## 命名风格（PEP 8）
 
 变量/函数 `snake_case`；常量 `UPPER_SNAKE_CASE`；类 `PascalCase`；文件名 `snake_case.py`。
@@ -171,6 +175,7 @@ argcomplete 用自定义 Completer（如 `.completer = argcomplete.DirectoriesCo
 - [ ] 是否有裸 `except` 或 `except: pass`？
 - [ ] 外部命令是否用了 `subprocess.run()`（列表参数）？
 - [ ] 是否有硬编码路径/密码？
+- [ ] 共享懒加载/缓存是否线程安全，未在数据就绪前置完成标记，并有并发首载测试？
 - [ ] 文本读写是否显式指定 encoding？是否误用 errors="replace" 或 ASCII 转义做常规输出？
 - [ ] 经 shell 启动 Python 是否对齐执行侧编码（单次 `-X utf8`，多层父进程设 `PYTHONUTF8=1`）？详见“执行侧编码”节。
 - [ ] 是否通过 Ruff 零告警？

@@ -185,6 +185,7 @@ $pages = [ordered]@{ a = 'https://example.com' }  # 用业务含义命名，避�
   绝不加 `-Recurse`（加了会删目标目录内容）。Linux 对应：`rm <symlink>` 不加 `-r`，路径尾不加 `/`。
 - 实体占住了链接位置时：先 `Move-Item` 到备份目录（必须移出 skills 目录，
   否则 harness 会误扫成重复 skill），再建链接。
+- **写入目录前确认是否为 Junction/符号链接**：桌面或用户目录下的配置目录可能是指向另一仓库或位置的 Junction；写入前用 `Get-Item -LiteralPath <路径> | Select-Object LinkType,Target` 或目录列表的 `LinkType`/`Target` 核对，避免把文件写进未预期的仓库或造成双仓库改动。需要保留用户入口路径时只做绝对化与 `..` 归一化，不用 `Resolve-Path`/`Path.resolve()` 改写展示和记录路径（它们会跟随链接指向真实目标）；删除链接仍只删链接本体。
 
 ### 验证记录
 

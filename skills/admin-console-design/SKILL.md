@@ -50,7 +50,7 @@ description: >
 | 表格搜索、筛选、排序的入口形态与实现评估 | 先读[筛选标准套餐](references/filter-presets.md)选档，再按[表格操作风格](references/table-operation-styles.md)核对选型；需要动态“字段/操作符/值”条件行或明确 Cloudflare 风格时读[Cloudflare 筛选器标准](references/cloudflare-filter.md)（完整版）；仅按列枚举值或普通标准默认用[列头值筛选弹窗标准](references/filter-option-popover.md)（Excel 轻量版）；双入口的分层 AND、组件映射与验收见 filter-presets | Cloudflare 实况、NewAPI 开源前端、WPS 实测与 Excel 行为；含用户上手、实现难度、参考代码现状与 Agent 推荐；完整表格工作台筛选接线见[综合案例](assets/examples/table-workbench/README.md)；Cloudflare 完整版参考 `fable5.1-high` 的 `FiltersPanel`/`filterModel` 与 [可复用源码素材](assets/sources/README.md)；列头值筛选聚焦实现见[组件示例](assets/examples/filter-option-popover/README.md)；普通标准默认 Excel，双侧需求才用 CF+Excel 双入口并统一分层状态 |
 | 工具栏锚定气泡（筛选、显示选项、列显隐/顺序/列宽） | [浮层与反馈](references/feature-patterns.md) 的“锚定气泡面板”；[Cloudflare 筛选器标准](references/cloudflare-filter.md)；[表格](references/tables.md) 的 Display options | 复用共享锚定三段式外壳（固定标题/可含页签条 + 唯一正文滚动 + 固定底栏），触发按钮锚定与箭头/上下翻转/水平夹取、推开式抽屉边界避让、点击外部/Esc 关闭（筛选取消、即时偏好保留；Esc 回焦、点外不抢焦点）；页签分组（显示列/列顺序/列宽）与底栏动作分组参考 |
 | 表格实现层选型（自研／headless／完整网格） | [表格组件复用与选型](references/table-component-selection.md) | 重复需求先抽共享层；完整网格只在高级能力明显超过迁移成本时评估 |
-| 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md) | 所选工程的表单、校验与数据层 |
+| 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md)；可增长设置页的分类树、搜索/筛选、单节内容与即时保存标准按 [settings-panel-design](../settings-panel-design/SKILL.md) | 所选工程的表单、校验与数据层 |
 | 验证或缺陷评审 | [响应式与验证](references/responsive-a11y.md) + [反例](references/anti-patterns.md) | gpt `tests/acceptance.spec.ts` 作为可改造案例 |
 
 [源码素材](assets/sources/README.md)归档三工程源码、文档与构建配置；[预览快照](references/builds/README.md)提供可运行产物和截图。源码可复制适配，产物用于观察；不要从压缩 bundle 反向抄源码。原工程文档是来源材料，本文和领域 references 才是当前 skill 指引。
