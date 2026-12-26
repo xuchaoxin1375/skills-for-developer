@@ -2,7 +2,7 @@
 
 - 类型：本 skill 的可运行 React 19 + TypeScript 参考实现，不是归档快照，也不是可直接安装的 npm 包。
 - 规则：完整设计、分档、组件边界与交互契约见 [表格工作台基线与组件契约](../../../references/table-baseline.md)；视觉与查找主规范见 [表格](../../../references/tables.md)、[表格能力分层](../../../references/table-capability-layers.md)、[筛选标准套餐](../../../references/filter-presets.md) 与 [列头值筛选弹窗标准](../../../references/filter-option-popover.md)。
-- 定位：把表格本体、列偏好、分页与吸底表尾、代理横向滚动条、批量条、右键菜单、显示选项、Cloudflare 条件层、Excel 列头值筛、模态底部抽屉与左滑手势放在同一个可运行宿主里，演示“同一套原语按四档裁剪”，而不是一套不可拆的全功能表格。
+- 定位：把表格本体、列偏好、分页与吸底表尾、代理横向滚动条、批量条、右键菜单、显示选项、Cloudflare 条件层、Excel 列头值筛、模态底部抽屉与左滑手势、表格/卡片视图切换、卡片简洁/详细密度与详情面板、工具栏宽度分档与更多操作弹窗放在同一个可运行宿主里，演示“同一套原语按四档裁剪”，而不是一套不可拆的全功能表格。
 
 ## 运行
 
@@ -36,6 +36,11 @@ src/
     selection.ts               选择集合当前页反选（保留页外已选）
     view-mode.ts               断点默认/显式偏好解析与 localStorage 容错
     use-view-mode.ts           视图切换 hook：断点默认 + 手动选择持久化
+    card-display-mode.ts       卡片简洁/详细密度解析与 localStorage 容错
+    use-card-display-mode.ts   卡片显示密度 hook：默认简洁 + 显式选择持久化
+    toolbar-tier.ts            工具栏容器宽度 → compact/medium/wide 纯函数分档
+    use-toolbar-tier.ts        观察工具栏 clientWidth 的分档 hook
+    use-media-query.ts         媒体查询 hook（overlays/演示共用）
     filter-export.ts           计数 CSV 转义、BOM/CRLF 与文件名
     filter-values.ts           有序值去重规范化与摘要
     popover-position.ts        锚定气泡水平位置纯计算
@@ -52,12 +57,15 @@ src/
     TablePagination.tsx        分页与跳页
     TableScrollbar.tsx         吸底代理横向滚动条
     ViewModeToggle.tsx         表格视图/卡片视图两态切换（fieldset + aria-pressed）
+    CardDisplayModeToggle.tsx  卡片简洁/详细密度两态切换
     RowContextMenu.tsx         行/条目右键菜单
   overlays/
     AnchoredPopover.tsx        非模态锚定气泡三段式外壳
     useAnchoredPopover.ts      锚定、夹取、翻转、抽屉避让与重定位
     PopoverResizeHandle.tsx    气泡宽度把手
-    FilterBottomSheet.tsx      原生 dialog 模态底部抽屉
+    FilterBottomSheet.tsx      原生 dialog 模态底部抽屉；closing/onExited 退出保持
+    ToolbarMoreSheet.tsx       更多操作底部弹窗：动作退出后执行、附加控制分区
+    CardDetailPanel.tsx        卡片详情面板：宽屏推开式抽屉/窄屏模态底部弹窗
     Dialog.tsx                 通用模态弹窗
   filters/
     FilterConditionsPanel.tsx  Cloudflare 完整版条件面板
@@ -80,13 +88,14 @@ src/
   styles/
     table-workbench.css        表格/浮层/筛选/抽屉/菜单组件样式与基础令牌
   demo/
-    App.tsx                    宿主示例：查询、条件/列头筛选、选择、导出、右键菜单、视图切换与档位切换
+    App.tsx                    宿主示例：查询、条件/列头筛选、选择、导出、右键菜单、视图/卡片密度、工具栏分档与档位切换
     DemoTable.tsx              表格壳示例：列头、排序、筛选漏斗、选择、行与状态
-    DemoCards.tsx              卡片视图示例：键值摘要、状态/服务商/优先级/区域与展开详情
+    DemoCards.tsx              卡片视图示例：简洁摘要/详细固定字段、状态/服务商/优先级/区域、详情面板入口
+    card-fields.ts             示例卡片字段构建与简洁详情键派生（演示业务字段，不属共享原语）
     demo-data.ts               中性示例数据、列配置与条件 spec
     demo-export.ts             示例宿主 CSV/JSON 下载
-    demo.css                   演示页面布局与示例令牌覆盖
-    hooks.ts                   媒体查询 hook
+    demo.css                   演示页面布局、示例令牌覆盖与推开抽屉让位
+    hooks.ts                   媒体查询 hook（转导出共享实现）
     main.tsx                   入口
 tests/
   table-geometry.test.ts
@@ -99,6 +108,9 @@ tests/
   filter-condition-model.test.ts
   selection.test.ts
   view-mode.test.ts
+  card-display-mode.test.ts
+  card-fields.test.ts
+  toolbar-tier.test.ts
 ```
 
 ## 组件边界与复用方式
@@ -110,11 +122,13 @@ tests/
 | 列序与显示选项 | `useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 表头属性注入与三页签偏好面板；图标、列配置和偏好控制器由宿主传入 |
 | 分页/表尾/横滚 | `TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`useStickyFooterHeight.ts` | `TableFooter` 统一吸底表尾结构（范围统计、每页条数、分页器与可选 `scrollbar` 槽位），四档默认复用；其余原语只负责算法、DOM 代理与表尾高度测量；每页条数、分页请求与批量条内容归宿主 |
 | 右键菜单 | `RowContextMenu.tsx` + `context-menu.ts` | 只渲染菜单与键盘/定位；动作、权限、禁用原因由宿主与可见行操作同源提供 |
-| 浮层外壳 | `AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`Dialog.tsx` | 定位、三段式、关闭原因、宽度把手与模态焦点；不决定业务关闭语义 |
+| 浮层外壳 | `AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`ToolbarMoreSheet.tsx`、`CardDetailPanel.tsx`、`Dialog.tsx` | 定位、三段式、关闭原因、宽度把手、模态焦点、退出保持与延迟交接；不决定业务关闭语义与业务字段 |
 | 条件筛选 | `FilterConditionsPanel.tsx`、`FilterConditionChips.tsx`、`filter-condition-model.ts`、`filter-conditions.ts` | 字段 spec、草稿、chips 与匹配纯函数；URL/API、查询和业务计数由宿主传入 |
 | 列头值筛 | `ColumnFilterPopover.tsx`、`FilterGroupTabsPanel.tsx` 及其子组件 | 选项、选中、排序、加载/错误、导出回调由宿主传入；示例按即时生效实现，导出/真实计数由宿主接线 |
 | 视图切换 | `view-mode.ts`、`use-view-mode.ts`、`ViewModeToggle.tsx` | 纯函数解析断点默认与显式持久化偏好（非法值/读写异常回退）；hook 输出 `viewMode/setViewMode/isNarrow`；按钮组只负责语义与当前态，卡片与表格渲染及等价入口由宿主提供 |
-| 业务宿主 | `src/demo/App.tsx`、`DemoTable.tsx`、`demo-data.ts` | 展示如何把上述原语接成完整表格页；实际项目替换为自身数据、字段、状态徽标、URL/API 与导出管线 |
+| 卡片密度与详情面板 | `card-display-mode.ts`、`use-card-display-mode.ts`、`CardDisplayModeToggle.tsx`、`CardDetailPanel.tsx` | 密度默认简洁、显式持久化与容错；面板只负责宽屏推开式抽屉/窄屏模态底部弹窗、退出交接、让位类（默认 `card-detail-pushed`）与回焦；业务字段构建、摘要键与完整详情由宿主提供 |
+| 工具栏分档与更多操作 | `toolbar-tier.ts`、`use-toolbar-tier.ts`、`ToolbarMoreSheet.tsx` | 按工具栏 `clientWidth` 解析三档（阈值可配置，示例 740/920）；弹窗只渲染传入的 actions 与 children 分区并处理退出后执行/回焦；内联动作清单、卡片专属裁剪与目标面板接线由宿主负责 |
+| 业务宿主 | `src/demo/App.tsx`、`DemoTable.tsx`、`DemoCards.tsx`、`card-fields.ts`、`demo-data.ts` | 展示如何把上述原语接成完整表格页；实际项目替换为自身数据、字段、状态徽标、URL/API 与导出管线 |
 
 ### 四档裁剪
 
@@ -122,8 +136,8 @@ tests/
 
 - **基础表**：表格本体、精确列宽、分页与共享吸底 `TableFooter`（范围统计/每页条数/分页器）；不渲染搜索、排序、筛选漏斗、选择列、操作列、批量条、显示选项、右键菜单和导出。
 - **查找表**：增加排序、搜索与列头值筛选（气泡内搜索、选项排序、批量查找行），分页表尾沿用同一 `TableFooter`；不渲染选择列、操作列、批量条、显示选项、条件层和导出。
-- **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条（停靠在 `TableFooter` 上方，含“清除选择”与“反选当前页（N）”：只反转当前页可选项、保留其他页与筛选外已选）、代理横向滚动条（通过 `TableFooter` 顶部 `scrollbar` 槽位）、右键菜单、工具栏导出与“表格视图 / 卡片视图”切换（无显式偏好时窄屏卡片/桌面表格，手动选择持久化），不渲染显示选项、列序拖动和条件层。
-- **工作台表**：增加显示选项三页签、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏/卡片视图底部抽屉、筛选气泡导出菜单与计数 CSV；继续提供表格/卡片视图切换，表尾继续复用同一 `TableFooter`。
+- **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条（停靠在 `TableFooter` 上方，含“清除选择”与“反选当前页（N）”：只反转当前页可选项、保留其他页与筛选外已选）、代理横向滚动条（通过 `TableFooter` 顶部 `scrollbar` 槽位）、右键菜单、工具栏导出与“表格视图 / 卡片视图”切换及卡片简洁/详细密度、详情面板（无显式偏好时窄屏卡片/桌面表格，手动选择持久化），不渲染显示选项、列序拖动和条件层。
+- **工作台表**：增加显示选项三页签、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏/卡片视图底部抽屉、筛选气泡导出菜单与计数 CSV；继续提供表格/卡片视图切换与卡片密度/详情面板，表尾继续复用同一 `TableFooter`。
 
 复用时应按真实任务只保留需要的能力组及其状态、DOM、样式和持久化，不保留空壳按钮或禁用占位；不要复制 `App.tsx` 的演示数据、档位开关或示例状态到生产页面。
 
@@ -136,9 +150,10 @@ tests/
 - 计数 CSV 前缀、来源标识与文件名由宿主提供；`downloadFilterCountsCsv` 只保留 BOM、CRLF、转义与原序规则，导出筛选结果只调用宿主回调。
 - `demo-data.ts` 的条件字段 spec 与条件模型示例自包含；接入真实业务时替换为业务共享模型/查询契约，不要把业务字段和接口塞进通用组件。
 - `Icon.tsx` 是简单图标适配层，可按宿主图标系统替换；`Chip`/`SplitButton` 同样可按项目设计系统替换外壳样式。
-- 样式令牌使用 `--c-*`、`--topbar-h` 等 CSS 变量，宿主通过覆盖变量映射到自己的设计系统；`useAnchoredPopover` 用 `[data-popover-drawer="push"]` 标记推开式抽屉边界，示例本身没有抽屉，宿主需要时在对应容器上添加该属性。
+- 样式令牌使用 `--c-*`、`--topbar-h` 等 CSS 变量，宿主通过覆盖变量映射到自己的设计系统；`useAnchoredPopover` 用 `[data-popover-drawer="push"]` 标记推开式抽屉边界，`CardDetailPanel` 在推开形态自动标记；`CardDetailPanel` 还会在 body 挂 `card-detail-pushed`（可通过 `pushBodyClass` 改名），宿主在自己的主内容容器 CSS 中按该类的 `margin-right`/宽度过渡让位，示例见 `demo.css` 的 `.demo-page` 规则。
 - 示例默认实现即时生效模型；`filter-option-popover.md` 中的草稿/确认模式作为可选边界，综合案例不默认启用。
-- 示例提供“表格视图 / 卡片视图”切换（操作表/工作台表档）：无显式偏好时 ≤800px 默认卡片单列、>800px 默认表格；手动选择写入 `table-workbench.demo-view-mode.v1`，刷新与跨断点优先于断点；卡片视图宽屏响应式多列网格、窄屏单列，摘要用键值对保留字段名（状态/服务商/优先级/区域）并支持展开更新时间/备注，提供排序下拉、选择当前页全部、列筛选抽屉与编辑等价入口；切换保留筛选/排序/分页/选择且只挂载一种视图；窄屏表格视图保留容器内横滚与底部抽屉；卡片不启用代理横向滚动条与右键菜单。接入宿主时工具栏默认控制在一行内：动作较多时按 `adaptive-responsive-guide` 的 `patterns.md` 决策树收纳（主操作常驻 + 原生 `<dialog>` 底部“更多操作”弹窗承载条件筛选/列筛选/显示选项/视图切换等次要动作，窄屏全宽贴底、桌面居中贴底，摘要/关闭、高度自适应且超限正文内滚；动作带图标/标题/描述/计数徽标，点击先关闭弹窗再打开对应面板/抽屉并回焦“更多”按钮；≤800px 搜索收为带可访问名与激活态的图标按钮 + 底部搜索弹窗，>800px 保留内联搜索；排序/选择当前页可移到卡片顶部控制条）；本示例为集中展示各档位能力保留直接按钮，生产接入按该规范收纳并由宿主按动作数量与宽度验证。
+- 示例提供“表格视图 / 卡片视图”切换（操作表/工作台表档）：无显式偏好时 ≤800px 默认卡片单列、>800px 默认表格；手动选择写入 `table-workbench.demo-view-mode.v1`，刷新与跨断点优先于断点；卡片显示密度独立存储 `table-workbench.demo-card-display-mode.v1`，默认简洁、显式详细持久化并忽略显示选项列显隐/顺序。卡片视图宽屏响应式多列网格、窄屏单列，字段用键值对保留字段名；简洁卡片不内联展开，点击“更多字段与操作”打开 `CardDetailPanel`（>800px 推开式抽屉、≤800px 模态底部弹窗），面板“查看详情”先退出再打开完整详情弹窗；详细卡片固定顺序展示全部字段并提供查看详情/复制。切换保留筛选/排序/分页/选择且只挂载一种视图；窄屏表格视图保留容器内横滚与底部抽屉；卡片不启用代理横向滚动条与右键菜单。
+- 示例演示工具栏按容器实际宽度分档与更多弹窗：`useToolbarTier` 观察工具栏 `clientWidth`，窄屏或紧凑档只保留搜索与“更多”，中档露出条件筛选/显示选项，宽档再露出视图切换（阈值 `740/920` 仅示例，宿主按真实标签与间距实测）；内联动作从更多弹窗项移除，无内容时不渲染“更多”按钮；卡片视图的排序、选择本页全部、列筛选、显示选项、卡片显示模式、状态说明都在所有宽度收进“更多操作”弹窗，无卡片顶部控制条，表格视图不渲染卡片专属分区/动作；弹窗动作先退出、卸载回焦后再执行目标，排序/显示模式/视图切换立即生效并关闭弹窗；≤800px 内联搜索框在本示例保留为可收缩输入框（宿主可按 `adaptive-responsive-guide` 换成图标按钮 + 底部搜索弹窗），次要导出在紧凑/窄屏下移入更多弹窗为 CSV/JSON 项。
 
 ## 与既有聚焦示例的关系
 
@@ -156,4 +171,5 @@ tests/
 - 浏览器走查（Chromium 1360×900、393×852、320×720）：桌面四档切换与能力显隐、搜索、排序、列头值筛（选项排序/搜索/无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板（应用/编辑 chip/回焦）、显示选项三页签（隐藏列/恢复默认）、列宽键盘 +16/Enter 还原、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单（指针与 `Shift+F10`）、代理横向滚动条；窄屏多字段抽屉（原生 dialog 底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、条件与显示选项不溢出 393/320；底栏“完成”主按钮图标与文字同色可见且整体居中；加载/错误/重试/空数据状态；控制台错误 0。
 - 2026-12-27：操作表/工作台表的选择停靠条（批量条）增加“反选当前页（N）”：`src/lib/selection.ts` 提供 `invertSelectionIds`（只切换当前页可选项，保留其他页与筛选外已选），批量条显示当前页可选项数并带作用范围 `title`，当前页无可选项时禁用；新增 `tests/selection.test.ts` 5 项覆盖空选、部分选、整页反选、页外保留与空页不变。`pnpm test` 9 个测试文件 29 项全部通过；`pnpm build`（`tsc --noEmit` + Vite）通过。参考示例本次以单测与构建验证，实际入口浏览器走查在宿主项目同规则实现上完成（1280/390 的当前页反选、跨页保留与空页禁用原因）。
 - 2026-12-27 视图切换：新增 `src/lib/view-mode.ts`、`src/lib/use-view-mode.ts`、`src/table/ViewModeToggle.tsx` 与 `src/demo/DemoCards.tsx`；操作表/工作台表接入“表格视图 / 卡片视图”（断点默认 ≤800px 卡片、>800px 表格；手动选择 localStorage 持久化并优先于断点；卡片宽屏多列/窄屏单列、字段键名结构化展示、排序/选择当前页/列筛选/编辑等价入口）；`tests/view-mode.test.ts` 7 项覆盖断点默认、显式覆盖、非法回退、存储异常与控件语义/回调；`pnpm test` 10 个测试文件 36 项全部通过，`pnpm build`（`tsc --noEmit` + Vite）通过。
+- 2026-12-27 卡片密度、详情面板与工具栏分档：新增 `card-display-mode.ts`/`use-card-display-mode.ts`/`CardDisplayModeToggle.tsx`、`toolbar-tier.ts`/`use-toolbar-tier.ts`、`ToolbarMoreSheet.tsx`、`CardDetailPanel.tsx`、`use-media-query.ts` 与 `demo/card-fields.ts`；`FilterBottomSheet` 增加 `closing`/`onExited` 退出保持与 `data-state="closing"`，`App.tsx` 去掉卡片顶部控制条并把卡片专属排序/密度分区与选择本页/判断标准/列筛选/导出等动作收进所有宽度“更多操作”弹窗，表格视图不渲染卡片专属项；`DemoCards` 支持简洁/详细模式与详情面板入口；样式补充进出场/内容错峰/推开抽屉/让位过渡与 `prefers-reduced-motion`。新增 `tests/card-display-mode.test.ts`、`tests/toolbar-tier.test.ts`、`tests/card-fields.test.ts`，`pnpm test` 13 个测试文件 48 项全部通过，`pnpm build`（`tsc --noEmit` + Vite）通过。Chromium 预览走查（1280×900、900×900、390×844）：1280 宽档表格视图行内显示条件筛选/显示选项/视图切换且无空“更多”，900 中档仅隐藏视图切换并在更多弹窗出现“列表视图”分区，390 紧凑档只保留搜索与“更多”且窄屏显式表格视图的更多弹窗仅含列表视图分区与表头等价动作（无卡片专属项、无横向溢出）；卡片视图无顶部控制条，更多弹窗含排序/卡片显示分区与选择本页/查看判断标准/列筛选动作；点击动作时弹窗 `data-state="closing"` 播放 `filter-sheet-down`，退出后卸载回焦并再打开显示选项/状态判断标准弹窗；卡片简洁/详细切换持久化，详细模式固定展示 6 个字段且无展开入口；宽屏详情面板 `dialog.card-detail-panel[data-presentation="push"]` 非模态、宽 360、抽屉左缘与页面右缘均为 920 不重叠、body 维持 `card-detail-pushed`，点击查看详情先 closing（仍挂载）再卸载并打开完整详情弹窗；关闭面板退出期间保留让位类，结束后移除并回焦展开按钮；390 为 `presentation="sheet"` 模态底部弹窗且底栏可见；`prefers-reduced-motion: reduce` 下弹窗/更多交接顺序与焦点保持；控制台错误 0。
 - 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式以示例令牌呈现，接入真实项目需按宿主令牌与浏览器矩阵复核；示例参考实现以单测与构建验证，实际入口浏览器走查在宿主项目同规则实现上完成。

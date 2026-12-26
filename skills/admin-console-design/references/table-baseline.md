@@ -52,7 +52,7 @@
 ### 布局与响应式
 
 - 页面滚动为主，表格只在自身 `.table-scroll` 容器内横向滚动；容器可聚焦并带可访问名称，页面不产生横向溢出。
-- 宽表响应式先选机制：自动响应式卡片、共享 table/card 切换，或断点默认 + 手动持久化覆盖（未选择时窄屏默认卡片、桌面默认表格；用户点击后写入本地存储，显式选择在刷新与跨断点后始终优先于断点；非法值或存储不可用回退断点默认）。提供手动切换时在所有宽度提供可达的“表格视图 / 卡片视图”控件（可常驻工具栏，或收进单行工具栏的“更多操作”底部弹窗；`fieldset`/单选组或 `aria-pressed` 按钮组，带图标与完整文字、当前态可辨、键盘可达，弹窗内选择后关闭并回焦“更多”按钮）；卡片样式不锁死在窄屏媒体查询内，窄屏单列、宽屏用响应式多列网格（如 `repeat(auto-fill, minmax(min(100%, 20rem), 1fr))`）；卡片摘要与展开字段保留可见键名/标签（`dt/dd`、显式键值行或范围前缀徽标），不省略 key 只显示裸值。切换前把查询、选择、草稿、筛选/排序/分页与列偏好提升到共同宿主层；只挂载目标视图一套 DOM；切卡片后保留排序、列显隐/显示选项、全选或选择当前页全部、列筛选入口、分页与行操作的等价入口（例如排序下拉在桌面表头存在时隐藏、卡片视图在任意宽度显示）。切换不写 URL、不额外请求、不重置页码或丢跨页选择；依赖卸载表头的锚定气泡随之关闭但保留已生效条件；桌面吸顶表头、代理横向滚动条与行右键菜单仅在表格视图启用。新增视图切换等常驻控件时同步做工具栏收纳：默认控制在一行内（`flex-wrap: nowrap`），主操作常驻、次要动作与视图切换进原生 `<dialog>` 底部“更多操作”弹窗（≤800px 全宽贴底、>800px 居中贴底，摘要/关闭、高度自适应且超限正文内滚；动作带图标/说明/计数徽标，点击关闭弹窗后打开对应面板/抽屉并回焦“更多”），≤800px 搜索可收为图标按钮 + 底部搜索弹窗，>800px 保留内联搜索；不因新增控件把工具栏堆成多行。
+- 宽表响应式先选机制：自动响应式卡片、共享 table/card 切换，或断点默认 + 手动持久化覆盖（未选择时窄屏默认卡片、桌面默认表格；用户点击后写入本地存储，显式选择在刷新与跨断点后始终优先于断点；非法值或存储不可用回退断点默认）。提供手动切换时在所有宽度提供可达的“表格视图 / 卡片视图”控件（可按工具栏容器宽度分档放在行内，或收进单行工具栏的“更多操作”底部弹窗；`fieldset`/单选组或 `aria-pressed` 按钮组，带图标与完整文字、当前态可辨、键盘可达，弹窗内选择后关闭并回焦“更多”按钮）；卡片样式不锁死在窄屏媒体查询内，窄屏单列、宽屏用响应式多列网格（如 `repeat(auto-fill, minmax(min(100%, 20rem), 1fr))`）；卡片摘要与展开字段保留可见键名/标签（`dt/dd`、显式键值行或范围前缀徽标），不省略 key 只显示裸值。视图切换与卡片显示密度（简洁/详细）分开存储：默认简洁，非法/受阻存储回退简洁；简洁卡片不内联展开，用详情面板承接更多字段（宽屏 `>800px` 推开式抽屉、窄屏 `≤800px` 模态底部弹窗，查看详情先退出面板再打开完整详情）；详细模式固定字段顺序展示全部业务字段与原始状态，忽略显示选项列显隐/列顺序，无展开入口但保留查看详情/复制。切换前把查询、选择、草稿、筛选/排序/分页与列偏好提升到共同宿主层；只挂载目标视图一套 DOM；切卡片后保留排序、列显隐/显示选项、卡片显示模式、全选或选择当前页全部、列筛选入口、分页与行操作的等价入口，并在所有宽度统一收进“更多操作”弹窗（不保留卡片顶部控制条或状态说明行；表格视图不渲染卡片专属分区/动作）。切换不写 URL、不额外请求、不重置页码或丢跨页选择；依赖卸载表头的锚定气泡随之关闭但保留已生效条件；桌面吸顶表头、代理横向滚动条与行右键菜单仅在表格视图启用。新增视图切换等常驻控件时同步做工具栏收纳：默认控制在一行内（`flex-wrap: nowrap`），按工具栏容器实际宽度分档（阈值实测，非法宽度回退紧凑，视口窄屏强制紧凑），主操作常驻、次要动作按档位决定行内或进原生 `<dialog>` 底部“更多操作”弹窗（≤800px 全宽贴底、>800px 居中贴底，摘要/关闭、高度自适应且超限正文内滚；动作带图标/说明/计数徽标，点击关闭弹窗后打开对应面板/抽屉并回焦“更多”），内联动作与弹窗项同源互斥、无内容时不渲染“更多”；≤800px 搜索可收为图标按钮 + 底部搜索弹窗，>800px 保留内联搜索；不因新增控件把工具栏堆成多行。
 - 表卡需要限高内滚（单页受控列表或页内工作区）时，由滚动容器承担纵向滚动并设 `max-height`，`thead th` 在容器内 `position: sticky; top: 0` 且不透明背景；保持单一原生表头，不克隆表头或逐帧 JS 偏移；整页长列表仍以页面滚动和吸底分页表尾为主。
 - 表尾吸底时保持视口底部：表尾是表格卡片的最后一个直接子元素，表卡用 `overflow: clip` 避免创建滚动容器；表尾 `position: sticky; bottom: 0`、不透明背景与底部安全区，滚到列表末尾后随内容归位。批量条停靠在吸底表尾上方并把高度写入 `--sticky-footer-height`；表尾内可容纳代理横向滚动条行。窄屏表尾可换行，须实测不遮挡最后一行与分页控件。
 - 桌面锚定气泡与窄屏模态底部抽屉是两种明确形态：桌面默认宽 560px（条件面板）、320px（列头筛选，可调 280–720px）、360px（显示选项）；窄屏列筛选为全宽底部抽屉，无宽度把手和窄屏宽度持久化。
@@ -65,6 +65,8 @@
 - 列顺序支持表头整格拖动与显示选项顺序列表双入口；触屏不启动表头拖动，使用上移/下移与显示选项。
 - 非模态锚定气泡：点外和 Esc 关闭，不加遮罩与焦点陷阱；Esc/完成回焦触发按钮，点外关闭不抢焦点；内层菜单/说明先于面板处理 Esc；面板避让推开式抽屉。
 - 模态底部抽屉：原生 `<dialog>` 提供背景 inert 与焦点圈定；初始焦点落在容器/标题而非关闭按钮；关闭后恢复先前焦点；Esc 先关内层菜单/说明再关抽屉。
+- 更多操作底部弹窗：动作点击先关闭弹窗，退出动画卸载并回焦“更多”后再执行目标动作；排序/显示模式/视图切换等当前层内直接生效的控件立即更新状态并关闭弹窗，待执行动作在新打开时清空；退出期间保留挂载、布局与宿主让位类（`data-state="closing"`、`pointer-events: none`），`animationend`+超时兜底后收尾。
+- 卡片详情面板：宽屏 `>800px` 推开式非模态右侧抽屉（原生 dialog `.show()`，无遮罩/焦点陷阱，宿主 body 类让主内容让出抽屉宽度且可操作）；窄屏 `≤800px` 模态底部弹窗（`.showModal()`、拖动条、唯一正文滚动、底部操作可达、遮罩/Esc 回焦展开入口）。进入 280ms、退出 160ms，退出完成后再卸载或进入完整详情；减弱动效下回调顺序与终态不变。
 - 左滑是增强手势：行内操作按钮始终在 Tab 顺序中，聚焦时自动展开裁剪层并用 Enter/Space 激活，操作后回焦该行复选框；不得仅靠 `tabindex=-1` 隐藏唯一入口。
 - `prefers-reduced-motion` 下收敛或关闭过渡；焦点环可见，对比度与触控目标满足可访问性底线。
 - 表格滚动容器可聚焦并带可访问名称；焦点环不能被表卡圆角与不透明表头/粘性列裁切或遮盖：优先内缩，支持 `:has` 时把外沿焦点环画在表卡上。
@@ -92,6 +94,8 @@
 | `ColumnResizer` | 列宽分隔线指针拖动、键盘调宽、恢复、取消、可选 DOM 即时预览与可访问属性 | label、当前宽、min/max/default、onChange、可选 onPreview、isLast | 持久化策略、变更其他列 |
 | `useColumnOrderDrag` | 表头整格拖动排序：阈值进入、命中区排除、落点判断、边缘自动横滚、取消与误触 click 抑制、`aria-live` | `getLabel`、`onMove`、表头属性注入 | 持久化与业务列配置 |
 | `ViewModeToggle` + `view-mode` / `useViewMode` | 两态视图切换按钮组（`fieldset` 分组、`aria-pressed`、图标+完整文字“表格视图 / 卡片视图”）与断点默认 + 显式选择持久化 hook：未保存偏好时窄屏卡片、桌面表格；手动选择写入本地存储并优先于断点；非法值与读写异常回退断点默认不阻塞 | `value`/`onChange`/`label`；`storageKey`、可选 `narrowQuery` → `viewMode`、`setViewMode`、`isNarrow` | 表格/卡片渲染、业务等价入口、URL 同步、数据请求 |
+| `CardDisplayModeToggle` + `card-display-mode` / `useCardDisplayMode` | 卡片显示密度两态切换（简洁/详细，`fieldset`+`aria-pressed`）与持久化 hook：默认简洁，仅显式 detailed 启用，非法值或读写异常回退简洁，写入失败保留内存态 | `value`/`onChange`/`label`；`storageKey` → `cardDisplayMode`、`setCardDisplayMode` | 卡片业务字段派生、完整字段顺序、列表头等价入口 |
+| `useToolbarTier` + `toolbar-tier` | 按工具栏容器 `clientWidth`（ResizeObserver）解析 compact/medium/wide 三档；阈值由宿主传入或按实测配置，非法/非有限宽度回退 compact | 工具栏元素 ref、可选阈值 → 档位 | 视口媒体查询、动作清单与目标面板 |
 | `DisplayPanel` | 显示列 / 列顺序 / 列宽三页签非模态面板；页签键盘、恢复范围、焦点与播报；操作说明默认收起，标题右侧信息图标按钮切换展开并随页签切换内容；列宽页签列出当前宽度与范围；底栏三动作均带图标（当前页签恢复、恢复全部默认、完成），全默认时恢复动作禁用 | 偏好控制器、列配置、可选列、触发按钮 ref、onClose | 业务数据、表格本体渲染 |
 | `TableFooter` | 吸底分页表尾容器：组合顶部可选 `scrollbar` 槽位（`TableScrollbar`）、范围统计、每页条数选择、额外操作与 `pagination`；基础状态为 `position: relative`，仅当 `sticky` 且卡片进入可吸底区域后追加 `table-footer-sticky` 才切换为 `position: sticky; bottom: 0`；不透明背景、底部安全区与窄屏换行；透传 `footerRef` 供 `useStickyFooterHeight` 测量 | `summary`、`pageSize`、`pagination`、`scrollbar`、`footerRef`、`children`、`sticky` | 分页数据请求、每页条数持久化、业务批量条内容、表格主体 |
 | `TablePagination` + `pagination` | 首页/末页常驻、中间省略号、当前页、跳页输入与夹取；通常放进 `TableFooter` 的 `pagination` 槽位 | page、totalPages、onPageChange、label、disabled | 服务端分页请求、每页条数设置、表尾容器布局 |
@@ -107,7 +111,9 @@
 | `AnchoredPopover` + `useAnchoredPopover` | 非模态锚定气泡：定位、箭头、水平/垂直夹取、推开式抽屉避让、滚动/resize 重算、Esc/点外关闭、三段式滚动区 | anchor ref、fallback ref、maxWidth、resize、label、onDismiss、blockDismiss、children | 遮罩、焦点陷阱、业务关闭语义 |
 | `popover-position` | 锚定气泡水平位置的纯计算 | 视口、容器、锚点、边界、宽度配置 → left/width | DOM 测量 |
 | `PopoverResizeHandle` + `popover-width` | 气泡右缘宽度把手与存储配置；拖拽、键盘、双击、Esc 取消、夹取与持久化 | 宽度配置、当前宽、preview/commit/reset 回调 | 业务筛选状态 |
-| `FilterBottomSheet` | 原生 `<dialog>` 模态底部抽屉外壳：遮罩、拖动条、标题/关闭、唯一滚动正文、焦点圈定与回焦、Esc 分层请求 | title、closeLabel、onClose(reason)、onEscapeRequest、children | 字段页签、筛选数据、手势 |
+| `FilterBottomSheet` | 原生 `<dialog>` 模态底部抽屉外壳：遮罩、拖动条、标题/关闭、唯一滚动正文、焦点圈定与回焦、Esc 分层请求；`closing`/`onExited` 支持保持挂载播放退出动画（`data-state="closing"`，animationend+超时兜底） | id、title、closeLabel、className、initialFocusRef、footer、onClose(reason)、onEscapeRequest、closing、onExited、children | 字段页签、筛选数据、手势 |
+| `ToolbarMoreSheet` | 工具栏“更多操作”底部弹窗：触发按钮常驻单行工具栏，承载按宽度分档收起的动作与附加控制；动作点击先退出、卸载回焦后再执行 `onSelect`，子分区承载排序/显示模式/视图切换 | open、onOpenChange、items、triggerRef、triggerLabel/label/title、summary、triggerBadge、onBeforeOpen、children | 具体动作实现、业务分区字段、视口断点 |
+| `CardDetailPanel` | 卡片条目详情面板：宽屏（默认 `(min-width: 801px)`）推开式非模态右侧抽屉、窄屏模态底部弹窗；进入/退出动效、退出中保持 body 让位类、关闭回焦与延迟打开完整详情 | title、children、onClose、onOpenDetail、detailLabel、copyLabel、onCopy、closeLabel、pushQuery、pushBodyClass | 业务字段渲染、完整详情抽屉实现、卡片本体与网格 |
 
 ### 筛选栈
 
@@ -325,7 +331,9 @@ table-workbench/
 | 生产实现模块 | 案例模块 | 抽象调整 |
 | --- | --- | --- |
 | 表格几何、列宽 hook、偏好控制器 | `src/lib/table-geometry.ts`、`table-preferences.ts`、`src/table/TableParts.tsx`、`ColumnResizer.tsx` | 保留纯函数与控制器 API；移除业务列配置、固定存储键与旧业务迁移；旧偏好迁移（`optionalOrder`、可选平铺列宽 `migrateFlatWidths`、`storageKey` 切换重载）作为可选参数/示例。 |
-| 视图切换 | `src/lib/view-mode.ts`、`src/lib/use-view-mode.ts`、`src/table/ViewModeToggle.tsx` | 纯函数解析断点默认与显式偏好、localStorage 读写容错；hook 输出 `viewMode/setViewMode/isNarrow`；控件只负责按钮语义与当前态，不绑定业务卡片/表格渲染。 |
+| 视图切换与卡片密度 | `src/lib/view-mode.ts`、`src/lib/use-view-mode.ts`、`src/table/ViewModeToggle.tsx`、`src/lib/card-display-mode.ts`、`src/lib/use-card-display-mode.ts`、`src/table/CardDisplayModeToggle.tsx` | 纯函数解析断点默认与显式偏好、localStorage 读写容错；hook 输出 `viewMode/setViewMode/isNarrow` 与 `cardDisplayMode/setCardDisplayMode`；控件只负责按钮语义与当前态，不绑定业务卡片/表格渲染与字段派生。 |
+| 工具栏分档与更多弹窗 | `src/lib/toolbar-tier.ts`、`src/lib/use-toolbar-tier.ts`、`src/overlays/ToolbarMoreSheet.tsx`、`src/overlays/FilterBottomSheet.tsx` | 容器宽度只驱动档位解析；内联动作与弹窗项由宿主同源组装、互斥且按视图裁剪；`FilterBottomSheet` 支持 `closing`/`onExited` 退出时序；不内置业务动作列表或断点值。 |
+| 卡片详情面板 | `src/overlays/CardDetailPanel.tsx`、`src/demo/card-fields.ts`、`src/demo/DemoCards.tsx` | 通用面板只负责宽屏推开/窄屏底部弹窗、退出交接、让位类与回焦；业务字段顺序、摘要字段与完整详情回调留在宿主；示例用中性条目字段演示简洁/详细差异。 |
 | 列顺序拖动、显示选项 | `src/table/useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 去掉业务图标默认值、固定文案与业务偏好类型；图标与文案用 props/默认中文文案注入。 |
 | 分页、吸底表尾、代理滚动条、表尾高度与右键菜单 | `src/table/TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`RowContextMenu.tsx`、`src/lib/use-sticky-footer-height.ts`、`src/lib/context-menu.ts` | 统一吸底表尾容器、分页、可选滚动条槽位、表尾高度与右键菜单；菜单项、坐标、标签由宿主传入；不绑定业务行操作。 |
 | 锚定气泡与抽屉 | `src/overlays/AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`Dialog.tsx` | 把 `--topbar-h`、推开式抽屉选择器等宿主约定改为可配置参数/CSS 变量；保留三段式、定位、焦点与关闭契约。 |
@@ -340,13 +348,14 @@ table-workbench/
 
 - 桌面宽表：排序、列宽拖动/键盘/恢复/持久化、表头列顺序拖动、显示选项三页签、选择与三态全选、批量条停靠与“反选当前页（N）”（只反转当前页可选项、保留页外已选）、四档均复用 `TableFooter` 的吸底分页表尾（范围统计/每页条数/跳页）、代理横向滚动条、行右键菜单、导出拆分菜单；表格/卡片视图切换（断点默认 + 显式选择持久化，宽屏卡片多列网格）。
 - 筛选：搜索 + 条件层（字段/操作符/值、AND/OR、草稿/应用、chips 编辑/移除/清除）+ Excel 列头层（搜索、原序/名称/计数排序、全选/反选/重复项/唯一项/说明、仅看此项、清除、导出菜单）；两层交集与同字段重叠说明；加载/错误/空/无匹配。
-- 窄屏：真实窄视口直接进入底部抽屉（字段页签、44px 行高、左滑裁剪揭示、Tab 聚焦自动展开与激活、底栏换行、遮罩/Esc/回焦）；示例内置表格/卡片视图切换：无显式偏好时窄屏默认卡片单列（可手动选表格，仅在容器内横滚）、桌面默认表格（可手动切卡片多列）；卡片保留排序下拉、选择当前页全部、列筛选抽屉、编辑与展开详情等等价入口；窄屏表格继续提供单字段/多字段底部抽屉。
+- 窄屏：真实窄视口直接进入底部抽屉（字段页签、44px 行高、左滑裁剪揭示、Tab 聚焦自动展开与激活、底栏换行、遮罩/Esc/回焦）；示例内置表格/卡片视图切换：无显式偏好时窄屏默认卡片单列（可手动选表格，仅在容器内横滚）、桌面默认表格（可手动切卡片多列）；卡片默认简洁、可切详细（固定顺序展示全部字段并忽略显示选项），简洁卡片经“更多字段与操作”打开详情面板（桌面推开式抽屉/窄屏底部弹窗，查看详情先退出再打开完整详情弹窗）；卡片视图的排序、选择本页全部、列筛选、显示选项、卡片显示模式与状态说明统一放在所有宽度“更多操作”弹窗，无卡片顶部控制条，表格视图不渲染卡片专属分区/动作；工具栏按容器宽度分档，内联动作与弹窗项互斥；窄屏表格继续提供单字段/多字段底部抽屉。
 - 分档演示：在演示宿主提供基础表/查找表/操作表/工作台四档能力切换（仅作为展示配置），验证同屏只装配所选能力时无残留按钮、空壳或无效查询参数；README 用组件清单说明每档如何裁剪与复用；视图切换仅装配在需要行操作/选择等价入口的操作表与工作台表。
 
 ### 案例验收（已完成）
 
-- `pnpm build`（含 `tsc --noEmit`）通过；`pnpm test` 10 个测试文件 36 项通过，覆盖几何夹取、分页边界、`TableFooter` 渲染、选项排序/过滤/批量、当前页选择反选与页外保留、视图切换断点默认/显式持久化/非法与存储异常回退与控件语义、CSV 转义与 BOM/CRLF、条件模型规范化/摘要/匹配、旧平铺列宽迁移与损坏存储回退、`DisplayPanel` 说明默认收起与底栏按钮图标/禁用状态。
+- `pnpm build`（含 `tsc --noEmit`）通过；`pnpm test` 13 个测试文件 48 项通过，覆盖几何夹取、分页边界、`TableFooter` 渲染、选项排序/过滤/批量、当前页选择反选与页外保留、视图切换断点默认/显式持久化/非法与存储异常回退与控件语义、卡片显示密度默认简洁/持久化/非法与存储异常回退及控件语义、工具栏宽度分档阈值与非法宽度回退、示例卡片字段固定顺序与简洁详情键派生、CSV 转义与 BOM/CRLF、条件模型规范化/摘要/匹配、旧平铺列宽迁移与损坏存储回退、`DisplayPanel` 说明默认收起与底栏按钮图标/禁用状态。
 - 2026-12-27 视图切换修补：新增 `ViewModeToggle` + `useViewMode`/`view-mode` 与 `DemoCards`，操作表/工作台表档提供表格/卡片视图切换（断点默认 + 手动选择持久化优先于断点；宽屏多列/窄屏单列；卡片键值字段保留字段名，排序/选择当前页/列筛选/编辑等价入口）；同步 `adaptive-responsive-guide` 的三机制规范（自动响应式 / 共享切换 / 断点默认+手动覆盖）与 `admin-console-design` 的表格/基线/能力分层/标准索引，`tests/view-mode.test.ts` 7 项通过。
+- 2026-12-27 卡片显示与收纳修补：新增 `CardDisplayModeToggle` + `card-display-mode`/`useCardDisplayMode`、`toolbar-tier`/`useToolbarTier`、`ToolbarMoreSheet`、`CardDetailPanel` 与 `card-fields`；`FilterBottomSheet` 增加 `closing`/`onExited` 退出保持与 `data-state="closing"`，工具栏按容器宽度分档并把卡片专属分区/动作移入所有宽度“更多操作”弹窗（表格视图不渲染、内联动作与弹窗项互斥、无内容隐藏“更多”），卡片简洁/详细模式与宽屏推开/窄屏底部详情面板及退出后打开完整详情完成接线；新增 `card-display-mode.test.ts`、`toolbar-tier.test.ts`、`card-fields.test.ts`，合计 13 个测试文件 48 项通过；Chromium 预览 1280×900/900×900/390×844 走查分档工具栏、更多弹窗退出交接、卡片密度持久化、宽屏推开抽屉（宽 360、与页面右缘 920 对齐不重叠）与窄屏模态底部弹窗、查看详情先退出后打开、关闭回焦及 reduced-motion，控制台错误 0；同步 `adaptive-responsive-guide`、`admin-console-design`、`frontend-design`、`web-animation-guide`（新增 `references/overlay-sequence.md`）与 README 索引。
 - 2026-12-27 选择停靠条修补：批量条增加“反选当前页（N）”（`src/lib/selection.ts` `invertSelectionIds`，只切换当前页可选项并保留其他页与筛选外已选；当前页无可选项或操作进行中禁用并说明原因）；同步规范 `SKILL.md`、`tables.md`、`table-baseline.md`、`table-capability-layers.md` 与案例 README，新增 `tests/selection.test.ts` 5 项。
 - 2026-12-26 修补：`TableFooter` 此前缺少按 `table-footer-sticky` 切换定位的样式（基础状态已为 sticky，卡片在视口下方时会贴到卡片顶部）；现基础为 `position: relative`，仅在进入可吸底区域后由 `.table-footer.table-footer-sticky { position: sticky; bottom: 0 }` 启用，与 `useStickyFooterHeight` 测量一致。`DisplayPanel` 操作说明默认收起并移到标题右侧信息图标，底栏补全当前页签恢复/全部恢复/完成图标与对齐，列宽页签列出当前宽度与范围；`useTablePreferences` 暴露 `defaults` 与 `resetColumns`。
 - 浏览器走查（Chromium 1360×900、393×852、320×720）通过：四档能力显隐、搜索、排序、列头值筛（选项排序/搜索无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板应用与 chip 编辑回焦、显示选项三页签与恢复默认、列宽键盘与恢复、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单指针与 `Shift+F10`、代理横向滚动条、加载/错误/重试/空状态、窄屏原生 dialog 抽屉（底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、393/320 无页面横向溢出；控制台错误 0。

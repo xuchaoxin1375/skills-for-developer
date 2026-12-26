@@ -1,6 +1,6 @@
 ---
 name: web-animation-guide
-description: Web 动画的技术选型、实现与排障：CSS Transition/Animation、WAAPI、requestAnimationFrame、FLIP、scroll-driven、View Transitions、SVG/Canvas、GSAP/Motion/Lottie；含打断与清理、性能与卡顿、prefers-reduced-motion 合规。当用户要做动效、排查动画卡顿或减弱动效、动画没生效，或评审/慢放分析动画时使用；反馈目的与设计预算走 frontend-design，响应式布局走 adaptive-responsive-guide。
+description: Web 动画的技术选型、实现与排障：CSS Transition/Animation、WAAPI、requestAnimationFrame、FLIP、scroll-driven、View Transitions、SVG/Canvas、GSAP/Motion/Lottie；含打断与清理、叠层退出与延迟交接、性能与卡顿、prefers-reduced-motion 合规。当用户要做动效、排查动画卡顿或减弱动效、动画没生效，或评审/慢放分析动画时使用；反馈目的与设计预算走 frontend-design，响应式布局走 adaptive-responsive-guide。
 ---
 
 # Web Animation Guide
@@ -26,7 +26,7 @@ description: Web 动画的技术选型、实现与排障：CSS Transition/Animat
 | 场景 | 首选 |
 |---|---|
 | 两状态插值 | `transition` 显式属性 + `:hover/:focus-visible`，禁 `all` |
-| 弹窗开/关 | 原生 dialog + 支持时启用 `@starting-style`/`allow-discrete`；退出配置与所需布局常驻，语义关闭不等动画；见 `references/interactions.md` |
+| 弹窗开/关 | 原生 dialog + 支持时启用 `@starting-style`/`allow-discrete`；退出配置与所需布局常驻，语义关闭不等动画；退出后要打开下一层时按 `references/overlay-sequence.md` 等退出完成再交接 |
 | 耗时按钮忙态 | 同步忙态与防重入，延迟等待指示，成功/失败恢复；减弱下保留静态文字 |
 | 下拉/菜单 | 简单进出场用透明度/微位移；需打断控制时用 WAAPI；普通 disclosure 不伪装 ARIA menu |
 | 循环/多阶段 | `@keyframes`；无限须可停；`timing` 作用于每段之间 |
@@ -59,6 +59,7 @@ description: Web 动画的技术选型、实现与排障：CSS Transition/Animat
 - transition 只在**值变化**时启动：首屏/同帧写入起终点不播（首值不补间）→ 入场用 keyframes、`@starting-style`、或挂载后双 `requestAnimationFrame` 再加类；`display:none` 需 `transition-behavior: allow-discrete`；拖拽/初始化复位时临时 `transition: none` 防“自动飞过去”。
 - 高度 auto 展开：小区域可用 `grid-template-rows: 0fr↔1fr`，它仍会布局；大范围联动按实测选 FLIP 或瞬时重排。选型与回退见 `references/selection.md`，不把 scaleY 当通用高度替代。雪碧图等用 `steps()`；数值令牌插值用 `@property`。
 - 关闭语义立即生效、焦点及时移出，但退出可见期间必须保留内容与布局，结束后再清理视觉层；取消/零时长也能收尾。例：dialog 移除 `[open]` 后，纵向排列和内边距仍保留，不挤成横排。
+- 叠层退出与交接：用 `data-state="closing"` 等状态保留挂载与宿主让位类（如 body push class），`pointer-events: none` 防重复点击；监听目标自身的 `animationend`（核对 target 与动画名）并配超时兜底，完成后再卸载、恢复焦点或打开目标面板/抽屉。动作目标延后到退出完成；排序/视图切换等即时控件先更新状态再关闭。减弱动效下时长收敛但回调顺序、焦点与终态不变；写法与验收见 `references/overlay-sequence.md`。
 - `fill:forwards` 长期占优先级，用完写终值+`cancel()` 或 `commitStyles()`；`Infinity` 调 `finish()` 抛错。
 - `transitionend` 每属性一次；值未变、零时长或取消时可能不触发。退出清理覆盖完成、取消、无动画与卸载，不用 `.01ms` 保事件。
 - `will-change` 临前加事后删；禁全局常驻、`translateZ(0)` 迷信、`setInterval 16ms`；读写交错=强制同步布局，先批量读再批量写（或 rAF 合批）。
@@ -85,12 +86,14 @@ description: Web 动画的技术选型、实现与排障：CSS Transition/Animat
 - `references/selection.md`：完整技术边界 + 库体积对比 + 决策细节
 - `references/snippets.md`：局部技术片段（过渡/首值不补间/高度展开/steps/@property/全局暂停/读写分批/React/弹簧/WAAPI/rAF/FLIP/滚动/VT/SVG/Canvas）；集成时按对应技术补齐回退、减弱与清理
 - `references/interactions.md`：可独立运行的弹窗、按钮忙态与下拉示例；实现用户交互时读，含关闭、焦点、防重入、取消和无动画路径
+- `references/overlay-sequence.md`：叠层退出与延迟交接；弹层关闭后要打开目标面板/弹窗，或排查退出闪断、面板重叠、让位回弹、焦点掉 `body` 时读
 - `references/inspecting-motion.md`：先确认动画在播放（系统/浏览器 reduce、全局覆盖）、DevTools Animations 10% 慢放、rAF 采样与冻结；调参与评审前读
 - `references/performance-a11y.md`：性能/无障碍/兼容/国内/中文清单
 
 ## 自检与示例回归
 
 - 关闭/取消/零时长是否仍落正确终态，隐藏区域是否不可聚焦，旧动画是否不能覆盖最后命令？
+- 叠层退出后打开下一层：源层是否保持到退出结束、让位类是否随卸载才移除、目标是否在退出后才出现、焦点是否落在目标或原触发入口而非 `body`、退出中重复点击是否只收尾一次？
 - 退出可见期间是否保留内容与布局，移除开合标记是否不会改变排列、尺寸或裁切？
 - 是否按 `references/performance-a11y.md` 检查中间帧与正常速度连续性，而非只验首尾和帧率？
 - 严格 SVG（多部件联动、接触或跟随约束）是否冻结典型相位、用包围盒换算回 SVG 坐标核对了关键锚点，而非只看全屏截图（被裁在屏外的缺件肉眼易漏）？

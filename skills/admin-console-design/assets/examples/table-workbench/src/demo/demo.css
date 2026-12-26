@@ -4,6 +4,13 @@
   min-height: 100vh;
   padding: 24px clamp(12px, 3vw, 32px) 96px;
   background: var(--c-bg);
+  transition: margin-right var(--dur-slow) var(--ease-emphasized);
+}
+
+@media (min-width: 801px) {
+  body.card-detail-pushed .demo-page {
+    margin-right: var(--card-detail-drawer-width);
+  }
 }
 
 .demo-header {
@@ -88,7 +95,7 @@
 
 .demo-toolbar-card {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -106,9 +113,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1 1 280px;
+  flex: 1 1 180px;
   max-width: 520px;
-  min-width: 220px;
+  min-width: 0;
   height: 36px;
   padding: 0 10px;
   border: 1px solid var(--c-border);
@@ -154,7 +161,8 @@
 
 .demo-toolbar-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
 }
@@ -329,12 +337,23 @@
   color: var(--c-text-2);
 }
 
-.demo-card-controls {
+.demo-card-expand {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 8px 0;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: 12px;
+}
+
+.demo-card-expand:hover {
+  background: var(--c-surface-3);
+  color: var(--c-text);
 }
 
 .demo-cards {
@@ -401,15 +420,16 @@
 }
 
 .demo-card-details {
+  padding: 10px 12px;
   border-top: 1px solid var(--c-border);
   background: var(--c-surface-2);
 }
 
-.demo-card-details summary {
-  padding: 9px 12px;
-  color: var(--c-text-2);
-  font-size: 12px;
-  cursor: pointer;
+.demo-card-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .demo-card-pairs {
@@ -419,6 +439,32 @@
   margin: 0;
   padding: 0 12px 10px;
   font-size: 12px;
+}
+
+.demo-card-detail-pairs,
+.demo-card-more-fields,
+.demo-card-detail-dialog {
+  padding: 0;
+}
+
+.demo-card-detail-dialog {
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.demo-card-more-id,
+.demo-card-more-empty {
+  margin: 0;
+  color: var(--c-text-3);
+  font-size: 12px;
+}
+
+.demo-card-more-id {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.demo-card-more-fields {
+  margin-top: 12px;
 }
 
 .demo-card-pairs > div {
@@ -472,19 +518,6 @@
 @media (max-width: 640px) {
   .demo-page {
     padding-top: 14px;
-  }
-
-  .demo-toolbar-card {
-    align-items: stretch;
-  }
-
-  .demo-search-field {
-    max-width: none;
-    flex-basis: 100%;
-  }
-
-  .demo-toolbar-actions {
-    width: 100%;
   }
 
   .demo-toast {

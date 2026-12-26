@@ -1,15 +1,16 @@
-import {
-  DEMO_STATUS_LABELS,
-  type DemoColumnConfig,
-  type DemoDataState,
-  type DemoItem,
-  getDemoColumnOptionLabel,
-} from "./demo-data.js";
-import type { DemoCapabilities } from "./DemoTable.js";
+import type { CardDisplayMode } from "../lib/card-display-mode.js";
 import { Icon } from "../ui/Icon.js";
+import {
+  buildDemoCardFields,
+  DEMO_CARD_DETAILED_KEYS,
+  DEMO_CARD_SUMMARY_KEYS,
+  type DemoCardField,
+} from "./card-fields.js";
+import type { DemoDataState, DemoItem } from "./demo-data.js";
+import type { DemoCapabilities } from "./DemoTable.js";
 
 export interface DemoCardsProps {
-  columns: readonly DemoColumnConfig[];
+  cardDisplayMode: CardDisplayMode;
   rows: readonly DemoItem[];
   selectedIds: ReadonlySet<string>;
   capabilities: DemoCapabilities;
@@ -21,10 +22,30 @@ export interface DemoCardsProps {
   onRetry: () => void;
   onToggleRowSelected: (item: DemoItem) => void;
   onEditRow: (item: DemoItem) => void;
+  onOpenCardMore: (item: DemoItem) => void;
+  onOpenDetail: (item: DemoItem) => void;
+  onCopyName: (name: string) => void;
+}
+
+function CardFieldValue({ item, field }: { item: DemoItem; field: DemoCardField }) {
+  if (field.key === "status") {
+    return <span className={`demo-badge demo-status-${item.status}`}>{field.value}</span>;
+  }
+  if (field.key === "provider") {
+    return (
+      <span className="demo-provider">
+        <span className="demo-provider-mark" aria-hidden="true">
+          {field.value.slice(0, 1)}
+        </span>
+        <span className="truncate">{field.value}</span>
+      </span>
+    );
+  }
+  return <span title={field.value}>{field.value}</span>;
 }
 
 export function DemoCards({
-  columns,
+  cardDisplayMode,
   rows,
   selectedIds,
   capabilities,
@@ -36,9 +57,10 @@ export function DemoCards({
   onRetry,
   onToggleRowSelected,
   onEditRow,
+  onOpenCardMore,
+  onOpenDetail,
+  onCopyName,
 }: DemoCardsProps) {
-  const visibleKeys = new Set(columns.map((column) => column.key));
-
   if (dataState === "loading") {
     return (
       <div className="demo-card-state" role="status">
@@ -73,21 +95,23 @@ export function DemoCards({
     );
   }
 
+  const detailed = cardDisplayMode === "detailed";
+
   return (
-    <div className="demo-cards" aria-label="条目卡片列表">
+    <div
+      className="demo-cards"
+      data-display-mode={cardDisplayMode}
+      aria-label="条目卡片列表"
+    >
       {rows.map((item) => {
         const selected = selectedIds.has(item.id);
-        const detailRows: Array<{ label: string; value: string }> = [];
-        if (visibleKeys.has("updatedAt")) {
-          detailRows.push({ label: "更新时间", value: item.updatedAt });
-        }
-        if (visibleKeys.has("notes")) {
-          detailRows.push({ label: "备注", value: item.notes });
-        }
+        const summaryFields = buildDemoCardFields(item, DEMO_CARD_SUMMARY_KEYS);
+        const detailFields = detailed ? buildDemoCardFields(item, DEMO_CARD_DETAILED_KEYS) : [];
         return (
           <article
             key={item.id}
             className={`demo-card${selected ? " is-selected" : ""}`}
+            data-display-mode={cardDisplayMode}
             aria-label={`${item.name} 卡片`}
           >
             <div className="demo-card-head">
@@ -109,37 +133,18 @@ export function DemoCards({
                 <span className="demo-id" title={item.id}>
                   {item.id}
                 </span>
-                <dl className="demo-card-pairs demo-card-summary">
-                  <div>
-                    <dt>状态</dt>
-                    <dd>
-                      <span className={`demo-badge demo-status-${item.status}`}>
-                        {DEMO_STATUS_LABELS[item.status]}
-                      </span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>服务商</dt>
-                    <dd>
-                      <span className="demo-provider">
-                        <span className="demo-provider-mark" aria-hidden="true">
-                          {getDemoColumnOptionLabel("provider", item.provider).slice(0, 1)}
-                        </span>
-                        <span className="truncate">
-                          {getDemoColumnOptionLabel("provider", item.provider)}
-                        </span>
-                      </span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>优先级</dt>
-                    <dd>{item.priority}</dd>
-                  </div>
-                  <div>
-                    <dt>区域</dt>
-                    <dd>{getDemoColumnOptionLabel("region", item.region)}</dd>
-                  </div>
-                </dl>
+                {detailed ? null : (
+                  <dl className="demo-card-pairs demo-card-summary">
+                    {summaryFields.map((field) => (
+                      <div key={field.key}>
+                        <dt>{field.label}</dt>
+                        <dd>
+                          <CardFieldValue item={item} field={field} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </div>
               {capabilities.rowActions ? (
                 <span className="table-actions">
@@ -155,19 +160,46 @@ export function DemoCards({
                 </span>
               ) : null}
             </div>
-            {detailRows.length > 0 ? (
-              <details className="demo-card-details">
-                <summary>更多字段</summary>
-                <dl className="demo-card-pairs">
-                  {detailRows.map((detail) => (
-                    <div key={detail.label}>
-                      <dt>{detail.label}</dt>
-                      <dd title={detail.value}>{detail.value}</dd>
+            {detailed ? (
+              <div className="demo-card-details">
+                <dl className="demo-card-pairs demo-card-detail-pairs">
+                  {detailFields.map((field) => (
+                    <div key={field.key}>
+                      <dt>{field.label}</dt>
+                      <dd>
+                        <CardFieldValue item={item} field={field} />
+                      </dd>
                     </div>
                   ))}
                 </dl>
-              </details>
-            ) : null}
+                <div className="demo-card-detail-actions">
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    type="button"
+                    onClick={() => onOpenDetail(item)}
+                  >
+                    查看详情
+                  </button>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    type="button"
+                    onClick={() => onCopyName(item.name)}
+                  >
+                    <Icon name="copy" size={13} /> 复制名称
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="demo-card-expand"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => onOpenCardMore(item)}
+              >
+                <span>更多字段与操作</span>
+                <Icon name="chevronRight" size={14} />
+              </button>
+            )}
           </article>
         );
       })}

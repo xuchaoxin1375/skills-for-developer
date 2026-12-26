@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { CardDisplayMode } from "../lib/card-display-mode.js";
 import type { FilterConditionState } from "../lib/filter-condition-model.js";
 import { matchesFilterConditions } from "../lib/filter-condition-model.js";
 import {
@@ -19,12 +20,13 @@ import type { ColumnFilterOption } from "../lib/filter-option-utils.js";
 import { normalizeOrderedFilterValues, summarizeFilterValues } from "../lib/filter-values.js";
 import { clampPage } from "../lib/pagination.js";
 import { invertSelectionIds } from "../lib/selection.js";
-import type { PopoverDismissReason } from "../overlays/AnchoredPopover.js";
 import {
   type TablePrefsOptions,
   useTablePreferences,
 } from "../lib/table-preferences.js";
+import { useCardDisplayMode } from "../lib/use-card-display-mode.js";
 import { useStickyFooterHeight } from "../lib/use-sticky-footer-height.js";
+import { useToolbarTier } from "../lib/use-toolbar-tier.js";
 import { useViewMode } from "../lib/use-view-mode.js";
 import type { ListViewMode } from "../lib/view-mode.js";
 import { ColumnFilterPopover } from "../filters/ColumnFilterPopover.js";
@@ -37,8 +39,12 @@ import {
   FilterGroupTabsPanel,
   type FilterGroupTab,
 } from "../filters/FilterGroupTabsPanel.js";
+import type { PopoverDismissReason } from "../overlays/AnchoredPopover.js";
+import { CardDetailPanel } from "../overlays/CardDetailPanel.js";
 import { Dialog } from "../overlays/Dialog.js";
+import { ToolbarMoreSheet, type ToolbarMoreSheetItem } from "../overlays/ToolbarMoreSheet.js";
 import { DisplayPanel } from "../table/DisplayPanel.js";
+import { CardDisplayModeToggle } from "../table/CardDisplayModeToggle.js";
 import { RowContextMenu, type RowContextMenuEntry } from "../table/RowContextMenu.js";
 import { TableFooter } from "../table/TableFooter.js";
 import { TablePagination } from "../table/TablePagination.js";
@@ -48,6 +54,7 @@ import { ViewModeToggle } from "../table/ViewModeToggle.js";
 import { Chip } from "../ui/Chip.js";
 import { Icon } from "../ui/Icon.js";
 import { SplitButton } from "../ui/SplitButton.js";
+import { buildDemoCardFields, compactCardDetailKeys, DEMO_CARD_DETAILED_KEYS } from "./card-fields.js";
 import { DemoCards } from "./DemoCards.js";
 import { DemoTable, type DemoCapabilities } from "./DemoTable.js";
 import {
@@ -70,6 +77,7 @@ import {
   type DemoSort,
   type DemoTier,
   getDemoColumnOptionLabel,
+  isDemoColumnKey,
   itemConditionValues,
 } from "./demo-data.js";
 import { downloadItemsCsv, downloadItemsJson } from "./demo-export.js";
@@ -195,6 +203,9 @@ function sortDemoItems(items: readonly DemoItem[], sort: DemoSort): DemoItem[] {
 export function App() {
   const prefs = useTablePreferences(DEMO_PREFS_OPTIONS);
   const { viewMode, setViewMode, isNarrow } = useViewMode(VIEW_MODE_STORAGE_KEY);
+  const { cardDisplayMode, setCardDisplayMode } = useCardDisplayMode(
+    "table-workbench.demo-card-display-mode.v1",
+  );
   const [tier, setTier] = useState<DemoTier>("workbench");
   const [dataState, setDataState] = useState<DemoDataState>("ready");
   const [query, setQuery] = useState("");
@@ -214,18 +225,23 @@ export function App() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreItemId, setMoreItemId] = useState<string | null>(null);
+  const [detailItem, setDetailItem] = useState<DemoItem | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const toolbarRef = useRef<HTMLElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const conditionTriggerRef = useRef<HTMLButtonElement>(null);
   const displayTriggerRef = useRef<HTMLButtonElement>(null);
-  const groupTriggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const filterButtonRefs = useRef<Partial<Record<DemoFilterKey, HTMLButtonElement | null>>>({});
   const activeColumnAnchorRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [setStickyFooterElement, stickyFooterHeight] = useStickyFooterHeight();
+  const toolbarTier = useToolbarTier(toolbarRef);
 
   const capabilities = useMemo<DemoCapabilities>(
     () => ({
@@ -247,6 +263,17 @@ export function App() {
     [tier],
   );
   const effectiveViewMode: ListViewMode = capabilities.cardView ? viewMode : "table";
+  const cardView = effectiveViewMode === "card";
+  const showInlineToolbarActions = !isNarrow && toolbarTier !== "compact";
+  const showInlineViewSwitch = !isNarrow && toolbarTier === "wide";
+  const inlineCondition = showInlineToolbarActions && capabilities.conditionFilter;
+  const inlineDisplay = showInlineToolbarActions && capabilities.displayPrefs;
+  const inlineViewSwitch = showInlineViewSwitch && capabilities.cardView;
+  const inlineExport = showInlineToolbarActions && capabilities.export;
+  const showGroupFilterEntry = (isNarrow || cardView) && capabilities.groupColumnFilter;
+  const conditionAnchorRef = inlineCondition ? conditionTriggerRef : moreTriggerRef;
+  const displayAnchorRef = inlineDisplay ? displayTriggerRef : moreTriggerRef;
+  const compactDetailKeys = compactCardDetailKeys(prefs.prefs.columnOrder, prefs.prefs.columns);
 
   const drag = useColumnOrderDrag<DemoColumnKey>({
     getLabel: (key) => DEMO_COLUMNS.find((column) => column.key === key)?.label ?? key,
@@ -337,6 +364,11 @@ export function App() {
   const hiddenSelectedCount = selectedItems.filter(
     (item) => !filteredItems.some((filtered) => filtered.id === item.id),
   ).length;
+  const moreItem = moreItemId
+    ? (DEMO_ITEMS.find((item) => item.id === moreItemId) ?? null)
+    : null;
+  const moreItemFields = moreItem ? buildDemoCardFields(moreItem, compactDetailKeys) : [];
+  const activeToolbarFilterCount = selectedColumnCount + conditionState.conditions.length;
 
   const conditionOverlapNotice = DEMO_FILTER_KEYS.some(
     (field) =>
@@ -362,16 +394,32 @@ export function App() {
 
   function handleViewModeChange(next: ListViewMode) {
     setViewMode(next);
-    if (next === "card") {
-      setColumnFilterOpen(null);
-      setContextMenu(null);
-    } else if (!isNarrow) {
-      setGroupFilterOpen(false);
-    }
+    setMoreOpen(false);
+    setConditionOpen(false);
+    setColumnFilterOpen(null);
+    setGroupFilterOpen(false);
+    setDisplayOpen(false);
+    setContextMenu(null);
+  }
+
+  function handleCardSortChange(value: string) {
+    const [key, order] = value.split(":");
+    if (!key || !isDemoColumnKey(key) || (order !== "asc" && order !== "desc")) return;
+    setSort({ key, order });
+    setPage(1);
+    setMoreOpen(false);
+  }
+
+  function handleCardDisplayModeChange(mode: CardDisplayMode) {
+    setCardDisplayMode(mode);
+    setMoreOpen(false);
   }
 
   function changeTier(next: DemoTier) {
     resetOverlays();
+    setMoreOpen(false);
+    setMoreItemId(null);
+    setDetailItem(null);
     setTier(next);
     setQuery("");
     setConditionState(EMPTY_CONDITION_STATE);
@@ -383,6 +431,7 @@ export function App() {
   }
 
   function openConditionPanel(focusIndex?: number) {
+    setMoreOpen(false);
     setColumnFilterOpen(null);
     setGroupFilterOpen(false);
     setDisplayOpen(false);
@@ -395,7 +444,7 @@ export function App() {
   function closeConditionPanel(reason?: FilterConditionsPanelCloseReason) {
     setConditionOpen(false);
     if (reason !== "outside") {
-      window.requestAnimationFrame(() => conditionTriggerRef.current?.focus());
+      window.requestAnimationFrame(() => conditionAnchorRef.current?.focus());
     }
   }
 
@@ -403,7 +452,15 @@ export function App() {
     setConditionState(next);
     setConditionOpen(false);
     setPage(1);
-    window.requestAnimationFrame(() => conditionTriggerRef.current?.focus());
+    window.requestAnimationFrame(() => conditionAnchorRef.current?.focus());
+  }
+
+  function openDisplayPanel() {
+    setMoreOpen(false);
+    setConditionOpen(false);
+    setColumnFilterOpen(null);
+    setGroupFilterOpen(false);
+    setDisplayOpen(true);
   }
 
   function clearConditionLayer() {
@@ -464,6 +521,7 @@ export function App() {
       setGroupFilterOpen(false);
       return;
     }
+    setMoreOpen(false);
     setConditionOpen(false);
     setColumnFilterOpen(null);
     setDisplayOpen(false);
@@ -473,7 +531,7 @@ export function App() {
   function closeGroupFilter(reason?: PopoverDismissReason) {
     setGroupFilterOpen(false);
     if (reason !== "outside") {
-      window.requestAnimationFrame(() => groupTriggerRef.current?.focus());
+      window.requestAnimationFrame(() => moreTriggerRef.current?.focus());
     }
   }
 
@@ -502,7 +560,7 @@ export function App() {
     showToast(`已导出筛选结果 ${filteredItems.length} 条：${filename}`);
     if (groupFilterOpen) {
       setGroupFilterOpen(false);
-      window.requestAnimationFrame(() => groupTriggerRef.current?.focus());
+      window.requestAnimationFrame(() => moreTriggerRef.current?.focus());
     } else if (columnFilterOpen) {
       const field = columnFilterOpen;
       setColumnFilterOpen(null);
@@ -570,6 +628,14 @@ export function App() {
 
   function handleEditRow(item: DemoItem) {
     showToast(`编辑 ${item.name}（示例宿主回调）`);
+  }
+
+  function handleOpenCardMore(item: DemoItem) {
+    setMoreItemId(item.id);
+  }
+
+  function handleOpenDetail(item: DemoItem) {
+    setDetailItem(item);
   }
 
   async function copyItemName(name: string) {
@@ -686,6 +752,77 @@ export function App() {
         }
       : undefined,
   }));
+  const moreItems: ToolbarMoreSheetItem[] = [];
+  if (!inlineCondition && capabilities.conditionFilter) {
+    moreItems.push({
+      id: "condition-filter",
+      label: "条件筛选",
+      icon: "filter",
+      description: "按字段、操作符和值组合筛选条目，与列筛选同时生效",
+      badge: conditionState.conditions.length,
+      onSelect: () => openConditionPanel(),
+    });
+  }
+  if (showGroupFilterEntry) {
+    moreItems.push({
+      id: "column-filter",
+      label: "列筛选",
+      icon: "filter",
+      description: "按状态、服务商、区域快速筛选",
+      badge: selectedColumnCount,
+      onSelect: openGroupFilter,
+    });
+  }
+  if (!inlineDisplay && capabilities.displayPrefs) {
+    moreItems.push({
+      id: "display-options",
+      label: "显示选项",
+      icon: "columns",
+      description: "列显隐、列顺序与列宽",
+      onSelect: openDisplayPanel,
+    });
+  }
+  if (!inlineExport && capabilities.export) {
+    moreItems.push(
+      {
+        id: "export-csv",
+        label: "导出筛选结果 CSV",
+        icon: "fileDown",
+        description: `共 ${filteredItems.length} 条`,
+        onSelect: handleExportFilteredCsv,
+      },
+      {
+        id: "export-json",
+        label: "导出筛选结果 JSON",
+        icon: "copy",
+        description: "保留全部字段",
+        onSelect: handleExportFilteredJson,
+      },
+    );
+  }
+  if (cardView) {
+    if (capabilities.selection && pageItems.length > 0) {
+      moreItems.push({
+        id: "select-page",
+        label: allPageSelected ? "取消本页已选" : "选择本页全部条目",
+        icon: allPageSelected ? "checkSquare" : "square",
+        description: `当前页 ${pageItems.length} 个条目，不影响其他页已选`,
+        onSelect: togglePageSelection,
+      });
+    }
+    if (capabilities.sorting) {
+      moreItems.push({
+        id: "status-help",
+        label: "查看判断标准",
+        icon: "info",
+        description: "状态判断说明",
+        onSelect: () => setStatusHelpOpen(true),
+      });
+    }
+  }
+  const hasCardMoreSections = cardView || (!inlineViewSwitch && capabilities.cardView);
+  const hasMoreContent = moreItems.length > 0 || hasCardMoreSections;
+  const toolbarSummary = `第 ${total === 0 ? 0 : start + 1}–${Math.min(start + pageSize, total)} 条，共 ${total} 条`;
 
   return (
     <main className="demo-page" style={pageStyle}>
@@ -727,7 +864,7 @@ export function App() {
         <p className="demo-tier-desc">{activeTier.description}</p>
       </header>
 
-      <section className="demo-toolbar-card" aria-label="表格工具栏">
+      <section ref={toolbarRef} className="demo-toolbar-card" aria-label="表格工具栏">
         {capabilities.search ? (
           <div className="demo-search-field">
             <Icon name="search" size={15} />
@@ -765,10 +902,7 @@ export function App() {
           </div>
         ) : null}
         <div className="demo-toolbar-actions">
-          {capabilities.cardView ? (
-            <ViewModeToggle value={effectiveViewMode} onChange={handleViewModeChange} />
-          ) : null}
-          {capabilities.conditionFilter ? (
+          {inlineCondition ? (
             <button
               ref={conditionTriggerRef}
               className="btn btn-secondary"
@@ -780,28 +914,15 @@ export function App() {
                 else openConditionPanel();
               }}
             >
-              <Icon name="filter" size={15} /> 条件筛选
+              <Icon name="filter" size={14} /> 条件筛选
               {conditionState.conditions.length > 0 ? (
-                <span className="demo-count-badge">{conditionState.conditions.length}</span>
+                <span className="filter-trigger-count" aria-hidden="true">
+                  {conditionState.conditions.length}
+                </span>
               ) : null}
             </button>
           ) : null}
-          {(isNarrow || effectiveViewMode === "card") && capabilities.groupColumnFilter ? (
-            <button
-              ref={groupTriggerRef}
-              className="btn btn-secondary"
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={groupFilterOpen}
-              onClick={openGroupFilter}
-            >
-              <Icon name="filter" size={15} /> 列筛选
-              {selectedColumnCount > 0 ? (
-                <span className="demo-count-badge">{selectedColumnCount}</span>
-              ) : null}
-            </button>
-          ) : null}
-          {capabilities.displayPrefs ? (
+          {inlineDisplay ? (
             <button
               ref={displayTriggerRef}
               className="btn btn-secondary"
@@ -813,16 +934,16 @@ export function App() {
                   setDisplayOpen(false);
                   return;
                 }
-                setConditionOpen(false);
-                setColumnFilterOpen(null);
-                setGroupFilterOpen(false);
-                setDisplayOpen(true);
+                openDisplayPanel();
               }}
             >
-              <Icon name="columns" size={15} /> 显示选项
+              <Icon name="columns" size={14} /> 显示选项
             </button>
           ) : null}
-          {capabilities.export ? (
+          {inlineViewSwitch ? (
+            <ViewModeToggle value={effectiveViewMode} onChange={handleViewModeChange} />
+          ) : null}
+          {inlineExport ? (
             <SplitButton
               label="导出筛选结果 CSV"
               icon="fileDown"
@@ -846,6 +967,67 @@ export function App() {
               menuLabel="更多导出选项"
               disabled={!canExport}
             />
+          ) : null}
+          {hasMoreContent ? (
+            <ToolbarMoreSheet
+              open={moreOpen}
+              onOpenChange={setMoreOpen}
+              triggerRef={moreTriggerRef}
+              triggerBadge={activeToolbarFilterCount}
+              label={
+                activeToolbarFilterCount > 0
+                  ? `更多操作，${activeToolbarFilterCount} 项筛选已生效`
+                  : "更多操作"
+              }
+              title="更多操作"
+              summary={toolbarSummary}
+              onBeforeOpen={resetOverlays}
+              items={moreItems}
+            >
+              {cardView && capabilities.sorting ? (
+                <div className="toolbar-sheet-section">
+                  <label className="toolbar-sheet-section-label" htmlFor="demo-card-sort">
+                    排序
+                  </label>
+                  <select
+                    id="demo-card-sort"
+                    className="select toolbar-sheet-select"
+                    aria-label="排序"
+                    value={`${sort.key}:${sort.order}`}
+                    onChange={(event) => handleCardSortChange(event.target.value)}
+                  >
+                    {DEMO_COLUMNS.filter((column) => column.sortKey).flatMap((column) => [
+                      <option key={`${column.key}:asc`} value={`${column.key}:asc`}>
+                        {column.label}（升序）
+                      </option>,
+                      <option key={`${column.key}:desc`} value={`${column.key}:desc`}>
+                        {column.label}（降序）
+                      </option>,
+                    ])}
+                  </select>
+                </div>
+              ) : null}
+              {cardView ? (
+                <div className="toolbar-sheet-section">
+                  <span className="toolbar-sheet-section-label">卡片显示</span>
+                  <CardDisplayModeToggle
+                    value={cardDisplayMode}
+                    onChange={handleCardDisplayModeChange}
+                    className="toolbar-sheet-view-switch"
+                  />
+                </div>
+              ) : null}
+              {!inlineViewSwitch && capabilities.cardView ? (
+                <div className="toolbar-sheet-section">
+                  <span className="toolbar-sheet-section-label">列表视图</span>
+                  <ViewModeToggle
+                    value={effectiveViewMode}
+                    onChange={handleViewModeChange}
+                    className="toolbar-sheet-view-switch"
+                  />
+                </div>
+              ) : null}
+            </ToolbarMoreSheet>
           ) : null}
         </div>
       </section>
@@ -907,56 +1089,9 @@ export function App() {
             capabilities.proxyScrollbar ? " has-proxy-scrollbar" : ""
           }`}
         >
-          {effectiveViewMode === "card" ? (
-            <div className="demo-card-controls" aria-label="卡片视图选项">
-              {capabilities.sorting ? (
-                <label className="demo-state-select">
-                  <span>排序</span>
-                  <select
-                    className="select"
-                    aria-label="排序"
-                    value={`${sort.key}:${sort.order}`}
-                    onChange={(event) => {
-                      const [key, order] = event.target.value.split(":");
-                      setSort({ key: key as DemoColumnKey, order: order === "asc" ? "asc" : "desc" });
-                      setPage(1);
-                    }}
-                  >
-                    {DEMO_COLUMNS.filter((column) => column.sortKey).flatMap((column) => [
-                      <option key={`${column.key}:asc`} value={`${column.key}:asc`}>
-                        {column.label}（升序）
-                      </option>,
-                      <option key={`${column.key}:desc`} value={`${column.key}:desc`}>
-                        {column.label}（降序）
-                      </option>,
-                    ])}
-                  </select>
-                </label>
-              ) : null}
-              {capabilities.selection ? (
-                <button
-                  className="btn btn-secondary btn-sm"
-                  type="button"
-                  disabled={pageItems.length === 0}
-                  onClick={togglePageSelection}
-                >
-                  {allPageSelected ? "取消选择当前页全部条目" : "选择当前页全部条目"}
-                </button>
-              ) : null}
-              {capabilities.sorting ? (
-                <button
-                  className="btn btn-secondary btn-sm"
-                  type="button"
-                  onClick={() => setStatusHelpOpen(true)}
-                >
-                  <Icon name="info" size={14} /> 状态标准
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          {effectiveViewMode === "card" ? (
+          {cardView ? (
             <DemoCards
-              columns={visibleColumns}
+              cardDisplayMode={cardDisplayMode}
               rows={pageItems}
               selectedIds={selectedIds}
               capabilities={capabilities}
@@ -968,6 +1103,11 @@ export function App() {
               onRetry={() => setDataState("ready")}
               onToggleRowSelected={toggleRowSelected}
               onEditRow={handleEditRow}
+              onOpenCardMore={handleOpenCardMore}
+              onOpenDetail={handleOpenDetail}
+              onCopyName={(name) => {
+                void copyItemName(name);
+              }}
             />
           ) : (
             <DemoTable
@@ -1042,7 +1182,7 @@ export function App() {
           <TableFooter
             footerRef={setStickyFooterElement}
             scrollbar={
-              capabilities.proxyScrollbar && effectiveViewMode === "table" ? (
+              capabilities.proxyScrollbar && !cardView ? (
                 <TableScrollbar targetRef={scrollRef} label="横向滚动条目列表" />
               ) : null
             }
@@ -1073,7 +1213,7 @@ export function App() {
 
       {capabilities.conditionFilter && conditionOpen ? (
         <FilterConditionsPanel
-          anchorRef={conditionTriggerRef}
+          anchorRef={conditionAnchorRef}
           spec={DEMO_CONDITION_SPEC}
           title="条件筛选"
           draft={conditionDraft}
@@ -1121,9 +1261,7 @@ export function App() {
         />
       ) : null}
 
-      {capabilities.groupColumnFilter &&
-      groupFilterOpen &&
-      (isNarrow || effectiveViewMode === "card") ? (
+      {capabilities.groupColumnFilter && groupFilterOpen && (isNarrow || cardView) ? (
         <FilterGroupTabsPanel
           label="筛选条目"
           tabsLabel="筛选字段"
@@ -1145,9 +1283,69 @@ export function App() {
           prefs={prefs}
           columns={DEMO_COLUMNS}
           optionalColumns={DEMO_OPTIONAL_COLUMNS}
-          anchorRef={displayTriggerRef}
+          anchorRef={displayAnchorRef}
           onClose={() => setDisplayOpen(false)}
         />
+      ) : null}
+
+      {moreItem ? (
+        <CardDetailPanel
+          title={`${moreItem.name} · 更多字段`}
+          onClose={() => setMoreItemId(null)}
+          onOpenDetail={() => {
+            setMoreItemId(null);
+            setDetailItem(moreItem);
+          }}
+          onCopy={() => {
+            void copyItemName(moreItem.name);
+          }}
+          copyLabel="复制名称"
+          closeLabel="关闭更多字段"
+        >
+          <p className="demo-card-more-id">
+            ID：{moreItem.id} · 状态：{DEMO_STATUS_LABELS[moreItem.status]}
+          </p>
+          {moreItemFields.length > 0 ? (
+            <dl className="demo-card-pairs demo-card-more-fields">
+              {moreItemFields.map((field) => (
+                <div key={field.key}>
+                  <dt>{field.label}</dt>
+                  <dd title={field.value}>{field.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="demo-card-more-empty">暂无更多可见字段。</p>
+          )}
+        </CardDetailPanel>
+      ) : null}
+
+      {detailItem ? (
+        <Dialog
+          open
+          onClose={() => setDetailItem(null)}
+          title={detailItem.name}
+          subtitle={`${detailItem.id} · 条目详情`}
+          width={520}
+          footer={
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => setDetailItem(null)}
+            >
+              关闭
+            </button>
+          }
+        >
+          <dl className="demo-card-pairs demo-card-detail-dialog">
+            {buildDemoCardFields(detailItem, DEMO_CARD_DETAILED_KEYS).map((field) => (
+              <div key={field.key}>
+                <dt>{field.label}</dt>
+                <dd title={field.value}>{field.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog>
       ) : null}
 
       {contextMenu ? (
