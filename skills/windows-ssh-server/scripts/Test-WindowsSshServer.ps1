@@ -61,6 +61,24 @@ function Add-Check {
         })
 }
 
+function Resolve-RealSshdExe {
+    param([string]$Path)
+
+    # 与 Install 脚本保持一致：scoop 的 shims\sshd.exe 只是转发器，服务缺失时用 scoop which 找回真实二进制
+    if ($Path -notmatch '[\\/]scoop[\\/]shims[\\/]sshd\.exe$') { return $Path }
+    $scoopCmd = Get-Command scoop -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $scoopCmd) { return $Path }
+    try {
+        $real = @(& $scoopCmd.Name which sshd 2>$null 6>$null) |
+            ForEach-Object { "$_".Trim() } |
+            Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+            Select-Object -First 1
+        if ($real) { return $real }
+    }
+    catch { }
+    return $Path
+}
+
 function Get-SshdExe {
     # 与 Install 脚本保持一致：以服务 ImagePath 为准，避免命中 PATH 上残留的旧版本
     $service = Get-CimInstance Win32_Service -Filter "Name='sshd'" -ErrorAction SilentlyContinue
@@ -85,7 +103,7 @@ function Get-SshdExe {
         if (Test-Path -LiteralPath $c) { return $c }
     }
     $cmd = Get-Command sshd.exe -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Path }
+    if ($cmd) { return (Resolve-RealSshdExe -Path $cmd.Path) }
     return $null
 }
 
@@ -244,8 +262,10 @@ else {
 $effective = @()
 if ($sshdExe) {
     $pathCmd = Get-Command sshd.exe -ErrorAction SilentlyContinue
-    if ($pathCmd -and $pathCmd.Path -ne $sshdExe) {
-        Add-Check 'PATH 与服务一致' Warn "PATH 命中 $($pathCmd.Path)，服务实际使用 $sshdExe；两套并存时命令与配置容易错位"
+    $pathTarget = if ($pathCmd) { Resolve-RealSshdExe -Path $pathCmd.Path } else { $null }
+    if ($pathTarget -and $pathTarget -ne $sshdExe) {
+        $realHint = if ($pathTarget -ne $pathCmd.Path) { "（真实路径 $pathTarget）" } else { '' }
+        Add-Check 'PATH 与服务一致' Warn "PATH 命中 $($pathCmd.Path)$realHint，服务实际使用 $sshdExe；两套并存时命令与配置容易错位"
     }
     else {
         Add-Check 'PATH 与服务一致' Pass 'sshd 命令与服务指向同一文件'
@@ -317,39 +337,48 @@ else {
     }
 }
 
-# 防火墙
-$rule = $null
+# 防火墙：in-box 与部署脚本建的是 OpenSSH-Server-In-TCP，Win32-OpenSSH wiki 手工步骤建的是 sshd
+$rules = @()
 $fwError = $null
-try {
-    $rule = Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction Stop
-}
-catch {
-    $fwError = $_
+foreach ($ruleName in @('OpenSSH-Server-In-TCP', 'sshd')) {
+    try {
+        $found = @(Get-NetFirewallRule -Name $ruleName -ErrorAction Stop)
+        if ($found) { $rules += $found }
+    }
+    catch {
+        if (-not $fwError) { $fwError = $_ }
+    }
 }
 
-if ($fwError) {
-    if (-not $script:IsElevated) {
+if ($rules.Count -eq 0) {
+    if (-not $script:IsElevated -or ($fwError -and $fwError.Exception.Message -match 'denied|拒绝访问')) {
         Add-Check '防火墙规则' Unknown '需要管理员权限读取防火墙规则'
     }
-    else {
+    elseif ($fwError) {
         Add-Check '防火墙规则' Fail "查询失败或规则不存在：$($fwError.Exception.Message)"
     }
-}
-elseif (-not $rule) {
-    Add-Check '防火墙规则' Fail "缺少 OpenSSH-Server-In-TCP；入站 TCP $Port 未放行"
+    else {
+        Add-Check '防火墙规则' Fail "缺少 OpenSSH-Server-In-TCP 或 sshd 规则；入站 TCP $Port 未放行"
+    }
 }
 else {
-    $filters = $rule | Get-NetFirewallPortFilter
-    $rulePorts = ($filters.LocalPort | Select-Object -Unique) -join ','
-    $detail = "Enabled=$($rule.Enabled) Direction=$($rule.Direction) Action=$($rule.Action) Port=$rulePorts"
-    if ($rule.Enabled -ne 'True' -or $rule.Direction -ne 'Inbound' -or $rule.Action -ne 'Allow') {
-        Add-Check '防火墙规则' Fail $detail
+    $details = @()
+    $matched = $false
+    foreach ($rule in $rules) {
+        $filters = $rule | Get-NetFirewallPortFilter
+        $rulePorts = ($filters.LocalPort | Select-Object -Unique) -join ','
+        $detail = "$($rule.Name): Enabled=$($rule.Enabled) Direction=$($rule.Direction) Action=$($rule.Action) Port=$rulePorts"
+        $details += $detail
+        if ($rule.Enabled -eq 'True' -and $rule.Direction -eq 'Inbound' -and $rule.Action -eq 'Allow' -and
+            $rulePorts -match "(^|,)$Port(,|$)") {
+            $matched = $true
+        }
     }
-    elseif ($rulePorts -notmatch "(^|,)$Port(,|$)") {
-        Add-Check '防火墙规则' Fail "$detail（规则端口与监听端口 $Port 不一致）"
+    if ($matched) {
+        Add-Check '防火墙规则' Pass ($details -join '；')
     }
     else {
-        Add-Check '防火墙规则' Pass $detail
+        Add-Check '防火墙规则' Fail ("$($details -join '；')（需启用、入站、允许且端口 $Port 一致）")
     }
 }
 

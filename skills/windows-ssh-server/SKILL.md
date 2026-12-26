@@ -65,7 +65,7 @@ description: >
 | 普通用户公钥 | `%USERPROFILE%\.ssh\authorized_keys` |
 | 默认 shell | 注册表 `HKLM:\SOFTWARE\OpenSSH` 值 `DefaultShell`；未设置时为 `cmd.exe` |
 | 日志 | 默认写入事件日志 `OpenSSH/Operational`；`SyslogFacility LOCAL0` 才写文件到 `%ProgramData%\ssh\logs\`（10.x 有 `sshd.log` 与 `sshd-session.log` 两份） |
-| 防火墙规则 | 安装时创建 `OpenSSH-Server-In-TCP`，端口写死在规则里 |
+| 防火墙规则 | 安装时创建 `OpenSSH-Server-In-TCP`，端口写死在规则里；Win32-OpenSSH 手工步骤建的规则名是 `sshd`，脚本与诊断两者都兼容 |
 
 ## 会改变结论的 Windows 事实
 
@@ -79,7 +79,7 @@ description: >
 - **`AllowUsers` / `DenyUsers` 的账号名必须小写**，域账号写成 `user?domain*` 形式，不是 Linux 的 `@` 写法。
 - **改 `Port` 要同时改防火墙规则**，规则里的端口是固定值；只改 `sshd_config` 会得到“服务在监听但外部连不上”。
 - **WSL2 的 `networkingMode=mirror` 会抢占 22 端口**，表现为 `Bind to port 22 on 0.0.0.0 failed: Permission denied`；改用其他端口或调整 WSL 网络模式的取舍见[端口与防火墙](references/port-and-firewall.md)。
-- **解析 sshd 一律按服务 ImagePath**。`Get-Command sshd` 可能命中 PATH 上残留的另一套（例如待重启才移除的 in-box 文件），命令行验证与实际服务的二进制不是同一份时，结论全部失真。
+- **解析 sshd 一律按服务 ImagePath**。`Get-Command sshd` 可能命中 PATH 上残留的另一套（例如待重启才移除的 in-box 文件），命令行验证与实际服务的二进制不是同一份时，结论全部失真。Scoop 等包管理器的 `shims\sshd.exe` 只是转发器，不能当服务二进制；`scoop which sshd` 返回包内真实路径，部署与诊断脚本在服务缺失时会沿它还原真实路径再比对。
 - **in-box 服务端可能是“半新半旧”载荷**。同目录客户端已更新到 9.5、`sshd.exe` 仍是 7.7 时，服务启动会因缺少 `BN_init` 等旧符号失败（弹窗“无法找到入口”，服务日志 `7009` 超时等待）。先比版本，别调配置。
 - **`Remove-WindowsCapability` 可能返回 `RestartNeeded=True`**，旧二进制在重启前仍留在 `System32\OpenSSH` 并占住 PATH。
 - **`sshd -t` / `sshd -T` 需要管理员**。主机密钥仅 SYSTEM 与 Administrators 可读，非提权执行会得到 `no hostkeys available`，这不是配置错误。
@@ -143,5 +143,6 @@ description: >
 - [OpenSSH Server configuration for Windows](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_server_configuration)：Windows 专有配置项、不支持的指令清单、`administrators_authorized_keys` 的 ACL 要求、默认 shell 注册表。
 - [Key-Based Authentication in OpenSSH for Windows](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement)：普通用户与管理员两条公钥路径、SID 形式的 ACL 写法。
 - [Win32-OpenSSH Releases](https://github.com/PowerShell/Win32-OpenSSH/releases)：可选功能不可用时的独立发行版；注意区分稳定版与 `-Preview` 标签。
+- [Install Win32 OpenSSH](https://github.com/PowerShell/Win32-OpenSSH/wiki/Install-Win32-OpenSSH)：独立发行版用 `install-sshd.ps1` 注册服务的原厂步骤、`powershell.exe -ExecutionPolicy Bypass -File` 执行方式、防火墙与自启设置。
 
 2026-11-22 按上述文档与 Windows 10 19044 实测核对。维护时同步更新 README 索引行并跑仓库校验脚本。

@@ -112,6 +112,25 @@ function Assert-Administrator {
     }
 }
 
+function Resolve-RealSshdExe {
+    param([string]$Path)
+
+    # scoop 的 shims\sshd.exe 是转发器，不能当服务 ImagePath；服务缺失时若 PATH 只命中它，
+    # 用 scoop which sshd 找回包内真实二进制
+    if ($Path -notmatch '[\\/]scoop[\\/]shims[\\/]sshd\.exe$') { return $Path }
+    $scoopCmd = Get-Command scoop -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $scoopCmd) { return $Path }
+    try {
+        $real = @(& $scoopCmd.Name which sshd 2>$null 6>$null) |
+            ForEach-Object { "$_".Trim() } |
+            Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+            Select-Object -First 1
+        if ($real) { return $real }
+    }
+    catch { }
+    return $Path
+}
+
 function Get-SshdExePath {
     # 以服务实际加载的二进制为准：PATH 上可能残留另一套（如待重启才移除的 in-box 版本）
     $service = Get-CimInstance Win32_Service -Filter "Name='sshd'" -ErrorAction SilentlyContinue
@@ -136,7 +155,7 @@ function Get-SshdExePath {
         if (Test-Path -LiteralPath $c) { return $c }
     }
     $cmd = Get-Command sshd.exe -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Path }
+    if ($cmd) { return (Resolve-RealSshdExe -Path $cmd.Path) }
     return $null
 }
 
@@ -295,31 +314,39 @@ function Set-SshdGlobalDirective {
 }
 
 function Sync-FirewallRule {
-    $existing = Get-NetFirewallRule -Name $script:RuleName -ErrorAction SilentlyContinue
+    # Win32-OpenSSH wiki 的手工步骤建的是 sshd 规则；沿用已存在的规则名，没有时才用 in-box 的默认名
+    $ruleName = $script:RuleName
+    foreach ($candidate in @($script:RuleName, 'sshd')) {
+        if (Get-NetFirewallRule -Name $candidate -ErrorAction SilentlyContinue) {
+            $ruleName = $candidate
+            break
+        }
+    }
+    $existing = Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
     if ($existing) {
         $ports = @($existing | Get-NetFirewallPortFilter | Select-Object -ExpandProperty LocalPort -Unique) -join ','
         if ($ports -match "(^|,)$Port(,|$)") {
             if ($existing.Enabled -ne 'True' -or $existing.Direction -ne 'Inbound' -or $existing.Action -ne 'Allow') {
-                if ($PSCmdlet.ShouldProcess($script:RuleName, '修正为启用、入站、允许')) {
-                    Set-NetFirewallRule -Name $script:RuleName -Enabled True -Direction Inbound -Action Allow -ErrorAction Stop
-                    Add-Summary '防火墙规则' "已修正为 Enabled/Inbound/Allow，端口 $ports"
+                if ($PSCmdlet.ShouldProcess($ruleName, '修正为启用、入站、允许')) {
+                    Set-NetFirewallRule -Name $ruleName -Enabled True -Direction Inbound -Action Allow -ErrorAction Stop
+                    Add-Summary '防火墙规则' "$ruleName 已修正为 Enabled/Inbound/Allow，端口 $ports"
                 }
             }
             else {
-                Add-Summary '防火墙规则' "已存在且匹配端口 $ports，跳过"
+                Add-Summary '防火墙规则' "$ruleName 已存在且匹配端口 $ports，跳过"
             }
             return
         }
-        Write-Step "规则端口为 $ports，与目标端口 $Port 不一致，删除后重建"
-        if (-not $PSCmdlet.ShouldProcess($script:RuleName, "删除规则并以端口 $Port 重建")) { return }
-        Remove-NetFirewallRule -Name $script:RuleName -ErrorAction Stop
+        Write-Step "规则 $ruleName 端口为 $ports，与目标端口 $Port 不一致，删除后重建"
+        if (-not $PSCmdlet.ShouldProcess($ruleName, "删除规则并以端口 $Port 重建")) { return }
+        Remove-NetFirewallRule -Name $ruleName -ErrorAction Stop
     }
 
     if (-not $PSCmdlet.ShouldProcess("TCP $Port 入站", '创建防火墙放行规则')) { return }
-    New-NetFirewallRule -Name $script:RuleName -DisplayName 'OpenSSH Server (sshd)' `
+    New-NetFirewallRule -Name $ruleName -DisplayName 'OpenSSH Server (sshd)' `
         -Description 'Inbound SSH access to OpenSSH Server' `
         -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort $Port -ErrorAction Stop | Out-Null
-    Add-Summary '防火墙规则' "已创建，放行 TCP $Port"
+    Add-Summary '防火墙规则' "$ruleName 已创建，放行 TCP $Port"
 }
 
 function Set-DefaultShellSetting {

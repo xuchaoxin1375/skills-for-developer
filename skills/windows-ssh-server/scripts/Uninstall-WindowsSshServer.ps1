@@ -170,13 +170,22 @@ if ($imagePath) {
 # 防火墙
 if (-not $KeepFirewallRule) {
     Write-Step '清理防火墙规则'
-    $rule = Get-NetFirewallRule -Name $script:RuleName -ErrorAction SilentlyContinue
-    if (-not $rule) {
+    $foundAny = $false
+    $removed = @()
+    foreach ($ruleName in @($script:RuleName, 'sshd')) {
+        $rule = Get-NetFirewallRule -Name $ruleName -ErrorAction SilentlyContinue
+        if (-not $rule) { continue }
+        $foundAny = $true
+        if ($PSCmdlet.ShouldProcess($ruleName, '删除防火墙规则')) {
+            Remove-NetFirewallRule -Name $ruleName -ErrorAction Stop
+            $removed += $ruleName
+        }
+    }
+    if (-not $foundAny) {
         Add-Summary '防火墙规则' '不存在，跳过'
     }
-    elseif ($PSCmdlet.ShouldProcess($script:RuleName, '删除防火墙规则')) {
-        Remove-NetFirewallRule -Name $script:RuleName -ErrorAction Stop
-        Add-Summary '防火墙规则' '已删除'
+    elseif ($removed) {
+        Add-Summary '防火墙规则' "已删除：$($removed -join '、')"
     }
 }
 else {

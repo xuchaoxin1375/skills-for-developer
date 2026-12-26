@@ -33,7 +33,7 @@ Get-ChildItem $dir -Filter 'ssh*.exe' | Select-Object Name, @{n = 'Version'; e =
 | 可选功能（in-box） | 能访问 Windows Update | 随系统更新，路径固定在 `%SystemRoot%\System32\OpenSSH` | 内网/LTSC 常失败；版本跟随系统，较旧 |
 | Win32-OpenSSH MSI | 能下载 MSI | 一条命令、可选只装服务端、自带权限修复脚本 | 版本需自行更新；`Releases` 页有 `-Preview` 标签，生产选稳定版 |
 | Win32-OpenSSH zip | 能下载 zip | 免安装、可控目录、适合离线拷贝 | 需手工注册服务与配 PATH |
-| Scoop / 包管理器 | 已装包管理器 | 升级统一 | 与 in-box 版本共存时容易 PATH 命中错误的一份 |
+| Scoop / 包管理器 | 已装包管理器 | 升级统一 | 与 in-box 版本共存时容易 PATH 命中错误的一份；`shims\sshd.exe` 只是转发器，注册服务需运行包目录里的 `install-sshd.ps1` |
 
 同时存在多份 sshd 时，`Get-Command sshd -All` 与 `Get-Service sshd` 指向的对象可能不是同一套，配置也会读各自目录。装之前先确认没有第二份，装之后把不用的那份移除。
 
@@ -49,14 +49,31 @@ MSI 安装后服务注册若因半卸载或修复中断而丢失（`sshd.exe` �
 
 ## zip 安装
 
+在管理员 PowerShell 会话执行：
+
 ```powershell
 $target = Join-Path $env:ProgramFiles 'OpenSSH'
 Expand-Archive -Path <path-to-OpenSSH-Win64.zip> -DestinationPath $target -Force
 # 发行版 zip 内层还有一个 OpenSSH-Win64 目录，按实际层级定位注册脚本
-& (Get-ChildItem $target -Filter 'install-sshd.ps1' -Recurse | Select-Object -First 1).FullName
+$installScript = (Get-ChildItem $target -Filter 'install-sshd.ps1' -Recurse | Select-Object -First 1).FullName
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installScript
+Start-Service sshd
+Set-Service sshd -StartupType Automatic
 ```
 
-`install-sshd.ps1` 注册 `sshd` 与 `ssh-agent` 服务并设置安装目录权限。之后同样需要启动服务、自启与防火墙。二进制目录应只让 SYSTEM 与 Administrators 可写，脚本会处理；手工拷贝时这一步要自己保证，否则 sshd 拒绝启动。
+`install-sshd.ps1` 注册 `sshd` 与 `ssh-agent` 服务并设置安装目录权限。原厂步骤要求用 Windows PowerShell 执行；直接在当前会话 `&` 调用会受执行策略影响。之后还要放行防火墙，端口与规则名核对见[端口与防火墙](port-and-firewall.md)；也可直接运行 `Install-WindowsSshServer.ps1` 补齐防火墙、认证配置与重启校验。二进制目录应只让 SYSTEM 与 Administrators 可写，脚本会处理；手工拷贝时这一步要自己保证，否则 sshd 拒绝启动。
+
+## Scoop 等包管理器
+
+Scoop 的 `shims\sshd.exe` 只是转发器，不能直接当作服务二进制。已通过 Scoop 装好 OpenSSH 时，在管理员 PowerShell 会话用 `scoop which sshd` 取包内真实路径，再运行同目录的注册脚本：
+
+```powershell
+$sshd = scoop which sshd
+$installScript = Join-Path (Split-Path -Parent $sshd) 'install-sshd.ps1'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installScript
+```
+
+服务注册与目录 ACL 由 `install-sshd.ps1` 对真实包目录处理。Scoop 更新 `openssh` 后版本目录会切换，升级后先跑 `Test-WindowsSshServer.ps1`，按需重跑注册脚本或部署脚本；默认 shell 也不要指向 `current` 跳转目录。部署脚本在服务缺失且 PATH 只命中 Scoop shim 时，会自动用 `scoop which sshd` 还原真实二进制再注册。
 
 ## 下载通道与校验
 
@@ -116,7 +133,7 @@ pwsh -NoProfile -File ./Uninstall-WindowsSshServer.ps1 -PurgeData # 连配置、
 | 位置 | 内容 |
 | --- | --- |
 | 服务 | `sshd`、`ssh-agent`（MSI/zip 路线还会留下服务注册） |
-| 防火墙 | `OpenSSH-Server-In-TCP` 及自建的端口规则 |
+| 防火墙 | `OpenSSH-Server-In-TCP`、`sshd`（Win32-OpenSSH 手工步骤的规则名）及自建的端口规则 |
 | 配置与主机密钥 | `%ProgramData%\ssh\`（含 `administrators_authorized_keys`） |
 | 注册表 | `HKLM:\SOFTWARE\OpenSSH` 的 `DefaultShell`、`DefaultShellCommandOption` |
 | 用户侧 | `%USERPROFILE%\.ssh\authorized_keys` 中新增的行 |
