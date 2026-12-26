@@ -198,7 +198,7 @@ scc --no-duplicates .
 - 默认有大文件上限（4.1.0 为 1,000,000 字节或 40,000 行）；超过上限的文件会被移除，`--no-large` 可关闭，或调 `--large-byte-count`、`--large-line-count`。
 - 默认尊重 `.gitignore`；`--no-gitignore` 关闭，`--count-ignore` 反向包含被忽略文件。
 - `--gen` 识别生成文件，`--no-gen` 排除；`--min` 识别压缩文件，`--no-min` 排除；`--min-gen`/`--no-min-gen` 合并两类。
-- `--by-file` 才会输出逐文件明细；JSON 是语言数组，`Lines = Code + Comment + Blank`，`Count` 是文件数。
+- `--by-file` 才会输出逐文件明细；JSON 是语言数组，同时保留语言汇总（`Count`、`Lines` 等）与逐文件 `Files`，`Lines = Code + Comment + Blank`。需要汇总和逐文件对账时用同一条 `--by-file --format json` 即可，不必再跑一次汇总。
 - `--no-complexity` 可显著加速；只要行数时优先加上。
 - `--format json2`、`--report` 等输出随版本变化；需要时先看 `--help`。
 
@@ -233,6 +233,10 @@ jq 'map({name: .Name, code: .Code, comment: .Comment, blank: .Blank, files: .Cou
 
 # cloc：直接取 SUM
 jq '.SUM' loc-cloc.json
+
+# count_loc.py：totals 汇总；--by-file 时 files[] 为逐文件明细
+jq '.totals' loc-count.json
+jq '.files[] | {path, language, category, code}' loc-count.json
 ```
 
 没有 `jq` 时用 Python 标准库 `json` 解析，不手工抄表。

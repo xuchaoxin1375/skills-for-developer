@@ -4,6 +4,7 @@
 用法:
     python <skill>/scripts/count_loc.py
     python <skill>/scripts/count_loc.py . --format markdown --top 20
+    python <skill>/scripts/count_loc.py . --format json --by-file --output loc-count.json
     python <skill>/scripts/count_loc.py --output loc-report.md
 
 默认扫描当前工作目录，以 git 跟踪文件和未忽略的新文件为范围，自动排除
@@ -19,6 +20,7 @@ node_modules、虚拟环境、构建产物和缓存目录；不在 git 仓库内
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import subprocess
@@ -195,6 +197,19 @@ class Counts:
         self.code += total - blank - comment
 
 
+@dataclass(frozen=True)
+class FileRecord:
+    """单个纳入统计文件的统计结果。"""
+
+    path: str
+    language: str
+    category: str
+    total: int
+    blank: int
+    comment: int
+    code: int
+
+
 @dataclass
 class ScanResult:
     """一次扫描的完整结果。"""
@@ -207,6 +222,7 @@ class ScanResult:
     by_category: dict[str, Counts]
     by_language: dict[str, Counts]
     by_directory: dict[str, dict[str, Counts]]
+    files: list[FileRecord]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -229,9 +245,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--format",
-        choices=("text", "markdown"),
+        choices=("text", "markdown", "json"),
         default="text",
-        help="输出格式，默认 text",
+        help="输出格式，默认 text；json 适合机器对账",
     )
     parser.add_argument(
         "--top",
@@ -246,6 +262,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=2,
         metavar="N",
         help="目录聚合深度，默认 2（如 app/frontend）",
+    )
+    parser.add_argument(
+        "--by-file",
+        action="store_true",
+        help="在 JSON 输出中包含逐文件明细（需配合 --format json）",
     )
     parser.add_argument(
         "--output",
@@ -364,6 +385,7 @@ def scan(root: Path, depth: int) -> ScanResult:
     by_language: dict[str, Counts] = defaultdict(Counts)
     by_directory: dict[str, dict[str, Counts]] = defaultdict(lambda: defaultdict(Counts))
     skipped: dict[str, int] = defaultdict(int)
+    records: list[FileRecord] = []
 
     for path in paths:
         try:
@@ -390,6 +412,17 @@ def scan(root: Path, depth: int) -> ScanResult:
         by_category[language.category].add(*stats)
         by_language[language.label].add(*stats)
         by_directory[directory_key(relative, depth)][language.category].add(*stats)
+        records.append(
+            FileRecord(
+                path=relative.as_posix(),
+                language=language.label,
+                category=language.category,
+                total=len(lines),
+                blank=blank,
+                comment=comment,
+                code=len(lines) - blank - comment,
+            )
+        )
 
     return ScanResult(
         root=root,
@@ -400,6 +433,7 @@ def scan(root: Path, depth: int) -> ScanResult:
         by_category=dict(by_category),
         by_language=dict(by_language),
         by_directory={key: dict(value) for key, value in by_directory.items()},
+        files=records,
     )
 
 
@@ -472,6 +506,69 @@ class Report:
 def format_count(value: int) -> str:
     """格式化整数。"""
     return f"{value:,}"
+
+
+def counts_payload(counts: Counts) -> dict[str, int]:
+    """把统计结果转成 JSON 字段。"""
+    return {
+        "files": counts.files,
+        "total": counts.total,
+        "blank": counts.blank,
+        "comment": counts.comment,
+        "code": counts.code,
+    }
+
+
+def build_json(result: ScanResult, by_file: bool) -> str:
+    """生成机器可读的 JSON 报告。"""
+    payload: dict[str, object] = {
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "root": str(result.root),
+        "source": result.source,
+        "candidates": result.candidates,
+        "counted": result.total.files,
+        "skipped": dict(sorted(result.skipped.items())),
+        "totals": counts_payload(result.total),
+        "by_category": {
+            category: counts_payload(result.by_category[category])
+            for category in CATEGORY_ORDER
+            if category in result.by_category
+        },
+        "by_language": {
+            label: counts_payload(counts)
+            for label, counts in sorted(
+                result.by_language.items(), key=lambda item: (-item[1].code, item[0])
+            )
+        },
+        "by_directory": {
+            directory: {
+                category: counts_payload(categories[category])
+                for category in CATEGORY_ORDER
+                if category in categories
+            }
+            for directory, categories in sorted(
+                result.by_directory.items(),
+                key=lambda item: (
+                    -sum(counts.code for counts in item[1].values()),
+                    item[0],
+                ),
+            )
+        },
+    }
+    if by_file:
+        payload["files"] = [
+            {
+                "path": record.path,
+                "language": record.language,
+                "category": record.category,
+                "total": record.total,
+                "blank": record.blank,
+                "comment": record.comment,
+                "code": record.code,
+            }
+            for record in sorted(result.files, key=lambda item: (-item.code, item.path))
+        ]
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
 
 
 def category_counts(result: ScanResult, categories: tuple[str, ...]) -> Counts:
@@ -643,6 +740,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.depth < 1:
         logger.error("--depth 必须大于 0")
         return 2
+    if args.by_file and args.format != "json":
+        logger.error("--by-file 仅适用于 --format json")
+        return 2
 
     root = Path(args.root).expanduser().resolve()
     if not root.is_dir():
@@ -655,7 +755,10 @@ def main(argv: list[str] | None = None) -> int:
         logger.error("扫描失败: %s", exc)
         return 1
 
-    report = build_report(result, args.top, args.format)
+    if args.format == "json":
+        report = build_json(result, args.by_file)
+    else:
+        report = build_report(result, args.top, args.format)
     if args.output:
         output = Path(args.output).expanduser().resolve()
         try:

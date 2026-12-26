@@ -6,6 +6,7 @@ Run: python -X utf8 skills/code-size-metrics/tests/test_count_loc.py -v
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -69,6 +70,48 @@ class CountLocTests(unittest.TestCase):
             with self.subTest(name=name):
                 language = self.counter.language_for(Path(name))
                 self.assertEqual((language.label, language.category), expected)
+
+    def test_scan_exposes_per_file_records(self) -> None:
+        with mock.patch.object(self.counter, "list_git_files", return_value=None):
+            result = self.counter.scan(self.root, depth=1)
+
+        records = {record.path: record for record in result.files}
+        self.assertEqual(
+            set(records), {"README.md", "example.py", "package-lock.json"}
+        )
+        example = records["example.py"]
+        self.assertEqual((example.language, example.category), ("Python", "源码"))
+        self.assertEqual(
+            (example.total, example.blank, example.comment, example.code),
+            (3, 1, 1, 1),
+        )
+
+    def test_json_report_contains_summary_and_optional_files(self) -> None:
+        with mock.patch.object(self.counter, "list_git_files", return_value=None):
+            result = self.counter.scan(self.root, depth=1)
+
+        summary = json.loads(self.counter.build_json(result, by_file=False))
+        self.assertEqual(
+            summary["totals"],
+            {"files": 3, "total": 9, "blank": 2, "comment": 1, "code": 6},
+        )
+        self.assertEqual(
+            summary["by_category"]["源码"],
+            {"files": 1, "total": 3, "blank": 1, "comment": 1, "code": 1},
+        )
+        self.assertEqual(summary["by_language"]["Python"]["code"], 1)
+        self.assertNotIn("files", summary)
+
+        full = json.loads(self.counter.build_json(result, by_file=True))
+        by_path = {item["path"]: item for item in full["files"]}
+        self.assertEqual(len(full["files"]), 3)
+        self.assertEqual(by_path["example.py"]["language"], "Python")
+        self.assertEqual(by_path["example.py"]["code"], 1)
+
+    def test_by_file_requires_json_format(self) -> None:
+        with self.assertLogs(self.counter.logger, level="ERROR") as logs:
+            self.assertEqual(self.counter.main([str(self.root), "--by-file"]), 2)
+        self.assertIn("--by-file", logs.output[0])
 
     def test_python_docstring_is_counted_as_comment(self) -> None:
         lines = ['"""Demo."""', "x = 1", "", "# note"]

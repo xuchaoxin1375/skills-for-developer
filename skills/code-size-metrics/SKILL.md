@@ -52,7 +52,7 @@ description: >
 | 快速语言统计 / 默认 | `tokei` | 快；支持嵌入语言；Markdown 非空行计为 comments、code 为 0；默认尊重 `.gitignore`；会统计锁文件 |
 | 复杂度、COCOMO、CI、生成/压缩识别 | `scc` | 复杂度与 JSON/CSV 输出；默认排除常见锁文件；提供 `--gen`、`--min`、`--no-gen`、`--no-min-gen`；大文件有默认上限 |
 | 经典口径、diff、逐文件 | `cloc` | 历史久；`--diff` 可比较两个版本；`--by-file`；忽略规则和语言表按版本 `--help` 核对 |
-| 无工具，或要按源码/文档/配置/数据/锁分类 | 本 skill 的 `count_loc.py` | 仅标准库；目录聚合；注释为估算；适合仓库快照与中文报告 |
+| 无工具，或要按源码/文档/配置/数据/锁分类 | 本 skill 的 `count_loc.py` | 仅标准库；目录聚合；注释为估算；输出 text/markdown/json，JSON 可附逐文件明细；适合仓库快照与机器对账、中文报告 |
 
 项目里已有统计脚本时先复用并核对口径；通用能力回写本 skill，项目脚本只保留项目特有的排除项与分类映射，避免两份完整实现长期漂移。
 
@@ -122,6 +122,7 @@ macOS 用 `shasum -a 256` 对照 `checksums.txt`；Windows 用 `Invoke-WebReques
 1. **预检范围**
    - 运行 `git status --short` 与 `git rev-parse --show-toplevel`，确认是否包含未提交改动。
    - 记录分支、commit、日期；工作区 dirty 时明确“快照包含未提交改动”。
+   - 工作区 dirty 且可能被并行编辑时，先记录候选文件数；运行前后核对文件清单，有变化就复制候选文件到临时快照并整组重跑，不把不同时刻的结果直接对账。
    - 决定排除项：生成物、vendor、构建产物、锁文件、采集或运行期数据。排除规则要能复现。
 
 2. **跑主工具并保存原始结果**
@@ -149,12 +150,19 @@ macOS 用 `shasum -a 256` 对照 `checksums.txt`；Windows 用 `Invoke-WebReques
      python -X utf8 <skill>/scripts/count_loc.py . --format markdown --top 20 --output loc-report.md
      ```
 
+   - 需要机器对账或逐文件明细时：
+
+     ```bash
+     python -X utf8 <skill>/scripts/count_loc.py . --format json --by-file --output loc-count.json
+     ```
+
    - 原始 JSON 放临时目录或被 git 忽略的目录，不提交。
    - 记录 `tokei --version`、`scc --version` 或 `cloc --version`。
 
 3. **交叉核对**
    - 至少两个来源：一个外部工具加自带脚本，或 `tokei` 加 `scc`。
    - 先对总数，再对语言行，再对文件数；不要只对“代码行”一个数。
+   - 有 JSON 输出时直接按语言汇总与逐文件明细对账（如 `count_loc.py` 与 `scc --by-file`），避免手工抄表。
    - 差异按下一节逐项归因；无法归因的标为未知，不硬凑。
 
 4. **写报告**
@@ -173,6 +181,9 @@ macOS 用 `shasum -a 256` 对照 `checksums.txt`；Windows 用 `Invoke-WebReques
 | 文档 | `tokei` 把 Markdown 非空行计入 comments（code 为 0）；`scc` 把 Markdown 计入 code | 报告单列“文档”，不把文档行混入源码；需要统一口径时用自带脚本 |
 | Python docstring / 块注释 | `tokei` 可能把 docstring 当 code；`scc` 与自带脚本的注释行数可能相差数千 | 固定一种口径；报告注明“注释为估算”，不追求跨工具完全一致 |
 | 锁文件 | `scc` 默认排除常见锁文件；`tokei` 默认计入 | 锁文件单列；比较总数前先减去锁文件 |
+| 点文件 / 隐藏文件 | `scc` 4.1.0 实测不统计仓库根点文件（如 `.gitignore`、`.editorconfig`）；`count_loc.py` 会计入 | 对账前把点文件单列，或从一侧总数中扣除 |
+| 歧义扩展名 | `.ts` 同时可能是 TypeScript 与 Qt 翻译文件，`scc` 按内容识别时可能记到非预期语言 | 用 `--by-file` 逐文件核对扩展名与内容，并合并回真实语言 |
+| 空白 / 注释归类 | 不同工具对空白行与整行注释的判定不同，blank/comment/code 分配有差异但物理总行数不变 | 以物理总行数和文件数为对账锚点；报告固定主工具口径，注释注明估算 |
 | 嵌入语言 | `tokei` 默认把 HTML/Markdown 中的 CSS/JS/代码块拆成 children，Total 可能大于物理行；`-C/--compact` 隐藏 children，但也不计嵌入代码 | 要物理行用 `-C` 或自带脚本；要全部代码保留默认并说明重复计数 |
 | 生成 / 压缩 | `scc` 提供 `--gen`、`--min`、`--no-gen`、`--no-min-gen`；默认是否排除随版本 | 先列出排除规则；不要静默排除 |
 | 忽略规则 | `tokei` 与 `scc` 默认尊重 `.gitignore`；`scc` 可用 `--count-ignore` 反向包含；`cloc` 的规则按版本核对 | 明确是 git 清单还是目录遍历；报告写清排除项 |
@@ -212,4 +223,4 @@ macOS 用 `shasum -a 256` 对照 `checksums.txt`；Windows 用 `Invoke-WebReques
 ## 参考
 
 - [工具参数与差异速查](references/tool-notes.md)：安装、JSON 结构、常用参数与更多对账案例。
-- 配套脚本 `scripts/count_loc.py`：仅标准库，默认以当前目录为根；按源码/文档/配置/数据/锁文件分类，输出 text 或 markdown。
+- 配套脚本 `scripts/count_loc.py`：仅标准库，默认以当前目录为根；按源码/文档/配置/数据/锁文件分类，输出 text、markdown 或 json（`--by-file` 附逐文件明细）。
