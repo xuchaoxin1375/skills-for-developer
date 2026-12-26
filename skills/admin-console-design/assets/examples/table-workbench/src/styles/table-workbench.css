@@ -3207,6 +3207,53 @@ body.sidebar-collapsed .table-card .bulk-bar {
     opacity: 1;
   }
 }
+.view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-2);
+}
+
+.view-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--c-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.view-switch-btn:hover {
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.view-switch-btn[aria-pressed="true"] {
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow:
+    var(--elev-1),
+    inset 0 0 0 1px var(--c-border);
+}
+
+.view-switch-btn:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
 @keyframes pop-in {
   from {
     opacity: 0;

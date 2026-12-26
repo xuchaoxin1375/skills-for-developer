@@ -25,6 +25,8 @@ import {
   useTablePreferences,
 } from "../lib/table-preferences.js";
 import { useStickyFooterHeight } from "../lib/use-sticky-footer-height.js";
+import { useViewMode } from "../lib/use-view-mode.js";
+import type { ListViewMode } from "../lib/view-mode.js";
 import { ColumnFilterPopover } from "../filters/ColumnFilterPopover.js";
 import { FilterConditionChips } from "../filters/FilterConditionChips.js";
 import {
@@ -42,9 +44,11 @@ import { TableFooter } from "../table/TableFooter.js";
 import { TablePagination } from "../table/TablePagination.js";
 import { TableScrollbar } from "../table/TableScrollbar.js";
 import { useColumnOrderDrag } from "../table/useColumnOrderDrag.js";
+import { ViewModeToggle } from "../table/ViewModeToggle.js";
 import { Chip } from "../ui/Chip.js";
 import { Icon } from "../ui/Icon.js";
 import { SplitButton } from "../ui/SplitButton.js";
+import { DemoCards } from "./DemoCards.js";
 import { DemoTable, type DemoCapabilities } from "./DemoTable.js";
 import {
   DEMO_COLUMN_OPTIONS,
@@ -69,9 +73,10 @@ import {
   itemConditionValues,
 } from "./demo-data.js";
 import { downloadItemsCsv, downloadItemsJson } from "./demo-export.js";
-import { useMediaQuery } from "./hooks.js";
 
 type ColumnFilters = Record<DemoFilterKey, string[]>;
+
+const VIEW_MODE_STORAGE_KEY = "table-workbench.demo-view-mode.v1";
 
 interface ContextMenuState {
   item: DemoItem;
@@ -80,8 +85,6 @@ interface ContextMenuState {
   focusMode: "pointer" | "keyboard";
   returnFocus: HTMLElement | null;
 }
-
-const NARROW_QUERY = "(max-width: 800px)";
 
 const DEMO_PREFS_OPTIONS: TablePrefsOptions<DemoColumnConfig, DemoOptionalColumnKey> = {
   storageKey: "table-workbench.demo-table-prefs.v1",
@@ -191,7 +194,7 @@ function sortDemoItems(items: readonly DemoItem[], sort: DemoSort): DemoItem[] {
 
 export function App() {
   const prefs = useTablePreferences(DEMO_PREFS_OPTIONS);
-  const isNarrow = useMediaQuery(NARROW_QUERY);
+  const { viewMode, setViewMode, isNarrow } = useViewMode(VIEW_MODE_STORAGE_KEY);
   const [tier, setTier] = useState<DemoTier>("workbench");
   const [dataState, setDataState] = useState<DemoDataState>("ready");
   const [query, setQuery] = useState("");
@@ -239,9 +242,11 @@ export function App() {
       conditionFilter: tier === "workbench",
       groupColumnFilter: tier === "workbench",
       proxyScrollbar: tier === "operations" || tier === "workbench",
+      cardView: tier === "operations" || tier === "workbench",
     }),
     [tier],
   );
+  const effectiveViewMode: ListViewMode = capabilities.cardView ? viewMode : "table";
 
   const drag = useColumnOrderDrag<DemoColumnKey>({
     getLabel: (key) => DEMO_COLUMNS.find((column) => column.key === key)?.label ?? key,
@@ -327,6 +332,8 @@ export function App() {
     () => DEMO_ITEMS.filter((item) => selectedIds.has(item.id)),
     [selectedIds],
   );
+  const allPageSelected =
+    pageItems.length > 0 && pageItems.every((item) => selectedIds.has(item.id));
   const hiddenSelectedCount = selectedItems.filter(
     (item) => !filteredItems.some((filtered) => filtered.id === item.id),
   ).length;
@@ -351,6 +358,16 @@ export function App() {
     setGroupFilterOpen(false);
     setDisplayOpen(false);
     setContextMenu(null);
+  }
+
+  function handleViewModeChange(next: ListViewMode) {
+    setViewMode(next);
+    if (next === "card") {
+      setColumnFilterOpen(null);
+      setContextMenu(null);
+    } else if (!isNarrow) {
+      setGroupFilterOpen(false);
+    }
   }
 
   function changeTier(next: DemoTier) {
@@ -748,6 +765,9 @@ export function App() {
           </div>
         ) : null}
         <div className="demo-toolbar-actions">
+          {capabilities.cardView ? (
+            <ViewModeToggle value={effectiveViewMode} onChange={handleViewModeChange} />
+          ) : null}
           {capabilities.conditionFilter ? (
             <button
               ref={conditionTriggerRef}
@@ -766,7 +786,7 @@ export function App() {
               ) : null}
             </button>
           ) : null}
-          {isNarrow && capabilities.groupColumnFilter ? (
+          {(isNarrow || effectiveViewMode === "card") && capabilities.groupColumnFilter ? (
             <button
               ref={groupTriggerRef}
               className="btn btn-secondary"
@@ -887,37 +907,101 @@ export function App() {
             capabilities.proxyScrollbar ? " has-proxy-scrollbar" : ""
           }`}
         >
-          <DemoTable
-            columns={visibleColumns}
-            widths={prefs.prefs.widths}
-            rows={pageItems}
-            selectedIds={selectedIds}
-            activeFilterField={activeColumnFilter}
-            filterValueCounts={filterValueCounts}
-            capabilities={capabilities}
-            sort={sort}
-            contextTargetId={contextMenu?.item.id ?? null}
-            dataState={dataState}
-            error={dataState === "error" ? "条目加载失败，请重试。" : null}
-            emptyMessage={emptyMessage}
-            hasActiveFilters={hasActiveFilters}
-            onClearFilters={() => clearAllFilters(capabilities.search)}
-            onRetry={() => setDataState("ready")}
-            onResizeColumn={(key, value) => prefs.setWidth(key, value)}
-            onSort={handleSort}
-            onToggleFilter={openColumnFilter}
-            onFilterButtonRef={onFilterButtonRef}
-            onTogglePageSelection={togglePageSelection}
-            onToggleRowSelected={toggleRowSelected}
-            onEditRow={handleEditRow}
-            onRowClick={handleEditRow}
-            onOpenStatusHelp={() => setStatusHelpOpen(true)}
-            onRowContextMenu={openRowContextMenu}
-            onRowKeyDown={handleRowKeyDown}
-            getHeaderProps={drag.getHeaderProps}
-            dragLiveMessage={capabilities.columnOrder ? drag.liveMessage : ""}
-            scrollRef={scrollRef}
-          />
+          {effectiveViewMode === "card" ? (
+            <div className="demo-card-controls" aria-label="卡片视图选项">
+              {capabilities.sorting ? (
+                <label className="demo-state-select">
+                  <span>排序</span>
+                  <select
+                    className="select"
+                    aria-label="排序"
+                    value={`${sort.key}:${sort.order}`}
+                    onChange={(event) => {
+                      const [key, order] = event.target.value.split(":");
+                      setSort({ key: key as DemoColumnKey, order: order === "asc" ? "asc" : "desc" });
+                      setPage(1);
+                    }}
+                  >
+                    {DEMO_COLUMNS.filter((column) => column.sortKey).flatMap((column) => [
+                      <option key={`${column.key}:asc`} value={`${column.key}:asc`}>
+                        {column.label}（升序）
+                      </option>,
+                      <option key={`${column.key}:desc`} value={`${column.key}:desc`}>
+                        {column.label}（降序）
+                      </option>,
+                    ])}
+                  </select>
+                </label>
+              ) : null}
+              {capabilities.selection ? (
+                <button
+                  className="btn btn-secondary btn-sm"
+                  type="button"
+                  disabled={pageItems.length === 0}
+                  onClick={togglePageSelection}
+                >
+                  {allPageSelected ? "取消选择当前页全部条目" : "选择当前页全部条目"}
+                </button>
+              ) : null}
+              {capabilities.sorting ? (
+                <button
+                  className="btn btn-secondary btn-sm"
+                  type="button"
+                  onClick={() => setStatusHelpOpen(true)}
+                >
+                  <Icon name="info" size={14} /> 状态标准
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {effectiveViewMode === "card" ? (
+            <DemoCards
+              columns={visibleColumns}
+              rows={pageItems}
+              selectedIds={selectedIds}
+              capabilities={capabilities}
+              dataState={dataState}
+              error={dataState === "error" ? "条目加载失败，请重试。" : null}
+              emptyMessage={emptyMessage}
+              hasActiveFilters={hasActiveFilters}
+              onClearFilters={() => clearAllFilters(capabilities.search)}
+              onRetry={() => setDataState("ready")}
+              onToggleRowSelected={toggleRowSelected}
+              onEditRow={handleEditRow}
+            />
+          ) : (
+            <DemoTable
+              columns={visibleColumns}
+              widths={prefs.prefs.widths}
+              rows={pageItems}
+              selectedIds={selectedIds}
+              activeFilterField={activeColumnFilter}
+              filterValueCounts={filterValueCounts}
+              capabilities={capabilities}
+              sort={sort}
+              contextTargetId={contextMenu?.item.id ?? null}
+              dataState={dataState}
+              error={dataState === "error" ? "条目加载失败，请重试。" : null}
+              emptyMessage={emptyMessage}
+              hasActiveFilters={hasActiveFilters}
+              onClearFilters={() => clearAllFilters(capabilities.search)}
+              onRetry={() => setDataState("ready")}
+              onResizeColumn={(key, value) => prefs.setWidth(key, value)}
+              onSort={handleSort}
+              onToggleFilter={openColumnFilter}
+              onFilterButtonRef={onFilterButtonRef}
+              onTogglePageSelection={togglePageSelection}
+              onToggleRowSelected={toggleRowSelected}
+              onEditRow={handleEditRow}
+              onRowClick={handleEditRow}
+              onOpenStatusHelp={() => setStatusHelpOpen(true)}
+              onRowContextMenu={openRowContextMenu}
+              onRowKeyDown={handleRowKeyDown}
+              getHeaderProps={drag.getHeaderProps}
+              dragLiveMessage={capabilities.columnOrder ? drag.liveMessage : ""}
+              scrollRef={scrollRef}
+            />
+          )}
           {capabilities.selection && selectedItems.length > 0 ? (
             <section className="bulk-bar" aria-label="条目批量操作">
               <span className="bulk-count">
@@ -958,7 +1042,7 @@ export function App() {
           <TableFooter
             footerRef={setStickyFooterElement}
             scrollbar={
-              capabilities.proxyScrollbar ? (
+              capabilities.proxyScrollbar && effectiveViewMode === "table" ? (
                 <TableScrollbar targetRef={scrollRef} label="横向滚动条目列表" />
               ) : null
             }
@@ -1037,7 +1121,9 @@ export function App() {
         />
       ) : null}
 
-      {capabilities.groupColumnFilter && groupFilterOpen && isNarrow ? (
+      {capabilities.groupColumnFilter &&
+      groupFilterOpen &&
+      (isNarrow || effectiveViewMode === "card") ? (
         <FilterGroupTabsPanel
           label="筛选条目"
           tabsLabel="筛选字段"

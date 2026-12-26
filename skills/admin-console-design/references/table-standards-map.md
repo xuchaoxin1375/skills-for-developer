@@ -19,7 +19,7 @@
 | 分页、长列表承载 | [数据列表](../../frontend-design/references/list-density.md) | [表格](tables.md) 的默认视图上限、分页约束与共享吸底 `TableFooter`；[粘性定位模式](../../sticky-position/references/patterns.md) 的分页表尾吸底 | [粘性定位](../../sticky-position/SKILL.md) |
 | 选择与批量操作 | [表格](tables.md) 的表结构与选择、编辑与批量 | [数据列表](../../frontend-design/references/list-density.md) 的跨页范围；[交互](../../frontend-design/references/interaction.md) 的状态门、确认与警告、拆分按钮、操作行一致性 | [响应式与验证](responsive-a11y.md) 的表格检查 |
 | 列宽与列顺序 | [表格](tables.md) 的列宽调节与列顺序 | [列顺序参考示例](../assets/examples/column-order/README.md) 的可运行实现与迁移规则 | [响应式与验证](responsive-a11y.md) |
-| 窄屏、表格转卡片与横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md) | [表格](tables.md) 的窄容器；[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) 的滚动归属 | [自适应布局](../../adaptive-responsive-guide/SKILL.md) 的操作区收纳 |
+| 窄屏、表格转卡片与横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)（自动响应式、共享切换、断点默认+手动覆盖） | [表格](tables.md) 的窄容器；[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) 的滚动归属 | [自适应布局](../../adaptive-responsive-guide/SKILL.md) 的操作区收纳 |
 | 粘性表头、首列与表尾 | [粘性定位模式](../../sticky-position/references/patterns.md) 的表格粘性写法；分页表尾按[表格](tables.md)复用共享 `TableFooter` | [表格](tables.md) 的粘性列与横滚要求、[table-baseline.md](table-baseline.md) 的 `TableFooter` / `useStickyFooterHeight` 契约 | [粘性定位兼容与无障碍](../../sticky-position/references/compat-a11y.md) |
 | 可访问性与对比度 | [表格](tables.md) 的结构、选择与交付前检查 | [无障碍基线](../../frontend-design/references/a11y.md)、[对比度与可读性](../../frontend-design/references/contrast-readability.md) | [缺陷目录](../../frontend-qa/references/catalog.md) 的 A 类条目 |
 | 验收、缺陷定位与截图 | [表格](tables.md) 的交付前检查 | [缺陷目录](../../frontend-qa/references/catalog.md) 的 D-22、L-14、L-16、V-09、V-14；[视觉验收](../../ai-verified-delivery/references/visual-acceptance.md) | [前端验收](../../frontend-qa/SKILL.md)、本 skill 的验证与交付 |
@@ -40,7 +40,7 @@
 | 完整表格工作台案例 | 表格核心 + 显示选项 + 列序 + 批量条 + 右键菜单 + 条件/列头筛选 + 窄屏抽屉的综合 React 参考实现与四档演示 | [table-workbench](../assets/examples/table-workbench/README.md) |
 | 参考模板与实况观测 | fable、sonnet、gpt 三套 Cloudflare-inspired 独立样例与 Cloudflare DNS records 实况；用于取用模板、原值与缺口对照 | [三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md)、[Cloudflare 实况基线](cf-live-baseline.md) |
 | 列顺序增强 | 表头整格拖动加 Display options 顺序列表双入口；三套模板和实况都未实现 | [表格](tables.md#列顺序)、[列顺序参考示例](../assets/examples/column-order/README.md) |
-| 窄屏表格形态 | 自动响应式卡片、共享 table/card 视图切换，以及电子表格类保留网格横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) |
+| 窄屏表格形态 | 自动响应式卡片、共享 table/card 视图切换、断点默认+手动持久化覆盖（显式选择优先）、单行工具栏 + 更多操作底部弹窗 + 搜索弹窗，以及电子表格类保留网格横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md)、[自适应布局](../../adaptive-responsive-guide/SKILL.md) |
 | 实现层选型 | 优先复用项目共享原语；重复出现的通用机制评估 headless；完整数据网格只在高级需求明显超过迁移成本时评估 | [表格组件复用与选型](table-component-selection.md) |
 | Kumo 与样式外壳 | Cloudflare 风格项目可用 Kumo Table 外壳，但排序、筛选、分页、批量、列显隐与持久化仍需自接，常驻分隔线或精确列宽需扩展自研宽度层 | [表格组件复用与选型](table-component-selection.md)、[表格](tables.md) |
 
@@ -55,7 +55,7 @@
 | 实现层选型 | [表格组件复用与选型](table-component-selection.md) | 只在需要自研、引入引擎或完整网格时判断；视觉与查找形态另行决定 |
 | 列表密度、分页、查找与跨页范围 | [数据列表](../../frontend-design/references/list-density.md) | 适用于所有可增长列表；带表头数据列表还要遵循[表格](tables.md) |
 | 通用交互与可访问性 | [交互](../../frontend-design/references/interaction.md)、[无障碍基线](../../frontend-design/references/a11y.md)、[对比度与可读性](../../frontend-design/references/contrast-readability.md) | 按钮状态门、确认、拆分按钮、操作行一致性、键盘/读屏/对比度基线 |
-| 窄屏形态与操作区收纳 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md)、[自适应布局](../../adaptive-responsive-guide/SKILL.md) | 窄容器下表格转卡片、共享视图、网格横滚、工具栏与行操作收纳、滚动归属 |
+| 窄屏形态与操作区收纳 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md)、[自适应布局](../../adaptive-responsive-guide/SKILL.md) | 窄容器下表格转卡片、共享视图、断点默认+手动覆盖、网格横滚、单行工具栏 + 更多操作底部弹窗 + 搜索弹窗、行操作收纳、滚动归属 |
 | 粘性机制 | [粘性定位](../../sticky-position/SKILL.md)与[模式](../../sticky-position/references/patterns.md) | `position: sticky` 写法、包含块、层级、兼容与打印；视觉与交互仍按表格规范 |
 | 缺陷编号与验收门禁 | [前端验收](../../frontend-qa/SKILL.md)与[缺陷目录](../../frontend-qa/references/catalog.md) | 已有页面的缺陷归因与验收；表格类问题见对应条目 |
 | 视觉证据 | [视觉验收协议](../../ai-verified-delivery/references/visual-acceptance.md) | 取景、分段截图、实际查看与证据分级 |
@@ -70,8 +70,8 @@
 - **轻量筛选不照搬电子表格**：yacd 类“列头漏斗 + 锚定弹层（查找、复选值、计数、清空）+ 即时应用”归 Excel 轻量版；顶部单个 Filters 按需展开的固定条件面板仅作 Cloudflare 轻量版遗留兼容。普通后台列表一般不需要完整 Excel 的按颜色、按条件、重复项/唯一项或筛选对所有人可见等能力，但激活状态、清除入口、键盘关闭回焦与触屏命中区不能省略；桌面悬停推开计数、真实窄屏底部抽屉与左滑手势按[列头值筛选弹窗标准](filter-option-popover.md)实现，不把 `hover:none` 桌面按钮改成行行常显。
 - **默认按需展开**：枚举列值快筛用 Excel 轻量版，需要动态字段/操作符/多条件或文本操作符时用 Cloudflare 完整版，faceted chip 用于多维计数；固定字段平铺/常驻下拉不作为默认。何时升级及各形态实现难度见[表格操作风格](table-operation-styles.md)的评估与推荐；完整 Cloudflare 字段构建器的标准与现有源码差距见[Cloudflare 筛选器标准](cloudflare-filter.md)。
 - **排序状态数按用途**：两态与三态都可成立，按用户是否需要把“未排序”作为常用返回态选择，并保留显式恢复默认入口；不默认照抄参考稿三态。
-- **窄屏机制先定性**：自动响应式卡片与共享 table/card 视图切换的状态、断点和验收不同；先明确谁控制视图，再实现。
-- **表格转卡片不等于堆叠所有列**：卡片是摘要加展开；保留排序、列显隐、全选、编辑、分页的等价入口。规则见[表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)。
+- **窄屏机制先定性**：自动响应式卡片、共享 table/card 视图切换与断点默认+手动覆盖的默认、优先级、持久化和验收不同；先明确谁控制视图，再实现。混合模式中合法显式选择永远优先于断点，非法/不可用存储回退断点默认，不静默把用户选的表格切回卡片。
+- **表格转卡片不等于堆叠所有列**：卡片是摘要加展开；保留排序、列显隐/显示选项、全选或选择当前页全部、列筛选、编辑、分页的等价入口，且只挂载一种视图；摘要与展开字段保留键名/标签或范围前缀，不能省略 key 只留裸值。规则见[表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)。
 - **非后台表格同样有表格规范**：`frontend-design` 管数据列表的长度、查找与通用主张，带表头数据列表的视觉、列宽、选择、列顺序与验收仍按[表格](tables.md)，不要只读其中一个 skill。
 - **项目约束优先**：项目已有 `DESIGN.md`、表格规范、组件说明或已验收共享实现时，先按其复用门禁；本 skill 是默认基线，不覆盖项目已确认的取舍。
 - **不要复制可变规则**：阈值、参数矩阵、能力清单和验收条目只在对应主文件维护；发现复述不一致时，回到主文件核对并修正复述。
