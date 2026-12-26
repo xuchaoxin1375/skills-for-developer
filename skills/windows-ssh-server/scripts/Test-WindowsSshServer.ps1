@@ -5,6 +5,8 @@
 .DESCRIPTION
     依次检查：sshd 二进制与可选功能、服务状态与启动类型、sshd -t 语法、sshd -T 生效配置、
     端口监听、对应防火墙规则、主机密钥、目标账号的授权公钥文件与 ACL、日志通道。
+    服务不存在时会指出是否只剩残缺注册表键并给出重建入口；管理员公钥文件为空或 ACL
+    不合规时也会单独提示。
 
     全程只读，不修改配置、不启动或重启服务，普通权限即可运行。可选功能状态、`sshd -t`/`-T`、
     防火墙规则与管理员公钥文件的读取都要求管理员权限，非提权会话下这些项标记为 Unknown 而不是失败；
@@ -102,6 +104,47 @@ function Format-AclSummary {
     }
 }
 
+function Get-AdminKeyAclIssue {
+    param([string]$Path)
+    $acl = Get-Acl -LiteralPath $Path -ErrorAction Stop
+    $issues = New-Object System.Collections.Generic.List[string]
+    $required = @{
+        'S-1-5-32-544' = 'Administrators'
+        'S-1-5-18'     = 'SYSTEM'
+    }
+    $seen = @{}
+    if (-not $acl.AreAccessRulesProtected) {
+        $issues.Add('继承未禁用')
+    }
+    foreach ($rule in $acl.Access) {
+        if ($rule.AccessControlType -ne 'Allow') {
+            $issues.Add("含非允许项 $($rule.IdentityReference)")
+            continue
+        }
+        $sid = $null
+        try {
+            $sid = $rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+        }
+        catch {
+            $sid = $null
+        }
+        if (-not $sid -or -not $required.ContainsKey($sid)) {
+            $issues.Add("存在 Administrators/SYSTEM 之外的主体 $($rule.IdentityReference)")
+            continue
+        }
+        $seen[$sid] = $true
+        if ($rule.FileSystemRights.ToString() -notmatch 'FullControl') {
+            $issues.Add("$($required[$sid]) 的权限不是 FullControl（$($rule.FileSystemRights)）")
+        }
+    }
+    foreach ($sid in $required.Keys) {
+        if (-not $seen.ContainsKey($sid)) {
+            $issues.Add("缺少 $($required[$sid]) 允许项")
+        }
+    }
+    return $issues.ToArray()
+}
+
 function Test-IsAdministratorAccount {
     param([string]$Name)
     try {
@@ -171,7 +214,21 @@ catch {
 # 服务
 $svc = Get-Service sshd -ErrorAction SilentlyContinue
 if (-not $svc) {
-    Add-Check 'sshd 服务' Fail '服务不存在'
+    $serviceKeyProps = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\sshd' -ErrorAction SilentlyContinue
+    $incompleteKey = $null -ne $serviceKeyProps -and (
+        ($serviceKeyProps.PSObject.Properties.Name -notcontains 'ImagePath') -or
+        ($serviceKeyProps.PSObject.Properties.Name -notcontains 'Start')
+    )
+    $detail = if ($incompleteKey) {
+        '服务不存在（SCM 未注册；HKLM:\SYSTEM\CurrentControlSet\Services\sshd 是残缺键）'
+    }
+    else {
+        '服务不存在'
+    }
+    if ($sshdExe) {
+        $detail += '；管理员重跑 Install-WindowsSshServer.ps1 会用现有二进制重新注册，配置与主机密钥保留'
+    }
+    Add-Check 'sshd 服务' Fail $detail
 }
 else {
     $major = switch ($svc.Status) { 'Running' { 'Pass' } default { 'Fail' } }
@@ -252,8 +309,12 @@ else {
         $proc = Get-Process -Id $p -ErrorAction SilentlyContinue
         if ($proc) { $proc.ProcessName } else { "pid=$p" }
     }
-    $status = if ($names -contains 'sshd') { 'Pass' } else { 'Warn' }
-    Add-Check "端口 $Port 监听" $status "持有进程：$($names -join ',')"
+    if ($names -contains 'sshd') {
+        Add-Check "端口 $Port 监听" Pass "持有进程：$($names -join ',')"
+    }
+    else {
+        Add-Check "端口 $Port 监听" Fail "端口被其他进程占用（$($names -join ',')）；sshd 无法监听该端口"
+    }
 }
 
 # 防火墙
@@ -318,7 +379,19 @@ if ($isAdmin) {
     if (Test-Path -LiteralPath $adminKeyFile) {
         try {
             $lines = (Get-Content -LiteralPath $adminKeyFile -ErrorAction Stop | Where-Object { $_ -match '\S' }).Count
-            Add-Check '管理员公钥文件' Pass "$adminKeyFile（$lines 行）; $(Format-AclSummary -Path $adminKeyFile)"
+            if ($lines -eq 0) {
+                Add-Check '管理员公钥文件' Warn "$adminKeyFile 存在但为空（0 行）；管理员暂无可用公钥，只能用密码登录"
+            }
+            else {
+                Add-Check '管理员公钥文件' Pass "$adminKeyFile（$lines 行）"
+            }
+            $aclIssues = @(Get-AdminKeyAclIssue -Path $adminKeyFile)
+            if ($aclIssues.Count -gt 0) {
+                Add-Check '管理员公钥 ACL' Warn ("$($aclIssues -join '；')；sshd 可能拒绝该公钥文件。收紧：icacls `"$adminKeyFile`" /inheritance:r /grant `"*S-1-5-32-544:F`" `"*S-1-5-18:F`"")
+            }
+            else {
+                Add-Check '管理员公钥 ACL' Pass '禁用继承，仅 Administrators 与 SYSTEM'
+            }
         }
         catch {
             Add-Check '管理员公钥文件' Unknown "$adminKeyFile 存在，但当前会话无权读取（仅 SYSTEM/Administrators），需提权复核"
@@ -343,11 +416,20 @@ $shellValue = (Get-ItemProperty 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell -Err
 if (-not $shellValue) {
     Add-Check '默认 shell' Info '未设置，使用 cmd.exe'
 }
-elseif (Test-Path -LiteralPath $shellValue) {
-    Add-Check '默认 shell' Pass $shellValue
+elseif (Test-Path -LiteralPath $shellValue -PathType Leaf) {
+    $shellDir = Get-Item -LiteralPath (Split-Path -Parent $shellValue) -Force -ErrorAction SilentlyContinue
+    if ($shellDir -and -not [string]::IsNullOrEmpty($shellDir.LinkType)) {
+        Add-Check '默认 shell' Warn "$shellValue 位于 $($shellDir.LinkType) 目录（-> $($shellDir.Target)）；sshd 可能报 shell does not exist，改用真实版本路径或系统自带 powershell.exe"
+    }
+    elseif ($shellValue -match '\\apps\\[^\\]+\\\d+(\.\d+)+\\') {
+        Add-Check '默认 shell' Pass "$shellValue（具体版本路径；包升级清理旧版本目录后需重跑 Install 脚本）"
+    }
+    else {
+        Add-Check '默认 shell' Pass $shellValue
+    }
 }
 else {
-    Add-Check '默认 shell' Fail "$shellValue 不存在；登录会表现为密码错误，日志写 not allowed because shell does not exist"
+    Add-Check '默认 shell' Fail "$shellValue 不存在；登录会表现为密码错误，日志写 not allowed because shell does not exist；用 Install 脚本 -DefaultShell pwsh|powershell|cmd 修复"
 }
 
 # 日志

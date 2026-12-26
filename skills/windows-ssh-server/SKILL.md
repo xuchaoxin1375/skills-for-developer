@@ -31,7 +31,7 @@ description: >
    pwsh -NoProfile -File ./scripts/Test-WindowsSshServer.ps1
    ```
 
-2. **部署或修配置**（管理员会话）：脚本幂等，重复执行安全；`-DefaultShell pwsh` 可省略表示不改。可选功能装不上时改走独立发行版：`-InstallSource msi -PackagePath <msi>`（下载通道与校验见[安装回退](references/install-fallbacks.md)）。
+2. **部署或修配置**（管理员会话）：脚本幂等，重复执行安全；`-DefaultShell pwsh` 可省略表示不改。`sshd.exe` 还在但服务注册丢失或只剩残缺注册表键时，脚本会用现有二进制重建服务，保留配置与主机密钥。可选功能装不上时改走独立发行版：`-InstallSource msi -PackagePath <msi>`（下载通道与校验见[安装回退](references/install-fallbacks.md)）。
 
    ```powershell
    pwsh -NoProfile -File ./scripts/Install-WindowsSshServer.ps1 -Port 22 -DefaultShell pwsh
@@ -73,7 +73,8 @@ description: >
 - **密码是 Windows 账户密码**，不是 PIN、指纹或 Windows Hello。Entra ID（Azure AD）账户不支持公钥认证；域账号的用户名格式见排障参考。
 - **管理员的公钥放错文件是最常见的“免密不生效”**。`sshd_config` 末尾默认带 `Match Group administrators` 块，把管理员的 `AuthorizedKeysFile` 指向 `administrators_authorized_keys`；写进 `~/.ssh/authorized_keys` 对管理员账号无效。
 - **追加指令要插到第一个 `Match` 之前**。默认配置末尾的 `Match` 块会吞掉其后所有行，把它们变成“只对管理员生效”。这正是“改完配置只有一半账号受影响”的根因。
-- **`DefaultShell` 指向的 exe 必须存在，且不要落在包管理器的 `current` 跳转目录**（如 `...\scoop\apps\powershell\current\pwsh.exe`）。这两种情况客户端都表现为“密码怎么输都不对”，只有服务端日志写着 `not allowed because shell ... does not exist`；写具体版本路径或系统自带 `powershell.exe`，版本路径在包升级后失效，届时重跑部署脚本。
+- **`DefaultShell` 指向的 exe 必须存在，且不要落在包管理器的 `current` 跳转目录**（如 `...\scoop\apps\powershell\current\pwsh.exe`）。这两种情况客户端都表现为“密码怎么输都不对”，只有服务端日志写着 `not allowed because shell ... does not exist`；写具体版本路径或系统自带 `powershell.exe`，版本路径在包升级后失效，届时重跑部署脚本。诊断脚本会把当前跳转目录标为 Warn、把具体版本路径标为带提醒的 Pass；部署脚本在 `-DefaultShell keep` 时遇到这两种坏路径直接报错，要求显式选择 shell。
+- **服务注册可能单独丢失**。半卸载或修复中断后，`sshd.exe` 与 `%ProgramData%\ssh` 还在、MSI 产品仍登记，但服务从 SCM 消失，`HKLM:\SYSTEM\CurrentControlSet\Services\sshd` 可能只剩 `DelayedAutostart`、`FailureActions` 之类的残缺值；`sc query sshd` 报 `1060`，启动记录常见事件 `7000`“系统找不到指定的路径”。部署脚本会清理残缺键并用现有二进制重新注册；不要急着重装覆盖数据。
 - **照抄 Linux 的 `sshd_config` 会踩空**。Windows 版不支持 `StrictModes`、`PrintMotd`、`PrintLastLog`、`PidFile`、`AcceptEnv`、`PermitUserEnvironment`、`X11Forwarding`、`HostbasedAuthentication`、`KerberosAuthentication`、`KbdInteractiveAuthentication`、`PermitTunnel` 等指令；写进去可能启动失败或静默无效。用 `sshd -T` 看实际生效值，不要只看文件里写了什么。
 - **`AllowUsers` / `DenyUsers` 的账号名必须小写**，域账号写成 `user?domain*` 形式，不是 Linux 的 `@` 写法。
 - **改 `Port` 要同时改防火墙规则**，规则里的端口是固定值；只改 `sshd_config` 会得到“服务在监听但外部连不上”。
@@ -93,6 +94,7 @@ description: >
 | 连上后反复要密码、`Permission denied` | 服务端日志、`sshd -T` 的认证项 | 密码不是 PIN；确认 `PasswordAuthentication`、`AllowUsers` 未排除该账号；确认默认 shell 路径存在 |
 | 免密不生效但密码能登 | 账号是否在管理员组、公钥落在哪个文件、该文件 ACL | 管理员改写到 `administrators_authorized_keys` 并收紧 ACL |
 | sshd 启动后立刻停止 | `sshd -t` 语法、服务事件日志、二进制版本 | 语法错误、端口被占用、主机密钥 ACL 异常；弹窗“无法找到入口 `BN_init`”说明 sshd 与同目录 ssh 版本不同代，换独立发行版 |
+| 服务列表没有 `sshd`，或 `sc query sshd` 报 `1060`，系统日志事件 `7000`“系统找不到指定的路径” | `sshd.exe` 与 `%ProgramData%\ssh` 是否还在、服务注册表键是否残缺 | 管理员重跑部署脚本用现有二进制重新注册；仍失败再用原始 MSI 修复，见[排障](references/troubleshooting.md) |
 | 服务端已 `Accepted key` 但客户端 `Permission denied` | 私钥是否带口令、是否用了 `BatchMode=yes` | 带口令私钥在 BatchMode 下无法提示输入，客户端会放弃签名；改用无口令密钥或 ssh-agent |
 | 日志里看不到认证细节 | 是否只看了 `sshd.log` | 10.x 的会话日志在 `sshd-session.log`；也可临时开 `LogLevel DEBUG3` |
 | 登录成功但立刻断开 | 注册表 `DefaultShell` 指向的 exe | 改成实际存在的 `powershell.exe` 或 `pwsh.exe` 绝对路径 |

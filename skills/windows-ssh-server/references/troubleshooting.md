@@ -130,6 +130,41 @@ Get-ChildItem $dir -Filter 'ssh*.exe' |
 
 `sshd.exe` 与 `ssh.exe` 跨大版本（例如 7.7 对 9.5）就属于混装，调配置没有意义。
 
+## 服务未注册或注册损坏
+
+典型现场是二进制、`%ProgramData%\ssh`（主机密钥与配置）甚至 MSI 产品登记都还在，但服务本身不见了。半卸载、修复中断或手工删服务后都可能如此。先确认状态：
+
+```powershell
+Get-Service sshd -ErrorAction SilentlyContinue
+sc.exe query sshd
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\sshd' -ErrorAction SilentlyContinue
+Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+    ForEach-Object {
+        $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
+        if ($p.DisplayName -match '^OpenSSH') {
+            [pscustomobject]@{
+                ProductCode     = $_.PSChildName
+                DisplayName     = $p.DisplayName
+                DisplayVersion  = $p.DisplayVersion
+                UninstallString = $p.UninstallString
+            }
+        }
+    }
+```
+
+- `sc.exe query sshd` 返回 `1060`（指定的服务未安装），但 `sshd.exe` 与 `%ProgramData%\ssh` 仍在：服务注册丢失。
+- `Services\sshd` 键存在却只有 `DelayedAutostart`、`FailureActions` 等值，没有 `ImagePath` 与 `Start`：残缺键，SCM 不把它当服务；系统日志常见 `7000`“系统找不到指定的路径”，或先前启动失败留下的 `7009`。
+- 卸载注册表里仍有 `DisplayName=OpenSSH`：MSI 产品仍登记，不需要先卸载，重建服务后配置与主机指纹继续沿用。
+
+恢复顺序：
+
+- 管理员会话重跑 `Install-WindowsSshServer.ps1`（参数按现有部署，如 `-Port 22 -DefaultShell pwsh`）。脚本发现 `sshd.exe` 在而服务不存在时，会清理残缺键并重建服务：目录里有 `install-sshd.ps1` 就运行原厂脚本，否则按 MSI 的 `ServiceInstall` 配置注册（显示名 `OpenSSH SSH Server`、Automatic、服务权限与失败重启）。`%ProgramData%\ssh` 与主机密钥不动。
+- 希望由 MSI 维护服务定义时，可用原始安装包或能取到同版本包的安装源修复：`msiexec /fa "<ProductCode>" /qn`。`ProductCode` 是上面卸载注册表项的子键名（形如 `{GUID}`）；找不到安装源时不要用 `/fa` 猜路径，回到上一条。
+- 重建后重跑 `Test-WindowsSshServer.ps1`，应不再报“服务不存在”。若启动仍失败，按上一节查 `sshd -t` 与事件 `7000` 的具体原因（端口占用、配置错误或二进制混装）。
+
+不要急着删除 `%ProgramData%\ssh`：删掉后主机指纹会重新生成，已记录旧指纹的客户端会告警，授权公钥也需重新配置。
+
 ## 二进制来源被抢占
 
 `Get-Command sshd` 返回的路径可能不是服务在用的那一份：卸载 in-box 版本后若提示 `RestartNeeded=True`，旧文件在重启前仍留在 `System32\OpenSSH` 并排在 PATH 前面。表现是命令行验证全部正常、服务却起着另一份二进制，或者反过来。
@@ -150,4 +185,5 @@ Get-ChildItem $dir -Filter 'ssh*.exe' |
 - 同时存在可选功能版与 Scoop/Win32-OpenSSH 版 `sshd`，PATH 命中的是另一份，配置也读另一份 `sshd_config`。
 - 改完 `sshd_config` 没重启服务，`sshd -T` 与客户端都还是旧行为。
 - 把 `~/.ssh/authorized_keys` 当管理员账号的免密文件。
+- `DefaultShell` 仍指向包管理器 `current` 跳转目录，或指向升级后已删除的版本目录；用 `Install-WindowsSshServer.ps1 -DefaultShell pwsh` 重设为真实路径。
 - 在 Windows 配置里抄了 `StrictModes no`、`PrintMotd no` 之类不存在的指令，以为能解决权限问题。

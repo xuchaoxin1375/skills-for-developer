@@ -8,7 +8,8 @@
 
     执行顺序：
     - 安装 OpenSSH Server（可选功能优先，失败可回退 MSI/zip）
-    - 确保 sshd 服务存在、启动类型为 Automatic、处于运行状态
+    - 确保 sshd 服务存在、启动类型为 Automatic、处于运行状态；二进制已在但服务未注册时，
+      优先运行发行版自带的 install-sshd.ps1，否则按 MSI 的 ServiceInstall 配置用现有二进制重新注册
     - 在配置文件全局区确保 Port、PubkeyAuthentication、PasswordAuthentication
     - 同步入站防火墙规则的端口（规则端口改不了，不一致时删了重建）
     - 按需设置默认 shell 及其远程命令参数
@@ -24,6 +25,7 @@
 .PARAMETER DefaultShell
     默认 shell：keep 保持现状（默认），cmd、powershell（5.1）、pwsh（PowerShell 7）。
     选中的可执行文件必须已存在，否则登录会表现为密码错误。
+    keep 时若现有 DefaultShell 指向不存在的路径或落在 current 跳转目录会直接失败，提示显式传入 shell 修复。
 
 .PARAMETER DisablePasswordAuthentication
     写入 PasswordAuthentication no，只允许公钥登录。默认不传，即确保密码认证可用，
@@ -136,6 +138,58 @@ function Get-SshdExePath {
     $cmd = Get-Command sshd.exe -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Path }
     return $null
+}
+
+function Register-SshdService {
+    param([string]$SshdExe)
+
+    # 半卸载可能留下只有 DelayedAutostart/FailureActions 的残缺键，先清掉，否则任何注册方式都会失败
+    $serviceKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\sshd'
+    if (Test-Path -LiteralPath $serviceKey) {
+        $props = Get-ItemProperty -Path $serviceKey -ErrorAction SilentlyContinue
+        $hasRegistration = $null -ne $props -and
+            ($props.PSObject.Properties.Name -contains 'ImagePath') -and
+            ($props.PSObject.Properties.Name -contains 'Start')
+        if (-not $hasRegistration) {
+            Write-Warning "服务注册表键 $serviceKey 存在但不完整（SCM 不识别该服务），清理后重建"
+            if ($PSCmdlet.ShouldProcess($serviceKey, '删除不完整的 sshd 服务注册表键')) {
+                Remove-Item -LiteralPath $serviceKey -Force -ErrorAction Stop
+            }
+        }
+    }
+
+    # zip/手工发行版自带 install-sshd.ps1 时优先走原厂注册脚本（同时处理 sshd 与 ssh-agent）
+    $installScript = Get-ChildItem -Path (Split-Path -Parent $SshdExe) -Filter 'install-sshd.ps1' -Recurse -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($installScript) {
+        Write-Step "用发行版自带脚本注册服务：$($installScript.FullName)"
+        if ($PSCmdlet.ShouldProcess($installScript.FullName, '运行 install-sshd.ps1 注册 sshd 服务')) {
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installScript.FullName
+            if ($LASTEXITCODE -ne 0) {
+                throw "install-sshd.ps1 退出码 $LASTEXITCODE。"
+            }
+            Add-Summary '服务注册' '已通过 install-sshd.ps1 注册'
+        }
+        return
+    }
+
+    # MSI 安装不带 install-sshd.ps1：按 MSI 的 ServiceInstall 配置用现有二进制重新注册
+    if (-not $PSCmdlet.ShouldProcess('sshd', "用 $SshdExe 注册 sshd 服务")) { return }
+    $binaryPath = '"' + $SshdExe + '"'
+    New-Service -Name 'sshd' `
+        -BinaryPathName $binaryPath `
+        -DisplayName 'OpenSSH SSH Server' `
+        -Description 'OpenSSH is a connectivity tool for remote login that uses the SSH protocol. It encrypts all traffic between client and server to eliminate eavesdropping, connection hijacking, and other attacks.' `
+        -StartupType Automatic -ErrorAction Stop | Out-Null
+    sc.exe privs sshd SeAssignPrimaryTokenPrivilege/SeTcbPrivilege/SeBackupPrivilege/SeRestorePrivilege/SeImpersonatePrivilege | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning '授予 sshd 服务必需权限失败（sc privs）；服务通常仍能启动，可手工补齐。'
+    }
+    sc.exe failure sshd reset= 86400 actions= restart/0/restart/0/restart/0 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning '配置 sshd 服务失败恢复动作失败（sc failure），不影响启动。'
+    }
+    Add-Summary '服务注册' "已用现有二进制重新注册：$binaryPath"
 }
 
 function Install-SshdServer {
@@ -399,6 +453,19 @@ if ($env:OS -ne 'Windows_NT') {
 }
 Assert-Administrator
 
+if ($DefaultShell -eq 'keep') {
+    $currentShell = (Get-ItemProperty 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell -ErrorAction SilentlyContinue).DefaultShell
+    if ($currentShell -and -not (Test-Path -LiteralPath $currentShell -PathType Leaf)) {
+        throw "现有 DefaultShell 指向不存在的路径：$currentShell。传入 -DefaultShell pwsh|powershell|cmd 重新设置，或先手工修正注册表，否则登录会表现为密码错误。"
+    }
+    if ($currentShell) {
+        $currentShellParent = Get-Item -LiteralPath (Split-Path -Parent $currentShell) -Force -ErrorAction SilentlyContinue
+        if ($currentShellParent -and $currentShellParent.LinkType -in 'Junction', 'SymbolicLink') {
+            throw "现有 DefaultShell 位于 $($currentShellParent.LinkType) 目录（$($currentShellParent.FullName) -> $($currentShellParent.Target)），登录会报 shell does not exist。传入 -DefaultShell pwsh|powershell|cmd 重新设置；keep 不自动改写既有 shell。"
+        }
+    }
+}
+
 Write-Step '检查 sshd 是否已安装'
 $sshdExe = Get-SshdExePath
 if (-not $sshdExe) {
@@ -414,7 +481,19 @@ else {
 
 $service = Get-Service sshd -ErrorAction SilentlyContinue
 if (-not $service) {
-    throw 'sshd 服务不存在：安装包已就位但服务未注册。zip 安装需先运行 install-sshd.ps1。'
+    Write-Step 'sshd 服务未注册，用现有二进制重新注册'
+    Register-SshdService -SshdExe $sshdExe
+    $service = Get-Service sshd -ErrorAction SilentlyContinue
+    if (-not $service) {
+        if ($WhatIfPreference) {
+            Write-Output ''
+            $script:Summary | Format-Table -AutoSize -Wrap
+            Write-Output ''
+            Write-Output 'WhatIf 模式：只列出将要执行的动作，未做任何修改。'
+            exit 0
+        }
+        throw '重新注册 sshd 服务后仍无法读取服务状态；查 references/troubleshooting.md 的“服务未注册或注册损坏”，或用原始 MSI 修复安装。'
+    }
 }
 
 Write-Step '确保配置文件存在'

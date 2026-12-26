@@ -60,6 +60,8 @@ ssh -o BatchMode=yes <user>@<host> exit; $LASTEXITCODE
 
 `sshd -T` 在管理员会话下可能显示 `__PROGRAMDATA__/ssh/administrators_authorized_keys`，这是 `Match Group administrators` 生效的正常结果，不是配置错误。
 
+`Test-WindowsSshServer.ps1` 在管理员会话下还会检查管理员公钥文件是否为空，以及 ACL 是否禁用继承、只含 Administrators 与 SYSTEM 完全控制；不合规时给出收紧命令。
+
 ## 权限修复脚本
 
 Win32-OpenSSH 的 MSI/zip 发行版自带 `FixHostFilePermissions.ps1` 与 `FixUserFilePermissions.ps1`，用于把主机密钥和用户目录权限修回预期值。可选功能（in-box）版本不提供这两个脚本，权限问题按上面的 `icacls` 与 `Set-Acl` 手工处理。

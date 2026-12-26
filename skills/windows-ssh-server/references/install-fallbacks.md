@@ -45,6 +45,8 @@ msiexec /i <path-to-openssh.msi> ADDLOCAL=Server
 
 只装服务端；`ADDLOCAL=Client` 只装客户端，省略参数两者都装。静默安装加 `/qn`，日志用 `/l*v <log>`。安装后仍需启动服务、设置自启、放行防火墙，与可选功能路线一致。
 
+MSI 安装后服务注册若因半卸载或修复中断而丢失（`sshd.exe` 与 `%ProgramData%\ssh` 仍在、`sc query sshd` 报 `1060`），管理员重跑 `Install-WindowsSshServer.ps1` 会用现有二进制重建服务；也可用原始 MSI 执行 `msiexec /fa "<ProductCode>"` 修复，细节见[排障](troubleshooting.md#服务未注册或注册损坏)。
+
 ## zip 安装
 
 ```powershell
@@ -100,6 +102,8 @@ pwsh -NoProfile -File ./Uninstall-WindowsSshServer.ps1 -PurgeData # 连配置、
 ```
 
 默认保留 `%ProgramData%\ssh`：重装后主机指纹与已授权公钥都能沿用；只有 `-PurgeData` 才删除，删除后主机密钥会重新生成，客户端会提示 host key 变化，批量环境先确认这一点再删。`-KeepFirewallRule` 用于上层的统一放行策略。
+
+卸载或修复中断后，若 `sshd.exe` 与 `%ProgramData%\ssh` 还在但服务已从 SCM 消失，不要先删数据目录；重跑 `Install-WindowsSshServer.ps1` 会重建服务，恢复顺序见[服务未注册或注册损坏](troubleshooting.md#服务未注册或注册损坏)。
 
 手工卸载时的等价步骤：
 
