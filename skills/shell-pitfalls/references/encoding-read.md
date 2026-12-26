@@ -157,6 +157,16 @@ python -c "import json,pathlib;print(json.dumps({p:pathlib.Path(p).read_bytes().
 
 分界不是 `>` 本身，而是数据有没有先变成 PowerShell 字符串：7.4+ 的字节保留只覆盖"原生命令 stdout 直接重定向"，经函数、变量、`Out-String` 或 `Out-File` 就回到文本层。5.1 没有这个例外，直接调用同样 MANGLED。校准脚本里 `redirect-*` 测的是文本层路径，`native-redirect` 单独测直接重定向。
 
+### 提权与 Start-Process 重定向子进程编码
+
+2026-12-26 本机（中文 Windows，ANSI/OEM 936，pwsh 7.7.0）复现：父进程已按上面的模板设 `[Console]::OutputEncoding=UTF8`，`Start-Process pwsh -ArgumentList '-NoProfile','-File',child.ps1 -RedirectStandardOutput out.log` 启动的子脚本只要没有自己设输出编码，`Write-Host`、`Write-Output` 与 `[Console]::Error.WriteLine('中文')` 落到日志仍是 GBK 字节 `D6 D0 CE C4`；用 `Get-Content -Encoding UTF8` 读到 `����`（`U+FFFD`）。源脚本与字符串都没坏，坏在子进程生产方编码。UAC `Start-Process -Verb RunAs` 或被提权的 Windows PowerShell 5.1 同样不会继承父会话的编码设置。
+
+修复与判读：
+
+- **让生产方一开始就设**：子脚本在被包装/被提权前，于首次输出前执行 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` 与 `$OutputEncoding = [System.Text.Encoding]::UTF8`（例如仓库 `skills/windows-ssh-server/scripts/` 的三个脚本已内置）。同次探针复测，日志字节变为 UTF-8 `E4 B8 AD E6 96 87`，`Get-Content -Encoding UTF8` 正常显示。
+- **已经写出的 GBK 日志按实际代码页读**：pwsh 7 用 `Get-Content -LiteralPath <log> -Encoding oem`（2026-12-26 实测可还原），或按字节取出后用 `[Text.Encoding]::GetEncoding(936)` 解码；不要把未知编码的日志硬按 UTF-8 读。
+- **提权进程单独交接结果**：`Start-Process -Verb RunAs` 另起独立进程，父会话变量、函数和编码都不沿用它，且 UAC 需要用户确认、不能静默提权。让提权脚本把日志与退出码落盘，再回普通会话核对；脚本自身固定 UTF-8 时重定向文件才是可靠的 UTF-8。
+
 ### 链式 CLI 处理的推荐做法（实测对照）
 
 多段 CLI 输出串成一条管道/重定向时，**每一跳都要过一次 PowerShell 的文本层**，任何一跳没设对编码就整条链失真。下面每种做法在本机 pwsh 7.5.4 上单独跑在一个新进程里，并**先把控制台复位到脏状态**（`chcp 936` + .NET 编码 936）以保证可比：

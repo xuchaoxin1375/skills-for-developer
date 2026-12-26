@@ -38,6 +38,7 @@
 
 .NOTES
     需要管理员会话。卸载 in-box 可选功能可能返回 RestartNeeded=True，旧二进制要重启后才消失。
+    脚本在首次输出前固定 UTF-8 输出编码；通过 UAC 提权执行时，独立会话的输出需重定向到文件后按 UTF-8 读取。
 #>
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
@@ -47,6 +48,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
 $script:RuleName = 'OpenSSH-Server-In-TCP'
 $script:DataDir = Join-Path $env:ProgramData 'ssh'
 $script:Summary = New-Object System.Collections.Generic.List[object]

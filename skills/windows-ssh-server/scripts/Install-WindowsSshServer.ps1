@@ -65,6 +65,8 @@
 
 .NOTES
     需要管理员会话。不适用：只想当 SSH 客户端、或需要在 WSL 发行版内跑 sshd。
+    脚本在首次输出前固定 UTF-8 输出编码。由 OpenCode/agent 经 UAC 提权并重定向日志时，
+    提升进程是独立会话；把日志与退出码落盘后再读取，不要沿用父会话的编码假设。
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -89,6 +91,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
 $script:ConfigPath = Join-Path $env:ProgramData 'ssh\sshd_config'
 $script:RuleName = 'OpenSSH-Server-In-TCP'
 $script:Summary = New-Object System.Collections.Generic.List[object]

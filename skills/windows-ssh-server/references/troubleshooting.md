@@ -161,7 +161,8 @@ Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
 
 - 管理员会话重跑 `Install-WindowsSshServer.ps1`（参数按现有部署，如 `-Port 22 -DefaultShell pwsh`）。脚本发现 `sshd.exe` 在而服务不存在时，会清理残缺键并重建服务：目录里有 `install-sshd.ps1` 就运行原厂脚本，否则按 MSI 的 `ServiceInstall` 配置注册（显示名 `OpenSSH SSH Server`、Automatic、服务权限与失败重启）。`%ProgramData%\ssh` 与主机密钥不动。
 - 希望由 MSI 维护服务定义时，可用原始安装包或能取到同版本包的安装源修复：`msiexec /fa "<ProductCode>" /qn`。`ProductCode` 是上面卸载注册表项的子键名（形如 `{GUID}`）；找不到安装源时不要用 `/fa` 猜路径，回到上一条。
-- 重建后重跑 `Test-WindowsSshServer.ps1`，应不再报“服务不存在”。若启动仍失败，按上一节查 `sshd -t` 与事件 `7000` 的具体原因（端口占用、配置错误或二进制混装）。
+- 重建后重跑 `Test-WindowsSshServer.ps1`，应不再报“服务不存在”。管理员会话可同时核对 `sshd -t`/`-T`、防火墙与公钥 ACL；非管理员会话下这些项是 `Unknown`，不能当作通过。若启动仍失败，按上一节查 `sshd -t` 与事件 `7000` 的具体原因（端口占用、配置错误或二进制混装）。
+- 在 agent/OpenCode 中经 UAC 提权恢复时，提升进程是独立会话，父会话的输出编码不会继承；让提权 helper 把日志与退出码落盘后再读取。本目录脚本已在首次输出前固定 UTF-8；自定义包装若没有固定编码，中文 Windows 下的重定向日志通常是 GBK，不要直接按 `-Encoding UTF8` 读取，详见 [SKILL.md 执行注意事项](../SKILL.md#执行注意事项)。
 
 不要急着删除 `%ProgramData%\ssh`：删掉后主机指纹会重新生成，已记录旧指纹的客户端会告警，授权公钥也需重新配置。
 

@@ -166,8 +166,10 @@ level=WARN message="failed to load plugin" target="...powershell-encoding-guard"
 
 ## 已知边界
 
-- 前置编码只作用于**进程内文本层**；宿主捕获层的二次转码不在插件可控范围内，仍需按 skill 的
-  判读标准核对输出（退出码 0 / 纯英文输出不能证明读取正确）。
+- 前置编码只作用于**当前被接管的 shell 进程**；宿主捕获层的二次转码不在插件可控范围内，仍需按 skill 的
+  判读标准核对输出（退出码 0 / 纯英文输出不能证明读取正确）。`Start-Process` 启动的子脚本、UAC 提权进程
+  与 `-RedirectStandardOutput` 日志不会自动继承该设置，需由子脚本自己固定 UTF-8 或按实际代码页读取，
+  见 `skills/shell-pitfalls/references/encoding-read.md` 的「提权与 Start-Process 重定向子进程编码」。
 - `enforce` 在工具执行前拿不到实际外壳（shell 钩子晚于工具钩子回调），因此按平台取保守立场：
   Windows 上按 PowerShell 处理，其他平台只拦"native → cmdlet 管道"这类在 bash 下不可能出现的形态。
 - 风险识别是形态级启发式：命令集合有维护成本，新增原生命令需要同步 `index.ts` 的清单；

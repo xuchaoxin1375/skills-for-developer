@@ -34,7 +34,9 @@
     已改成非默认端口并怀疑防火墙规则没跟上时使用。
 
 .NOTES
-    只读脚本，可在任何会话运行；需要管理员视角时才提权。
+    只读脚本，可在任何会话运行；需要管理员视角时才提权。非管理员会话下管理员专属检查显示
+    Unknown，不等于通过；完整验收请用管理员会话重跑。脚本在首次输出前固定 UTF-8 输出编码，
+    便于 OpenCode 或重定向日志保真读取。
 #>
 [CmdletBinding()]
 param(
@@ -45,6 +47,8 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
 $script:Checks = New-Object System.Collections.Generic.List[object]
 
 function Add-Check {

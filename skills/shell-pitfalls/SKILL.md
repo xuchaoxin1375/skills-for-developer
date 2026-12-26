@@ -27,6 +27,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 ```
 
 - Python 命令使用 `python -X utf8`，不依赖控制台代码页。钩子或包装脚本出现乱码时，追查实际写出内容的子进程；父 shell 已设 UTF-8 不能排除生产方编码不匹配，详见 [Python 与工具捕获编码](references/encoding-read.md#python-与工具捕获编码)。
+- **`Start-Process -RedirectStandardOutput` 写的是子进程自己的输出编码**：UAC 提权或新建子进程不继承父会话的 UTF-8 设置，中文 Windows 下未设编码的子脚本通常写出 GBK。让子脚本在首次输出前固定 UTF-8，或按实际代码页读取日志（pwsh 7 可用 `-Encoding oem`）；不要把未确认编码的重定向日志直接按 `-Encoding UTF8` 读，详见[提权与 Start-Process 重定向子进程编码](references/encoding-read.md#提权与-start-process-重定向子进程编码)。
 - 已验证编码守卫在当前会话注入时可省手写前缀；不要为省这两行专门跑插件诊断，手写幂等且安全。插件排障见[编码守卫确认](references/encoding-read.md#编码守卫插件确认注入是否生效)。
 - 输出与宿主捕获是不同层，前缀不能保证所有工具链都保真；不静默修改系统代码页、全局 profile 或源文件编码。
 

@@ -53,6 +53,14 @@ description: >
 `Install-WindowsSshServer.ps1` 需要管理员，只做“确保”动作（缺什么补什么），不重写整份 `sshd_config`。
 跳过脚本、手工配置时，按下面的事实逐项核对。
 
+## 执行注意事项
+
+- **提权不等于能收回输出**：`Install-WindowsSshServer.ps1` 与 `Uninstall-WindowsSshServer.ps1` 要求管理员；`Test-WindowsSshServer.ps1` 任何权限可跑，但可选功能、`sshd -t`/`-T`、防火墙和管理员公钥 ACL 在非管理员会话只显示 `Unknown`，`Fail 0` 不代表全部通过，完整验收要在管理员会话再跑一次。
+- **UAC 提权进程是独立会话**：agent/OpenCode 里用 `Start-Process -Verb RunAs` 提权时，父会话的 PowerShell 变量、函数和进程内编码设置不保证继承，标准输出也不会自动回传。让提权脚本把日志与退出码写到临时目录再读取，不要只凭没有报错就判断成功。
+- **重定向日志按实际编码读**：`Start-Process -RedirectStandardOutput` 写的是子进程自己的输出编码；中文 Windows 下未设编码的子进程通常按 GBK（936）写出，直接 `Get-Content -Encoding UTF8` 会读到 `U+FFFD` 乱码。让子进程在首次输出前设置 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`（本目录三个脚本已内置）；临时 helper 没有设置时按 OEM/实际代码页读取或先按字节解码。详见 [shell-pitfalls 的提权与 Start-Process 重定向子进程编码](../shell-pitfalls/references/encoding-read.md#提权与-start-process-重定向子进程编码)。
+- **安装成功不等于远程登录已验收**：脚本默认不添加授权公钥，且保持密码认证开启；未配公钥的账号只能密码登录，不要据此声称免密已验证。免密要从另一台设备用 `ssh -o BatchMode=yes` 实测，管理员公钥写错文件或 ACL 未收紧都会失败。
+- **默认 shell 与配置备份**：`-DefaultShell keep` 不改注册表值，但会拒绝不存在的路径和 `current` 跳转目录；写入具体版本路径后，Scoop 等包管理器升级删除旧版本目录会导致登录像密码错误，升级后重跑诊断并按需修正。每次部署都会在 `%ProgramData%\ssh\` 留下 `sshd_config.bak-<时间戳>`，确认结果后按需清理；`sshd -t` 失败时脚本自动回滚到本次备份。
+
 ## Windows 上的位置与默认值
 
 | 项目 | 位置或默认值 |
