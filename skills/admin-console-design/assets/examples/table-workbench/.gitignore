@@ -1,2 +1,5 @@
 node_modules/
 dist/
+# 保留参考实现 src/lib 源码，避免被通用 lib/ 忽略规则排除
+!src/lib/
+!src/lib/**

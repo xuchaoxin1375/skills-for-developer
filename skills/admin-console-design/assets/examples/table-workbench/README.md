@@ -141,5 +141,6 @@ tests/
 
 - 2026-12-24：`pnpm build` 通过（TypeScript 7 严格检查 + Vite 构建）；`pnpm test` 5 个测试文件 17 项全部通过，覆盖列宽几何、分页边界、选项过滤/排序/批量选择、计数 CSV 与条件模型规范化/匹配。
 - 2026-12-25：新增共享 `TableFooter`，四档统一使用吸底分页表尾（`demo.css` 中一次性的 `.demo-table-footer` 样式移除，表尾样式迁入共享 CSS）；组件在表卡片进入可吸底区域前保持流内 static，避免卡片整块位于视口下方时 sticky bottom 被夹到卡片顶部；`useStickyFooterHeight` 观察 class 变化重算高度。`pnpm test` 6 个测试文件 19 项全部通过（新增 `tests/table-footer.test.ts`），`pnpm build` 通过；Chromium 预览走查四档均渲染统一 `TableFooter`，计算样式 `position: sticky; bottom: 0`、背景不透明，滚动到中部贴视口底部、到底部归位且末行在表尾上方，操作/工作台档顶部显示代理滚动条行，控制台错误 0。
+- 2026-12-26：`ColumnResizer` 补充窗口失焦/页面隐藏恢复起始宽度与捕获阶段 Esc 取消拖动；`table-preferences.ts` 增加旧平铺列宽迁移（`migrateFlatWidths`）、`storageKey` 切换重载与缺失列补齐，导出 `loadTablePrefs` 并新增偏好迁移单测；补全被全局 `lib/` 忽略规则漏掉的 `src/lib/` 参考源码与 `.gitignore` 例外。`pnpm test` 7 个测试文件 22 项通过，`tsc --noEmit` 通过。
 - 浏览器走查（Chromium 1360×900、393×852、320×720）：桌面四档切换与能力显隐、搜索、排序、列头值筛（选项排序/搜索/无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板（应用/编辑 chip/回焦）、显示选项三页签（隐藏列/恢复默认）、列宽键盘 +16/Enter 还原、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单（指针与 `Shift+F10`）、代理横向滚动条；窄屏多字段抽屉（原生 dialog 底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、条件与显示选项不溢出 393/320；底栏“完成”主按钮图标与文字同色可见且整体居中；加载/错误/重试/空数据状态；控制台错误 0。
 - 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式以示例令牌呈现，接入真实项目需按宿主令牌与浏览器矩阵复核。

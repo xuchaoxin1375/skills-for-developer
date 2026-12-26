@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 export interface ColumnResizerProps {
   label: string;
@@ -22,29 +29,45 @@ export function ColumnResizer({
 }: ColumnResizerProps) {
   const drag = useRef<{ x: number; width: number } | null>(null);
   const [active, setActive] = useState(false);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const finish = useCallback((restore: boolean) => {
+    const started = drag.current;
+    if (!started) return;
+    drag.current = null;
+    setActive(false);
+    if (restore) onChangeRef.current(started.width);
+  }, []);
 
   useEffect(() => {
     if (!active) return;
     document.body.classList.add("col-resizing");
-    const stop = () => {
-      drag.current = null;
-      setActive(false);
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || !drag.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish(true);
     };
+    const onBlur = () => finish(true);
     const onVisibility = () => {
-      if (document.hidden) stop();
+      if (document.hidden) finish(true);
     };
-    window.addEventListener("blur", stop);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("blur", onBlur);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       document.body.classList.remove("col-resizing");
-      window.removeEventListener("blur", stop);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active]);
+  }, [active, finish]);
 
   function onPointerDown(event: PointerEvent<HTMLSpanElement>) {
     if (event.button !== 0) return;
     event.preventDefault();
+    event.stopPropagation();
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, width };
@@ -53,37 +76,32 @@ export function ColumnResizer({
 
   function onPointerMove(event: PointerEvent<HTMLSpanElement>) {
     if (!drag.current) return;
-    onChange(drag.current.width + event.clientX - drag.current.x);
+    onChangeRef.current(drag.current.width + event.clientX - drag.current.x);
   }
 
   function onPointerUp() {
     if (!drag.current) return;
-    drag.current = null;
-    setActive(false);
+    finish(false);
   }
 
   function onPointerCancel() {
     if (!drag.current) return;
-    onChange(drag.current.width);
-    drag.current = null;
-    setActive(false);
+    finish(true);
   }
 
   function onLostPointerCapture() {
     if (!drag.current) return;
-    onChange(drag.current.width);
-    drag.current = null;
-    setActive(false);
+    finish(true);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
     if (event.key === "Escape" && drag.current) {
       event.preventDefault();
-      onChange(drag.current.width);
-      drag.current = null;
-      setActive(false);
+      event.stopPropagation();
+      finish(true);
       return;
     }
+    if (drag.current) return;
     const step = event.shiftKey ? 32 : 8;
     let next = width;
     if (event.key === "ArrowLeft") next -= step;
@@ -93,7 +111,8 @@ export function ColumnResizer({
     else if (event.key === "Enter") next = defaultWidth;
     else return;
     event.preventDefault();
-    onChange(next);
+    event.stopPropagation();
+    onChangeRef.current(next);
   }
 
   return (
@@ -105,11 +124,17 @@ export function ColumnResizer({
       aria-label={`调整${label}列宽`}
       aria-valuemin={min}
       aria-valuemax={max}
-      aria-valuenow={width}
+      aria-valuenow={Math.round(width)}
+      aria-valuetext={`${Math.round(width)} 像素`}
       tabIndex={0}
       data-active={active || undefined}
-      title="拖动调整列宽；双击恢复默认；方向键 8px，Shift 32px，Home 最小，End 最大，Enter 恢复"
-      onDoubleClick={() => onChange(defaultWidth)}
+      title={`拖动调整列宽；双击恢复默认；方向键 8px，Shift 32px，Home 最小，End 最大，Enter 恢复，Esc 取消拖动`}
+      onClick={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onChangeRef.current(defaultWidth);
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
