@@ -18,6 +18,7 @@ import { downloadFilterCountsCsv, type FilterCountsExportPayload } from "../lib/
 import type { ColumnFilterOption } from "../lib/filter-option-utils.js";
 import { normalizeOrderedFilterValues, summarizeFilterValues } from "../lib/filter-values.js";
 import { clampPage } from "../lib/pagination.js";
+import { invertSelectionIds } from "../lib/selection.js";
 import type { PopoverDismissReason } from "../overlays/AnchoredPopover.js";
 import {
   type TablePrefsOptions,
@@ -522,6 +523,16 @@ export function App() {
     });
   }
 
+  function invertPageSelection() {
+    if (pageItems.length === 0) return;
+    setSelectedIds((current) =>
+      invertSelectionIds(
+        current,
+        pageItems.map((item) => item.id),
+      ),
+    );
+  }
+
   function toggleRowSelected(item: DemoItem) {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -914,6 +925,19 @@ export function App() {
                 {hiddenSelectedCount > 0 ? `，其中 ${hiddenSelectedCount} 个不在当前筛选结果` : ""}
               </span>
               <div className="bulk-actions">
+                <button
+                  className="btn btn-secondary btn-sm"
+                  type="button"
+                  disabled={pageItems.length === 0}
+                  title={
+                    pageItems.length === 0
+                      ? "当前页没有可选择的条目"
+                      : `切换当前页 ${pageItems.length} 个条目的勾选状态，其他页与筛选外已选保持不变`
+                  }
+                  onClick={invertPageSelection}
+                >
+                  <Icon name="swap" size={14} /> 反选当前页（{pageItems.length}）
+                </button>
                 <button
                   className="btn btn-secondary btn-sm"
                   type="button"

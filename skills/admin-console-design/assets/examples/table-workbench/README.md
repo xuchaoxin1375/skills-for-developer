@@ -33,6 +33,7 @@ src/
     filter-conditions.ts       条件草稿行与草稿/生效转换
     filter-option-utils.ts     选项过滤、排序、计数可用性与重复/唯一选择
     filter-selection.ts        可见项批量选择/取消/反选
+    selection.ts               选择集合当前页反选（保留页外已选）
     filter-export.ts           计数 CSV 转义、BOM/CRLF 与文件名
     filter-values.ts           有序值去重规范化与摘要
     popover-position.ts        锚定气泡水平位置纯计算
@@ -92,6 +93,7 @@ tests/
   filter-option-utils.test.ts
   filter-export.test.ts
   filter-condition-model.test.ts
+  selection.test.ts
 ```
 
 ## 组件边界与复用方式
@@ -114,7 +116,7 @@ tests/
 
 - **基础表**：表格本体、精确列宽、分页与共享吸底 `TableFooter`（范围统计/每页条数/分页器）；不渲染搜索、排序、筛选漏斗、选择列、操作列、批量条、显示选项、右键菜单和导出。
 - **查找表**：增加排序、搜索与列头值筛选（气泡内搜索、选项排序、批量查找行），分页表尾沿用同一 `TableFooter`；不渲染选择列、操作列、批量条、显示选项、条件层和导出。
-- **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条（停靠在 `TableFooter` 上方）、代理横向滚动条（通过 `TableFooter` 顶部 `scrollbar` 槽位）、右键菜单和工具栏导出，不渲染显示选项、列序拖动和条件层。
+- **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条（停靠在 `TableFooter` 上方，含“清除选择”与“反选当前页（N）”：只反转当前页可选项、保留其他页与筛选外已选）、代理横向滚动条（通过 `TableFooter` 顶部 `scrollbar` 槽位）、右键菜单和工具栏导出，不渲染显示选项、列序拖动和条件层。
 - **工作台表**：增加显示选项三页签、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏底部抽屉、筛选气泡导出菜单与计数 CSV；表尾继续复用同一 `TableFooter`。
 
 复用时应按真实任务只保留需要的能力组及其状态、DOM、样式和持久化，不保留空壳按钮或禁用占位；不要复制 `App.tsx` 的演示数据、档位开关或示例状态到生产页面。
@@ -123,6 +125,7 @@ tests/
 
 - 数据、查询、URL 同步、选择集合、批量目标、分页请求、导出后端和权限留在宿主；通用组件只接收受控值和回调。
 - `TableFooter` 默认吸底，宿主只需提供 `summary`、`pageSize`、`pagination` 与可选 `scrollbar`（通常为 `TableScrollbar`）；`footerRef` 交给 `useStickyFooterHeight` 供批量条/提示停靠，表卡片保持 `overflow: clip`。组件以最近纵向滚动容器（如弹窗 `.modal-body`）或页面视口作为吸底判定 root，在表卡片进入可吸底区域（预留表尾与表头高度）前保持流内 `position: relative`，进入后追加 `table-footer-sticky` 才切换为 `position: sticky; bottom: 0`，避免卡片整块位于可视区下方时 `sticky bottom` 被夹到卡片顶部；弹窗 `open` 变化后重算。弹窗/向导默认不强制吸底，长表弹窗需要分页常驻时可复用同一组件在内部滚动容器内吸底；只需流内表尾可传 `sticky={false}`。
+- 选择停靠条（批量条）由宿主渲染在 `.table-card` 内、`TableFooter` 之前；存在已选集合时在选择类动作中提供“反选当前页（N）”（`invertSelectionIds` 纯函数 + `swap` 图标，N 为当前页可选项数）。反选只切换当前页可选项，其他页与筛选外已选保持不变；当前页无可选项或操作进行中禁用并说明原因；全部取消且无页外已选时批量条收起，不另建第二套批量条。
 - 存储键由 `useTablePreferences`/`ColumnFilterPopover` 的配置传入；示例使用 `table-workbench.*` 演示前缀，生产替换为项目命名空间。
 - 计数 CSV 前缀、来源标识与文件名由宿主提供；`downloadFilterCountsCsv` 只保留 BOM、CRLF、转义与原序规则，导出筛选结果只调用宿主回调。
 - `demo-data.ts` 的条件字段 spec 与条件模型示例自包含；接入真实业务时替换为业务共享模型/查询契约，不要把业务字段和接口塞进通用组件。
@@ -145,4 +148,5 @@ tests/
 - 2026-12-25：新增共享 `TableFooter`，四档统一使用吸底分页表尾（`demo.css` 中一次性的 `.demo-table-footer` 样式移除，表尾样式迁入共享 CSS）；组件在表卡片进入可吸底区域前保持流内 static，避免卡片整块位于视口下方时 sticky bottom 被夹到卡片顶部；`useStickyFooterHeight` 观察 class 变化重算高度。`pnpm test` 6 个测试文件 19 项全部通过（新增 `tests/table-footer.test.ts`），`pnpm build` 通过；Chromium 预览走查四档均渲染统一 `TableFooter`，计算样式 `position: sticky; bottom: 0`、背景不透明，滚动到中部贴视口底部、到底部归位且末行在表尾上方，操作/工作台档顶部显示代理滚动条行，控制台错误 0。
 - 2026-12-26：`ColumnResizer` 补充窗口失焦/页面隐藏恢复起始宽度、捕获阶段 Esc 取消拖动与可选 `onPreview` DOM 即时预览（松手才 `onChange` 提交）；`table-preferences.ts` 增加旧平铺列宽迁移（`migrateFlatWidths`）、`storageKey` 切换重载与缺失列补齐，导出 `loadTablePrefs` 并新增偏好迁移单测；补全被通用 `lib/` 忽略规则漏掉的 `src/lib/` 参考源码与 `.gitignore` 例外；样式补滚动容器焦点环外沿与触屏 `16px` 列宽把手热区。`DisplayPanel` 操作说明默认收起并由标题右侧信息按钮切换，底栏补齐当前页签恢复/恢复全部默认/完成图标与对齐，列宽页签列出当前宽度与范围；`useTablePreferences` 暴露 `defaults` 与 `resetColumns`。修补 `TableFooter` sticky 样式：基础状态 `position: relative`，仅在可吸底区域追加 `table-footer-sticky` 时切换 sticky。`pnpm test` 8 个测试文件 24 项通过，`tsc --noEmit` 与 `pnpm build` 通过。
 - 浏览器走查（Chromium 1360×900、393×852、320×720）：桌面四档切换与能力显隐、搜索、排序、列头值筛（选项排序/搜索/无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板（应用/编辑 chip/回焦）、显示选项三页签（隐藏列/恢复默认）、列宽键盘 +16/Enter 还原、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单（指针与 `Shift+F10`）、代理横向滚动条；窄屏多字段抽屉（原生 dialog 底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、条件与显示选项不溢出 393/320；底栏“完成”主按钮图标与文字同色可见且整体居中；加载/错误/重试/空数据状态；控制台错误 0。
+- 2026-12-27：操作表/工作台表的选择停靠条（批量条）增加“反选当前页（N）”：`src/lib/selection.ts` 提供 `invertSelectionIds`（只切换当前页可选项，保留其他页与筛选外已选），批量条显示当前页可选项数并带作用范围 `title`，当前页无可选项时禁用；新增 `tests/selection.test.ts` 5 项覆盖空选、部分选、整页反选、页外保留与空页不变。`pnpm test` 9 个测试文件 29 项全部通过；`pnpm build`（`tsc --noEmit` + Vite）通过。参考示例本次以单测与构建验证，实际入口浏览器走查在宿主项目同规则实现上完成（1280/390 的当前页反选、跨页保留与空页禁用原因）。
 - 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式以示例令牌呈现，接入真实项目需按宿主令牌与浏览器矩阵复核。
