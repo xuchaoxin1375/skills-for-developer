@@ -27,15 +27,25 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
   onClose: () => void;
 }) {
   const widths = prefs.prefs.widths as Record<string, number>;
-  const widthsAreDefault = columns.every((column) => widths[column.key] === column.width);
+  const defaultWidths = prefs.defaults.widths as Record<string, number>;
+  const widthsAreDefault = columns.every(
+    (column) => widths[column.key] === defaultWidths[column.key],
+  );
   const orderIsDefault =
     prefs.prefs.columnOrder.length === columns.length &&
-    columns.every((column, index) => prefs.prefs.columnOrder[index] === column.key);
+    columns.every(
+      (_, index) => prefs.prefs.columnOrder[index] === prefs.defaults.columnOrder[index],
+    );
+  const columnsAreDefault = optionalColumns.every(
+    (key) => prefs.prefs.columns[key] === prefs.defaults.columns[key],
+  );
+  const allAreDefault = widthsAreDefault && orderIsDefault && columnsAreDefault;
   const fixedLabels = columns
     .filter((column) => column.required)
     .map((column) => column.label)
     .join("、");
   const [activeTab, setActiveTab] = useState<DisplayTab>("columns");
+  const [guideOpen, setGuideOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const baseId = useId();
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -56,12 +66,13 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
     return `${baseId}-panel-${key}`;
   }
 
+  const guideId = `${baseId}-guide`;
+
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex: number | null = null;
     if (event.key === "ArrowRight") nextIndex = (index + 1) % DISPLAY_TABS.length;
-    else if (event.key === "ArrowLeft") {
-      nextIndex = (index - 1 + DISPLAY_TABS.length) % DISPLAY_TABS.length;
-    } else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + DISPLAY_TABS.length) % DISPLAY_TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
     else if (event.key === "End") nextIndex = DISPLAY_TABS.length - 1;
     if (nextIndex === null) return;
     event.preventDefault();
@@ -95,6 +106,18 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
     );
   }
 
+  function focusActiveTab() {
+    window.requestAnimationFrame(() => {
+      document.getElementById(tabId(activeTab))?.focus();
+    });
+  }
+
+  function restoreColumns() {
+    prefs.resetColumns();
+    setAnnouncement("已恢复默认显示列");
+    focusActiveTab();
+  }
+
   function restoreOrder() {
     prefs.resetOrder();
     setAnnouncement(`已恢复默认列顺序，共 ${columns.length} 列`);
@@ -105,12 +128,6 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
     prefs.resetWidths();
     setAnnouncement("已恢复默认列宽");
     focusActiveTab();
-  }
-
-  function focusActiveTab() {
-    window.requestAnimationFrame(() => {
-      document.getElementById(tabId(activeTab))?.focus();
-    });
   }
 
   function restoreAll() {
@@ -139,6 +156,25 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
     onClose();
   }
 
+  const resetLabel =
+    activeTab === "order"
+      ? "恢复默认列顺序"
+      : activeTab === "widths"
+        ? "恢复默认列宽"
+        : "恢复默认显示列";
+  const resetDisabled =
+    activeTab === "order"
+      ? orderIsDefault
+      : activeTab === "widths"
+        ? widthsAreDefault
+        : columnsAreDefault;
+  const resetTitle =
+    activeTab === "order"
+      ? "仅恢复默认列顺序，不改变显示列与列宽"
+      : activeTab === "widths"
+        ? "仅恢复默认列宽，不改变显示列与列顺序"
+        : "仅恢复默认显示列，不改变列顺序与列宽";
+
   return (
     <AnchoredPopover
       className="display-panel"
@@ -153,6 +189,17 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
       </span>
       <div className="display-head">
         <div className="panel-title">显示选项</div>
+        <button
+          type="button"
+          className="display-help-toggle"
+          aria-expanded={guideOpen}
+          aria-controls={guideId}
+          aria-label={guideOpen ? "收起操作说明" : "展开操作说明"}
+          title={guideOpen ? "收起操作说明" : "操作说明"}
+          onClick={() => setGuideOpen((open) => !open)}
+        >
+          <Icon name="info" size={15} />
+        </button>
       </div>
 
       <div className="import-tabs display-tabs" role="tablist" aria-label="显示选项分区">
@@ -175,6 +222,78 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
       </div>
 
       <div
+        id={guideId}
+        className="display-guide"
+        role="note"
+        aria-label="操作说明"
+        hidden={!guideOpen}
+      >
+        {activeTab === "columns" ? (
+          <ul className="display-guide-list">
+            <li>
+              <span className="display-guide-label">显示列：</span>
+              勾选可选列即时生效；固定列不可隐藏。
+            </li>
+            <li>
+              <span className="display-guide-label">保存与恢复：</span>
+              显示列与列顺序、列宽共同保存；底栏“恢复默认显示列”只重置显隐，“恢复全部默认”会重置显示列、列顺序与列宽。
+            </li>
+          </ul>
+        ) : activeTab === "order" ? (
+          <ul className="display-guide-list">
+            <li>
+              <span className="display-guide-label">拖动表头：</span>
+              鼠标拖动表头整格排序；触屏或键盘使用每行右侧的上移/下移箭头。
+            </li>
+            <li>
+              <span className="display-guide-label">固定与隐藏：</span>
+              选择列、操作列与填充列不参与排序；隐藏列保留在列表中，重新显示后保持相对位置。
+            </li>
+            <li>
+              <span className="display-guide-label">恢复范围：</span>
+              底栏“恢复默认列顺序”只重置顺序；“恢复全部默认”会同时重置显示列、列顺序与列宽。
+            </li>
+          </ul>
+        ) : (
+          <ul className="display-guide-list">
+            <li>
+              <span className="display-guide-label">鼠标：</span>
+              拖动表头右缘的短分隔线调整列宽；双击分隔线恢复该列默认宽度。
+            </li>
+            <li>
+              <span className="display-guide-label">键盘：</span>聚焦分隔线后，方向键{" "}
+              <span className="display-shortcut">
+                <kbd className="display-key">←</kbd>/<kbd className="display-key">→</kbd> 每次 8px
+              </span>
+              {"；"}
+              <span className="display-shortcut">
+                <kbd className="display-key">Shift</kbd> + <kbd className="display-key">←</kbd>/
+                <kbd className="display-key">→</kbd> 每次 32px
+              </span>
+              {"；"}
+              <span className="display-shortcut">
+                <kbd className="display-key">Home</kbd>/<kbd className="display-key">End</kbd>{" "}
+                到最小/最大
+              </span>
+              {"；"}
+              <span className="display-shortcut">
+                <kbd className="display-key">Enter</kbd> 恢复默认
+              </span>
+              {"，"}
+              <span className="display-shortcut">
+                <kbd className="display-key">Esc</kbd> 取消拖动
+              </span>
+              。
+            </li>
+            <li>
+              <span className="display-guide-label">恢复范围：</span>
+              底栏“恢复默认列宽”只重置列宽；“恢复全部默认”会同时重置显示列、列顺序与列宽。
+            </li>
+          </ul>
+        )}
+      </div>
+
+      <div
         className="display-body popover-body"
         id={panelId("columns")}
         role="tabpanel"
@@ -186,7 +305,7 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
           <div className="display-item locked">
             <Icon name={icon} size={14} />
             <span>{fixedLabels}</span>
-            <span>固定</span>
+            <span className="display-locked-tag">固定</span>
           </div>
           {optionalColumns.map((key) => {
             const column = columns.find((item) => item.key === key);
@@ -251,26 +370,6 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
             );
           })}
         </div>
-        <div className="display-guide">
-          <div className="display-guide-title">
-            <Icon name="info" size={14} />
-            操作说明
-          </div>
-          <ul className="display-guide-list">
-            <li>
-              <span className="display-guide-label">拖动表头：</span>
-              鼠标拖动表头整格排序；触屏或键盘使用每行右侧的上移/下移箭头。
-            </li>
-            <li>
-              <span className="display-guide-label">固定与隐藏：</span>
-              选择列、操作列与填充列不参与排序；隐藏列保留在列表中，重新显示后保持相对位置。
-            </li>
-            <li>
-              <span className="display-guide-label">恢复范围：</span>
-              底栏“恢复默认列顺序”只重置顺序；“恢复全部默认”会同时重置显示列、列顺序与列宽。
-            </li>
-          </ul>
-        </div>
       </div>
 
       <div
@@ -280,82 +379,50 @@ export function DisplayPanel<C extends BaseColumnConfig<string>, O extends strin
         aria-labelledby={tabId("widths")}
         hidden={activeTab !== "widths"}
       >
-        <div className="display-guide">
-          <div className="display-guide-title">
-            <Icon name="info" size={14} />
-            操作说明
-          </div>
-          <ul className="display-guide-list">
-            <li>
-              <span className="display-guide-label">鼠标：</span>
-              拖动表头右缘的短分隔线调整列宽；双击分隔线恢复该列默认宽度。
-            </li>
-            <li>
-              <span className="display-guide-label">键盘：</span>聚焦分隔线后，方向键{" "}
-              <span className="display-shortcut">
-                <kbd className="display-key">←</kbd>/<kbd className="display-key">→</kbd> 每次 8px
+        <div className="display-list">
+          <div className="display-section-label">列宽范围</div>
+          {columns.map((column) => (
+            <div className="display-item locked" key={column.key}>
+              <span>{column.label}</span>
+              <span className="display-width-value">
+                {widths[column.key] ?? column.width}px
+                <span className="display-width-range">
+                  {column.min}–{column.max}px
+                </span>
               </span>
-              {"；"}
-              <span className="display-shortcut">
-                <kbd className="display-key">Shift</kbd> + <kbd className="display-key">←</kbd>/
-                <kbd className="display-key">→</kbd> 每次 32px
-              </span>
-              {"；"}
-              <span className="display-shortcut">
-                <kbd className="display-key">Home</kbd>/<kbd className="display-key">End</kbd>{" "}
-                到最小/最大
-              </span>
-              {"；"}
-              <span className="display-shortcut">
-                <kbd className="display-key">Enter</kbd> 恢复默认
-              </span>
-              {"，"}
-              <span className="display-shortcut">
-                <kbd className="display-key">Esc</kbd> 取消拖动
-              </span>
-              。
-            </li>
-            <li>
-              <span className="display-guide-label">恢复范围：</span>
-              底栏“恢复默认列宽”只重置列宽；“恢复全部默认”会同时重置显示列、列顺序与列宽。
-            </li>
-          </ul>
+            </div>
+          ))}
         </div>
       </div>
 
       <div className="panel-actions display-footer">
-        {activeTab === "order" ? (
-          <button
-            className="btn btn-ghost"
-            type="button"
-            disabled={orderIsDefault}
-            title="仅恢复默认列顺序，不改变显示列与列宽"
-            onClick={restoreOrder}
-          >
-            <Icon name="rotate" size={13} /> 恢复默认列顺序
-          </button>
-        ) : activeTab === "widths" ? (
-          <button
-            className="btn btn-ghost"
-            type="button"
-            disabled={widthsAreDefault}
-            title="仅恢复默认列宽，不改变显示列与列顺序"
-            onClick={restoreWidths}
-          >
-            <Icon name="rotate" size={13} /> 恢复默认列宽
-          </button>
-        ) : null}
+        <button
+          className="btn btn-ghost display-footer-reset"
+          type="button"
+          disabled={resetDisabled}
+          title={resetTitle}
+          onClick={
+            activeTab === "order"
+              ? restoreOrder
+              : activeTab === "widths"
+                ? restoreWidths
+                : restoreColumns
+          }
+        >
+          <Icon name="rotate" size={13} /> {resetLabel}
+        </button>
         <div className="display-footer-end">
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost display-footer-all"
             type="button"
+            disabled={allAreDefault}
             title="恢复显示列、列顺序与列宽的默认设置"
             onClick={restoreAll}
           >
-            恢复全部默认
+            <Icon name="refresh" size={13} /> 恢复全部默认
           </button>
-          <button className="btn btn-secondary" type="button" onClick={handleDone}>
-            完成
+          <button className="btn btn-secondary display-footer-done" type="button" onClick={handleDone}>
+            <Icon name="check" size={14} /> 完成
           </button>
         </div>
       </div>

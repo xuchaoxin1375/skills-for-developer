@@ -52,7 +52,8 @@
 ### 布局与响应式
 
 - 页面滚动为主，表格只在自身 `.table-scroll` 容器内横向滚动；容器可聚焦并带可访问名称，页面不产生横向溢出。
-- 宽表在可配置断点切换为卡片或保持表格横滚，切换前把查询、选择、草稿与列偏好提升到共同宿主层；不同时挂载表格与卡片两套等价 DOM。
+- 宽表在可配置断点切换为卡片或保持表格横滚，切换前把查询、选择、草稿与列偏好提升到共同宿主层；不同时挂载表格与卡片两套等价 DOM；切卡片后保留排序、列显隐/显示选项、全选与行操作的等价入口（例如排序下拉在桌面表头存在时隐藏，卡片视图显示并配显式“重置排序”）。
+- 表卡需要限高内滚（单页受控列表或页内工作区）时，由滚动容器承担纵向滚动并设 `max-height`，`thead th` 在容器内 `position: sticky; top: 0` 且不透明背景；保持单一原生表头，不克隆表头或逐帧 JS 偏移；整页长列表仍以页面滚动和吸底分页表尾为主。
 - 表尾吸底时保持视口底部：表尾是表格卡片的最后一个直接子元素，表卡用 `overflow: clip` 避免创建滚动容器；表尾 `position: sticky; bottom: 0`、不透明背景与底部安全区，滚到列表末尾后随内容归位。批量条停靠在吸底表尾上方并把高度写入 `--sticky-footer-height`；表尾内可容纳代理横向滚动条行。窄屏表尾可换行，须实测不遮挡最后一行与分页控件。
 - 桌面锚定气泡与窄屏模态底部抽屉是两种明确形态：桌面默认宽 560px（条件面板）、320px（列头筛选，可调 280–720px）、360px（显示选项）；窄屏列筛选为全宽底部抽屉，无宽度把手和窄屏宽度持久化。
 - 窄视口在真实视口直接进入移动布局，不依赖预览控制条切换；底部抽屉兼容 `100dvh` 与安全区，320px 无横向溢出。
@@ -60,16 +61,18 @@
 ### 交互与焦点
 
 - 排序放表头，`aria-sort` 标在表头；筛选漏斗、状态帮助、排序和列宽把手各有独立命中区，列顺序拖动忽略这些控件。
-- 列宽拖动实时预览、松手提交；方向键 8px、Shift 32px、Home 最小、End 最大、Enter/双击恢复、Esc 取消；指针取消、丢失捕获、窗口失焦或页面隐藏恢复原宽度；触屏把手满足触控目标或提供等价入口。
+- 列宽拖动实时预览、松手提交；大表可通过 `onPreview` 直接改 `<col>` 宽度与表格 `min-width` 做即时预览，松手再由 `onChange` 提交状态与存储；拖动中不触发整表重渲染或逐帧写存储，取消时用起始宽度恢复预览；未提供 `onPreview` 时允许 `onChange` 即时更新。方向键 8px、Shift 32px、Home 最小、End 最大、Enter/双击恢复、Esc 取消；指针取消、丢失捕获、窗口失焦或页面隐藏恢复原宽度；触屏把手满足触控目标（`@media (pointer: coarse)` 可将热区扩到 16px 并保持视觉短线居中）或提供等价入口。
 - 列顺序支持表头整格拖动与显示选项顺序列表双入口；触屏不启动表头拖动，使用上移/下移与显示选项。
 - 非模态锚定气泡：点外和 Esc 关闭，不加遮罩与焦点陷阱；Esc/完成回焦触发按钮，点外关闭不抢焦点；内层菜单/说明先于面板处理 Esc；面板避让推开式抽屉。
 - 模态底部抽屉：原生 `<dialog>` 提供背景 inert 与焦点圈定；初始焦点落在容器/标题而非关闭按钮；关闭后恢复先前焦点；Esc 先关内层菜单/说明再关抽屉。
 - 左滑是增强手势：行内操作按钮始终在 Tab 顺序中，聚焦时自动展开裁剪层并用 Enter/Space 激活，操作后回焦该行复选框；不得仅靠 `tabindex=-1` 隐藏唯一入口。
 - `prefers-reduced-motion` 下收敛或关闭过渡；焦点环可见，对比度与触控目标满足可访问性底线。
+- 表格滚动容器可聚焦并带可访问名称；焦点环不能被表卡圆角与不透明表头/粘性列裁切或遮盖：优先内缩，支持 `:has` 时把外沿焦点环画在表卡上。
 
 ### 状态与反馈
 
 - 空数据、筛选无匹配、加载中、请求失败与重试有各自文案和动作，不把无匹配写成无数据。
+- 加载态可用与真实表格同表头、同列宽的结构化骨架行（行高稳定，不渲染可操作把手、复选框或假计数）；窄屏卡片提供同形骨架块，切换时避免布局跳动。
 - 加载中禁用计数依赖动作（排序按计数、重复项/唯一项、导出计数），错误态不显示假计数并在恢复后可重试。
 - 多处清除范围明确：搜索、条件层、各列头字段、窄屏分组抽屉清除范围不同；清除后保持面板/抽屉打开，按宿主约定回到第 1 页。
 - 导出只在具备回调且结果数有效时出现；结果数为 0 或计数不可用时禁用并给出可见原因；禁止假导出、假进度和空壳占位。
@@ -84,12 +87,12 @@
 | 模块 | 职责 | 关键输入/输出 | 不承担 |
 | --- | --- | --- | --- |
 | `table-geometry` | 列宽夹取、默认宽度表、总宽与表头文案估宽 | `ColumnWidthSpec`、宽度值 → 夹取宽度/默认映射/`tableMinWidth`/`headerFitWidth` | 读取存储、React 状态 |
-| `useColumnWidths` / `useTablePreferences` | 可独立使用的最小列宽状态；完整偏好控制器管理显隐、列顺序与列宽，含旧偏好迁移与重置 | `storageKey`、列配置、可选列 → `prefs`、`visibleColumns`、set/move/reset 回调 | 业务字段、远端持久化、URL 查询 |
+| `useColumnWidths` / `useTablePreferences` | 可独立使用的最小列宽状态；完整偏好控制器管理显隐、列顺序与列宽，含旧偏好迁移、平铺列宽兼容、`storageKey` 切换重载与重置；暴露 `defaults`（用于判断当前页签/全部是否默认）与 `resetColumns` | `storageKey`、列配置、可选列 → `prefs`、`defaults`、`visibleColumns`、set/move/reset 回调 | 业务字段、远端持久化、URL 查询 |
 | `ResizableColgroup` / `FillerHeaderCell` / `FillerBodyCell` | 精确列宽 `<colgroup>` 与无宽度填充列成对协议 | 可见数据列、宽度表、前后固定列宽 | 列显隐、排序、筛选 |
-| `ColumnResizer` | 列宽分隔线指针拖动、键盘调宽、恢复、取消与可访问属性 | label、当前宽、min/max/default、onChange、isLast | 持久化策略、变更其他列 |
+| `ColumnResizer` | 列宽分隔线指针拖动、键盘调宽、恢复、取消、可选 DOM 即时预览与可访问属性 | label、当前宽、min/max/default、onChange、可选 onPreview、isLast | 持久化策略、变更其他列 |
 | `useColumnOrderDrag` | 表头整格拖动排序：阈值进入、命中区排除、落点判断、边缘自动横滚、取消与误触 click 抑制、`aria-live` | `getLabel`、`onMove`、表头属性注入 | 持久化与业务列配置 |
-| `DisplayPanel` | 显示列 / 列顺序 / 列宽三页签非模态面板；页签键盘、恢复范围、焦点与播报 | 偏好控制器、列配置、可选列、触发按钮 ref、onClose | 业务数据、表格本体渲染 |
-| `TableFooter` | 吸底分页表尾容器：组合顶部可选 `scrollbar` 槽位（`TableScrollbar`）、范围统计、每页条数选择、额外操作与 `pagination`；统一 sticky 定位、不透明背景、底部安全区与窄屏换行；透传 `footerRef` 供 `useStickyFooterHeight` 测量；卡片整块位于视口下方时保持流内 static，进入可吸底区域后才启用 sticky，避免 `sticky bottom` 被夹到卡片顶部 | `summary`、`pageSize`、`pagination`、`scrollbar`、`footerRef`、`children`、`sticky` | 分页数据请求、每页条数持久化、业务批量条内容、表格主体 |
+| `DisplayPanel` | 显示列 / 列顺序 / 列宽三页签非模态面板；页签键盘、恢复范围、焦点与播报；操作说明默认收起，标题右侧信息图标按钮切换展开并随页签切换内容；列宽页签列出当前宽度与范围；底栏三动作均带图标（当前页签恢复、恢复全部默认、完成），全默认时恢复动作禁用 | 偏好控制器、列配置、可选列、触发按钮 ref、onClose | 业务数据、表格本体渲染 |
+| `TableFooter` | 吸底分页表尾容器：组合顶部可选 `scrollbar` 槽位（`TableScrollbar`）、范围统计、每页条数选择、额外操作与 `pagination`；基础状态为 `position: relative`，仅当 `sticky` 且卡片进入可吸底区域后追加 `table-footer-sticky` 才切换为 `position: sticky; bottom: 0`；不透明背景、底部安全区与窄屏换行；透传 `footerRef` 供 `useStickyFooterHeight` 测量 | `summary`、`pageSize`、`pagination`、`scrollbar`、`footerRef`、`children`、`sticky` | 分页数据请求、每页条数持久化、业务批量条内容、表格主体 |
 | `TablePagination` + `pagination` | 首页/末页常驻、中间省略号、当前页、跳页输入与夹取；通常放进 `TableFooter` 的 `pagination` 槽位 | page、totalPages、onPageChange、label、disabled | 服务端分页请求、每页条数设置、表尾容器布局 |
 | `TableScrollbar` | 吸底代理横向滚动条：溢出显隐、与滚动容器双向同步；通过 `TableFooter` 的 `scrollbar` 槽位渲染在表尾顶部 | 表格滚动容器 ref、可访问名称 | 键盘焦点停靠、表格纵向滚动 |
 | `useStickyFooterHeight` | 配合 `TableFooter` 的 `footerRef` 测量 sticky 表尾高度写入 `--sticky-footer-height`，供批量条停靠 | 表尾元素 ref → 高度与 setter | 表尾渲染、批量条内容 |
@@ -173,7 +176,7 @@ interface ColumnWidthSpec<K extends string = string> {
 - 默认宽度按最终渲染表头文案（含动态后缀）使用 `headerFitWidth` 估算并留出内边距与把手安全区；最小宽度不得小于表头安全区。
 - 完整偏好对象按列 id 保存：`columns: Record<optionalKey, boolean>`、`columnOrder: allKeys[]`、`widths: Record<key, number>`；列序变化不让宽度跟随位置，隐藏列保留相对顺序。
 - 读取损坏、未知或过期存储时回退默认并夹取宽度；旧偏好迁移有明确规则（如旧可选列顺序迁移到完整列序），不覆盖已有显隐与宽度。
-- 控制器只暴露 `setWidth`、`setVisible`、`moveColumn`、`moveColumnTo`、`resetWidths`、`resetOrder`、`reset` 与 `visibleColumns`；所有重置范围在 UI 上有明确 title/说明。
+- 控制器只暴露 `setWidth`、`setVisible`、`moveColumn`、`moveColumnTo`、`resetColumns`、`resetWidths`、`resetOrder`、`reset`、`defaults` 与 `visibleColumns`；所有重置范围在 UI 上有明确 title/说明。
 - 列配置和默认/最小宽度由宿主集中维护，不在多个页面各写一套；存储键由宿主传入，不写死业务前缀。
 
 ### 状态归属
@@ -193,9 +196,9 @@ interface ColumnWidthSpec<K extends string = string> {
 
 | 能力 | 触发与结果 | 边界与失败处理 | 可访问与持久化 |
 | --- | --- | --- | --- |
-| 精确列宽 | 拖动只改目标列；填充列吸收剩余宽度或总宽增加 | min/max 夹取；指针取消/丢失捕获/页面隐藏恢复起始宽度；`table-layout: fixed` | 把手 `role=separator`、方向键 8/32、Home/End、Enter/双击恢复、Esc 取消；按列 id 持久化 |
+| 精确列宽 | 拖动只改目标列；填充列吸收剩余宽度或总宽增加；大表可选 `onPreview` 直接预览 DOM，松手 `onChange` 提交 | min/max 夹取；指针取消/丢失捕获/窗口失焦/页面隐藏恢复起始宽度；`table-layout: fixed` | 把手 `role=separator`、方向键 8/32、Home/End、Enter/双击恢复、Esc 取消；按列 id 持久化 |
 | 列顺序 | 表头整格横向移动 ≥5px 进入拖动，显示落点并提交列序 | 忽略把手、帮助、筛选、链接、表单控件；拖动结束抑制一次 click；Esc/blur/pointercancel 取消；靠近滚动容器边缘自动横滚；触屏不启用 | before/after 视觉与 `aria-live` 播报；显示选项上移/下移为键盘/触屏等价入口 |
-| 显示选项 | 三页签：显示列、列顺序、列宽；默认显示列；即时生效 | 非模态点外/Esc 关闭，点外不抢焦点，Esc/完成回焦；页签专属恢复与全局恢复分开；隐藏列保留相对位置 | roving tabIndex + 左右/Home/End；`aria-live` 播报；恢复后焦点合理落点；`title` 写明恢复范围 |
+| 显示选项 | 三页签：显示列、列顺序、列宽；默认显示列；即时生效；操作说明默认收起，标题右侧信息按钮切换展开/收起并随页签切换；底栏当前页签恢复（含恢复默认显示列）、恢复全部默认与完成均带图标 | 非模态点外/Esc 关闭，点外不抢焦点，Esc/完成回焦；页签专属恢复与全局恢复分开；全默认时恢复动作禁用；隐藏列保留相对位置 | roving tabIndex + 左右/Home/End；信息按钮 `aria-expanded`/`aria-controls`；`aria-live` 播报；恢复后焦点合理落点；`title` 写明恢复范围 |
 | 分页 | 首页/末页始终存在，中间缺口用省略号，当前页 `aria-current=page` | 跳页只接受整数；非法/空恢复当前页不导航；越界夹取首尾；单页不显示跳页表单；`disabled` 统一禁翻页与跳转 | 输入有可访问名称与总页数提示；不把当前页当全量结果 |
 | 吸底分页表尾与批量条 | 基础表起只要分页就复用共享 `TableFooter`（表卡内最后一个直接子元素）：`position: sticky; bottom: 0`、不透明背景、阴影与底部安全区，内含范围统计、每页条数与 `TablePagination`，可选 `TableScrollbar` 放在表尾顶部 `scrollbar` 槽位；表卡片用 `overflow: clip`；卡片整块位于可视区下方时表尾保持流内 static，进入可吸底区域（最近纵向滚动容器或页面视口底部预留表尾与表头高度）后再启用 sticky，避免 `sticky bottom` 被夹到卡片顶部；内部滚动容器作为 `IntersectionObserver` root，弹窗开关后重算；批量条位于表卡片内表尾之前，`bottom: calc(var(--sticky-footer-height) + 12px)` | 无分页不渲染假表尾；弹窗/向导默认不强制吸底，长表弹窗需要分页常驻时复用同一 `TableFooter` 在内部滚动容器内吸底（末尾归位、可视区外保持流内、不遮挡表头/底栏），只需流内表尾可传 `sticky={false}`；滚动到底部/短表/窄屏均不遮最后一行或表尾；页面无横向溢出 | `useStickyFooterHeight` 从真实 sticky 表尾测量（含 class 切换后重算）；翻页与每页条数可键盘操作；批量条有可访问名称与操作说明 |
 | 吸底横向滚动条 | 仅 `scrollWidth - clientWidth > 1` 时显示，放在表尾顶部 | 双向同步 `scrollLeft`，差值 <1px 不写回避免回环；无溢出/切换卡片时隐藏且不占高；不改变原滚动容器的键盘与触控横滚 | 代理轨 `tabIndex=-1` 不新增 Tab 停靠，表格滚动容器保留焦点与可访问名；表尾高度变化自动计入批量条偏移 |
@@ -339,7 +342,8 @@ table-workbench/
 
 ### 案例验收（已完成）
 
-- `pnpm build`（含 `tsc --noEmit`）通过；`pnpm test` 7 个测试文件 22 项通过，覆盖几何夹取、分页边界、`TableFooter` 渲染、选项排序/过滤/批量、CSV 转义与 BOM/CRLF、条件模型规范化/摘要/匹配、旧平铺列宽迁移与损坏存储回退。
+- `pnpm build`（含 `tsc --noEmit`）通过；`pnpm test` 8 个测试文件 24 项通过，覆盖几何夹取、分页边界、`TableFooter` 渲染、选项排序/过滤/批量、CSV 转义与 BOM/CRLF、条件模型规范化/摘要/匹配、旧平铺列宽迁移与损坏存储回退、`DisplayPanel` 说明默认收起与底栏按钮图标/禁用状态。
+- 2026-12-26 修补：`TableFooter` 此前缺少按 `table-footer-sticky` 切换定位的样式（基础状态已为 sticky，卡片在视口下方时会贴到卡片顶部）；现基础为 `position: relative`，仅在进入可吸底区域后由 `.table-footer.table-footer-sticky { position: sticky; bottom: 0 }` 启用，与 `useStickyFooterHeight` 测量一致。`DisplayPanel` 操作说明默认收起并移到标题右侧信息图标，底栏补全当前页签恢复/全部恢复/完成图标与对齐，列宽页签列出当前宽度与范围；`useTablePreferences` 暴露 `defaults` 与 `resetColumns`。
 - 浏览器走查（Chromium 1360×900、393×852、320×720）通过：四档能力显隐、搜索、排序、列头值筛（选项排序/搜索无匹配/帮助 Esc 分层/计数 CSV 下载/导出筛选结果）、条件面板应用与 chip 编辑回焦、显示选项三页签与恢复默认、列宽键盘与恢复、列头列序拖动与刷新持久化、批量选择/批量条、右键菜单指针与 `Shift+F10`、代理横向滚动条、加载/错误/重试/空状态、窄屏原生 dialog 抽屉（底边贴合、页签徽标、Esc 回焦）、单字段底部抽屉（44px 行高、Tab 聚焦自动展开 84px、仅看此项回焦复选框）、393/320 无页面横向溢出；控制台错误 0。
 - 2026-12-25 增量走查：Chromium 预览下四档（基础表/查找表/操作表/工作台表）均渲染统一 `TableFooter`，进入可吸底区域后计算样式 `position: sticky`、`bottom: 0`、背景不透明；滚动到列表中部时表尾贴视口底部，滚动到卡片底部后归位且最后一行位于表尾上方；操作表/工作台表顶部显示代理滚动条行；控制台错误 0。
 - 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式按示例令牌呈现，真实项目需按宿主令牌与浏览器矩阵复核。

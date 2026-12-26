@@ -14,6 +14,11 @@ export interface ColumnResizerProps {
   max: number;
   defaultWidth: number;
   onChange: (width: number) => void;
+  /**
+   * 拖动中的即时预览（可选）：大表可直接改 <col> 与表格 min-width，
+   * 避免每帧触发 React 渲染与存储写入；省略时 onChange 即时更新。
+   */
+  onPreview?: (width: number) => void;
   /** 最后一个数据列不画常驻分隔线，但保留拖动热区和悬停提示。 */
   isLast?: boolean;
 }
@@ -25,19 +30,34 @@ export function ColumnResizer({
   max,
   defaultWidth,
   onChange,
+  onPreview,
   isLast,
 }: ColumnResizerProps) {
   const drag = useRef<{ x: number; width: number } | null>(null);
+  const lastWidthRef = useRef(width);
   const [active, setActive] = useState(false);
   const onChangeRef = useRef(onChange);
+  const onPreviewRef = useRef(onPreview);
   onChangeRef.current = onChange;
+  onPreviewRef.current = onPreview;
 
-  const finish = useCallback((restore: boolean) => {
+  const clamp = useCallback(
+    (value: number) => Math.min(max, Math.max(min, Math.round(value))),
+    [max, min],
+  );
+
+  const finish = useCallback((mode: "commit" | "restore") => {
     const started = drag.current;
     if (!started) return;
+    const last = lastWidthRef.current;
     drag.current = null;
     setActive(false);
-    if (restore) onChangeRef.current(started.width);
+    if (mode === "restore") {
+      if (onPreviewRef.current) onPreviewRef.current(started.width);
+      else onChangeRef.current(started.width);
+      return;
+    }
+    if (onPreviewRef.current) onChangeRef.current(last);
   }, []);
 
   useEffect(() => {
@@ -47,11 +67,11 @@ export function ColumnResizer({
       if (event.key !== "Escape" || !drag.current) return;
       event.preventDefault();
       event.stopPropagation();
-      finish(true);
+      finish("restore");
     };
-    const onBlur = () => finish(true);
+    const onBlur = () => finish("restore");
     const onVisibility = () => {
-      if (document.hidden) finish(true);
+      if (document.hidden) finish("restore");
     };
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("blur", onBlur);
@@ -71,34 +91,39 @@ export function ColumnResizer({
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, width };
+    lastWidthRef.current = width;
     setActive(true);
   }
 
   function onPointerMove(event: PointerEvent<HTMLSpanElement>) {
-    if (!drag.current) return;
-    onChangeRef.current(drag.current.width + event.clientX - drag.current.x);
+    const started = drag.current;
+    if (!started) return;
+    const next = clamp(started.width + event.clientX - started.x);
+    lastWidthRef.current = next;
+    if (onPreviewRef.current) onPreviewRef.current(next);
+    else onChangeRef.current(next);
   }
 
   function onPointerUp() {
     if (!drag.current) return;
-    finish(false);
+    finish("commit");
   }
 
   function onPointerCancel() {
     if (!drag.current) return;
-    finish(true);
+    finish("restore");
   }
 
   function onLostPointerCapture() {
     if (!drag.current) return;
-    finish(true);
+    finish("restore");
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
     if (event.key === "Escape" && drag.current) {
       event.preventDefault();
       event.stopPropagation();
-      finish(true);
+      finish("restore");
       return;
     }
     if (drag.current) return;
@@ -112,7 +137,7 @@ export function ColumnResizer({
     else return;
     event.preventDefault();
     event.stopPropagation();
-    onChangeRef.current(next);
+    onChangeRef.current(clamp(next));
   }
 
   return (
@@ -128,12 +153,12 @@ export function ColumnResizer({
       aria-valuetext={`${Math.round(width)} 像素`}
       tabIndex={0}
       data-active={active || undefined}
-      title={`拖动调整列宽；双击恢复默认；方向键 8px，Shift 32px，Home 最小，End 最大，Enter 恢复，Esc 取消拖动`}
+      title="拖动调整列宽；双击恢复默认；方向键 8px，Shift 32px，Home 最小，End 最大，Enter 恢复，Esc 取消拖动"
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        onChangeRef.current(defaultWidth);
+        onChangeRef.current(clamp(defaultWidth));
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

@@ -1897,6 +1897,32 @@ body.popover-resizing {
 .display-head .panel-title {
   margin-bottom: 0;
 }
+.display-help-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--c-text-3);
+}
+.display-help-toggle:hover {
+  border-color: var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+.display-help-toggle[aria-expanded="true"] {
+  border-color: var(--c-info-border);
+  background: var(--c-info-bg);
+  color: var(--c-primary);
+}
+.display-help-toggle:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
 .display-tabs {
   flex: none;
   margin-bottom: 8px;
@@ -1916,36 +1942,21 @@ body.popover-resizing {
   text-transform: uppercase;
 }
 .display-guide {
-  margin-top: 12px;
-  padding: 10px 12px;
+  flex: none;
+  margin: 0 0 8px;
+  padding: 9px 11px;
   border: 1px solid var(--c-info-border);
   border-radius: var(--radius-sm);
   background: var(--c-info-bg);
 }
-.display-body > .display-guide:first-child {
-  margin-top: 0;
-}
-.display-guide-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  color: var(--c-text);
-  font-size: var(--text-xs);
-  font-weight: 650;
-  line-height: 1.4;
-}
-.display-guide-title svg {
-  color: var(--c-primary);
-}
 .display-guide-list {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   margin: 0;
   padding-left: 16px;
   color: var(--c-text-2);
   font-size: var(--text-xs);
-  line-height: 1.6;
+  line-height: 1.55;
 }
 .display-guide-list li {
   padding-left: 2px;
@@ -1984,14 +1995,25 @@ body.popover-resizing {
   align-items: center;
 }
 .display-footer .btn {
-  gap: 6px;
+  gap: 5px;
   padding: 0 10px;
+}
+.display-footer .btn svg {
+  flex: none;
 }
 .display-footer-end {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
+}
+@media (max-width: 380px) {
+  .display-footer-end {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 .order-list {
   display: flex;
@@ -2076,8 +2098,21 @@ body.popover-resizing {
 .display-item.locked {
   color: var(--c-text-3);
 }
-.display-item.locked span:last-child {
+.display-item.locked .display-locked-tag {
   margin-left: auto;
+  font-size: 10px;
+}
+.display-width-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--c-text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.display-width-range {
+  color: var(--c-text-3);
   font-size: 10px;
 }
 .table-card {
@@ -2092,6 +2127,19 @@ body.popover-resizing {
   width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+}
+/* 滚动容器可聚焦；焦点环不能被表卡圆角与不透明表头/粘性列裁切或遮盖。 */
+.table-scroll:focus-visible {
+  outline-offset: -2px;
+}
+@supports selector(:has(*)) {
+  .table-scroll:focus-visible {
+    outline: none;
+  }
+  .table-card:has(.table-scroll:focus-visible) {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+  }
 }
 .data-table {
   width: 100%;
@@ -2238,6 +2286,11 @@ body.popover-resizing {
   outline-offset: -2px;
   border-radius: 0;
 }
+@media (pointer: coarse) {
+  .col-resizer {
+    width: 16px;
+  }
+}
 .data-table thead th.data-col {
   cursor: grab;
   user-select: none;
@@ -2336,14 +2389,18 @@ body.popover-resizing {
   opacity: 0.4;
 }
 .table-footer {
-  position: sticky;
-  bottom: 0;
+  position: relative;
   z-index: 6;
   border-top: 1px solid var(--c-border);
   background: var(--c-surface);
   box-shadow: 0 -10px 24px -18px rgba(16, 20, 24, 0.35);
   color: var(--c-text-3);
   font-size: var(--text-xs);
+}
+/* sticky 只在卡片进入可吸底区域后启用，避免卡片在视口下方时被夹到卡片顶部。 */
+.table-footer.table-footer-sticky {
+  position: sticky;
+  bottom: 0;
 }
 .table-footer-main {
   display: flex;
