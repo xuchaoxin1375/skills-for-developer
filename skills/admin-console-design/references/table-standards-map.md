@@ -34,7 +34,7 @@
 | 四档能力分层 | 基础表、查找表、操作表、工作台表；先按任务选起点，再组合选择、列宽、批量、编辑等能力 | [表格能力分层](table-capability-layers.md)、[table-baseline.md](table-baseline.md) |
 | 筛选标准套餐 | 普通标准默认 → Excel 轻量版；双入口高标准 → Excel 默认层 + Cloudflare 条件层（分层 AND）；仅 CF 完整版；含组件映射与验收 | [筛选标准套餐](filter-presets.md)、[表格操作风格](table-operation-styles.md) |
 | 三种主查找形态与轻量变体 | Cloudflare 顶部工具栏（完整版纵向下拉可覆盖屏幕外字段并串联条件）、NewAPI 统一工具栏与 faceted chip、Excel 每列表头值筛选（前几列/可见列直观）；默认选一种主形态，Cloudflare 完整版与 Excel 轻量版可按分工共存但工作流更大、需统一状态；轻量版按入口归属选择 | [表格操作风格](table-operation-styles.md) |
-| 筛选上手、实现成本与参考代码 | 各形态的熟悉度、实现难度、参考实现现状与 Agent 默认顺序；默认从 Cloudflare 轻量版起步，按触发条件升级 | [表格操作风格](table-operation-styles.md) 的“用户上手、实现成本与 Agent 推荐”；[可复用源码素材](../assets/sources/README.md) |
+| 筛选上手、实现成本与参考代码 | 各形态的熟悉度、实现难度、参考实现现状与 Agent 默认顺序；默认按需展开（Excel 轻量版列头值筛或 Cloudflare 完整版单一触发），不把筛选字段平铺成常驻下拉排；固定字段轻量面板仅作遗留例外 | [表格操作风格](table-operation-styles.md) 的“用户上手、实现成本与 Agent 推荐”；[筛选标准套餐](filter-presets.md) 的“反平铺与空间控制”；[可复用源码素材](../assets/sources/README.md) |
 | Cloudflare 字段筛选器 | 字段／操作符／值构建器的目标标准、状态契约、窄屏重排与验收；fable 归档已抽取可复用组件与模型，sonnet／gpt 仍为页面内嵌参考，接入时补齐 URL／API 同步 | [Cloudflare 筛选器标准](cloudflare-filter.md)、[可复用源码素材](../assets/sources/README.md) |
 | 列头值筛选弹窗 | Excel 轻量版列头值清单：固定外框、桌面锚定/悬停推开计数、真实窄屏底部抽屉与左滑手势、底栏/导出与状态、组件拆分和可运行参考实现 | [列头值筛选弹窗标准](filter-option-popover.md)、[参考示例](../assets/examples/filter-option-popover/README.md) |
 | 完整表格工作台案例 | 表格核心 + 显示选项 + 列序 + 批量条 + 右键菜单 + 条件/列头筛选 + 窄屏抽屉的综合 React 参考实现与四档演示 | [table-workbench](../assets/examples/table-workbench/README.md) |
@@ -66,8 +66,9 @@
 - **观察不是规范**：Cloudflare 实况中列宽缺键盘与持久化、移动端 Display 缺失、内联选择条推动行、勾选列不粘左等都在 [Cloudflare 实况基线](cf-live-baseline.md) 标为缺口；目标按[表格](tables.md)实现。
 - **参数不混用**：工作台基线以[table-baseline.md](table-baseline.md)的视觉/交互值为默认；fable、sonnet、Cloudflare 等旧模板的表头/行高、列宽键位与切卡阈值只作替代参考，选择旧模板整页时按对应原值实现并说明，不能把不同模板的 Home 键含义或键位混写。
 - **先定主入口，再决定是否组合**：单侧需求时只保留一套主查找入口；确有“列多需横滚仍要全量字段/多条件串联”与“可见列/前几列直观值筛”双侧需求时，Cloudflare 完整版与 Excel 轻量版可按[表格操作风格](table-operation-styles.md)“两风格并存”分工共存，但须共享或同步生效状态、清除与 URL，且不能让同一条件在两边不同步。列头轻量值筛选可与顶部全局搜索、表头排序共存，但分工要明确：全局搜索查跨列关键词，列头漏斗只筛该列值。
-- **轻量筛选不照搬电子表格**：yacd 类“列头漏斗 + 锚定弹层（查找、复选值、计数、清空）+ 即时应用”归 Excel 轻量版；顶部单个 Filters 加少量固定条件归 Cloudflare 轻量版。普通后台列表一般不需要完整 Excel 的按颜色、按条件、重复项/唯一项或筛选对所有人可见等能力，但激活状态、清除入口、键盘关闭回焦与触屏命中区不能省略；桌面悬停推开计数、真实窄屏底部抽屉与左滑手势按[列头值筛选弹窗标准](filter-option-popover.md)实现，不把 `hover:none` 桌面按钮改成行行常显。
-- **默认从轻量版起步**：多数后台列表优先 Cloudflare 轻量版；何时升级到字段构建器、faceted chip 或列头漏斗，以及各形态的实现难度与参考代码现状，见[表格操作风格](table-operation-styles.md)的评估与推荐；完整 Cloudflare 字段构建器的标准与现有源码差距见[Cloudflare 筛选器标准](cloudflare-filter.md)。
+- **反平铺与渐进披露**：不把筛选字段/条件摊开在工具栏或表头成一排常驻下拉/输入或固定字段条，即使只有 1–2 个字段也不默认平铺；工具栏常驻只保留轻量搜索、至多一个按需展开的筛选触发或列头入口、生效 chips/清除。常驻下拉排会持续挤占横向空间、窄屏换行或溢出，新增字段与作用域/清除控制容易失控；规则见[筛选标准套餐](filter-presets.md)的“反平铺与空间控制”。
+- **轻量筛选不照搬电子表格**：yacd 类“列头漏斗 + 锚定弹层（查找、复选值、计数、清空）+ 即时应用”归 Excel 轻量版；顶部单个 Filters 按需展开的固定条件面板仅作 Cloudflare 轻量版遗留兼容。普通后台列表一般不需要完整 Excel 的按颜色、按条件、重复项/唯一项或筛选对所有人可见等能力，但激活状态、清除入口、键盘关闭回焦与触屏命中区不能省略；桌面悬停推开计数、真实窄屏底部抽屉与左滑手势按[列头值筛选弹窗标准](filter-option-popover.md)实现，不把 `hover:none` 桌面按钮改成行行常显。
+- **默认按需展开**：枚举列值快筛用 Excel 轻量版，需要动态字段/操作符/多条件或文本操作符时用 Cloudflare 完整版，faceted chip 用于多维计数；固定字段平铺/常驻下拉不作为默认。何时升级及各形态实现难度见[表格操作风格](table-operation-styles.md)的评估与推荐；完整 Cloudflare 字段构建器的标准与现有源码差距见[Cloudflare 筛选器标准](cloudflare-filter.md)。
 - **排序状态数按用途**：两态与三态都可成立，按用户是否需要把“未排序”作为常用返回态选择，并保留显式恢复默认入口；不默认照抄参考稿三态。
 - **窄屏机制先定性**：自动响应式卡片与共享 table/card 视图切换的状态、断点和验收不同；先明确谁控制视图，再实现。
 - **表格转卡片不等于堆叠所有列**：卡片是摘要加展开；保留排序、列显隐、全选、编辑、分页的等价入口。规则见[表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)。
