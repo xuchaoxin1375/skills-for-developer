@@ -26,6 +26,7 @@ import {
 } from "../lib/table-preferences.js";
 import { useCardDisplayMode } from "../lib/use-card-display-mode.js";
 import { useStickyFooterHeight } from "../lib/use-sticky-footer-height.js";
+import { planToolbarOverflow } from "../lib/toolbar-overflow.js";
 import { useToolbarTier } from "../lib/use-toolbar-tier.js";
 import { useViewMode } from "../lib/use-view-mode.js";
 import type { ListViewMode } from "../lib/view-mode.js";
@@ -42,7 +43,11 @@ import {
 import type { PopoverDismissReason } from "../overlays/AnchoredPopover.js";
 import { CardDetailPanel } from "../overlays/CardDetailPanel.js";
 import { Dialog } from "../overlays/Dialog.js";
-import { ToolbarMoreSheet, type ToolbarMoreSheetItem } from "../overlays/ToolbarMoreSheet.js";
+import {
+  ToolbarInlineAction,
+  ToolbarMoreSheet,
+  type ToolbarMoreSheetItem,
+} from "../overlays/ToolbarMoreSheet.js";
 import { DisplayPanel } from "../table/DisplayPanel.js";
 import { CardDisplayModeToggle } from "../table/CardDisplayModeToggle.js";
 import { RowContextMenu, type RowContextMenuEntry } from "../table/RowContextMenu.js";
@@ -821,7 +826,7 @@ export function App() {
     }
   }
   const hasCardMoreSections = cardView || (!inlineViewSwitch && capabilities.cardView);
-  const hasMoreContent = moreItems.length > 0 || hasCardMoreSections;
+  const morePlan = planToolbarOverflow(moreItems, hasCardMoreSections);
   const toolbarSummary = `第 ${total === 0 ? 0 : start + 1}–${Math.min(start + pageSize, total)} 条，共 ${total} 条`;
 
   return (
@@ -968,22 +973,23 @@ export function App() {
               disabled={!canExport}
             />
           ) : null}
-          {hasMoreContent ? (
-            <ToolbarMoreSheet
-              open={moreOpen}
-              onOpenChange={setMoreOpen}
-              triggerRef={moreTriggerRef}
-              triggerBadge={activeToolbarFilterCount}
-              label={
-                activeToolbarFilterCount > 0
-                  ? `更多操作，${activeToolbarFilterCount} 项筛选已生效`
-                  : "更多操作"
-              }
-              title="更多操作"
-              summary={toolbarSummary}
-              onBeforeOpen={resetOverlays}
-              items={moreItems}
-            >
+          {morePlan.inlineItem ? <ToolbarInlineAction item={morePlan.inlineItem} /> : null}
+          <ToolbarMoreSheet
+            open={moreOpen}
+            onOpenChange={setMoreOpen}
+            showTrigger={morePlan.showMore}
+            triggerRef={moreTriggerRef}
+            triggerBadge={activeToolbarFilterCount}
+            label={
+              activeToolbarFilterCount > 0
+                ? `更多操作，${activeToolbarFilterCount} 项筛选已生效`
+                : "更多操作"
+            }
+            title="更多操作"
+            summary={toolbarSummary}
+            onBeforeOpen={resetOverlays}
+            items={morePlan.moreItems}
+          >
               {cardView && capabilities.sorting ? (
                 <div className="toolbar-sheet-section">
                   <label className="toolbar-sheet-section-label" htmlFor="demo-card-sort">
@@ -1027,8 +1033,7 @@ export function App() {
                   />
                 </div>
               ) : null}
-            </ToolbarMoreSheet>
-          ) : null}
+          </ToolbarMoreSheet>
         </div>
       </section>
 

@@ -1,4 +1,12 @@
-import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import {
+  Children,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Icon, type IconName } from "../ui/Icon.js";
 import { FilterBottomSheet } from "./FilterBottomSheet.js";
 
@@ -13,8 +21,45 @@ export type ToolbarMoreSheetItem = {
 };
 
 /**
+ * 单动作回放到行内时使用的按钮模板：与“更多操作”动作项共用标签、图标、计数徽标与
+ * 可访问名，不新增私有按钮样式；点击直接执行，不再经过弹窗。
+ */
+export function ToolbarInlineAction({
+  item,
+  buttonRef,
+  className,
+}: {
+  item: ToolbarMoreSheetItem;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+  className?: string;
+}) {
+  return (
+    <button
+      ref={buttonRef}
+      className={`btn btn-secondary toolbar-inline-action${className ? ` ${className}` : ""}`}
+      type="button"
+      aria-label={item.ariaLabel ?? item.label}
+      title={item.description ? `${item.label}：${item.description}` : item.label}
+      onClick={item.onSelect}
+    >
+      {item.icon ? <Icon name={item.icon} size={14} /> : null}
+      <span>{item.label}</span>
+      {item.badge !== undefined && item.badge !== 0 ? (
+        <span className="filter-trigger-count" aria-hidden="true">
+          {item.badge}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+/**
  * 工具栏“更多操作”底部弹窗：触发按钮常驻单行工具栏，承载按宽度分档后收起的动作与附加控制。
  * 动作点击后先播放退出动画；卸载（回焦触发按钮）后再执行 onSelect，避免目标面板叠在退出层上。
+ *
+ * 收纳约定：只剩一个动作且没有附加分区时，由宿主用 ToolbarInlineAction 直接行内显示该动作
+ * （见 planToolbarOverflow），不要打开只含一项的“更多操作”；没有动作也没有附加分区时不渲染
+ * “更多”按钮。`showTrigger=false` 可在保留组件实例的同时隐藏触发按钮，让已打开的弹窗完成退出。
  */
 export function ToolbarMoreSheet({
   open,
@@ -28,6 +73,7 @@ export function ToolbarMoreSheet({
   triggerBadge,
   onBeforeOpen,
   className,
+  showTrigger = true,
   children,
 }: {
   open: boolean;
@@ -41,6 +87,8 @@ export function ToolbarMoreSheet({
   triggerBadge?: string | number;
   onBeforeOpen?: () => void;
   className?: string;
+  /** 为 false 时只保留弹窗生命周期，不渲染“更多”触发按钮。 */
+  showTrigger?: boolean;
   children?: ReactNode;
 }) {
   const sheetId = useId();
@@ -50,6 +98,7 @@ export function ToolbarMoreSheet({
   const pendingItemRef = useRef<(() => void) | null>(null);
   const renderSheet = open || mounted;
   const closing = renderSheet && !open;
+  const hasChildren = Children.toArray(children).length > 0;
 
   useEffect(() => {
     if (open) {
@@ -65,6 +114,9 @@ export function ToolbarMoreSheet({
     action();
   }, [mounted]);
 
+  if (!showTrigger && !renderSheet) return null;
+  if (showTrigger && items.length === 0 && !hasChildren && !renderSheet) return null;
+
   function handleToggle() {
     if (open) {
       onOpenChange(false);
@@ -79,79 +131,87 @@ export function ToolbarMoreSheet({
     setMounted(false);
   }
 
-  return (
-    <div className={`toolbar-more${className ? ` ${className}` : ""}`}>
-      <button
-        ref={triggerRef}
-        className="btn btn-secondary toolbar-more-trigger"
-        type="button"
-        aria-label={label}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? sheetId : undefined}
-        title={label}
-        onClick={handleToggle}
-      >
-        <Icon name="sliders" size={15} /> {triggerLabel}
-        {triggerBadge !== undefined && triggerBadge !== 0 ? (
-          <span className="filter-trigger-count" aria-hidden="true">
-            {triggerBadge}
-          </span>
-        ) : null}
-      </button>
-      {renderSheet ? (
-        <FilterBottomSheet
-          id={sheetId}
-          title={title}
-          closeLabel={`关闭${title}`}
-          className="toolbar-sheet"
-          closing={closing}
-          onClose={() => {
-            if (!closing) onOpenChange(false);
-          }}
-          onExited={handleSheetExited}
-        >
-          {summary ? <p className="toolbar-sheet-summary">{summary}</p> : null}
-          {children ? <div className="toolbar-sheet-extra">{children}</div> : null}
-          {items.length > 0 ? (
-            <div className="toolbar-sheet-actions">
-              {items.map((item) => (
-                <button
-                  key={item.id}
-                  className="toolbar-sheet-action"
-                  type="button"
-                  aria-label={item.ariaLabel}
-                  onClick={() => {
-                    if (closing) return;
-                    pendingItemRef.current = item.onSelect;
-                    onOpenChange(false);
-                  }}
-                >
-                  {item.icon ? (
-                    <span className="toolbar-sheet-action-icon" aria-hidden="true">
-                      <Icon name={item.icon} size={17} />
+  const trigger = showTrigger ? (
+    <button
+      ref={triggerRef}
+      className="btn btn-secondary toolbar-more-trigger"
+      type="button"
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-controls={open ? sheetId : undefined}
+      title={label}
+      onClick={handleToggle}
+    >
+      <Icon name="sliders" size={15} /> {triggerLabel}
+      {triggerBadge !== undefined && triggerBadge !== 0 ? (
+        <span className="filter-trigger-count" aria-hidden="true">
+          {triggerBadge}
+        </span>
+      ) : null}
+    </button>
+  ) : null;
+
+  const sheet = renderSheet ? (
+    <FilterBottomSheet
+      id={sheetId}
+      title={title}
+      closeLabel={`关闭${title}`}
+      className="toolbar-sheet"
+      closing={closing}
+      onClose={() => {
+        if (!closing) onOpenChange(false);
+      }}
+      onExited={handleSheetExited}
+    >
+      {summary ? <p className="toolbar-sheet-summary">{summary}</p> : null}
+      {hasChildren ? <div className="toolbar-sheet-extra">{children}</div> : null}
+      {items.length > 0 ? (
+        <div className="toolbar-sheet-actions">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              className="toolbar-sheet-action"
+              type="button"
+              aria-label={item.ariaLabel}
+              onClick={() => {
+                if (closing) return;
+                pendingItemRef.current = item.onSelect;
+                onOpenChange(false);
+              }}
+            >
+              {item.icon ? (
+                <span className="toolbar-sheet-action-icon" aria-hidden="true">
+                  <Icon name={item.icon} size={17} />
+                </span>
+              ) : null}
+              <span className="toolbar-sheet-action-copy">
+                <span className="toolbar-sheet-action-label">
+                  {item.label}
+                  {item.badge !== undefined && item.badge !== 0 ? (
+                    <span className="filter-trigger-count" aria-hidden="true">
+                      {item.badge}
                     </span>
                   ) : null}
-                  <span className="toolbar-sheet-action-copy">
-                    <span className="toolbar-sheet-action-label">
-                      {item.label}
-                      {item.badge !== undefined && item.badge !== 0 ? (
-                        <span className="filter-trigger-count" aria-hidden="true">
-                          {item.badge}
-                        </span>
-                      ) : null}
-                    </span>
-                    {item.description ? (
-                      <span className="toolbar-sheet-action-desc">{item.description}</span>
-                    ) : null}
-                  </span>
-                  <Icon name="chevronRight" size={16} />
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </FilterBottomSheet>
+                </span>
+                {item.description ? (
+                  <span className="toolbar-sheet-action-desc">{item.description}</span>
+                ) : null}
+              </span>
+              <Icon name="chevronRight" size={16} />
+            </button>
+          ))}
+        </div>
       ) : null}
+    </FilterBottomSheet>
+  ) : null;
+
+  if (!showTrigger) return sheet;
+
+  return (
+    <div className={`toolbar-more${className ? ` ${className}` : ""}`}>
+      {trigger}
+      {sheet}
     </div>
   );
 }

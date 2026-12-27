@@ -95,7 +95,8 @@
 | `useColumnOrderDrag` | 表头整格拖动排序：阈值进入、命中区排除、落点判断、边缘自动横滚、取消与误触 click 抑制、`aria-live` | `getLabel`、`onMove`、表头属性注入 | 持久化与业务列配置 |
 | `ViewModeToggle` + `view-mode` / `useViewMode` | 两态视图切换按钮组（`fieldset` 分组、`aria-pressed`、图标+完整文字“表格视图 / 卡片视图”）与断点默认 + 显式选择持久化 hook：未保存偏好时窄屏卡片、桌面表格；手动选择写入本地存储并优先于断点；非法值与读写异常回退断点默认不阻塞 | `value`/`onChange`/`label`；`storageKey`、可选 `narrowQuery` → `viewMode`、`setViewMode`、`isNarrow` | 表格/卡片渲染、业务等价入口、URL 同步、数据请求 |
 | `CardDisplayModeToggle` + `card-display-mode` / `useCardDisplayMode` | 卡片显示密度两态切换（简洁/详细，`fieldset`+`aria-pressed`）与持久化 hook：默认简洁，仅显式 detailed 启用，非法值或读写异常回退简洁，写入失败保留内存态 | `value`/`onChange`/`label`；`storageKey` → `cardDisplayMode`、`setCardDisplayMode` | 卡片业务字段派生、完整字段顺序、列表头等价入口 |
-| `useToolbarTier` + `toolbar-tier` | 按工具栏容器 `clientWidth`（ResizeObserver）解析 compact/medium/wide 三档；阈值由宿主传入或按实测配置，非法/非有限宽度回退 compact | 工具栏元素 ref、可选阈值 → 档位 | 视口媒体查询、动作清单与目标面板 |
+| `useToolbarTier` + `toolbar-tier` | 按工具栏容器 `clientWidth`（ResizeObserver）解析 compact/medium/wide 三档；阈值由宿主传入或按实测配置，非法/非有限宽度回退 compact；晚挂载节点在后续提交中同步 | 工具栏元素 ref、可选阈值 → 档位 | 视口媒体查询、动作清单与目标面板 |
+| `planToolbarOverflow` + `toolbar-overflow` | 工具栏收纳决策纯函数：无附加分区且仅剩一个动作 → 回放行内（`inlineItem`）并隐藏“更多”；无动作无分区 → 不渲染“更多”；多个动作或带附加分区 → 保留更多弹窗 | 动作项数组、`hasSections` → `inlineItem` / `moreItems` / `showMore` | 渲染行内按钮（由 `ToolbarInlineAction` 承担）、具体动作实现 |
 | `DisplayPanel` | 显示列 / 列顺序 / 列宽三页签非模态面板；页签键盘、恢复范围、焦点与播报；操作说明默认收起，标题右侧信息图标按钮切换展开并随页签切换内容；列宽页签列出当前宽度与范围；底栏三动作均带图标（当前页签恢复、恢复全部默认、完成），全默认时恢复动作禁用 | 偏好控制器、列配置、可选列、触发按钮 ref、onClose | 业务数据、表格本体渲染 |
 | `TableFooter` | 吸底分页表尾容器：组合顶部可选 `scrollbar` 槽位（`TableScrollbar`）、范围统计、每页条数选择、额外操作与 `pagination`；基础状态为 `position: relative`，仅当 `sticky` 且卡片进入可吸底区域后追加 `table-footer-sticky` 才切换为 `position: sticky; bottom: 0`；不透明背景、底部安全区与窄屏换行；透传 `footerRef` 供 `useStickyFooterHeight` 测量 | `summary`、`pageSize`、`pagination`、`scrollbar`、`footerRef`、`children`、`sticky` | 分页数据请求、每页条数持久化、业务批量条内容、表格主体 |
 | `TablePagination` + `pagination` | 首页/末页常驻、中间省略号、当前页、跳页输入与夹取；通常放进 `TableFooter` 的 `pagination` 槽位 | page、totalPages、onPageChange、label、disabled | 服务端分页请求、每页条数设置、表尾容器布局 |
@@ -112,7 +113,7 @@
 | `popover-position` | 锚定气泡水平位置的纯计算 | 视口、容器、锚点、边界、宽度配置 → left/width | DOM 测量 |
 | `PopoverResizeHandle` + `popover-width` | 气泡右缘宽度把手与存储配置；拖拽、键盘、双击、Esc 取消、夹取与持久化 | 宽度配置、当前宽、preview/commit/reset 回调 | 业务筛选状态 |
 | `FilterBottomSheet` | 原生 `<dialog>` 模态底部抽屉外壳：遮罩、拖动条、标题/关闭、唯一滚动正文、焦点圈定与回焦、Esc 分层请求；`closing`/`onExited` 支持保持挂载播放退出动画（`data-state="closing"`，animationend+超时兜底） | id、title、closeLabel、className、initialFocusRef、footer、onClose(reason)、onEscapeRequest、closing、onExited、children | 字段页签、筛选数据、手势 |
-| `ToolbarMoreSheet` | 工具栏“更多操作”底部弹窗：触发按钮常驻单行工具栏，承载按宽度分档收起的动作与附加控制；动作点击先退出、卸载回焦后再执行 `onSelect`，子分区承载排序/显示模式/视图切换 | open、onOpenChange、items、triggerRef、triggerLabel/label/title、summary、triggerBadge、onBeforeOpen、children | 具体动作实现、业务分区字段、视口断点 |
+| `ToolbarMoreSheet` / `ToolbarInlineAction` | 工具栏“更多操作”底部弹窗：触发按钮常驻单行工具栏，承载按宽度分档收起的动作与附加控制；动作点击先退出、卸载回焦后再执行 `onSelect`，子分区承载排序/显示模式/视图切换；空内容不渲染触发按钮，`showTrigger=false` 可在隐藏触发按钮时保留已打开弹窗的退出过渡；`ToolbarInlineAction` 是单动作回放的行内按钮模板（图标/标签/计数徽标/可访问名与可选 `buttonRef`） | open、onOpenChange、items、triggerRef、triggerLabel/label/title、summary、triggerBadge、onBeforeOpen、showTrigger、children；item、buttonRef | 具体动作实现、业务分区字段、视口断点、单动作回放决策（由 `planToolbarOverflow` 承担） |
 | `CardDetailPanel` | 卡片条目详情面板：宽屏（默认 `(min-width: 801px)`）推开式非模态右侧抽屉、窄屏模态底部弹窗；进入/退出动效、退出中保持 body 让位类、关闭回焦与延迟打开完整详情 | title、children、onClose、onOpenDetail、detailLabel、copyLabel、onCopy、closeLabel、pushQuery、pushBodyClass | 业务字段渲染、完整详情抽屉实现、卡片本体与网格 |
 
 ### 筛选栈
@@ -332,7 +333,7 @@ table-workbench/
 | --- | --- | --- |
 | 表格几何、列宽 hook、偏好控制器 | `src/lib/table-geometry.ts`、`table-preferences.ts`、`src/table/TableParts.tsx`、`ColumnResizer.tsx` | 保留纯函数与控制器 API；移除业务列配置、固定存储键与旧业务迁移；旧偏好迁移（`optionalOrder`、可选平铺列宽 `migrateFlatWidths`、`storageKey` 切换重载）作为可选参数/示例。 |
 | 视图切换与卡片密度 | `src/lib/view-mode.ts`、`src/lib/use-view-mode.ts`、`src/table/ViewModeToggle.tsx`、`src/lib/card-display-mode.ts`、`src/lib/use-card-display-mode.ts`、`src/table/CardDisplayModeToggle.tsx` | 纯函数解析断点默认与显式偏好、localStorage 读写容错；hook 输出 `viewMode/setViewMode/isNarrow` 与 `cardDisplayMode/setCardDisplayMode`；控件只负责按钮语义与当前态，不绑定业务卡片/表格渲染与字段派生。 |
-| 工具栏分档与更多弹窗 | `src/lib/toolbar-tier.ts`、`src/lib/use-toolbar-tier.ts`、`src/overlays/ToolbarMoreSheet.tsx`、`src/overlays/FilterBottomSheet.tsx` | 容器宽度只驱动档位解析；内联动作与弹窗项由宿主同源组装、互斥且按视图裁剪；`FilterBottomSheet` 支持 `closing`/`onExited` 退出时序；不内置业务动作列表或断点值。 |
+| 工具栏分档与更多弹窗 | `src/lib/toolbar-tier.ts`、`src/lib/use-toolbar-tier.ts`、`src/lib/toolbar-overflow.ts`、`src/overlays/ToolbarMoreSheet.tsx`、`src/overlays/FilterBottomSheet.tsx` | 容器宽度只驱动档位解析；`planToolbarOverflow` 决定单动作回放/空更多隐藏/保留更多；内联动作与弹窗项由宿主同源组装、互斥且按视图裁剪；`ToolbarMoreSheet` 支持空内容不渲染与 `showTrigger=false` 退出保持；`FilterBottomSheet` 支持 `closing`/`onExited` 退出时序；不内置业务动作列表或断点值。 |
 | 卡片详情面板 | `src/overlays/CardDetailPanel.tsx`、`src/demo/card-fields.ts`、`src/demo/DemoCards.tsx` | 通用面板只负责宽屏推开/窄屏底部弹窗、退出交接、让位类与回焦；业务字段顺序、摘要字段与完整详情回调留在宿主；示例用中性条目字段演示简洁/详细差异。 |
 | 列顺序拖动、显示选项 | `src/table/useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 去掉业务图标默认值、固定文案与业务偏好类型；图标与文案用 props/默认中文文案注入。 |
 | 分页、吸底表尾、代理滚动条、表尾高度与右键菜单 | `src/table/TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`RowContextMenu.tsx`、`src/lib/use-sticky-footer-height.ts`、`src/lib/context-menu.ts` | 统一吸底表尾容器、分页、可选滚动条槽位、表尾高度与右键菜单；菜单项、坐标、标签由宿主传入；不绑定业务行操作。 |
@@ -378,3 +379,4 @@ table-workbench/
 - `table-operation-styles.md`／`filter-presets.md`／`filter-option-popover.md`：综合案例已加入参考实现入口，保留现有聚焦示例；已说明完整工作台案例与单独筛选示例的分工。
 - `table-component-selection.md`：默认自研基线引用已改为本页与综合案例；Kumo／headless／完整网格的选型条件保留。
 - 既有 `assets/examples/column-order/`、`assets/examples/filter-option-popover/` 与 `frontend-design` 下的 React 组件复用原型保留为聚焦参考；综合案例作为完整工作台实现与跨组件协作入口，案例 README 已说明关系与取舍。
+- 2026-12-27 工具栏单动作回放：新增 `toolbar-overflow.ts`（`planToolbarOverflow`）与 `ToolbarInlineAction`；`ToolbarMoreSheet` 空内容不渲染触发按钮并支持 `showTrigger=false` 保留退出过渡；无附加分区且仅剩一个动作时回放行内并隐藏“更多”（多动作或带附加分区才保留弹窗）。table-workbench `App.tsx` 接入该决策，新增 `tests/toolbar-overflow.test.ts`（14 个测试文件/53 项通过，`pnpm build` 通过）；同步 `adaptive-responsive-guide`/`admin-console-design` 规则与示例 README。
