@@ -287,6 +287,30 @@ proxy-groups:
     assert "topsecret" not in json.dumps(summary, ensure_ascii=False)
 
 
+def test_normalize_controller_maps_wildcard_bind_to_loopback() -> None:
+    module = load_module()
+    assert module.normalize_controller("0.0.0.0:9097") == "127.0.0.1:9097"
+    assert module.normalize_controller("http://0.0.0.0:9097") == "http://127.0.0.1:9097"
+    assert module.normalize_controller("http://[::]:9097") == "http://[::1]:9097"
+    assert module.normalize_controller(":::9097") == "[::1]:9097"
+    assert module.normalize_controller("unix:/tmp/mihomo.sock") == "unix:/tmp/mihomo.sock"
+    text = """\
+mixed-port: 17897
+external-controller: 0.0.0.0:19097
+"""
+    entry = {
+        "client": "mihomo (standalone)",
+        "home_dir": "<home>",
+        "runtime_config": "<config>",
+        "profiles_file": None,
+        "process": {"pid": 123, "name": "mihomo.exe"},
+        "discovery": "process",
+        "_text": text,
+    }
+    summary = module.summarize_instance(entry)
+    assert summary["controller"] == "127.0.0.1:19097"
+
+
 def test_dedupe_entries_collapses_same_process_and_duplicate_paths() -> None:
     module = load_module()
     entries = [

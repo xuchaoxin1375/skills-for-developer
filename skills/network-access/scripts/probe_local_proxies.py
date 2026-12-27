@@ -151,7 +151,12 @@ def list_listening():
     """[(host, port, pid)]，本机 LISTENING 的 TCP 端口；pid 尽力而为，取不到给空串。"""
     out = []
     if os.name == "nt":
-        for line in run(["netstat", "-ano", "-p", "tcp"]).splitlines():
+        # netstat 的 tcp 与 tcpv6 分开列；只查 tcp 会漏掉仅监听 [::1] 的入口。
+        lines = (
+            run(["netstat", "-ano", "-p", "tcp"]).splitlines()
+            + run(["netstat", "-ano", "-p", "tcpv6"]).splitlines()
+        )
+        for line in lines:
             m = re.match(r"\s*TCP\s+(\S+):(\d+)\s+\S+\s+LISTENING\s+(\d+)", line)
             if m and m.group(1) in LOOPBACK_HOSTS:
                 out.append((m.group(1), int(m.group(2)), m.group(3)))

@@ -687,7 +687,8 @@ def pick_entry(entries: list[dict]) -> dict | None:
         controller = keys.get("external-controller")
         if not controller:
             continue
-        base = controller if controller.startswith(("http://", "https://")) else f"http://{controller}"
+        normalized = normalize_controller(controller)
+        base = normalized if normalized.startswith(("http://", "https://")) else f"http://{normalized}"
         try:
             api_get(base, keys.get("secret") or "", "/version", timeout=1.5)
             return entry
@@ -783,6 +784,29 @@ def proxy_process_count() -> int:
     return count
 
 
+def normalize_controller(value: str) -> str:
+    """把通配绑定地址归一成回环控制口，保留 http(s) 前缀与原样的 Unix socket。"""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if _is_unix_socket(text):
+        return text
+    scheme = ""
+    body = text
+    if body.lower().startswith(("http://", "https://")):
+        scheme = body[: body.index("://") + 3]
+        body = body[len(scheme):]
+    for wildcard, loopback in (
+        ("0.0.0.0:", "127.0.0.1:"),
+        ("[::]:", "[::1]:"),
+        (":::", "[::1]:"),
+    ):
+        if body.startswith(wildcard):
+            body = loopback + body[len(wildcard):]
+            break
+    return scheme + body
+
+
 def summarize_instance(entry: dict) -> dict:
     """把一个 entry 压成实例清单的一行；不查 API、不输出 secret。"""
     text = entry.get("_text") or ""
@@ -803,7 +827,9 @@ def summarize_instance(entry: dict) -> dict:
         "home": entry.get("home_dir") or entry.get("root"),
         "runtimeConfig": entry.get("runtime_config"),
         "profilesFile": entry.get("profiles_file"),
-        "controller": entry.get("controller_override") or keys.get("external-controller") or "",
+        "controller": normalize_controller(
+            entry.get("controller_override") or keys.get("external-controller") or ""
+        ),
         "mixedPort": keys.get("mixed-port") or "",
         "httpPort": keys.get("port") or "",
         "socksPort": keys.get("socks-port") or "",
@@ -900,6 +926,10 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
 
 def api_get(base: str, secret: str, path: str, timeout: float = API_TIMEOUT,
             unix_socket: str | None = None):
+    if not unix_socket:
+        base = normalize_controller(base)
+        if not base.startswith(("http://", "https://")):
+            base = f"http://{base}"
     headers = {"User-Agent": UA, "Accept": "application/json"}
     if secret:
         headers["Authorization"] = f"Bearer {secret}"
@@ -1298,7 +1328,7 @@ def build_model(ctx: dict, api: dict, delay: dict | None, subscriptions: list[di
             "process": ctx.get("process"),
         },
         "config": {
-            "controller": cfg["keys"].get("external-controller"),
+            "controller": normalize_controller(cfg["keys"].get("external-controller") or ""),
             "secretSet": bool(secret),
             "secretLen": len(secret),
             "mixedPort": cfg["keys"].get("mixed-port"),
@@ -1753,7 +1783,7 @@ def main(argv: list[str] | None = None) -> int:
             and not re.match(r"^\[?[^\\/\s]+\]?:\d+$", override) \
             and not _is_unix_socket(override):
         override = ""  # 无法识别的控制口（既非 HTTP、host:port，也非 Unix socket 路径）
-    controller = args.controller or override or cfg.get("external-controller")
+    controller = normalize_controller(args.controller or override or cfg.get("external-controller") or "")
     if args.secret is not None:
         secret = args.secret
     elif ctx.get("secret_override") is not None:

@@ -63,7 +63,8 @@ ps -eo pid,comm,args | grep -Ei 'mihomo|clash' | grep -v grep
 
 - 实例管理脚本的 `list`/`status` 通常只列自己 PID 文件管理的实例，GUI 实例不在内；两者要合并。
 - `--list-instances` 里 PID 为 `-` 的是目录扫描到的配置，不证明对应进程正在运行；PID 有值才说明能从进程 `-d`/`-f` 定位到。同一进程经 junction/软链路径可能产出多条运行时配置记录，脚本按 PID 与真实路径去重；外部脚本汇总也要按同一规则归组，不把同一实例算成多个。
-- `listeners` 是同一实例的额外入站端口，不是独立实例；`171xx`、`172xx` 这类端口段只是本机约定，读到 `name`/`port`/`proxy` 再判断用途，不按端口号猜国家。
+- `listeners` 是同一实例的额外入站端口，不是独立实例；`171xx`、`172xx` 这类端口段只是本机约定，读到 `name`/`port`/`proxy` 再判断用途，不按端口号猜国家。`proxy` 直接绑定分组，未写时看 `IN-NAME,<listener>,<group>` 规则；`type: socks` 只作 SOCKS 线索，不能当 HTTP 入口。
+- GUI 外壳（`clash-verge.exe`、`mihomo-party.exe` 等）的监听端口不是代理入口，也不计入实例数；`verge-mihomo.exe` 可能属于 Clash Verge 或独立实例，按 `-d`/`-f` 是否落在客户端目录区分（`--list-instances` 已忽略 GUI 外壳）。
 - 默认 `inspect_mihomo.py` 只报告一个实例；发现多个代理相关进程时会在 stderr 提示，不会自动汇总全部实例。
 - `round-robin` 实例按连接轮换出口；需要同一 worker 固定出口时用 `consistent-hashing`、`sticky-sessions` 或 `select`，不要把固定出口当成所有实例的默认。
 

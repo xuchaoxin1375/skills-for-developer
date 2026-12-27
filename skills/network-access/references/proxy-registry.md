@@ -77,6 +77,10 @@ python -X utf8 <skill>/scripts/inspect_mihomo.py --config <runtime> --controller
 ```
 
 - 候选入口取 `mixedPort`、`httpPort` 与 `listeners` 中 `type` 为 `http`/`mixed` 的端口；`socksPort` 与 `type: socks` 的 listener 只作 SOCKS 线索，不要当 HTTP 入口；`controller`、`external-controller-pipe` 与 Unix socket 控制口只供 API 使用，不是代理入口（见[客户端体检](mihomo-inspection.md#常见结构与陷阱)）。
+- `listeners` 是顶层列表，逐项读 `name`/`type`/`port`/`proxy`；`proxy` 直接绑定分组，未写时再看 `IN-NAME,<listener>,<group>` 规则。`crawler-us` 这类名字只是本机约定，不要仅凭名字断定国家或可用出口。
+- **内核进程与 GUI 外壳分开**：`clash-verge.exe`、`mihomo-party.exe` 等 GUI 进程本身也可能监听随机端口（如 Clash Verge Rev 的管理端口），它不是代理入口，也不能和 `verge-mihomo.exe` 内核合计成两个实例；同名的 `verge-mihomo.exe` 可能属于 Clash Verge，也可能是独立实例，用 `-d`/`-f` 是否落在客户端目录结合配置判断（`inspect_mihomo.py` 已按此区分）。Windows 上 Clash Verge Rev 的运行时配置常见于 `%APPDATA%/io.github.clash-verge-rev.clash-verge-rev/clash-verge.yaml`（macOS 对应 Application Support），配置源仍在 `profiles/`。`probe_local_proxies.py` 按家族名放宽了进程匹配，GUI 监听端口会作为候选被实测淘汰，不要据端口表直接认定为代理。
+- 进程参数 `-d`/`--directory`、`-f`/`--config`、`-ext-ctl`、`-secret` 支持空格与 `--flag=value` 两种写法；相对 `-f` 以 `-d` 工作目录为基准，不是以启动命令的当前目录为基准；`-ext-ctl`/`-secret` 覆盖 YAML 同名项。
+- `external-controller` 写成 `0.0.0.0:<port>`、`[::]:<port>` 或 `:::<port>` 时只是通配绑定，查询 API 与报告展示按回环地址归一为 `127.0.0.1:<port>` / `[::1]:<port>`；非回环主机、带 userinfo 或路径的地址不当作本机控制口，Unix socket 控制口另走 `--controller unix:/path`（`inspect_mihomo.py` 支持），`probe_local_proxies.py` 不查询控制口。
 - `secret` 只从运行时配置或进程的 `-ext-ctl`/`-secret` 参数读入内存用于 `Authorization: Bearer` 请求，不写入报告、登记或代理 URL；配置里的端口与 `/configs` 不一致时以 API 的当前运行时值为准，配置可继续用来解释 `listeners`。
 - 客户端数据目录可能经 junction/软链映射到另一路径；同一 PID 的多条配置或相同真实路径只算一个实例。`inspect_mihomo.py` 按 PID 与真实路径去重，外部脚本汇总时也要按同一规则归组，避免把同一实例算成多个。
 - v2rayN/xray 等没有 Clash 兼容控制 API 的客户端仍以 `probe_local_proxies.py` 实测为准；其 `guiConfigs/guiNConfig.json` 的 `Inbound[].LocalPort`/`Protocol` 只作端口线索，协议字段可能与实际监听能力不一致（标为 `socks` 的入口可能同时接受 HTTP CONNECT），不要据此跳过 HTTP 探测。

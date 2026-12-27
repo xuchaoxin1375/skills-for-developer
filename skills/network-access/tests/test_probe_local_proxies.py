@@ -54,6 +54,31 @@ def test_build_candidates_keeps_pid_and_ipv6_loopback() -> None:
     assert by_port[7899]["sources"] == ["cli"]
 
 
+def test_windows_list_listening_collects_tcpv6_loopback() -> None:
+    module = load_module()
+    calls = []
+
+    def fake_run(cmd):
+        calls.append(list(cmd))
+        if cmd[-1] == "tcp":
+            return "  TCP    127.0.0.1:7890     0.0.0.0:0    LISTENING    123\n"
+        if cmd[-1] == "tcpv6":
+            return "  TCP    [::1]:7891    [::]:0    LISTENING    123\n"
+        return ""
+
+    original_os = module.os
+    original_run = module.run
+    module.os = SimpleNamespace(name="nt")
+    module.run = fake_run
+    try:
+        listening = module.list_listening()
+    finally:
+        module.os = original_os
+        module.run = original_run
+    assert listening == [("127.0.0.1", 7890, "123"), ("[::1]", 7891, "123")]
+    assert ["netstat", "-ano", "-p", "tcpv6"] in calls
+
+
 def test_source_text_includes_pid() -> None:
     module = load_module()
     text = module.source_text({"sources": ["proc:verge-mihomo.exe"], "pids": ["123"]})
