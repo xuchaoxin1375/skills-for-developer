@@ -1,8 +1,10 @@
 ---
 name: frontend-qa
 description: >
-  存量 Web 前端缺陷诊断与视觉验收。用于页面空白、构建更新后旧标签页白屏或懒加载 chunk 404/动态导入失败、布局溢出/响应式、弹窗/焦点、可读性/对比度、无障碍 axe、表单、导航、深色模式、CLS/LCP/INP、跨平台、欺骗模式、AGENTS.md UI 约束及 DoD/CI 门禁，也用于 Agent 查看截图判断 UI 缺陷。
-  新建或美化界面先走 frontend-design；单独浏览器发现、截图工具使用与自动化操作走 browser-automation；测试用例与回归体系走 web-app-testing；安装下载走 network-access；响应式改造方案与断点设计走 adaptive-responsive-guide，粘性定位细节走 sticky-position；UI 侧 DoD 检查留在本 skill，交付定级与跨阶段质量门禁走 ai-verified-delivery。
+  存量 UI 缺陷诊断与视觉验收，覆盖 Web 页面与桌面 GUI 窗口(Tkinter、Qt、WinForms、WPF 等)。
+  Web 用于页面空白、旧标签页白屏或懒加载 chunk 404/动态导入失败、布局溢出/响应式、弹窗/焦点、对比度/无障碍 axe、表单、深色模式、CLS/LCP/INP、跨平台、欺骗模式、AGENTS.md UI 约束及 DoD/CI 门禁；
+  桌面窗口用于按钮文字被遮挡/裁切、控件挤压、日志或滚动区消失、最小尺寸与高 DPI 布局回归、窗口截图与控件请求/实际尺寸断言，也用于 Agent 查看截图判断 UI 缺陷。
+  新建或美化界面先走 frontend-design；桌面窗口不套用浏览器截图，单独浏览器发现/截图与自动化走 browser-automation；测试用例走 web-app-testing；安装下载走 network-access；响应式与粘性定位走 adaptive-responsive-guide/sticky-position；DoD 留在本 skill，交付定级走 ai-verified-delivery。
 ---
 
 # Frontend  QA（存量前端缺陷诊断与验收门禁）
@@ -16,6 +18,7 @@ description: >
 ## 何时读什么（渐进加载）
 
 - 单独浏览器选型、截图、安装位置或截图进程回收任务转 `browser-automation`，不启动 UI catalog、DoD 或完整测试流程；询问安装/下载则转 `network-access` 的安装参考。
+- 桌面 GUI 窗口(Tkinter、Qt、WinForms、WPF 等)的按钮文字裁切、控件被压缩、日志/滚动区消失，或要做窗口截图、最小尺寸与高 DPI 布局回归：读 [桌面窗口截图与几何验收](references/desktop-window-qa.md)；不要套用浏览器/Playwright 截图流程。
 - 构建报 chunk 超限、首屏 JS 过大，或要决定懒加载/拆包/gzip/阈值：转 `frontend-build-performance`；本 skill 只保留 CWV 门禁与 UI 验收，不重复构建诊断。
 - 诊断页面缺陷时先读 `references/catalog.md` 的对应类别节，不要通读全文：
   布局→`L`；假数据极值→`C`；缺状态→`S`；跳动卡顿→`V`；对比度焦点语义→`A`；表单→`F`；URL后退→`N`；动效toast→`I`；间距色彩深色→`D`；Win/Mac/iOS/微信→`P`；约束agent→`G`；欺骗性模式→`H`。

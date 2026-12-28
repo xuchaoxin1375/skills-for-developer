@@ -75,7 +75,7 @@ Windows Terminal 用 ConPTY（`OpenConsole.exe`）承载控制台，传统控制
 - 脚本参数不要命名为 `Pid`，它与自动变量 `$PID` 冲突，改用 `TargetPid` 一类名称。
 - `MenuComplete` 的行为是首个 Tab 用第一个候选替换当前词并展开菜单；在新词上再按 Tab 会重新补全，不保证在候选列表内循环。
 - 输入时的列表视图（如 `<History(...) XxxFlags(...)>`）是预测，不是 Tab 候选菜单；判读以输入行是否被替换、是否出现候选菜单为准。
-- 截图用 `PrintWindow(hwnd, hdc, 2)`（`PW_RENDERFULLCONTENT`），可抓取非前台窗口。pwsh 7.5（.NET 9）下 `Add-Type` 引用 `System.Drawing` 会缺 `System.Private.Windows.Core`，改用 Windows PowerShell 5.1 并加 `-ReferencedAssemblies System.Drawing`。
+- 截图用 `PrintWindow(hwnd, hdc, 2)`（`PW_RENDERFULLCONTENT`），可抓取非前台窗口。pwsh 7.5（.NET 9）下 `Add-Type` 引用 `System.Drawing` 会缺 `System.Private.Windows.Core`，改用 Windows PowerShell 5.1 并加 `-ReferencedAssemblies System.Drawing`。非控制台桌面 GUI 窗口的截图、DPI/遮挡与控件裁切验收见 [桌面窗口截图与几何验收](../../frontend-qa/references/desktop-window-qa.md)。
 - 不要用 `SendKeys` 或 `AppActivate`：会抢前台焦点，目标未激活时直接失败；直接写输入缓冲区不依赖焦点。需要验证真实 Ctrl+C 时是例外：用 `keybd_event`/`SendInput`，先 `SetForegroundWindow` 并核对 `GetForegroundWindow()`，焦点不对就中止。
 - 菜单中的 Ctrl+C：真实按键在默认控制台模式下不会关闭菜单、也不会清行；只把 Ctrl+C 绑到 `CancelLine` 同样无效。先 `Esc` 关菜单再 `Ctrl+C`；若要在菜单内一次生效，需在 Tab/MenuComplete 包装里临时设置 `[Console]::TreatControlCAsInput = $true`（并绑定 `CancelLine`），结束后恢复。
 
