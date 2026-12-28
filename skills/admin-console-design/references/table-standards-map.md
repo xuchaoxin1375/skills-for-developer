@@ -18,6 +18,7 @@
 | 搜索、筛选、排序入口 | [表格操作风格](table-operation-styles.md)（含用户上手、实现成本、参考代码现状与 Agent 推荐） | [表格](tables.md) 的查找形态选型；列头值清单组件与移动底部抽屉读[列头值筛选弹窗标准](filter-option-popover.md)；完整 Cloudflare 字段构建器读[Cloudflare 筛选器标准](cloudflare-filter.md) | [交互](../../frontend-design/references/interaction.md) 的搜索与筛选输入 |
 | 分页、长列表承载 | [数据列表](../../frontend-design/references/list-density.md) | [表格](tables.md) 的默认视图上限、分页约束与共享吸底 `TableFooter`；[粘性定位模式](../../sticky-position/references/patterns.md) 的分页表尾吸底 | [粘性定位](../../sticky-position/SKILL.md) |
 | 选择与批量操作 | [表格](tables.md) 的表结构与选择、编辑与批量 | [数据列表](../../frontend-design/references/list-density.md) 的跨页范围；[交互](../../frontend-design/references/interaction.md) 的状态门、确认与警告、拆分按钮、操作行一致性 | [响应式与验证](responsive-a11y.md) 的表格检查 |
+| 行操作列与快捷操作气泡 | [浮层与反馈](feature-patterns.md) 的行快捷操作气泡；[表格](tables.md) 的固定功能列与行操作 | [交互](../../frontend-design/references/interaction.md) 的行与条目快捷操作气泡、行与条目上下文菜单 | [响应式与验证](responsive-a11y.md)、[前端验收](../../frontend-qa/SKILL.md) |
 | 列宽与列顺序 | [表格](tables.md) 的列宽调节与列顺序 | [列顺序参考示例](../assets/examples/column-order/README.md) 的可运行实现与迁移规则 | [响应式与验证](responsive-a11y.md) |
 | 窄屏、表格转卡片与横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)（自动响应式、共享切换、断点默认+手动覆盖、卡片简洁/详细与详情面板） | [表格](tables.md) 的窄容器；[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) 的滚动归属；退出交接见[叠层退出与交接](../../web-animation-guide/references/overlay-sequence.md) | [自适应布局](../../adaptive-responsive-guide/SKILL.md) 的操作区收纳 |
 | 粘性表头、首列与表尾 | [粘性定位模式](../../sticky-position/references/patterns.md) 的表格粘性写法；分页表尾按[表格](tables.md)复用共享 `TableFooter` | [表格](tables.md) 的粘性列与横滚要求、[table-baseline.md](table-baseline.md) 的 `TableFooter` / `useStickyFooterHeight` 契约 | [粘性定位兼容与无障碍](../../sticky-position/references/compat-a11y.md) |
@@ -40,6 +41,7 @@
 | 完整表格工作台案例 | 表格核心 + 显示选项 + 列序 + 批量条 + 右键菜单 + 条件/列头筛选 + 窄屏抽屉 + 表格/卡片视图切换、卡片密度、工具栏分档与详情面板的综合 React 参考实现与四档演示 | [table-workbench](../assets/examples/table-workbench/README.md) |
 | 参考模板与实况观测 | fable、sonnet、gpt 三套 Cloudflare-inspired 独立样例与 Cloudflare DNS records 实况；用于取用模板、原值与缺口对照 | [三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md)、[Cloudflare 实况基线](cf-live-baseline.md) |
 | 列顺序增强 | 表头整格拖动加 Display options 顺序列表双入口；三套模板和实况都未实现 | [表格](tables.md#列顺序)、[列顺序参考示例](../assets/examples/column-order/README.md) |
+| 行快捷操作气泡 | 主标识悬停/聚焦侧边弹出纵向操作气泡（提示行 + 图标文字动作，仅一条分组分隔线），操作列保留单个“⋯”入口，动作与右键菜单/卡片同源；临时态不固定，右侧→左侧→上下回退并夹取视口 | [浮层与反馈](feature-patterns.md#行快捷操作气泡)、[交互](../../frontend-design/references/interaction.md#行与条目快捷操作气泡should) |
 | 窄屏表格形态 | 自动响应式卡片、共享 table/card 视图切换、断点默认+手动持久化覆盖（显式选择优先）、卡片简洁/详细密度与详情面板、单行工具栏按容器宽度分档 + 更多操作底部弹窗 + 搜索弹窗，以及电子表格类保留网格横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md)、[自适应布局](../../adaptive-responsive-guide/SKILL.md)、[叠层退出与交接](../../web-animation-guide/references/overlay-sequence.md) |
 | 实现层选型 | 优先复用项目共享原语；重复出现的通用机制评估 headless；完整数据网格只在高级需求明显超过迁移成本时评估 | [表格组件复用与选型](table-component-selection.md) |
 | Kumo 与样式外壳 | Cloudflare 风格项目可用 Kumo Table 外壳，但排序、筛选、分页、批量、列显隐与持久化仍需自接，常驻分隔线或精确列宽需扩展自研宽度层 | [表格组件复用与选型](table-component-selection.md)、[表格](tables.md) |
@@ -69,6 +71,7 @@
 - **反平铺与渐进披露**：不把筛选字段/条件摊开在工具栏或表头成一排常驻下拉/输入或固定字段条，即使只有 1–2 个字段也不默认平铺；工具栏常驻只保留轻量搜索、至多一个按需展开的筛选触发或列头入口、生效 chips/清除。常驻下拉排会持续挤占横向空间、窄屏换行或溢出，新增字段与作用域/清除控制容易失控；规则见[筛选标准套餐](filter-presets.md)的“反平铺与空间控制”。
 - **轻量筛选不照搬电子表格**：yacd 类“列头漏斗 + 锚定弹层（查找、复选值、计数、清空）+ 即时应用”归 Excel 轻量版；顶部单个 Filters 按需展开的固定条件面板仅作 Cloudflare 轻量版遗留兼容。普通后台列表一般不需要完整 Excel 的按颜色、按条件、重复项/唯一项或筛选对所有人可见等能力，但激活状态、清除入口、键盘关闭回焦与触屏命中区不能省略；桌面悬停推开计数、真实窄屏底部抽屉与左滑手势按[列头值筛选弹窗标准](filter-option-popover.md)实现，不把 `hover:none` 桌面按钮改成行行常显。
 - **默认按需展开**：枚举列值快筛用 Excel 轻量版，需要动态字段/操作符/多条件或文本操作符时用 Cloudflare 完整版，faceted chip 用于多维计数；固定字段平铺/常驻下拉不作为默认。何时升级及各形态实现难度见[表格操作风格](table-operation-styles.md)的评估与推荐；完整 Cloudflare 字段构建器的标准与现有源码差距见[Cloudflare 筛选器标准](cloudflare-filter.md)。
+- **行快捷操作不只靠悬停**：气泡是加速入口，不替代可见操作入口；不要把 3–5 个动作横排塞进操作列或做成 hover-only，操作列保留单个“⋯”/“更多”与共享固定宽度，气泡/右键菜单/卡片动作同源；气泡是 `role="menu"` 的非模态临时浮层，不复用筛选/显示面板的三段式固定头尾与遮罩。
 - **排序状态数按用途**：两态与三态都可成立，按用户是否需要把“未排序”作为常用返回态选择，并保留显式恢复默认入口；不默认照抄参考稿三态。
 - **窄屏机制先定性**：自动响应式卡片、共享 table/card 视图切换与断点默认+手动覆盖的默认、优先级、持久化和验收不同；先明确谁控制视图，再实现。混合模式中合法显式选择永远优先于断点，非法/不可用存储回退断点默认，不静默把用户选的表格切回卡片。
 - **表格转卡片不等于堆叠所有列**：卡片默认是摘要加详情面板；保留排序、列显隐/显示选项、全选或选择当前页全部、列筛选、编辑、分页的等价入口，且只挂载一种视图；卡片视图的列表头等价入口统一进所有宽度“更多操作”弹窗、不保留顶部控制条，表格视图不渲染卡片专属项；卡片密度（简洁/详细）独立持久化，详细模式固定字段顺序展示全部业务字段并忽略显示选项，简洁卡片经推开式抽屉/底部弹窗详情面板查看其余字段；摘要与详情字段保留键名/标签或范围前缀，不能省略 key 只留裸值。规则见[表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)。
