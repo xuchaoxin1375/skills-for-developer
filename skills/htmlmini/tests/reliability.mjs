@@ -915,6 +915,11 @@ open(out, 'w', encoding='utf-8').write(
         const gotArgv2 = JSON.parse(await readFile(argvLog, 'utf8'));
         ok(gotArgv2.includes('--proxy') && gotArgv2.includes('http://127.0.0.1:1/'), '代理 URL 透传给渲染脚本');
 
+        const directHtml = await renderViaBrowser(`${base}/always502`, { proxy: 'direct', renderTimeoutMs: 30000 });
+        ok(directHtml.includes('渲染标题'), '显式 direct 渲染可用（直调 renderViaBrowser，不经过静态）');
+        const gotArgvDirect = JSON.parse(await readFile(argvLog, 'utf8'));
+        ok(!gotArgvDirect.includes('--proxy') && !gotArgvDirect.includes('--discover-proxy'), '显式 direct 不传代理也不触发渲染脚本自行发现代理');
+
         const cb = await cli(['-', '--render-timeout-ms', '0']);
         ok(cb.code === 2 && /render-timeout-ms/.test(cb.stderr), '非法渲染超时退出 2');
       } finally {
@@ -1802,6 +1807,8 @@ process.stdout.write('<!doctype html><html><head><title>Chrome页</title></head>
   ok(!withoutBin.includes('--executable-path'), '未指定浏览器时不传 --executable-path');
   ok(!withoutBin.includes('--browser-brand'), '未指定品牌时不传 --browser-brand');
   ok(withoutBin.includes('--discover-proxy'), '未指定代理时让渲染脚本自己发现代理');
+  const explicitDirect = savePageArgs({ ...base, discoverProxy: false });
+  ok(!explicitDirect.includes('--proxy') && !explicitDirect.includes('--discover-proxy'), '显式直连时不传代理也不触发渲染脚本自行发现代理');
   ok(!withoutBin.includes('--headful'), '未开窗时不带 --headful');
   ok(withBin[withBin.indexOf('--render-timeout-ms') + 1] === '60000', '渲染预算上限压到 60s');
 

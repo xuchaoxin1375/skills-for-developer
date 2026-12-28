@@ -20,7 +20,8 @@ htmlmini 的静态抓取与正文提取是本职；浏览器由 `resilient-brows
 | 症状 | 判断与动作 |
 | --- | --- |
 | 只剩区块标题／正文空 | 先判断客户端渲染；按[水合案例](usage-cases.md#4-静态-200正文要水合)渲染。仍为空再按[内嵌内容案例](usage-cases.md#5-输出只剩区块标题)核对JSON-LD与状态；提取结果不含脚本不等于原页无内容 |
-| `extracted only N B ... app shell` | 静态 200 但正文靠 JS 水合；用 `--render=always` 重试，不用 `--allow-empty` 掩盖空结果 |
+| `extracted only N B ... app shell` | 静态 200 但正文靠 JS 水合；用 `--render=always` 重试，不用 `--allow-empty` 掩盖空结果。若渲染通路不可用或失败，而 harness 有已连接的配对真实浏览器（如 browse），改用只读打开取正文，不为单次阅读逆向整包 JS 或站内接口 |
+| 渲染报“未发现可用本地代理” | 显式 `--proxy direct`／`--noproxy` 应跳过本机代理发现；仍失败或本机缺渲染引擎时不要反复重试同一命令。只是读取客户端渲染页且有已连接的配对真实浏览器时，改用只读打开；否则按错误提示指定可用代理或记录缺口 |
 | 动态下拉框或列表缺项 | 查实际渲染引擎、等待状态和目标选择器；若仍被静态层短路才钉渲染引擎。按[异步控件案例](usage-cases.md#16-动态块由异步数据填充下拉框与清单)等待或断言，快照后再本地提取 |
 | 导出缺少控件选项或折叠结构 | 导航／页脚控件可能被正文引擎剔除；需要完整结构用 `html`，保留值、原生控件或details的参数查帮助。见[控件案例](usage-cases.md#17-导出后下拉框--单选选项全丢表单选项) |
 | Windows 参数含 `<` `>` `&` `\|`，或 URL 后半段被当成命令 | `.cmd` 包装经 cmd.exe 二次解析会截断或重定向；cmd 里加引号，PowerShell 用 `.ps1` 包装、`--%` 或直调 `src/cli.js`，见 [shell-pitfalls](../../shell-pitfalls/references/files-and-invocation.md#cmd-包装与命令行二次解析) |

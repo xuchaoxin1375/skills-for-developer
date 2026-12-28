@@ -1114,6 +1114,7 @@ export function savePageArgs({
   engine = 'auto',
   renderTimeoutMs,
   proxyUrl = null,
+  discoverProxy = true,
   cdpUrl = null,
   headful = false,
   chromeBin = null,
@@ -1136,8 +1137,9 @@ export function savePageArgs({
   args.push('--render-timeout-ms', String(Math.min(renderTimeoutMs, 60_000)));
   // render=always 的契约是"DOM 已执行 JS"：让 save_page 跳过 static，别先交回未水合的空壳。
   if (skipStatic) args.push('--skip-static');
+  // 显式 direct／NO_PROXY 是"直连"而非"未指定"：不能退化成让渲染脚本自行发现代理。
   if (proxyUrl) args.push('--proxy', proxyUrl);
-  else args.push('--discover-proxy');
+  else if (discoverProxy) args.push('--discover-proxy');
   // 接管用户已开着的浏览器: 复用它的 profile/cookie/放行凭据, 只读已渲染的 DOM。
   if (cdpUrl) args.push('--cdp-url', cdpUrl);
   if (headful) args.push('--headful');
@@ -1182,7 +1184,8 @@ export function pickHydrationEngine({ engines = null, renderTimeoutMs = RENDER_T
 
 async function runSavePage(url, { script, proxy, renderTimeoutMs, headful, pythonBin, python, renderEngine, cdpUrl, chromeBin, browserBrand, info = null, solver = false, forceRender = false, expectTexts = [], waitSelector = null, postWaitMs = null }) {
   const interpreter = python ?? (await findPython({ pythonBin }));
-  const proxyUrl = resolveProxy(url, { proxy });
+  const proxyInfo = proxyOrigin(url, { proxy });
+  const proxyUrl = proxyInfo.url;
   const out = join(tmpdir(), `htmlmini-render-${process.pid}-${Date.now()}-${renderSeq++}.html`);
   // 求解引擎至少要 60s 预算：预算不够时把 auto 阶梯钉到层 1（只渲染，不求解挑战），
   // 否则 save_page 会因"启用 Cloudflare 求解时 timeout_ms 不得低于 60000"直接拒绝参数。
@@ -1200,6 +1203,7 @@ async function runSavePage(url, { script, proxy, renderTimeoutMs, headful, pytho
     engine,
     renderTimeoutMs,
     proxyUrl,
+    discoverProxy: !proxyUrl && proxyInfo.origin === 'none',
     cdpUrl,
     headful,
     chromeBin,
