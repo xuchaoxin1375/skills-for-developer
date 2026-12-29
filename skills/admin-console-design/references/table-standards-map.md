@@ -17,7 +17,7 @@
 | 视觉几何、密度或模板还原 | [工作台基线](table-baseline.md) 的视觉与分档 | 旧模板替代参考：[Cloudflare 实况基线](cf-live-baseline.md)、[三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md) | [表格](tables.md) 的视觉与交互基线及交付前检查 |
 | 搜索、筛选、排序入口 | [表格操作风格](table-operation-styles.md)（含用户上手、实现成本、参考代码现状与 Agent 推荐） | [表格](tables.md) 的查找形态选型；列头值清单组件与移动底部抽屉读[列头值筛选弹窗标准](filter-option-popover.md)；完整 Cloudflare 字段构建器读[Cloudflare 筛选器标准](cloudflare-filter.md) | [交互](../../frontend-design/references/interaction.md) 的搜索与筛选输入 |
 | 分页、长列表承载 | [数据列表](../../frontend-design/references/list-density.md) | [表格](tables.md) 的默认视图上限、分页约束与共享吸底 `TableFooter`；[粘性定位模式](../../sticky-position/references/patterns.md) 的分页表尾吸底 | [粘性定位](../../sticky-position/SKILL.md) |
-| 选择与批量操作 | [表格](tables.md) 的表结构与选择、编辑与批量 | [数据列表](../../frontend-design/references/list-density.md) 的跨页范围；[交互](../../frontend-design/references/interaction.md) 的状态门、确认与警告、拆分按钮、操作行一致性 | [响应式与验证](responsive-a11y.md) 的表格检查 |
+| 选择与批量操作 | [表格选择作用域标准](table-selection-scope.md)；[表格](tables.md) 的表结构与选择、编辑与批量 | [浮层与反馈](feature-patterns.md) 的工具栏选择范围菜单与禁用动作原因气泡；[数据列表](../../frontend-design/references/list-density.md) 的跨页范围；[交互](../../frontend-design/references/interaction.md) 的状态门、确认与警告、拆分按钮、操作行一致性 | [响应式与验证](responsive-a11y.md) 的表格检查 |
 | 行操作列与快捷操作气泡 | [浮层与反馈](feature-patterns.md) 的行快捷操作气泡；[表格](tables.md) 的固定功能列与行操作 | [交互](../../frontend-design/references/interaction.md) 的行与条目快捷操作气泡、行与条目上下文菜单 | [响应式与验证](responsive-a11y.md)、[前端验收](../../frontend-qa/SKILL.md) |
 | 列宽与列顺序 | [表格](tables.md) 的列宽调节与列顺序 | [列顺序参考示例](../assets/examples/column-order/README.md) 的可运行实现与迁移规则 | [响应式与验证](responsive-a11y.md) |
 | 窄屏、表格转卡片与横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)（自动响应式、共享切换、断点默认+手动覆盖、卡片简洁/详细与详情面板） | [表格](tables.md) 的窄容器；[页面场景](../../adaptive-responsive-guide/references/page-patterns.md) 的滚动归属；退出交接见[叠层退出与交接](../../web-animation-guide/references/overlay-sequence.md) | [自适应布局](../../adaptive-responsive-guide/SKILL.md) 的操作区收纳 |
@@ -41,6 +41,7 @@
 | 完整表格工作台案例 | 表格核心 + 显示选项 + 列序 + 批量条 + 右键菜单 + 条件/列头筛选 + 窄屏抽屉 + 表格/卡片视图切换、卡片密度、工具栏分档与详情面板的综合 React 参考实现与四档演示 | [table-workbench](../assets/examples/table-workbench/README.md) |
 | 参考模板与实况观测 | fable、sonnet、gpt 三套 Cloudflare-inspired 独立样例与 Cloudflare DNS records 实况；用于取用模板、原值与缺口对照 | [三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md)、[Cloudflare 实况基线](cf-live-baseline.md) |
 | 列顺序增强 | 表头整格拖动加 Display options 顺序列表双入口；三套模板和实况都未实现 | [表格](tables.md#列顺序)、[列顺序参考示例](../assets/examples/column-order/README.md) |
+| 表格选择作用域与跨页当前筛选结果 | 表头/卡片本页动作只切换当前页并标注“本页”与数量；工具栏常驻“选择范围”菜单显式选择全选/取消/反选/仅选当前筛选结果，批量条显示筛选内外计数与作用于已选动作；选择精确不截断，动作上限只禁用对应动作并按需显示原因，客户端的无依据上限移除 | [表格选择作用域标准](table-selection-scope.md)、[表格](tables.md#表结构与选择)、[浮层与反馈](feature-patterns.md#工具栏选择范围菜单)、[交互](../../frontend-design/references/interaction.md) |
 | 行快捷操作气泡 | 主标识悬停/聚焦侧边弹出纵向操作气泡（提示行 + 图标文字动作，仅一条分组分隔线），操作列保留单个“⋯”入口，动作与右键菜单/卡片同源；临时态不固定，右侧→左侧→上下回退并夹取视口 | [浮层与反馈](feature-patterns.md#行快捷操作气泡)、[交互](../../frontend-design/references/interaction.md#行与条目快捷操作气泡should) |
 | 窄屏表格形态 | 自动响应式卡片、共享 table/card 视图切换、断点默认+手动持久化覆盖（显式选择优先）、卡片简洁/详细密度与详情面板、单行工具栏按容器宽度分档 + 更多操作底部弹窗 + 搜索弹窗，以及电子表格类保留网格横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md)、[自适应布局](../../adaptive-responsive-guide/SKILL.md)、[叠层退出与交接](../../web-animation-guide/references/overlay-sequence.md) |
 | 实现层选型 | 优先复用项目共享原语；重复出现的通用机制评估 headless；完整数据网格只在高级需求明显超过迁移成本时评估 | [表格组件复用与选型](table-component-selection.md) |
@@ -51,6 +52,7 @@
 | 内容 | 主维护位置 | 使用边界 |
 | --- | --- | --- |
 | 表格视觉、交互、复用门禁与验收 | 本 skill 的[表格](tables.md)与[技能入口](../SKILL.md) | 主规范；其它文件只补充特定方面 |
+| 选择作用域、跨页当前筛选结果与动作上限 | [表格选择作用域标准](table-selection-scope.md) | 集合模型、工具栏入口分档、范围菜单、服务端选择快照、超限原因气泡与验收；通用作用域与状态门原则见 frontend-design 交互 |
 | 能力分层与组合 | [表格能力分层](table-capability-layers.md) | 决定这页需要哪些能力、不需要哪些 |
 | 查找入口选型 | [表格操作风格](table-operation-styles.md)、[列头值筛选弹窗标准](filter-option-popover.md)、[Cloudflare 筛选器标准](cloudflare-filter.md) | 三种主形态及轻量变体的适用、上手与实现成本、参考代码现状、默认推荐、反模式与验收用例；列头值筛选的固定外框、组件边界、桌面/移动手势与参考实现；Cloudflare 完整版字段构建器的标准、窄屏重排、与 Excel 列头值筛选的可选分工共存及验收；含 WPS／Cloudflare 截图 |
 | 实况与模板来源 | [Cloudflare 实况基线](cf-live-baseline.md)、[三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md) | 记录观察、参数原值、参考实现与已知缺口；观察不等于目标规范 |
@@ -72,6 +74,7 @@
 - **轻量筛选不照搬电子表格**：yacd 类“列头漏斗 + 锚定弹层（查找、复选值、计数、清空）+ 即时应用”归 Excel 轻量版；顶部单个 Filters 按需展开的固定条件面板仅作 Cloudflare 轻量版遗留兼容。普通后台列表一般不需要完整 Excel 的按颜色、按条件、重复项/唯一项或筛选对所有人可见等能力，但激活状态、清除入口、键盘关闭回焦与触屏命中区不能省略；桌面悬停推开计数、真实窄屏底部抽屉与左滑手势按[列头值筛选弹窗标准](filter-option-popover.md)实现，不把 `hover:none` 桌面按钮改成行行常显。
 - **默认按需展开**：枚举列值快筛用 Excel 轻量版，需要动态字段/操作符/多条件或文本操作符时用 Cloudflare 完整版，faceted chip 用于多维计数；固定字段平铺/常驻下拉不作为默认。何时升级及各形态实现难度见[表格操作风格](table-operation-styles.md)的评估与推荐；完整 Cloudflare 字段构建器的标准与现有源码差距见[Cloudflare 筛选器标准](cloudflare-filter.md)。
 - **行快捷操作不只靠悬停**：气泡是加速入口，不替代可见操作入口；不要把 3–5 个动作横排塞进操作列或做成 hover-only，操作列保留单个“⋯”/“更多”与共享固定宽度，气泡/右键菜单/卡片动作同源；气泡是 `role="menu"` 的非模态临时浮层，不复用筛选/显示面板的三段式固定头尾与遮罩。
+- **选择范围入口不是批量条项**：作用域选择是动作前置条件，应常驻工具栏/更多操作并在未选中时可打开，不放在选中后才出现的批量条里；表头/卡片本页动作不冒充全库，跨页动作显式提供且不隐式替换已选；选择精确不因单个动作上限截断，原因只在对应动作上按需显示，不常驻摘要也不用原生 `title` 与自定义气泡双提示。
 - **排序状态数按用途**：两态与三态都可成立，按用户是否需要把“未排序”作为常用返回态选择，并保留显式恢复默认入口；不默认照抄参考稿三态。
 - **窄屏机制先定性**：自动响应式卡片、共享 table/card 视图切换与断点默认+手动覆盖的默认、优先级、持久化和验收不同；先明确谁控制视图，再实现。混合模式中合法显式选择永远优先于断点，非法/不可用存储回退断点默认，不静默把用户选的表格切回卡片。
 - **表格转卡片不等于堆叠所有列**：卡片默认是摘要加详情面板；保留排序、列显隐/显示选项、全选或选择当前页全部、列筛选、编辑、分页的等价入口，且只挂载一种视图；卡片视图的列表头等价入口统一进所有宽度“更多操作”弹窗、不保留顶部控制条，表格视图不渲染卡片专属项；卡片密度（简洁/详细）独立持久化，详细模式固定字段顺序展示全部业务字段并忽略显示选项，简洁卡片经推开式抽屉/底部弹窗详情面板查看其余字段；摘要与详情字段保留键名/标签或范围前缀，不能省略 key 只留裸值。规则见[表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)。
