@@ -13,6 +13,8 @@ Get-WinEvent -LogName 'OpenSSH/Operational' -MaxEvents 20 |
 
 事件查看器里的路径是 `Applications and Services Logs > OpenSSH > Admin / Operational / Debug`。
 
+`Get-WinEvent` 返回“没有匹配事件”时不能据此判断没有失败认证：日志通道可能没有记录或当前级别未写入。此时先用 `sshd -T -C "user=<账号>,host=<主机>,addr=<地址>"` 核对生效配置，再对照目标授权文件、ACL 与客户端 `ssh -vvv` 的服务端认证方法；必要时临时开启 `DEBUG3` 或前台 `sshd -ddd` 复现。
+
 需要可 grep 的文件日志时，在 `%ProgramData%\ssh\sshd_config` 的全局区（第一个 `Match` 之前）设置：
 
 ```sshd
@@ -80,12 +82,24 @@ ssh -vvv <user>@<host>
 ```powershell
 sshd -t        # 语法检查，无输出即通过；需管理员，否则报 no hostkeys available
 sshd -T | Select-String '^(port|passwordauthentication|pubkeyauthentication|authorizedkeysfile|allowusers|denyusers|allowgroups|denygroups|authenticationmethods|permitrootlogin|subsystem) '
+sshd -T -C "user=<账号>,host=<主机>,addr=<地址>" | Select-String '^authorizedkeysfile '
 Get-LocalUser <name> | Format-List Name, Enabled, PasswordExpired, PasswordRequired, LastLogon
 ```
 
 `sshd -t` / `sshd -T` 都要读主机密钥，而主机密钥只授权给 SYSTEM 与 Administrators。普通会话执行会得到 `no hostkeys available -- exiting.`，这不代表配置有错，换管理员会话复核即可。
 
-`sshd -T` 输出的是解析后的生效值，比读文件可靠；但它同样要求服务重启才反映新文件。
+`sshd -T` 输出的是解析后的生效值，比读文件可靠；但它同样要求服务重启才反映新文件。`authorizedkeysfile` 可能受 `Match Group administrators`/`Match User` 影响，判断某个账号实际写哪个文件要用带 `-C` 的账号级求值，不要只看不带 `-C` 的全局输出或只按管理员组推断。
+
+## 别名与直连 IP 不一致
+
+客户端 `~/.ssh/config` 的 `Host` 块可以改 `HostName`、`Port`、`IdentityFile`、`ProxyJump` 等；`ssh <别名>` 与 `ssh <用户>@<IP>` 可能走不同端口或目标。排查前用 `ssh -G` 对比解析后的生效值：
+
+```powershell
+ssh -G <别名> | Select-String '^(hostname|user|port|proxyjump) '
+ssh -G <用户>@<IP> | Select-String '^(hostname|user|port|proxyjump) '
+```
+
+脚本或函数显式传 `-p 22` 会覆盖客户端配置中的端口；别名能连而 IP 超时时先核对这一点。
 
 ## 端口与占用
 
@@ -185,6 +199,6 @@ Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
 - `AllowUsers` 写了 `Cxxu` 这类大写账号名，规则不匹配。
 - 同时存在可选功能版与 Scoop/Win32-OpenSSH 版 `sshd`，PATH 命中的是另一份，配置也读另一份 `sshd_config`。
 - 改完 `sshd_config` 没重启服务，`sshd -T` 与客户端都还是旧行为。
-- 把 `~/.ssh/authorized_keys` 当管理员账号的免密文件。
+- 不核对生效的 `AuthorizedKeysFile`，只按管理员组把公钥写死到 `administrators_authorized_keys` 或 `~/.ssh/authorized_keys`；管理员 `Match` 块可能是注释状态。
 - `DefaultShell` 仍指向包管理器 `current` 跳转目录，或指向升级后已删除的版本目录；用 `Install-WindowsSshServer.ps1 -DefaultShell pwsh` 重设为真实路径。
 - 在 Windows 配置里抄了 `StrictModes no`、`PrintMotd no` 之类不存在的指令，以为能解决权限问题。

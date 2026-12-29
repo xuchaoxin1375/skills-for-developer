@@ -69,8 +69,8 @@ description: >
 | 服务端二进制 | 可选功能在 `%SystemRoot%\System32\OpenSSH\`；MSI/zip 在 `%ProgramFiles%\OpenSSH\` |
 | 配置文件 | `%ProgramData%\ssh\sshd_config`，首次启动服务时生成；改动后必须重启服务 |
 | 主机密钥 | `%ProgramData%\ssh\ssh_host_*`，首次启动时生成 |
-| 管理员公钥 | `%ProgramData%\ssh\administrators_authorized_keys`（ACL 需收紧） |
-| 普通用户公钥 | `%USERPROFILE%\.ssh\authorized_keys` |
+| 管理员公钥（仅当 `Match Group administrators` 生效时） | `%ProgramData%\ssh\administrators_authorized_keys`（ACL 需收紧） |
+| 普通用户公钥；管理员 `Match` 被注释或缺失时管理员同样使用 | `%USERPROFILE%\.ssh\authorized_keys` |
 | 默认 shell | 注册表 `HKLM:\SOFTWARE\OpenSSH` 值 `DefaultShell`；未设置时为 `cmd.exe` |
 | 日志 | 默认写入事件日志 `OpenSSH/Operational`；`SyslogFacility LOCAL0` 才写文件到 `%ProgramData%\ssh\logs\`（10.x 有 `sshd.log` 与 `sshd-session.log` 两份） |
 | 防火墙规则 | 安装时创建 `OpenSSH-Server-In-TCP`，端口写死在规则里；Win32-OpenSSH 手工步骤建的规则名是 `sshd`，脚本与诊断两者都兼容 |
@@ -79,7 +79,7 @@ description: >
 
 - **认证只有 `password` 和 `publickey`**。`AuthenticationMethods` 只能组合这两者；没有 keyboard-interactive，也就没有 PAM、OTP、短信二次验证。
 - **密码是 Windows 账户密码**，不是 PIN、指纹或 Windows Hello。Entra ID（Azure AD）账户不支持公钥认证；域账号的用户名格式见排障参考。
-- **管理员的公钥放错文件是最常见的“免密不生效”**。`sshd_config` 末尾默认带 `Match Group administrators` 块，把管理员的 `AuthorizedKeysFile` 指向 `administrators_authorized_keys`；写进 `~/.ssh/authorized_keys` 对管理员账号无效。
+- **管理员公钥位置以生效的 `AuthorizedKeysFile` 为准，不能只看账号是否属于管理员组**。`Match Group administrators` 生效时管理员写 `%ProgramData%\ssh\administrators_authorized_keys`；该块被注释、缺失或全局 `AuthorizedKeysFile .ssh/authorized_keys` 生效时，管理员同样写 `%USERPROFILE%\.ssh\authorized_keys`。先用 `sshd -T -C "user=<账号>,host=<主机>,addr=<地址>"` 核对 `authorizedkeysfile`（或检查 `sshd_config` 及其 `Include`），写完用 `ssh -o BatchMode=yes` 验证；只按组硬编码常导致“密码能登、免密反复 `Permission denied`”。
 - **追加指令要插到第一个 `Match` 之前**。默认配置末尾的 `Match` 块会吞掉其后所有行，把它们变成“只对管理员生效”。这正是“改完配置只有一半账号受影响”的根因。
 - **`DefaultShell` 指向的 exe 必须存在，且不要落在包管理器的 `current` 跳转目录**（如 `...\scoop\apps\powershell\current\pwsh.exe`）。这两种情况客户端都表现为“密码怎么输都不对”，只有服务端日志写着 `not allowed because shell ... does not exist`；写具体版本路径或系统自带 `powershell.exe`，版本路径在包升级后失效，届时重跑部署脚本。诊断脚本会把当前跳转目录标为 Warn、把具体版本路径标为带提醒的 Pass；部署脚本在 `-DefaultShell keep` 时遇到这两种坏路径直接报错，要求显式选择 shell。
 - **服务注册可能单独丢失**。半卸载或修复中断后，`sshd.exe` 与 `%ProgramData%\ssh` 还在、MSI 产品仍登记，但服务从 SCM 消失，`HKLM:\SYSTEM\CurrentControlSet\Services\sshd` 可能只剩 `DelayedAutostart`、`FailureActions` 之类的残缺值；`sc query sshd` 报 `1060`，启动记录常见事件 `7000`“系统找不到指定的路径”。部署脚本会清理残缺键并用现有二进制重新注册；不要急着重装覆盖数据。
@@ -100,7 +100,7 @@ description: >
 | --- | --- | --- |
 | 客户端超时或连接被拒 | 服务状态、端口监听、防火墙规则端口 | 服务未启动先启动；监听端口与规则端口不一致就统一到实际端口 |
 | 连上后反复要密码、`Permission denied` | 服务端日志、`sshd -T` 的认证项 | 密码不是 PIN；确认 `PasswordAuthentication`、`AllowUsers` 未排除该账号；确认默认 shell 路径存在 |
-| 免密不生效但密码能登 | 账号是否在管理员组、公钥落在哪个文件、该文件 ACL | 管理员改写到 `administrators_authorized_keys` 并收紧 ACL |
+| 免密不生效但密码能登 | 目标账号生效的 `AuthorizedKeysFile`（`sshd -T -C user=...`）与对应文件、该文件 ACL | 按生效路径写对应文件；使用 `administrators_authorized_keys` 时收紧 ACL |
 | sshd 启动后立刻停止 | `sshd -t` 语法、服务事件日志、二进制版本 | 语法错误、端口被占用、主机密钥 ACL 异常；弹窗“无法找到入口 `BN_init`”说明 sshd 与同目录 ssh 版本不同代，换独立发行版 |
 | 服务列表没有 `sshd`，或 `sc query sshd` 报 `1060`，系统日志事件 `7000`“系统找不到指定的路径” | `sshd.exe` 与 `%ProgramData%\ssh` 是否还在、服务注册表键是否残缺 | 管理员重跑部署脚本用现有二进制重新注册；仍失败再用原始 MSI 修复，见[排障](references/troubleshooting.md) |
 | 服务端已 `Accepted key` 但客户端 `Permission denied` | 私钥是否带口令、是否用了 `BatchMode=yes` | 带口令私钥在 BatchMode 下无法提示输入，客户端会放弃签名；改用无口令密钥或 ssh-agent |
@@ -113,14 +113,19 @@ description: >
 
 ## 免密认证的正确做法
 
-按账号是否属于本机管理员组分流，两条路径不能混用：
+先确定目标账号生效的 `AuthorizedKeysFile`，再写入对应文件；不要仅按账号是否属于管理员组硬编码位置：
 
-| 目标账号 | 公钥文件 | 附加要求 |
+```powershell
+sshd -T -C "user=<账号>,host=<主机>,addr=<地址>" | Select-String '^authorizedkeysfile '
+```
+
+| 生效配置 | 写入文件 | 附加要求 |
 | --- | --- | --- |
-| 普通用户 | `%USERPROFILE%\.ssh\authorized_keys` | 该用户能读写自己的文件即可 |
-| 本机管理员组成员 | `%ProgramData%\ssh\administrators_authorized_keys` | `icacls /inheritance:r` 后只授予 Administrators 与 SYSTEM 完全控制 |
+| `Match Group administrators` 生效且 `AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys` | `%ProgramData%\ssh\administrators_authorized_keys` | `icacls /inheritance:r` 后只授予 Administrators 与 SYSTEM 完全控制 |
+| 全局 `AuthorizedKeysFile .ssh/authorized_keys`，或管理员 `Match` 块被注释/缺失 | 目标账号的 `%USERPROFILE%\.ssh\authorized_keys` | 仅该用户与 SYSTEM/Administrators 可写 |
+| 其他自定义路径（含 `Include` 子配置、`Match User` 等） | 按 `sshd -T -C` 或实际配置解析结果 | 按 sshd 的权限要求核对文件 |
 
-用 `-AddAuthorizedKey` 时脚本会自动判定归属、去重并设置 ACL；手工操作、权限修复脚本与常见失败形态见[公钥与 ACL](references/pubkey-acl.md)。
+用 `-AddAuthorizedKey` 时脚本优先按 `sshd -T -C` 解析生效路径并去重、按需设置 ACL；无法读取 `sshd -T -C` 时才退回按管理员组判断并告警。手工操作、权限修复脚本与常见失败形态见[公钥与 ACL](references/pubkey-acl.md)。
 
 ## 验收清单
 
@@ -129,6 +134,7 @@ description: >
 - [ ] 存在已启用的入站规则，且 `LocalPort` 等于实际端口。
 - [ ] `sshd -t` 无输出；`sshd -T` 的 `port`、`passwordauthentication`、`pubkeyauthentication` 与预期一致。
 - [ ] 另一台设备 `ssh -vvv <user>@<host>` 能完成认证并进入预期 shell。
+- [ ] `sshd -T -C "user=<账号>,host=<主机>,addr=<地址>"` 的 `authorizedkeysfile` 与目标账号实际写入文件一致。
 - [ ] 配了免密时，`ssh -o BatchMode=yes <user>@<host> exit` 返回 0。
 - [ ] 事件日志 `OpenSSH/Operational` 能看到本次登录，或 `%ProgramData%\ssh\logs\` 下的日志有记录。
 - [ ] 已记录回滚入口：`sshd_config` 备份路径、防火墙规则名、改过的注册表值。

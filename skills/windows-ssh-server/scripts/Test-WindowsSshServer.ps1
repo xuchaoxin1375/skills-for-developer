@@ -13,8 +13,8 @@
     存在 Fail 项时退出码为 1，否则为 0。
 
 .PARAMETER UserName
-    要检查免密公钥归属的账号名，默认当前登录用户。用于判断公钥应落在用户目录还是
-    administrators_authorized_keys。
+    要检查免密公钥归属的账号名，默认当前登录用户。脚本优先按 sshd -T -C 求值该账号
+    生效的 AuthorizedKeysFile，无法求值时才退回按管理员组判断文件位置。
 
 .PARAMETER Port
     期望的服务端口。省略时取 sshd -T 的生效值，取不到再退回 22。改过端口、怀疑规则与监听
@@ -401,14 +401,33 @@ if ($isAdmin -eq $null) {
     Add-Check '账号归属' Unknown "无法读取本机管理员组成员，按普通用户处理"
 }
 elseif ($isAdmin) {
-    Add-Check '账号归属' Info "$UserName 属于本机管理员组，公钥应放在 administrators_authorized_keys"
+    Add-Check '账号归属' Info "$UserName 属于本机管理员组；公钥文件位置以生效 AuthorizedKeysFile 为准，不只看组归属"
 }
 else {
-    Add-Check '账号归属' Info "$UserName 不是本机管理员，公钥应放在用户目录 .ssh\authorized_keys"
+    Add-Check '账号归属' Info "$UserName 不是本机管理员；公钥文件位置以生效 AuthorizedKeysFile 为准"
 }
 
+$effectiveAuthKeys = @()
+if ($isElevated -and $sshdExe) {
+    try {
+        $matchSpec = "user=$UserName,host=localhost,addr=127.0.0.1"
+        $matchOutput = @(& $sshdExe -T -C $matchSpec 2>$null)
+        if ($LASTEXITCODE -eq 0) {
+            $effectiveAuthKeys = @($matchOutput | Where-Object { $_ -match '^authorizedkeysfile\s' })
+        }
+    }
+    catch { }
+}
+if ($effectiveAuthKeys.Count -gt 0) {
+    Add-Check '生效授权文件' Info ($effectiveAuthKeys -join '；')
+}
+elseif ($isElevated) {
+    Add-Check '生效授权文件' Unknown "无法通过 sshd -T -C 获取 $UserName 的生效 AuthorizedKeysFile，按管理员组兜底判断"
+}
+
+$adminKeyConfigured = ($effectiveAuthKeys.Count -eq 0 -and $isAdmin) -or (($effectiveAuthKeys -join ' ') -match 'administrators_authorized_keys')
 $adminKeyFile = Join-Path $env:ProgramData 'ssh\administrators_authorized_keys'
-if ($isAdmin) {
+if ($adminKeyConfigured) {
     if (Test-Path -LiteralPath $adminKeyFile) {
         try {
             $lines = (Get-Content -LiteralPath $adminKeyFile -ErrorAction Stop | Where-Object { $_ -match '\S' }).Count

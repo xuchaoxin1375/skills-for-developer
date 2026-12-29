@@ -32,8 +32,8 @@
     便于首次登录上传公钥。
 
 .PARAMETER AddAuthorizedKey
-    要追加的公钥内容，可传多行或多条。按 -AuthorizedKeyUser 是否属于本机管理员组
-    自动选择文件，重复公钥不会重复写入。
+    要追加的公钥内容，可传多行或多条。优先按 sshd -T -C 解析 -AuthorizedKeyUser 生效的
+    AuthorizedKeysFile 选择文件，读不到时才退回按是否属于本机管理员组判断；重复公钥不会重复写入。
 
 .PARAMETER AuthorizedKeyUser
     公钥归属账号，默认当前用户。
@@ -400,6 +400,56 @@ function Test-AdministratorAccount {
     return $false
 }
 
+function Get-TargetUserProfilePath {
+    param([string]$Name)
+    if ($Name -ieq $env:USERNAME) { return $env:USERPROFILE }
+    try {
+        $sid = (New-Object System.Security.Principal.NTAccount($Name)).Translate([System.Security.Principal.SecurityIdentifier]).Value
+        $profilePath = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid" -Name ProfileImagePath -ErrorAction Stop).ProfileImagePath
+        if ($profilePath) { return [Environment]::ExpandEnvironmentVariables([string]$profilePath) }
+    }
+    catch { }
+    return $null
+}
+
+function Get-EffectiveAuthorizedKeysFile {
+    param([string]$Name, [string]$SshdExe)
+    if ([string]::IsNullOrWhiteSpace($SshdExe) -or -not (Test-Path -LiteralPath $SshdExe)) { return $null }
+    $spec = "user=$Name,host=localhost,addr=127.0.0.1"
+    $output = @(& $SshdExe -T -C $spec 2>$null)
+    if ($LASTEXITCODE -ne 0) { return $null }
+    foreach ($line in $output) {
+        if ("$line" -match '^authorizedkeysfile\s+(.+)$') {
+            $tokens = @(($Matches[1].Trim() -split '\s+') | ForEach-Object { $_.Trim('"') } | Where-Object { $_ })
+            if ($tokens.Count -gt 0) { return [string]$tokens[0] }
+        }
+    }
+    return $null
+}
+
+function Resolve-AuthorizedKeysPath {
+    param([string]$RawPath, [string]$UserName, [string]$UserProfile)
+    if ([string]::IsNullOrWhiteSpace($RawPath)) { return $null }
+    if ($RawPath -ieq 'none') {
+        throw 'sshd_config 中 AuthorizedKeysFile 为 none，公钥认证不可用，无法写入授权公钥。'
+    }
+    $sentinel = [string][char]1
+    $path = $RawPath.Replace('%%', $sentinel)
+    $path = [regex]::Replace($path, '(?i)__PROGRAMDATA__', $env:ProgramData.Replace('$', '$$'))
+    if (-not [string]::IsNullOrWhiteSpace($UserProfile)) {
+        $path = [regex]::Replace($path, '(?i)%h', $UserProfile.Replace('$', '$$'))
+    }
+    $path = [regex]::Replace($path, '(?i)%u', $UserName.Replace('$', '$$'))
+    $path = $path.Replace($sentinel, '%').Replace('/', '\')
+    if (-not [IO.Path]::IsPathRooted($path)) {
+        if ([string]::IsNullOrWhiteSpace($UserProfile)) {
+            throw "无法解析用户 $UserName 的配置文件目录，无法展开 AuthorizedKeysFile：$RawPath"
+        }
+        $path = Join-Path $UserProfile $path
+    }
+    return [IO.Path]::GetFullPath($path)
+}
+
 function Set-AdministratorsKeyAcl {
     param([string]$Path)
     $acl = Get-Acl -LiteralPath $Path
@@ -413,7 +463,7 @@ function Set-AdministratorsKeyAcl {
 }
 
 function Add-SshAuthorizedKey {
-    param([string]$KeyText, [string]$UserName)
+    param([string]$KeyText, [string]$UserName, [string]$SshdExe)
 
     $keyPattern = '(?:^|\s)(ssh-(?:rsa|ed25519|dss)|ecdsa-sha2-[a-z0-9-]+|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)\s+([A-Za-z0-9+/=]+)'
     $incoming = New-Object System.Collections.Generic.List[object]
@@ -427,12 +477,23 @@ function Add-SshAuthorizedKey {
     }
 
     $isAdmin = Test-AdministratorAccount -Name $UserName
-    if ($isAdmin) {
-        $keyFile = Join-Path $env:ProgramData 'ssh\administrators_authorized_keys'
+    $profilePath = Get-TargetUserProfilePath -Name $UserName
+    $adminKeyFile = [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'ssh\administrators_authorized_keys'))
+    $rawAuthKeys = Get-EffectiveAuthorizedKeysFile -Name $UserName -SshdExe $SshdExe
+    if ($rawAuthKeys) {
+        $keyFile = Resolve-AuthorizedKeysPath -RawPath $rawAuthKeys -UserName $UserName -UserProfile $profilePath
     }
     else {
-        $keyFile = Join-Path $env:USERPROFILE '.ssh\authorized_keys'
+        Write-Warning "无法通过 sshd -T -C 获取 $UserName 生效的 AuthorizedKeysFile，退回按管理员组成员判断；请核对 sshd_config 中 Match Group administrators 是否被注释。"
+        if ($isAdmin) {
+            $keyFile = $adminKeyFile
+        }
+        else {
+            if ([string]::IsNullOrWhiteSpace($profilePath)) { throw "无法解析用户 $UserName 的配置文件目录。" }
+            $keyFile = [IO.Path]::GetFullPath((Join-Path $profilePath '.ssh\authorized_keys'))
+        }
     }
+    $isAdminKeyFile = ($keyFile -ieq $adminKeyFile)
 
     $existingBlobs = @()
     if (Test-Path -LiteralPath $keyFile) {
@@ -444,7 +505,7 @@ function Add-SshAuthorizedKey {
     $toAdd = @($incoming | Where-Object { $existingBlobs -notcontains $_.Blob } | ForEach-Object { $_.Line })
     if ($toAdd.Count -eq 0) {
         Add-Summary '授权公钥' '已存在相同公钥，跳过'
-        if ($isAdmin) { Set-AdministratorsKeyAcl -Path $keyFile }
+        if ($isAdminKeyFile) { Set-AdministratorsKeyAcl -Path $keyFile }
         return
     }
 
@@ -457,7 +518,7 @@ function Add-SshAuthorizedKey {
         New-Item -ItemType File -Path $keyFile -Force | Out-Null
     }
     [IO.File]::AppendAllLines($keyFile, [string[]]$toAdd, (New-Object Text.UTF8Encoding($false)))
-    if ($isAdmin) {
+    if ($isAdminKeyFile) {
         Set-AdministratorsKeyAcl -Path $keyFile
         Add-Summary '授权公钥' "$keyFile（管理员文件，ACL 已收紧）"
     }
@@ -599,7 +660,7 @@ else {
 
 if ($AddAuthorizedKey) {
     Write-Step "为 $AuthorizedKeyUser 追加授权公钥"
-    Add-SshAuthorizedKey -KeyText ($AddAuthorizedKey -join "`n") -UserName $AuthorizedKeyUser
+    Add-SshAuthorizedKey -KeyText ($AddAuthorizedKey -join "`n") -UserName $AuthorizedKeyUser -SshdExe $sshdExe
 }
 
 Write-Step '校验配置并重启服务'
