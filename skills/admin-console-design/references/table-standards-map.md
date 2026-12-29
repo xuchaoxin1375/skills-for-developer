@@ -41,6 +41,7 @@
 | 完整表格工作台案例 | 表格核心 + 显示选项 + 列序 + 批量条 + 右键菜单 + 条件/列头筛选 + 窄屏抽屉 + 表格/卡片视图切换、卡片密度、工具栏分档与详情面板的综合 React 参考实现与四档演示 | [table-workbench](../assets/examples/table-workbench/README.md) |
 | 参考模板与实况观测 | fable、sonnet、gpt 三套 Cloudflare-inspired 独立样例与 Cloudflare DNS records 实况；用于取用模板、原值与缺口对照 | [三工程对照](builds-comparison.md)、[DNS 列表与编辑表单功能](feature-dns.md)、[sonnet 与 gpt 的补充功能](feature-supplements.md)、[Cloudflare 实况基线](cf-live-baseline.md) |
 | 列顺序增强 | 表头整格拖动加 Display options 顺序列表双入口；三套模板和实况都未实现 | [表格](tables.md#列顺序)、[列顺序参考示例](../assets/examples/column-order/README.md) |
+| 列宽自适应（最适合列宽） | 显示选项列宽页签逐列“最适合”与顶部“全部自适应”，以及双击列宽分隔线自适应当前列；默认列宽由 Enter/底栏恢复动作还原；隐藏列、卡片视图与加载中禁用并显示原因 | [表格](tables.md#列宽调节)的“列宽概念与术语”“最适合的列宽”、[table-baseline.md](table-baseline.md) 的列宽自适应契约 |
 | 表格选择作用域与跨页当前筛选结果 | 表头/卡片本页动作只切换当前页并标注“本页”与数量；工具栏常驻“选择范围”菜单显式选择全选/取消/反选/全部反选（M-Y，剩余未选数）/仅选当前筛选结果，标签括号默认保持作用域总数并以副文案显示当前已选与操作结果（全部反选显示扣除已选与选中其余数，禁用时显示原因），批量操作浮条显示筛选内外计数与作用于已选动作；选择精确不截断，动作上限只禁用对应动作并按需显示原因，客户端的无依据上限移除 | [表格选择作用域标准](table-selection-scope.md)、[表格](tables.md#表结构与选择)、[批量操作浮条](bulk-action-dock.md)、[浮层与反馈](feature-patterns.md#工具栏选择范围菜单)、[交互](../../frontend-design/references/interaction.md) |
 | 行快捷操作气泡 | 主标识悬停/聚焦侧边弹出纵向操作气泡（提示行 + 图标文字动作，仅一条分组分隔线），操作列保留单个“⋯”入口，动作与右键菜单/卡片同源；临时态不固定，右侧→左侧→上下回退并夹取视口 | [浮层与反馈](feature-patterns.md#行快捷操作气泡)、[交互](../../frontend-design/references/interaction.md#行与条目快捷操作气泡should) |
 | 窄屏表格形态 | 自动响应式卡片、共享 table/card 视图切换、断点默认+手动持久化覆盖（显式选择优先）、卡片简洁/详细密度与详情面板、单行工具栏按容器宽度分档 + 更多操作底部弹窗 + 搜索弹窗，以及电子表格类保留网格横滚 | [表格转卡片](../../adaptive-responsive-guide/references/table-to-card.md)、[页面场景](../../adaptive-responsive-guide/references/page-patterns.md)、[自适应布局](../../adaptive-responsive-guide/SKILL.md)、[叠层退出与交接](../../web-animation-guide/references/overlay-sequence.md) |
@@ -68,7 +69,7 @@
 ## 易错点
 
 - **观察不是规范**：Cloudflare 实况中列宽缺键盘与持久化、移动端 Display 缺失、内联选择条推动行、勾选列不粘左等都在 [Cloudflare 实况基线](cf-live-baseline.md) 标为缺口；目标按[表格](tables.md)实现。
-- **参数不混用**：工作台基线以[table-baseline.md](table-baseline.md)的视觉/交互值为默认；fable、sonnet、Cloudflare 等旧模板的表头/行高、列宽键位与切卡阈值只作替代参考，选择旧模板整页时按对应原值实现并说明，不能把不同模板的 Home 键含义或键位混写。
+- **参数不混用**：工作台基线以[table-baseline.md](table-baseline.md)的视觉/交互值为默认；fable、sonnet、Cloudflare 等旧模板的表头/行高、列宽键位与切卡阈值只作替代参考，选择旧模板整页时按对应原值实现并说明，不能把不同模板的 Home 键含义或键位混写。列宽还要区分**默认列宽**（列配置基线，由 Enter/底栏恢复动作还原）与**最适合的列宽**（按表头与当前页已渲染行一次性测量并夹取 min/max 的具体像素，不自动跟随，也不写回默认值）；工作台基线双击分隔线为最适合列宽，旧模板的双击恢复默认仅在明确还原旧模板时沿用。
 - **先定主入口，再决定是否组合**：单侧需求时只保留一套主查找入口；确有“列多需横滚仍要全量字段/多条件串联”与“可见列/前几列直观值筛”双侧需求时，Cloudflare 完整版与 Excel 轻量版可按[表格操作风格](table-operation-styles.md)“两风格并存”分工共存，但须共享或同步生效状态、清除与 URL，且不能让同一条件在两边不同步。列头轻量值筛选可与顶部全局搜索、表头排序共存，但分工要明确：全局搜索查跨列关键词，列头漏斗只筛该列值。
 - **反平铺与渐进披露**：不把筛选字段/条件摊开在工具栏或表头成一排常驻下拉/输入或固定字段条，即使只有 1–2 个字段也不默认平铺；工具栏常驻只保留轻量搜索、至多一个按需展开的筛选触发或列头入口、生效 chips/清除。常驻下拉排会持续挤占横向空间、窄屏换行或溢出，新增字段与作用域/清除控制容易失控；规则见[筛选标准套餐](filter-presets.md)的“反平铺与空间控制”。
 - **轻量筛选不照搬电子表格**：yacd 类“列头漏斗 + 锚定弹层（查找、复选值、计数、清空）+ 即时应用”归 Excel 轻量版；顶部单个 Filters 按需展开的固定条件面板仅作 Cloudflare 轻量版遗留兼容。普通后台列表一般不需要完整 Excel 的按颜色、按条件、重复项/唯一项或筛选对所有人可见等能力，但激活状态、清除入口、键盘关闭回焦与触屏命中区不能省略；桌面悬停推开计数、真实窄屏底部抽屉与左滑手势按[列头值筛选弹窗标准](filter-option-popover.md)实现，不把 `hover:none` 桌面按钮改成行行常显。

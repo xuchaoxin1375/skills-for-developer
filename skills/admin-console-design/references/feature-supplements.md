@@ -18,7 +18,7 @@
 | 六类侧栏状态 | pinned 固定偏好、hover 指针意图、kbFocus 焦点意图、forced 显式临时展开、suppressed 收起抑制、drawer 移动入口；240/56/0 槽宽 | medium 强制 Rail，wide 才按 pinned 分配槽；peek 覆盖不推内容，别把规则直接写成 fable 已实现，N1 |
 | hover / keyboard / forced | 进入 120ms、离开 250ms；touch 不触发 hover；`:focus-visible` 设 kbFocus；forced 点外部/Esc 清；离开面板清 kbFocus | forced 关闭不等于所有临时输入意图都清；Esc/混合输入仍需验证，N1 |
 | 收起与分组 | 宽屏固定开关清 hover/kbFocus/forced，指针尚在时抑制到离开；Rail 分组点击强制展开并打开该组；导航清 forced/抽屉 | 分组动作不同于 fable 直接导航首子页；隐藏子项的实际可聚焦性需在目标核对，N1 |
-| 列宽 | 局部拖拽预览、结束提交与存储；←/→8，Shift32，Home 最小、End 最大、Enter/双击默认 | Name 原值默认200、最小120、最大720；保留同一键位文案/aria/边界，不能配 fable 的 Home 默认值提示，N3 |
+| 列宽 | 局部拖拽预览、结束提交与存储；←/→8，Shift32，Home 最小、End 最大、Enter/双击默认 | Name 原值默认200、最小120、最大720；保留同一键位文案/aria/边界，不能配 fable 的 Home 默认值提示；旧模板双击为恢复默认，采用工作台基线时双击改为最适合列宽（见 [表格](tables.md)），N3 |
 | 数据管线 | 搜索 useDeferredValue → AND 筛选 → 排序 → 分页；TTL/proxy/modified 用数值排序 | deferred 不是固定毫秒 debounce；搜索/筛选/pageSize 改变回第1页，N2 |
 | 分页与回定位 | 5/10/25/50、上一页/下一页、范围计数；`highlight` 找目标页并滚到可见 row/card | 用真实 ID 定位，而非假设记录在当前页；不是后端分页实现，N2 |
 | 页选择与 Shift | 表头当前页全选及 indeterminate；保留页外 Set；Shift 对当前页上次点击到本次项区间增删；另可选全部匹配 | selRows 为当前匹配结果中已选记录，不等于整个 Set；筛选后隐藏选择与批量范围需解释，N2 |

@@ -83,4 +83,60 @@ describe("DisplayPanel", () => {
       'disabled=""',
     );
   });
+
+  it("renders best-fit controls for visible columns and disables hidden columns", () => {
+    const prefs = makePrefs();
+    prefs.prefs = { ...prefs.prefs, columns: { status: false } };
+    const html = renderToStaticMarkup(
+      createElement(DisplayPanel, {
+        prefs,
+        columns,
+        optionalColumns,
+        fit: { fitColumn: () => 200, fitVisible: () => 1 },
+        onClose: () => undefined,
+      }),
+    );
+    const buttons = [...html.matchAll(/<button\b[^>]*>.*?<\/button>/gs)].map(
+      (match) => match[0],
+    );
+    const fitAll = buttons.find((markup) => markup.includes('data-display-fit-all=""'));
+    const fitName = buttons.find((markup) =>
+      markup.includes('data-display-fit-column="name"'),
+    );
+    const fitStatus = buttons.find((markup) =>
+      markup.includes('data-display-fit-column="status"'),
+    );
+    expect(fitAll).toBeDefined();
+    expect(fitAll).not.toContain('disabled=""');
+    expect(fitName).toBeDefined();
+    expect(fitName).not.toContain('disabled=""');
+    expect(fitStatus).toBeDefined();
+    expect(fitStatus).toContain('disabled=""');
+    expect(html).toContain("（隐藏）");
+    expect(html).toContain("隐藏列不参与自适应");
+  });
+
+  it("disables every best-fit entry with a visible reason when unavailable", () => {
+    const html = renderToStaticMarkup(
+      createElement(DisplayPanel, {
+        prefs: makePrefs(),
+        columns,
+        optionalColumns,
+        fit: { fitColumn: () => 200, fitVisible: () => 2 },
+        fitUnavailableReason: "当前为卡片视图，切换到表格视图后可用",
+        onClose: () => undefined,
+      }),
+    );
+    const buttons = [...html.matchAll(/<button\b[^>]*>.*?<\/button>/gs)].map(
+      (match) => match[0],
+    );
+    const fitButtons = buttons.filter(
+      (markup) =>
+        markup.includes("data-display-fit-all") ||
+        markup.includes("data-display-fit-column"),
+    );
+    expect(fitButtons).toHaveLength(3);
+    for (const button of fitButtons) expect(button).toContain('disabled=""');
+    expect(html).toContain("当前为卡片视图，切换到表格视图后可用");
+  });
 });

@@ -52,9 +52,11 @@ src/
   table/
     TableParts.tsx             ResizableColgroup、填充表头/表体单元格
     TableFooter.tsx           吸底分页表尾：范围统计/每页条数/分页器与可选滚动条槽位
-    ColumnResizer.tsx          列宽拖动、键盘、双击恢复、取消与 ARIA；可选 onPreview 做 DOM 即时预览
+    ColumnResizer.tsx          列宽拖动、键盘、Enter 恢复默认、双击自适应（未传 onAutoFit 回退恢复默认）、取消与 ARIA；可选 onPreview 做 DOM 即时预览
+    column-fit.ts              离屏自动布局测量表头与当前页已渲染行自然宽度
+    use-column-auto-fit.ts     共享列宽自适应控制器：夹取 min/max 后写入现有宽度偏好
     useColumnOrderDrag.ts      表头整格拖动排序
-    DisplayPanel.tsx           显示列/列顺序/列宽三页签气泡；说明默认收起与带图标底栏
+    DisplayPanel.tsx           显示列/列顺序/列宽三页签气泡；列宽页签每列“最适合”与顶部“全部自适应”、隐藏列/不可用原因；说明默认收起与带图标底栏
     TablePagination.tsx        分页与跳页
     TableScrollbar.tsx         吸底代理横向滚动条
     ViewModeToggle.tsx         表格视图/卡片视图两态切换（fieldset + aria-pressed）
@@ -89,8 +91,8 @@ src/
   styles/
     table-workbench.css        表格/浮层/筛选/抽屉/菜单组件样式与基础令牌
   demo/
-    App.tsx                    宿主示例：查询、条件/列头筛选、选择、导出、右键菜单、视图/卡片密度、工具栏分档与档位切换
-    DemoTable.tsx              表格壳示例：列头、排序、筛选漏斗、选择、行与状态
+    App.tsx                    宿主示例：查询、条件/列头筛选、选择、导出、右键菜单、视图/卡片密度、工具栏分档、档位切换与列宽自适应接线
+    DemoTable.tsx              表格壳示例：列头、排序、筛选漏斗、选择、行与状态；输出 tableRef 与表头 data-column-key 供列宽测量
     DemoCards.tsx              卡片视图示例：简洁摘要/详细固定字段、状态/服务商/优先级/区域、详情面板入口
     card-fields.ts             示例卡片字段构建与简洁详情键派生（演示业务字段，不属共享原语）
     demo-data.ts               中性示例数据、列配置与条件 spec
@@ -119,9 +121,10 @@ tests/
 
 | 层 | 可独立复用的入口 | 复用边界 |
 | --- | --- | --- |
-| 表格几何与列宽 | `table-geometry.ts`、`useColumnWidths`、`TableParts.tsx`、`ColumnResizer.tsx` | 传入列规格、当前宽度与回调即可；`ColumnResizer` 可选 `onPreview` 做 DOM 即时预览并在松手时 `onChange` 提交；宽度持久化由 `useColumnWidths`/`useTablePreferences` 或宿主负责 |
+| 表格几何与列宽 | `table-geometry.ts`、`useColumnWidths`、`TableParts.tsx`、`ColumnResizer.tsx` | 传入列规格、当前宽度与回调即可；`ColumnResizer` 可选 `onPreview` 做 DOM 即时预览并在松手时 `onChange` 提交；可选 `onAutoFit` 双击按当前页自适应，未传时回退恢复默认；宽度持久化由 `useColumnWidths`/`useTablePreferences` 或宿主负责 |
+| 列宽自适应 | `column-fit.ts`、`use-column-auto-fit.ts` | 基于表格 ref 与列规格测量当前表头及已渲染数据行，夹取 min/max 后调用 `setWidth`；不读写存储、不决定隐藏列/卡片/加载的禁用原因；`ColumnResizer` 与 `DisplayPanel` 共用同一控制器 |
 | 表格偏好 | `useTablePreferences.ts` | 管理显隐/列序/列宽与存储键；不包含业务列定义、远端保存或 URL 状态 |
-| 列序与显示选项 | `useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 表头属性注入与三页签偏好面板；图标、列配置和偏好控制器由宿主传入 |
+| 列序与显示选项 | `useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 表头属性注入与三页签偏好面板；图标、列配置、偏好控制器与可选 `fit`/`fitUnavailableReason` 由宿主传入 |
 | 分页/表尾/横滚 | `TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`useStickyFooterHeight.ts` | `TableFooter` 统一吸底表尾结构（范围统计、每页条数、分页器与可选 `scrollbar` 槽位），四档默认复用；其余原语只负责算法、DOM 代理与表尾高度测量；每页条数、分页请求与批量条内容归宿主 |
 | 右键菜单 | `RowContextMenu.tsx` + `context-menu.ts` | 只渲染菜单与键盘/定位；动作、权限、禁用原因由宿主与可见行操作同源提供 |
 | 浮层外壳 | `AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`ToolbarMoreSheet.tsx`、`CardDetailPanel.tsx`、`Dialog.tsx` | 定位、三段式、关闭原因、宽度把手、模态焦点、退出保持与延迟交接；不决定业务关闭语义与业务字段 |
@@ -136,10 +139,10 @@ tests/
 
 演示宿主顶部提供四档切换（仅用于展示配置，对应 `DemoCapabilities`）：
 
-- **基础表**：表格本体、精确列宽、分页与共享吸底 `TableFooter`（范围统计/每页条数/分页器）；不渲染搜索、排序、筛选漏斗、选择列、操作列、批量条、显示选项、右键菜单和导出。
+- **基础表**：表格本体、精确列宽（含双击最适合、Enter 恢复默认）、分页与共享吸底 `TableFooter`（范围统计/每页条数/分页器）；不渲染搜索、排序、筛选漏斗、选择列、操作列、批量条、显示选项、右键菜单和导出。
 - **查找表**：增加排序、搜索与列头值筛选（气泡内搜索、选项排序、批量查找行），分页表尾沿用同一 `TableFooter`；不渲染选择列、操作列、批量条、显示选项、条件层和导出。
 - **操作表**：增加选择与三态全选、粘性操作列、卡内停靠批量条（停靠在 `TableFooter` 上方，含“清除选择”与“反选当前页（N）”：只反转当前页可选项、保留其他页与筛选外已选）、代理横向滚动条（通过 `TableFooter` 顶部 `scrollbar` 槽位）、右键菜单、工具栏导出与“表格视图 / 卡片视图”切换及卡片简洁/详细密度、详情面板（无显式偏好时窄屏卡片/桌面表格，手动选择持久化），不渲染显示选项、列序拖动和条件层。
-- **工作台表**：增加显示选项三页签、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏/卡片视图底部抽屉、筛选气泡导出菜单与计数 CSV；继续提供表格/卡片视图切换与卡片密度/详情面板，表尾继续复用同一 `TableFooter`。
+- **工作台表**：增加显示选项三页签（列宽页签含每列“最适合”与顶部“全部自适应”及禁用原因）、列头列序拖动、Cloudflare 条件层、统一 chips/清除/重叠说明、多字段窄屏/卡片视图底部抽屉、筛选气泡导出菜单与计数 CSV；继续提供表格/卡片视图切换与卡片密度/详情面板，表尾继续复用同一 `TableFooter`。
 
 复用时应按真实任务只保留需要的能力组及其状态、DOM、样式和持久化，不保留空壳按钮或禁用占位；不要复制 `App.tsx` 的演示数据、档位开关或示例状态到生产页面。
 
@@ -149,6 +152,7 @@ tests/
 - `TableFooter` 默认吸底，宿主只需提供 `summary`、`pageSize`、`pagination` 与可选 `scrollbar`（通常为 `TableScrollbar`）；`footerRef` 交给 `useStickyFooterHeight` 供批量条/提示停靠，表卡片保持 `overflow: clip`。组件以最近纵向滚动容器（如弹窗 `.modal-body`）或页面视口作为吸底判定 root，在表卡片进入可吸底区域（预留表尾与表头高度）前保持流内 `position: relative`，进入后追加 `table-footer-sticky` 才切换为 `position: sticky; bottom: 0`，避免卡片整块位于可视区下方时 `sticky bottom` 被夹到卡片顶部；弹窗 `open` 变化后重算。弹窗/向导默认不强制吸底，长表弹窗需要分页常驻时可复用同一组件在内部滚动容器内吸底；只需流内表尾可传 `sticky={false}`。
 - 选择停靠条（批量条）由宿主渲染在 `.table-card` 内、`TableFooter` 之前；存在已选集合时在选择类动作中提供“反选当前页（N）”（`invertSelectionIds` 纯函数 + `swap` 图标，N 为当前页可选项数）。反选只切换当前页可选项，其他页与筛选外已选保持不变；当前页无可选项或操作进行中禁用并说明原因；全部取消且无页外已选时批量条收起，不另建第二套批量条。
 - 存储键由 `useTablePreferences`/`ColumnFilterPopover` 的配置传入；示例使用 `table-workbench.*` 演示前缀，生产替换为项目命名空间。
+- 列宽自适应由宿主接线：表格挂 `ref={tableRef}`、每个可测列表头带 `data-column-key`；`useColumnAutoFit` 按列配置夹取后调用现有 `setWidth`。宿主按当前视图与数据状态提供 `fitUnavailableReason`（如卡片视图、加载中），同一守卫同时用于双击分隔线回调；隐藏列由 `DisplayPanel` 按偏好标注“（隐藏）”并禁用该列按钮，`fitVisible()` 只处理已渲染列。结果写回具体像素宽度，不新增自动模式或存储键。
 - 计数 CSV 前缀、来源标识与文件名由宿主提供；`downloadFilterCountsCsv` 只保留 BOM、CRLF、转义与原序规则，导出筛选结果只调用宿主回调。
 - `demo-data.ts` 的条件字段 spec 与条件模型示例自包含；接入真实业务时替换为业务共享模型/查询契约，不要把业务字段和接口塞进通用组件。
 - `Icon.tsx` 是简单图标适配层，可按宿主图标系统替换；`Chip`/`SplitButton` 同样可按项目设计系统替换外壳样式。
@@ -177,3 +181,4 @@ tests/
 - 未覆盖：真实触屏硬件、读屏软件、Firefox/Safari 与深色主题专项回归；样式以示例令牌呈现，接入真实项目需按宿主令牌与浏览器矩阵复核；示例参考实现以单测与构建验证，实际入口浏览器走查在宿主项目同规则实现上完成。
 
 - 2026-12-27 工具栏单动作回放：新增 `src/lib/toolbar-overflow.ts`（`planToolbarOverflow`）与 `tests/toolbar-overflow.test.ts`；`ToolbarMoreSheet` 支持空内容不渲染与 `showTrigger=false`（隐藏触发按钮时保留已打开弹窗退出），新增 `ToolbarInlineAction` 行内回放按钮模板；`App.tsx` 用 `morePlan` 决定回放/保留/隐藏更多。pnpm test 14 个测试文件 53 项全部通过，pnpm build（`tsc --noEmit` + Vite）通过。
+- 2026-12-29 列宽自适应（最适合列宽）：新增 `src/table/column-fit.ts`、`src/table/use-column-auto-fit.ts`；`ColumnResizer` 支持可选 `onAutoFit` 双击自适应（未传时回退恢复默认），`DisplayPanel` 列宽页签增加每列“最适合”、顶部“全部自适应”、隐藏列标注与禁用、卡片/加载可见原因与 `aria-live` 播报；`App.tsx`/`DemoTable.tsx` 接入 `tableRef`、`data-column-key` 与可用性守卫，样式补充宽度页签按钮与原因文本；`tests/display-panel.test.ts` 新增 2 项覆盖显示选项自适应入口与禁用原因。`pnpm test` 14 个测试文件 55 项全部通过，`pnpm build`（`tsc --noEmit` + Vite）通过。Chromium 预览走查（1280×900、320×720、390×720）：列宽页签单列“最适合”把名称列从 220 夹到最小 160、其余列不变并播报结果，Enter 恢复默认 220，双击分隔线回到 160 且与按钮一致；隐藏“备注”列后其按钮禁用并标注“（隐藏）”，全部自适应保持隐藏列宽度 240 不变；加载中与卡片视图禁用全部自适应入口并显示可见原因，加载中双击分隔线不执行自适应（宽度不变）；320/390 显示选项面板不越出视口且页面无横向溢出；控制台错误 0。

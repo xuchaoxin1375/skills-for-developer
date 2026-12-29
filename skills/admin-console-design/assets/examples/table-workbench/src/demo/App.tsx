@@ -54,6 +54,7 @@ import { RowContextMenu, type RowContextMenuEntry } from "../table/RowContextMen
 import { TableFooter } from "../table/TableFooter.js";
 import { TablePagination } from "../table/TablePagination.js";
 import { TableScrollbar } from "../table/TableScrollbar.js";
+import { useColumnAutoFit } from "../table/use-column-auto-fit.js";
 import { useColumnOrderDrag } from "../table/useColumnOrderDrag.js";
 import { ViewModeToggle } from "../table/ViewModeToggle.js";
 import { Chip } from "../ui/Chip.js";
@@ -244,6 +245,7 @@ export function App() {
   const filterButtonRefs = useRef<Partial<Record<DemoFilterKey, HTMLButtonElement | null>>>({});
   const activeColumnAnchorRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLElement | null>(null);
+  const tableRef = useRef<HTMLTableElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [setStickyFooterElement, stickyFooterHeight] = useStickyFooterHeight();
   const toolbarTier = useToolbarTier(toolbarRef);
@@ -284,6 +286,20 @@ export function App() {
     getLabel: (key) => DEMO_COLUMNS.find((column) => column.key === key)?.label ?? key,
     onMove: (key, targetKey, edge) => prefs.moveColumnTo(key, targetKey, edge),
   });
+  const fit = useColumnAutoFit<DemoColumnKey>({
+    tableRef,
+    columns: DEMO_COLUMNS,
+    setWidth: prefs.setWidth,
+  });
+  const columnFitUnavailableReason = cardView
+    ? "当前为卡片视图，切换到表格视图后可用"
+    : dataState === "loading"
+      ? "正在读取条目，加载完成后可用"
+      : null;
+  function handleAutoFitColumn(key: DemoColumnKey) {
+    if (columnFitUnavailableReason) return;
+    fit.fitColumn(key);
+  }
 
   useEffect(() => {
     return () => {
@@ -1132,6 +1148,7 @@ export function App() {
               onClearFilters={() => clearAllFilters(capabilities.search)}
               onRetry={() => setDataState("ready")}
               onResizeColumn={(key, value) => prefs.setWidth(key, value)}
+              onAutoFitColumn={handleAutoFitColumn}
               onSort={handleSort}
               onToggleFilter={openColumnFilter}
               onFilterButtonRef={onFilterButtonRef}
@@ -1145,6 +1162,7 @@ export function App() {
               getHeaderProps={drag.getHeaderProps}
               dragLiveMessage={capabilities.columnOrder ? drag.liveMessage : ""}
               scrollRef={scrollRef}
+              tableRef={tableRef}
             />
           )}
           {capabilities.selection && selectedItems.length > 0 ? (
@@ -1288,6 +1306,8 @@ export function App() {
           prefs={prefs}
           columns={DEMO_COLUMNS}
           optionalColumns={DEMO_OPTIONAL_COLUMNS}
+          fit={fit}
+          fitUnavailableReason={columnFitUnavailableReason}
           anchorRef={displayAnchorRef}
           onClose={() => setDisplayOpen(false)}
         />

@@ -54,6 +54,7 @@ export interface DemoTableProps {
   onClearFilters: () => void;
   onRetry: () => void;
   onResizeColumn: (key: DemoColumnKey, value: number) => void;
+  onAutoFitColumn?: (key: DemoColumnKey) => void;
   onSort: (key: DemoColumnKey) => void;
   onToggleFilter: (key: DemoFilterKey) => void;
   onFilterButtonRef: (key: DemoFilterKey, element: HTMLButtonElement | null) => void;
@@ -67,6 +68,7 @@ export interface DemoTableProps {
   getHeaderProps: (key: DemoColumnKey) => ColumnHeaderDragProps<DemoColumnKey>;
   dragLiveMessage: string;
   scrollRef: RefObject<HTMLElement | null>;
+  tableRef?: RefObject<HTMLTableElement | null>;
 }
 
 function renderCell(item: DemoItem, key: DemoColumnKey) {
@@ -127,6 +129,7 @@ export function DemoTable({
   onClearFilters,
   onRetry,
   onResizeColumn,
+  onAutoFitColumn,
   onSort,
   onToggleFilter,
   onFilterButtonRef,
@@ -140,6 +143,7 @@ export function DemoTable({
   getHeaderProps,
   dragLiveMessage,
   scrollRef,
+  tableRef,
 }: DemoTableProps) {
   const leadingWidth = capabilities.selection ? 44 : 0;
   const trailingWidth = capabilities.rowActions ? 76 : 0;
@@ -162,6 +166,7 @@ export function DemoTable({
         {dragLiveMessage}
       </span>
       <table
+        ref={tableRef}
         className="data-table"
         style={{ minWidth: tableMinWidth(columns, widths, leadingWidth + trailingWidth) }}
       >
@@ -207,6 +212,7 @@ export function DemoTable({
                   aria-sort={ariaSort}
                   style={{ width: widths[column.key] }}
                   {...dragProps}
+                  data-column-key={column.key}
                 >
                   <div className="th-head">
                     {sortable ? (
@@ -274,6 +280,11 @@ export function DemoTable({
                     max={column.max}
                     defaultWidth={column.width}
                     onChange={(value) => onResizeColumn(column.key, value)}
+                    onAutoFit={
+                      onAutoFitColumn
+                        ? () => onAutoFitColumn(column.key)
+                        : undefined
+                    }
                     isLast={index === columns.length - 1}
                   />
                 </th>
