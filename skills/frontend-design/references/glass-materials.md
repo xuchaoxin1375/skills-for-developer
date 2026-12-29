@@ -35,6 +35,10 @@
 - 直接照搬 Aero 的强反光/斜向高光：它是桌面窗口 chrome 的语言，在密集 Web 工具条上容易显得过时或抢注意力。
 - 原型中只展示“系统关闭透明/动画后的实色回退”，却不在界面说明，用户会误以为各方案没差别或实现坏了；原型检测与说明要求见 [原型实现方式选择](prototype-implementation.md) 的“系统视觉效果与动效偏好（原型必查）”。
 
+## 可运行参考原型
+
+[批量操作浮条材质对比原型](../assets/examples/glass-material-dock-compare/index.html)（[说明](../assets/examples/glass-material-dock-compare/README.md)）是独立静态 HTML，可直接打开：对比反相基线、主题化实色、主题化磨砂与 CSS 近似液态玻璃四种浮条材质，支持浅/深色主题、滚动表格背景、系统视觉效果偏好检测与"模拟系统限制"回退开关。该原型同时演示 [原型实现方式选择](prototype-implementation.md) 的系统偏好说明写法，不是生产组件。
+
 ## 参考
 
 - [Apple HIG · Materials](https://developer.apple.com/design/human-interface-guidelines/materials)

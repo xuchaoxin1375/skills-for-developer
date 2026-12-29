@@ -1,0 +1,2076 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批量操作浮条 Dock · 材质对比</title>
+<style>
+/* ---------- self-contained demo base tokens & components ---------- */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #f8fafb;
+  --surface-3: #eef2f5;
+  --ink: #17202a;
+  --muted: #5d6977;
+  --muted-2: #68737f;
+  --line: #d7dee5;
+  --line-strong: #c4ced8;
+  --accent: #0f6e8c;
+  --accent-strong: #0a5269;
+  --accent-soft: #e6f3f7;
+  --success: #0f7a3d;
+  --success-soft: #e3f3e8;
+  --warning: #946200;
+  --warning-soft: #fbf0d9;
+  --danger: #b42318;
+  --danger-soft: #fbe9e7;
+  --danger-on-bulk: #ffb4ab;
+  --bulk-bg: #17202a;
+  --bulk-ink: #f7fafc;
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-2: 0 10px 28px rgba(16, 24, 40, 0.1);
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #0b1015;
+  --surface: #111820;
+  --surface-2: #16202a;
+  --surface-3: #1d2935;
+  --ink: #e6edf3;
+  --muted: #9aa8b6;
+  --muted-2: #7f8d9b;
+  --line: #26323d;
+  --line-strong: #344454;
+  --accent: #5cc8e6;
+  --accent-strong: #8ad8ee;
+  --accent-soft: #0f2b36;
+  --success: #5dcc86;
+  --success-soft: #123323;
+  --warning: #e3b341;
+  --warning-soft: #342810;
+  --danger: #ff8a80;
+  --danger-soft: #3a1a1d;
+  --danger-on-bulk: #b42318;
+  --bulk-bg: #e6edf3;
+  --bulk-ink: #0b1015;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 10px 28px rgba(0, 0, 0, 0.38);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scrollbar-gutter: auto; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.55 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+code { font-family: var(--font-mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.brand { display: inline-flex; align-items: center; gap: 9px; flex: none; color: var(--ink); font-weight: 700; text-decoration: none; }
+.brand-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 25px; height: 25px; flex: none; border-radius: 7px;
+  background: var(--accent); color: var(--surface); font-size: 13px; font-weight: 800;
+}
+.brand-name { font-size: 13px; letter-spacing: 0.01em; white-space: nowrap; }
+.topbar-sep { width: 1px; height: 22px; flex: none; background: var(--line); }
+.count-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--surface-3); color: var(--muted); font-size: 9px; font-weight: 700;
+}
+
+.demo-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.demo-table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow: auto; }
+.demo-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; line-height: 1.45; }
+.demo-table th, .demo-table td {
+  padding: 0 12px; border-bottom: 1px solid var(--line);
+  overflow: hidden; text-align: left; vertical-align: middle;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.demo-table td { height: 44px; }
+.demo-table thead th {
+  position: sticky; top: 0; z-index: 2; height: 40px; padding-right: 16px;
+  background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 500;
+}
+.demo-table tbody tr:hover td { background: var(--surface-2); }
+.demo-table tbody tr.selected td { background: var(--accent-soft); }
+.demo-table tbody tr:last-child td { border-bottom: 0; }
+.demo-table .check-cell { width: 44px; padding: 0 4px 0 8px !important; overflow: hidden; background: var(--surface); text-align: center !important; text-overflow: clip; }
+.demo-table thead .check-cell { background: var(--surface-2); }
+.demo-table tbody tr:hover .check-cell { background: var(--surface-2); }
+.demo-table tbody tr.selected .check-cell { background: var(--accent-soft); }
+.checkbox-hit { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; vertical-align: middle; cursor: pointer; }
+.checkbox-hit input { width: 14px; height: 14px; accent-color: var(--accent); }
+
+.status-badge {
+  display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
+  background: var(--success-soft); color: var(--success);
+  font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+}
+.status-badge.pending, .status-badge.moved { background: var(--warning-soft); color: var(--warning); }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink); font-size: 12px; white-space: nowrap;
+}
+.button:hover { border-color: var(--accent); color: var(--accent-strong); }
+.button.primary { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.button.primary:hover { background: var(--accent-strong); color: var(--surface); }
+.button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.button.ghost:hover { background: var(--surface-2); color: var(--ink); }
+.button:disabled { opacity: 0.45; cursor: not-allowed; }
+.button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.65; }
+.button.ghost[aria-disabled="true"]:hover { border-color: transparent; background: transparent; color: var(--muted); }
+.danger-text { color: var(--danger) !important; }
+.button.ghost.danger-text { color: var(--danger-on-bulk) !important; }
+
+.split-button { position: relative; display: inline-flex; align-items: stretch; min-width: 0; }
+.split-button-main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split-button-toggle {
+  min-width: 30px; padding: 0 7px; margin-left: -1px;
+  border-top-left-radius: 0; border-bottom-left-radius: 0;
+}
+.split-button-toggle[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.split-button-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40;
+  display: grid; gap: 2px; width: max-content; min-width: 248px; max-width: min(340px, calc(100vw - 28px));
+  padding: 5px; border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2);
+}
+.split-button-item { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); text-align: left; }
+.split-button-item:hover:not(:disabled), .split-button-item:focus-visible { background: var(--surface-2); }
+.split-button-item:disabled { opacity: 0.55; cursor: not-allowed; }
+.split-button-item-copy { display: grid; gap: 2px; min-width: 0; }
+.split-button-item-label { font-size: 12px; font-weight: 600; line-height: 1.35; }
+.split-button-item-desc { color: var(--muted); font-size: 10px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+
+.bulk-bar {
+  position: sticky; bottom: calc(10px + var(--sticky-footer-height, 0px)); z-index: 8;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px;
+  border-radius: var(--radius-md);
+}
+.bulk-count { padding: 10px 4px; font-weight: 700; }
+.bulk-divider { width: 1px; height: 20px; background: color-mix(in srgb, var(--bulk-ink) 25%, transparent); }
+.bulk-bar .button.ghost { color: var(--bulk-ink); }
+.bulk-bar .button.ghost:hover { background: color-mix(in srgb, var(--bulk-ink) 12%, transparent); }
+.bulk-bar .button.ghost.danger-text { color: var(--danger-on-bulk) !important; }
+.bulk-bar .split-button-main, .bulk-bar .split-button-toggle {
+  color: var(--bulk-ink); border-color: color-mix(in srgb, var(--bulk-ink) 30%, transparent); background: transparent;
+}
+.bulk-bar .split-button-main:hover:not(:disabled), .bulk-bar .split-button-toggle:hover:not(:disabled), .bulk-bar .split-button-toggle[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--bulk-ink) 55%, transparent); background: color-mix(in srgb, var(--bulk-ink) 14%, transparent); color: var(--bulk-ink);
+}
+.bulk-bar .split-button-menu { color: var(--ink); }
+.bulk-bar .split-button { flex: 0 1 auto; }
+
+.table-footer { position: relative; z-index: 6; border-top: 1px solid var(--line); background: var(--surface); box-shadow: 0 -10px 24px -18px rgba(16, 20, 24, 0.35); color: var(--muted); font-size: 11px; }
+.table-footer-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
+.table-footer-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-footer-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.page-size { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); white-space: nowrap; }
+.page-size select { min-height: 28px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 11px; }
+.table-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.page-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 11px; font-variant-numeric: tabular-nums; }
+.page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-strong); }
+.page-btn[aria-current="page"] { border-color: var(--accent); background: var(--accent); color: var(--surface); font-weight: 600; }
+.pagination-jump { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.page-jump-input { width: 44px; height: 28px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
+</style>
+<style>
+  :root {
+    --dock-solid-bg: var(--surface);
+    --dock-solid-border: color-mix(in srgb, var(--line-strong) 78%, transparent);
+    --dock-solid-shadow:
+      0 12px 30px -10px rgba(16, 24, 40, 0.24),
+      0 1px 2px rgba(16, 24, 40, 0.06);
+
+    --dock-frost-tint: color-mix(in srgb, var(--surface) 86%, var(--accent-soft));
+    --dock-frost-bg: color-mix(in srgb, var(--dock-frost-tint) 56%, transparent);
+    --dock-frost-border: color-mix(in srgb, var(--line-strong) 74%, transparent);
+    --dock-frost-shadow:
+      0 14px 34px -12px rgba(16, 24, 40, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      inset 0 -1px 0 rgba(15, 110, 140, 0.08);
+
+    --dock-liquid-bg: color-mix(in srgb, var(--surface) 48%, transparent);
+    --dock-liquid-border: rgba(255, 255, 255, 0.64);
+    --dock-liquid-sheen-1: rgba(255, 255, 255, 0.74);
+    --dock-liquid-sheen-2: rgba(255, 255, 255, 0.20);
+    --dock-liquid-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 1px rgba(17, 24, 39, 0.10),
+      inset 1px 0 0 rgba(255, 255, 255, 0.55),
+      0 16px 38px -12px rgba(16, 24, 40, 0.34);
+  }
+
+  [data-theme="dark"] {
+    --dock-solid-bg: var(--surface-2);
+    --dock-solid-border: color-mix(in srgb, var(--line-strong) 86%, transparent);
+    --dock-solid-shadow:
+      0 14px 34px rgba(0, 0, 0, 0.46),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+    --dock-frost-tint: color-mix(in srgb, var(--surface-2) 86%, var(--accent-soft));
+    --dock-frost-bg: color-mix(in srgb, var(--dock-frost-tint) 54%, transparent);
+    --dock-frost-border: rgba(255, 255, 255, 0.16);
+    --dock-frost-shadow:
+      0 16px 40px rgba(0, 0, 0, 0.50),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1px 0 rgba(92, 200, 230, 0.06);
+
+    --dock-liquid-bg: color-mix(in srgb, var(--surface-2) 44%, transparent);
+    --dock-liquid-border: rgba(255, 255, 255, 0.22);
+    --dock-liquid-sheen-1: rgba(255, 255, 255, 0.28);
+    --dock-liquid-sheen-2: rgba(255, 255, 255, 0.08);
+    --dock-liquid-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+      inset 1px 0 0 rgba(255, 255, 255, 0.18),
+      0 18px 42px rgba(0, 0, 0, 0.55);
+  }
+
+  /* ---------- prototype chrome ---------- */
+  html {
+    scrollbar-gutter: auto;
+  }
+
+  body {
+    background:
+      radial-gradient(1100px 500px at 10% -8%, rgba(15, 110, 140, 0.10), transparent 62%),
+      var(--bg);
+    color: var(--ink);
+  }
+
+  .proto-page {
+    min-height: 100vh;
+    padding: 0 0 64px;
+  }
+
+  .proto-top {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  .proto-top-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    width: min(1260px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 12px 0;
+  }
+
+  .proto-brand {
+    display: grid;
+    gap: 1px;
+    min-width: 210px;
+  }
+
+  .proto-brand strong {
+    font-size: 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .proto-brand span {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .proto-controls {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 12px;
+  }
+
+  .proto-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  .proto-seg button {
+    min-height: 28px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .proto-seg button:hover {
+    color: var(--ink);
+  }
+
+  .proto-seg button[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+    background: var(--surface);
+    color: var(--accent-strong);
+    font-weight: 700;
+    box-shadow: var(--shadow-1);
+  }
+
+  .proto-seg-label {
+    margin-right: 2px;
+    padding: 0 5px 0 7px;
+    color: var(--muted-2);
+    font-size: 10.5px;
+    align-self: center;
+  }
+
+  .proto-toggle {
+    min-height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .proto-toggle:hover {
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  .proto-toggle[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--warning) 38%, var(--line));
+    background: var(--warning-soft);
+    color: var(--warning);
+    font-weight: 700;
+  }
+
+  .proto-envbar {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .proto-envbar.is-restricted {
+    border-color: color-mix(in srgb, var(--warning) 38%, var(--line));
+    background: color-mix(in srgb, var(--warning-soft) 62%, var(--surface));
+  }
+
+  .proto-env-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+
+  .proto-env-head strong {
+    color: var(--ink);
+    font-size: 12px;
+  }
+
+  .proto-env-head span {
+    color: var(--muted-2);
+    font-size: 10.5px;
+  }
+
+  .proto-env-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .proto-env-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .proto-env-pill::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--muted-2);
+  }
+
+  .proto-env-pill[data-on="true"] {
+    border-color: color-mix(in srgb, var(--warning) 42%, var(--line));
+    background: var(--warning-soft);
+    color: var(--warning);
+    font-weight: 700;
+  }
+
+  .proto-env-pill[data-on="true"]::before {
+    background: var(--warning);
+  }
+
+  .proto-env-copy {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .proto-wrap {
+    width: min(1260px, calc(100% - 40px));
+    margin: 0 auto;
+    padding-top: 22px;
+  }
+
+  .proto-intro {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 22px;
+    margin-bottom: 16px;
+  }
+
+  .proto-intro-copy {
+    max-width: 760px;
+  }
+
+  .proto-kicker {
+    margin: 0 0 6px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+
+  .proto-intro h1 {
+    margin: 0 0 7px;
+    font-size: 25px;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+  }
+
+  .proto-intro p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+
+  .proto-reco {
+    display: grid;
+    gap: 4px;
+    min-width: 248px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+    border-radius: var(--radius-md);
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+
+  .proto-reco strong {
+    color: var(--accent-strong);
+    font-size: 12px;
+  }
+
+  .proto-stage-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+  }
+
+  .proto-stage-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .proto-stage-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .proto-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .proto-stage-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+
+  .proto-stage-meta strong {
+    color: var(--ink);
+  }
+
+  .proto-stage-hint {
+    margin-left: auto;
+    color: var(--muted-2);
+    font-size: 11px;
+  }
+
+  .proto-app-frame {
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .mock-topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--topbar-h);
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .mock-topbar .brand-mark {
+    width: 25px;
+    height: 25px;
+  }
+
+  .mock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .mock-pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+  }
+
+  .mock-topbar-spacer {
+    flex: 1;
+  }
+
+  .mock-top-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .proto-viewport {
+    position: relative;
+    height: 590px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .proto-page-pad {
+    width: min(1180px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 22px 0 78px;
+  }
+
+  .proto-page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 16px;
+  }
+
+  .proto-page-head h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .proto-page-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .proto-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    justify-content: flex-end;
+  }
+
+  .proto-mock-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .proto-mock-kpi {
+    display: grid;
+    gap: 2px;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+
+  .proto-mock-kpi span {
+    color: var(--muted);
+    font-size: 10px;
+  }
+
+  .proto-mock-kpi strong {
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .proto-mock-panel {
+    padding: 0;
+    overflow: clip;
+  }
+
+  .proto-mock-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .proto-mock-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 220px;
+    max-width: 330px;
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--muted-2);
+    font-size: 12px;
+  }
+
+  .proto-mock-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--ink);
+  }
+
+  .proto-mock-search input::placeholder {
+    color: var(--muted-2);
+  }
+
+  .proto-mock-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .proto-viewport .table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .proto-viewport .demo-table {
+    min-width: 920px;
+  }
+
+  .proto-viewport .demo-table td {
+    height: 42px;
+  }
+
+  .mock-item-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .mock-item-name .mock-star {
+    color: var(--muted-2);
+  }
+
+  .mock-sub {
+    display: block;
+    margin-top: 1px;
+    color: var(--muted-2);
+    font-size: 10px;
+  }
+
+  .mock-mono {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .mock-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .mock-icon-btn:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  .proto-stage-caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 18px;
+    padding: 11px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .proto-stage-caption strong {
+    color: var(--ink);
+  }
+
+  .proto-stage-caption .caption-note {
+    min-width: 0;
+  }
+
+  .proto-stage-caption .caption-fallback {
+    margin-left: auto;
+    max-width: 430px;
+    color: var(--muted-2);
+    font-size: 11px;
+  }
+
+  /* ---------- dock material rules ---------- */
+  .dock-demo.bulk-bar {
+    background: var(--dock-bg);
+    color: var(--dock-ink);
+    border: 1px solid var(--dock-border);
+    box-shadow: var(--dock-shadow);
+    -webkit-backdrop-filter: var(--dock-backdrop, none);
+    backdrop-filter: var(--dock-backdrop, none);
+  }
+
+  .proto-viewport .dock-demo.bulk-bar {
+    margin-top: 12px;
+  }
+
+  .dock-demo.bulk-bar .bulk-count {
+    color: var(--dock-ink);
+  }
+
+  .dock-demo.bulk-bar .bulk-divider {
+    background: var(--dock-divider);
+  }
+
+  .dock-demo.bulk-bar .bulk-hint {
+    color: var(--dock-muted);
+  }
+
+  .dock-demo.bulk-bar .button.ghost {
+    color: var(--dock-ink);
+  }
+
+  .dock-demo.bulk-bar .button.ghost:hover,
+  .dock-demo.bulk-bar .button.ghost:focus-visible {
+    background: var(--dock-hover);
+    color: var(--dock-ink);
+  }
+
+  .dock-demo.bulk-bar .button.ghost.danger-text {
+    color: var(--dock-danger) !important;
+  }
+
+  .dock-demo.bulk-bar .button.ghost.danger-text:hover {
+    background: var(--dock-danger-hover);
+    color: var(--dock-danger) !important;
+  }
+
+  .dock-demo.bulk-bar .split-button-main,
+  .dock-demo.bulk-bar .split-button-toggle {
+    color: var(--dock-ink);
+    border-color: var(--dock-btn-border);
+    background: transparent;
+  }
+
+  .dock-demo.bulk-bar .split-button-main:hover:not(:disabled),
+  .dock-demo.bulk-bar .split-button-toggle:hover:not(:disabled),
+  .dock-demo.bulk-bar .split-button-toggle[aria-expanded="true"] {
+    border-color: var(--dock-btn-border-hover);
+    background: var(--dock-hover);
+    color: var(--dock-ink);
+  }
+
+  .dock-demo.bulk-bar .button.ghost[aria-disabled="true"],
+  .dock-demo.bulk-bar .button.ghost[aria-disabled="true"]:hover {
+    background: transparent;
+    color: var(--dock-ink);
+    opacity: 0.72;
+  }
+
+  .dock-demo.bulk-bar .button.ghost[aria-busy="true"]:disabled {
+    background: var(--dock-hover);
+    color: var(--dock-ink);
+  }
+
+  .dock-demo.bulk-bar .split-button-main[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+
+  .dock-demo.bulk-bar .split-button-main[aria-disabled="true"]:hover {
+    border-color: var(--dock-btn-border);
+    background: transparent;
+    color: var(--dock-ink);
+  }
+
+  .dock-demo[data-dock-variant="current"] {
+    --dock-bg: var(--bulk-bg);
+    --dock-ink: var(--bulk-ink);
+    --dock-muted: color-mix(in srgb, var(--bulk-ink) 72%, transparent);
+    --dock-border: transparent;
+    --dock-divider: color-mix(in srgb, var(--bulk-ink) 25%, transparent);
+    --dock-hover: color-mix(in srgb, var(--bulk-ink) 12%, transparent);
+    --dock-danger: var(--danger-on-bulk);
+    --dock-danger-hover: color-mix(in srgb, var(--danger-on-bulk) 12%, transparent);
+    --dock-btn-border: color-mix(in srgb, var(--bulk-ink) 30%, transparent);
+    --dock-btn-border-hover: color-mix(in srgb, var(--bulk-ink) 55%, transparent);
+    --dock-shadow: var(--shadow-2);
+    --dock-backdrop: none;
+  }
+
+  .dock-demo[data-dock-variant="solid"] {
+    --dock-bg: var(--dock-solid-bg);
+    --dock-ink: var(--ink);
+    --dock-muted: var(--muted);
+    --dock-border: var(--dock-solid-border);
+    --dock-divider: color-mix(in srgb, var(--ink) 18%, transparent);
+    --dock-hover: color-mix(in srgb, var(--ink) 8%, transparent);
+    --dock-danger: var(--danger);
+    --dock-danger-hover: color-mix(in srgb, var(--danger) 12%, transparent);
+    --dock-btn-border: color-mix(in srgb, var(--ink) 26%, transparent);
+    --dock-btn-border-hover: color-mix(in srgb, var(--ink) 48%, transparent);
+    --dock-shadow: var(--dock-solid-shadow);
+    --dock-backdrop: none;
+  }
+
+  .dock-demo[data-dock-variant="frosted"] {
+    --dock-bg: var(--dock-frost-bg);
+    --dock-ink: var(--ink);
+    --dock-muted: var(--muted);
+    --dock-border: var(--dock-frost-border);
+    --dock-divider: color-mix(in srgb, var(--ink) 16%, transparent);
+    --dock-hover: color-mix(in srgb, var(--ink) 8%, transparent);
+    --dock-danger: var(--danger);
+    --dock-danger-hover: color-mix(in srgb, var(--danger) 14%, transparent);
+    --dock-btn-border: color-mix(in srgb, var(--ink) 24%, transparent);
+    --dock-btn-border-hover: color-mix(in srgb, var(--ink) 44%, transparent);
+    --dock-shadow: var(--dock-frost-shadow);
+    --dock-backdrop: blur(18px) saturate(175%);
+    background-color: var(--dock-bg);
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 46%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.16'/%3E%3C/svg%3E");
+    background-repeat: no-repeat, repeat;
+    background-size: auto, 120px 120px;
+  }
+
+  [data-theme="dark"] .dock-demo[data-dock-variant="frosted"] {
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 46%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.10'/%3E%3C/svg%3E");
+  }
+
+  .dock-demo[data-dock-variant="liquid"] {
+    --dock-bg: var(--dock-liquid-bg);
+    --dock-ink: var(--ink);
+    --dock-muted: var(--muted);
+    --dock-border: var(--dock-liquid-border);
+    --dock-divider: color-mix(in srgb, var(--ink) 18%, transparent);
+    --dock-hover: color-mix(in srgb, var(--ink) 10%, transparent);
+    --dock-danger: var(--danger);
+    --dock-danger-hover: color-mix(in srgb, var(--danger) 14%, transparent);
+    --dock-btn-border: color-mix(in srgb, var(--ink) 22%, transparent);
+    --dock-btn-border-hover: color-mix(in srgb, var(--ink) 42%, transparent);
+    --dock-shadow: var(--dock-liquid-shadow);
+    --dock-backdrop: blur(18px) saturate(200%) brightness(1.04);
+    background:
+      radial-gradient(120% 190% at var(--sheen-x, 16%) var(--sheen-y, -12%), var(--dock-liquid-sheen-1) 0%, transparent 46%),
+      linear-gradient(135deg, var(--dock-liquid-sheen-2) 0%, transparent 48%),
+      var(--dock-liquid-bg);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .dock-demo[data-dock-variant="frosted"],
+    .dock-demo[data-dock-variant="liquid"] {
+      background: var(--dock-solid-bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-color: var(--dock-solid-border);
+      box-shadow: var(--dock-solid-shadow);
+    }
+  }
+
+  /* 预览默认强制展示玻璃与动效；点击“模拟系统限制”才模拟真实回退。 */
+  body.proto-sim-solid .dock-demo[data-dock-variant="frosted"],
+  body.proto-sim-solid .dock-demo[data-dock-variant="liquid"] {
+    background: var(--dock-solid-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--dock-solid-border);
+    box-shadow: var(--dock-solid-shadow);
+  }
+
+  body.proto-sim-solid .proto-seg button,
+  body.proto-sim-solid .proto-toggle,
+  body.proto-sim-solid .dock-demo.bulk-bar {
+    transition: none;
+  }
+
+  /* ---------- comparison matrix ---------- */
+  .proto-section {
+    margin-top: 30px;
+  }
+
+  .proto-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 18px;
+    margin-bottom: 12px;
+  }
+
+  .proto-section-head h2 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+
+  .proto-section-head p {
+    margin: 0;
+    max-width: 640px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  .proto-matrix {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .matrix-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+  }
+
+  .matrix-card.is-recommended {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  }
+
+  .matrix-card.is-selected {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+      var(--shadow-1);
+  }
+
+  .matrix-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 13px 9px;
+  }
+
+  .matrix-card-head h3 {
+    margin: 0 0 3px;
+    font-size: 13px;
+  }
+
+  .matrix-card-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .matrix-badge {
+    flex: none;
+    padding: 2px 7px;
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .matrix-badge.muted {
+    border-color: var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+
+  .matrix-preview {
+    display: grid;
+    gap: 1px;
+    background: var(--line);
+  }
+
+  .matrix-scene {
+    position: relative;
+    height: 138px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .matrix-scene-label {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    z-index: 2;
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .matrix-rows {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: start;
+    gap: 0;
+    padding-top: 30px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+
+  .matrix-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 29px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  .matrix-row.is-selected {
+    background: var(--accent-soft);
+  }
+
+  .matrix-row strong {
+    width: 94px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .matrix-row .matrix-block {
+    width: 32px;
+    height: 8px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--muted) 42%, transparent);
+  }
+
+  .matrix-row .matrix-block.short {
+    width: 18px;
+  }
+
+  .matrix-row .matrix-chip {
+    padding: 1px 5px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: 9px;
+  }
+
+  .matrix-row .matrix-chip.warn {
+    border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  .matrix-dock-wrap {
+    position: absolute;
+    right: 12px;
+    bottom: 13px;
+    left: 12px;
+    z-index: 3;
+  }
+
+  .dock-demo.matrix-dock {
+    position: static;
+    gap: 4px;
+    min-height: 44px;
+    padding: 6px 8px;
+    border-radius: 9px;
+  }
+
+  .dock-demo.matrix-dock .bulk-count {
+    padding: 5px 3px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .dock-demo.matrix-dock .bulk-divider {
+    height: 16px;
+  }
+
+  .dock-demo.matrix-dock .button {
+    min-height: 28px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+
+  .dock-demo.matrix-dock .button svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .matrix-card-foot {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 9px 13px 11px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .matrix-card-foot .pro {
+    color: var(--ink);
+  }
+
+  .matrix-card-foot .con {
+    color: var(--muted);
+  }
+
+  .matrix-try {
+    justify-self: start;
+    min-height: 26px;
+    margin-top: 2px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+
+  /* ---------- research notes ---------- */
+  .research-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .research-card {
+    padding: 14px 15px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+  }
+
+  .research-card h3 {
+    margin: 0 0 7px;
+    font-size: 13px;
+  }
+
+  .research-card p,
+  .research-card li {
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.65;
+  }
+
+  .research-card p {
+    margin: 0 0 8px;
+  }
+
+  .research-card p:last-child {
+    margin-bottom: 0;
+  }
+
+  .research-card ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .research-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  .research-table th,
+  .research-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .research-table th {
+    color: var(--muted-2);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .research-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .research-table td:first-child {
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .research-sources {
+    margin-top: 12px;
+    color: var(--muted-2);
+    font-size: 10.5px;
+    line-height: 1.6;
+  }
+
+  .research-sources a {
+    color: var(--accent-strong);
+    text-decoration: none;
+  }
+
+  .research-sources a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 900px) {
+    .proto-intro {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .proto-reco {
+      min-width: 0;
+    }
+
+    .proto-matrix,
+    .research-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .proto-mock-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .proto-top-inner,
+    .proto-wrap {
+      width: calc(100% - 24px);
+    }
+
+    .proto-controls {
+      justify-content: flex-start;
+    }
+
+    .proto-viewport {
+      height: 520px;
+    }
+
+    .proto-page-pad {
+      width: calc(100% - 20px);
+      padding-top: 14px;
+    }
+
+    .proto-page-head {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .proto-stage-hint {
+      margin-left: 0;
+    }
+
+    .proto-stage-caption .caption-fallback {
+      margin-left: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock-demo.bulk-bar,
+    .proto-seg button {
+      transition: none;
+    }
+  }
+</style>
+</head>
+<body class="proto-page">
+<header class="proto-top">
+  <div class="proto-top-inner">
+    <div class="proto-brand">
+      <strong>批量操作浮条 Dock · 材质对比</strong>
+      <span>表格勾选后的批量操作浮条 · 1280 桌面宽度</span>
+    </div>
+    <div class="proto-controls">
+      <div class="proto-seg" role="group" aria-label="浮条材质方案">
+        <span class="proto-seg-label">方案</span>
+        <button type="button" data-variant="current" aria-pressed="true">现状</button>
+        <button type="button" data-variant="solid" aria-pressed="false">A 主题化实色</button>
+        <button type="button" data-variant="frosted" aria-pressed="false">B 主题化磨砂</button>
+        <button type="button" data-variant="liquid" aria-pressed="false">C 液态玻璃近似</button>
+      </div>
+      <div class="proto-seg" role="group" aria-label="主题">
+        <span class="proto-seg-label">主题</span>
+        <button type="button" data-theme-pick="light" aria-pressed="true">浅色</button>
+        <button type="button" data-theme-pick="dark" aria-pressed="false">深色</button>
+      </div>
+      <button type="button" class="proto-toggle" id="simSolidToggle" aria-pressed="false" title="模拟系统开启减少透明、减少动态等限制时的真实回退">模拟系统限制</button>
+    </div>
+  </div>
+</header>
+
+<main class="proto-wrap">
+  <section class="proto-intro">
+    <div class="proto-intro-copy">
+      <p class="proto-kicker">MATERIAL STUDY · PROTOTYPE ONLY</p>
+      <h1>同一个 Dock，四种材质处理</h1>
+      <p>浅色主题下现状是反相深色浮条。下面用真实表格密度和主题令牌对比：系统主题实色、主题化磨砂玻璃，以及 CSS 近似的液态玻璃。切换方案与主题，也可在舞台内滚动表格，观察表行从浮条后方经过时的可读性与层次。</p>
+    </div>
+    <aside class="proto-reco" aria-label="推荐">
+      <strong>建议：B 主题化磨砂，A 作为回退</strong>
+      <span>磨砂放在悬浮功能层上最合适；保持高实底与 18px 模糊，并保留实色回退。<br>液态玻璃可用作点缀，但不建议整条 Dock 使用。</span>
+    </aside>
+  </section>
+
+  <section class="proto-envbar" id="envBar" aria-label="系统效果检测" aria-live="polite">
+    <div class="proto-env-head">
+      <strong>系统效果检测</strong>
+      <span>影响材质与动效的系统开关（减少动态、减少透明、对比度、节能参考）</span>
+    </div>
+    <div class="proto-env-pills" id="envPills"></div>
+    <p class="proto-env-copy" id="envCopy"></p>
+  </section>
+
+  <section class="proto-stage-card" aria-label="全尺寸舞台">
+    <div class="proto-stage-head">
+      <span class="proto-stage-title"><span class="proto-live-dot" aria-hidden="true"></span>全尺寸舞台</span>
+      <span class="proto-stage-meta">当前：<strong id="stageVariantName">现状</strong> · <strong id="stageThemeName">浅色主题</strong></span>
+      <span class="proto-stage-hint">在舞台内滚动表格，观察浮条后方内容 · 按钮为演示占位</span>
+    </div>
+
+    <div class="proto-app-frame" id="stageApp" data-theme="light">
+      <div class="mock-topbar">
+        <span class="brand">
+          <span class="brand-mark">D</span>
+          <span class="brand-name">示例控制台</span>
+        </span>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <span class="mock-pill"><span class="dot" aria-hidden="true"></span> 已连接 · 演示数据</span>
+        <span class="mock-topbar-spacer"></span>
+        <span class="mock-top-btn">任务 <span class="count-badge">0</span></span>
+        <span class="mock-top-btn">主题</span>
+      </div>
+
+      <div class="proto-viewport" id="stageViewport" tabindex="0" aria-label="模拟数据列表页（可滚动）">
+        <div class="proto-page-pad">
+          <div class="proto-page-head">
+            <div>
+              <h2>数据管理</h2>
+              <p>表格勾选与批量操作浮条 · 演示数据使用 example 保留域名</p>
+            </div>
+            <div class="proto-page-actions">
+              <button type="button" class="button ghost">批量工具</button>
+              <button type="button" class="button">导出</button>
+              <button type="button" class="button primary">添加条目</button>
+            </div>
+          </div>
+
+          <div class="proto-mock-kpis" aria-hidden="true">
+            <div class="proto-mock-kpi"><span>全部条目</span><strong>28</strong></div>
+            <div class="proto-mock-kpi"><span>正常</span><strong>21</strong></div>
+            <div class="proto-mock-kpi"><span>待处理</span><strong>4</strong></div>
+            <div class="proto-mock-kpi"><span>待迁移</span><strong>3</strong></div>
+          </div>
+
+          <section class="demo-panel proto-mock-panel" aria-label="模拟数据列表">
+            <div class="proto-mock-toolbar">
+              <label class="proto-mock-search">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" placeholder="过滤条目" aria-label="过滤条目（演示）">
+              </label>
+              <button type="button" class="button ghost">条件筛选</button>
+              <button type="button" class="button ghost">显示选项</button>
+              <button type="button" class="button ghost">选择范围</button>
+              <span class="proto-mock-count">全部分组 · 28 个条目</span>
+            </div>
+
+            <div class="demo-table-wrap">
+              <table class="demo-table">
+                <caption class="sr-only">演示数据列表</caption>
+                <colgroup>
+                  <col style="width: 44px">
+                  <col style="width: 22%">
+                  <col style="width: 13%">
+                  <col style="width: 11%">
+                  <col style="width: 14%">
+                  <col style="width: 17%">
+                  <col style="width: 22%">
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col" class="check-cell">
+                      <label class="checkbox-hit">
+                        <input type="checkbox" checked aria-label="全选当前页（演示）">
+                      </label>
+                    </th>
+                    <th scope="col">条目</th>
+                    <th scope="col">分组</th>
+                    <th scope="col">状态</th>
+                    <th scope="col">同步时间</th>
+                    <th scope="col">对象 ID</th>
+                    <th scope="col">标识地址</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="selected">
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" checked aria-label="选择 example.com"></label></td>
+                    <td><span class="mock-item-name">example.com</span></td>
+                    <td>分组 A</td>
+                    <td><span class="status-badge">正常</span></td>
+                    <td>2 分钟前</td>
+                    <td><code class="mock-mono">f1c2...e9a0</code></td>
+                    <td><code class="mock-mono">id-a.example.net · id-b.example.net</code></td>
+                  </tr>
+                  <tr class="selected">
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" checked aria-label="选择 example.net"></label></td>
+                    <td><span class="mock-item-name">example.net</span></td>
+                    <td>分组 A</td>
+                    <td><span class="status-badge pending">待处理</span></td>
+                    <td>5 分钟前</td>
+                    <td><code class="mock-mono">a84b...3d17</code></td>
+                    <td><code class="mock-mono">id-a.example.net · id-b.example.net</code></td>
+                  </tr>
+                  <tr>
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" aria-label="选择 example.org"></label></td>
+                    <td><span class="mock-item-name">example.org</span></td>
+                    <td>分组 B</td>
+                    <td><span class="status-badge moved">待迁移</span></td>
+                    <td>8 分钟前</td>
+                    <td><code class="mock-mono">b27e...61c4</code></td>
+                    <td><code class="mock-mono">id-a.example.org · id-b.example.org</code></td>
+                  </tr>
+                  <tr class="selected">
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" checked aria-label="选择 example.edu"></label></td>
+                    <td><span class="mock-item-name">example.edu</span></td>
+                    <td>分组 B</td>
+                    <td><span class="status-badge">正常</span></td>
+                    <td>12 分钟前</td>
+                    <td><code class="mock-mono">c90f...7a55</code></td>
+                    <td><code class="mock-mono">id-a.example.net · id-b.example.net</code></td>
+                  </tr>
+                  <tr>
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" aria-label="选择 example.test"></label></td>
+                    <td><span class="mock-item-name">example.test</span></td>
+                    <td>分组 A</td>
+                    <td><span class="status-badge pending">待处理</span></td>
+                    <td>18 分钟前</td>
+                    <td><code class="mock-mono">d13a...4b02</code></td>
+                    <td><code class="mock-mono">id-a.example.org · id-b.example.org</code></td>
+                  </tr>
+                  <tr class="selected">
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" checked aria-label="选择 example.info"></label></td>
+                    <td><span class="mock-item-name">example.info</span></td>
+                    <td>分组 A</td>
+                    <td><span class="status-badge">正常</span></td>
+                    <td>24 分钟前</td>
+                    <td><code class="mock-mono">e6d1...8f3c</code></td>
+                    <td><code class="mock-mono">id-a.example.net · id-b.example.net</code></td>
+                  </tr>
+                  <tr class="selected">
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" checked aria-label="选择 example.biz"></label></td>
+                    <td><span class="mock-item-name">example.biz</span></td>
+                    <td>分组 B</td>
+                    <td><span class="status-badge">正常</span></td>
+                    <td>31 分钟前</td>
+                    <td><code class="mock-mono">f7e8...2c91</code></td>
+                    <td><code class="mock-mono">id-a.example.org · id-b.example.org</code></td>
+                  </tr>
+                  <tr>
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" aria-label="选择 example.co"></label></td>
+                    <td><span class="mock-item-name">example.co</span></td>
+                    <td>分组 B</td>
+                    <td><span class="status-badge moved">待迁移</span></td>
+                    <td>37 分钟前</td>
+                    <td><code class="mock-mono">9a55...d3b6</code></td>
+                    <td><code class="mock-mono">id-a.example.net · id-b.example.net</code></td>
+                  </tr>
+                  <tr class="selected">
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" checked aria-label="选择 example.dev"></label></td>
+                    <td><span class="mock-item-name">example.dev</span></td>
+                    <td>分组 B</td>
+                    <td><span class="status-badge">正常</span></td>
+                    <td>42 分钟前</td>
+                    <td><code class="mock-mono">72b4...0e8a</code></td>
+                    <td><code class="mock-mono">id-a.example.org · id-b.example.org</code></td>
+                  </tr>
+                  <tr>
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" aria-label="选择 example.app"></label></td>
+                    <td><span class="mock-item-name">example.app</span></td>
+                    <td>分组 A</td>
+                    <td><span class="status-badge">正常</span></td>
+                    <td>51 分钟前</td>
+                    <td><code class="mock-mono">4c2d...a719</code></td>
+                    <td><code class="mock-mono">id-a.example.net · id-b.example.net</code></td>
+                  </tr>
+                  <tr>
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" aria-label="选择 example.xyz"></label></td>
+                    <td><span class="mock-item-name">example.xyz</span></td>
+                    <td>分组 A</td>
+                    <td><span class="status-badge pending">待处理</span></td>
+                    <td>1 小时前</td>
+                    <td><code class="mock-mono">6f90...b3e1</code></td>
+                    <td><code class="mock-mono">id-a.example.org · id-b.example.org</code></td>
+                  </tr>
+                  <tr>
+                    <td class="check-cell"><label class="checkbox-hit"><input type="checkbox" aria-label="选择 example.me"></label></td>
+                    <td><span class="mock-item-name">example.me</span></td>
+                    <td>分组 B</td>
+                    <td><span class="status-badge">正常</span></td>
+                    <td>1 小时前</td>
+                    <td><code class="mock-mono">8d17...5c42</code></td>
+                    <td><code class="mock-mono">id-a.example.net · id-b.example.net</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <footer class="table-footer">
+              <div class="table-footer-main">
+                <span class="table-footer-summary">第 1–12 条，共 28 条 · 全部分组</span>
+                <div class="table-footer-actions">
+                  <label class="page-size">
+                    每页
+                    <select aria-label="每页条数（演示）">
+                      <option>50</option>
+                      <option>100</option>
+                      <option>200</option>
+                    </select>
+                    条
+                  </label>
+                  <nav class="table-pagination" aria-label="列表分页（演示）">
+                    <button type="button" class="page-btn" aria-current="page">1</button>
+                    <button type="button" class="page-btn">2</button>
+                    <button type="button" class="page-btn">3</button>
+                    <span class="pagination-jump">跳至 <input class="page-jump-input" value="1" aria-label="页码（演示）"> 页</span>
+                  </nav>
+                </div>
+              </div>
+            </footer>
+          </section>
+
+          <div class="dock-demo bulk-bar" id="stageDock" data-dock-variant="current" role="toolbar" aria-label="批量操作（演示）">
+            <span class="bulk-count">已选 6 个条目</span>
+            <span class="bulk-divider" aria-hidden="true"></span>
+            <button type="button" class="button ghost">
+              <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+              反选当前页（12）
+            </button>
+            <button type="button" class="button ghost">
+              <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              复制标识
+            </button>
+            <div class="split-button">
+              <button type="button" class="button split-button-main">
+                <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                导出所选
+              </button>
+              <button type="button" class="button split-button-toggle" aria-label="离线导出所选选项" aria-expanded="false">
+                <svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <button type="button" class="button ghost">
+              <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              刷新所选
+            </button>
+            <button type="button" class="button ghost">
+              <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34H3v4.51h4.66a5.5 5.5 0 0 1 7.78 7.78"/><path d="M4.93 19.07a10 10 0 0 0 12.08 1.59H21v-4.51h-4.66a5.5 5.5 0 0 1-7.78-7.78"/></svg>
+              发送到检查
+            </button>
+            <button type="button" class="button ghost">
+              <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+              批量处理
+            </button>
+            <button type="button" class="button ghost danger-text">
+              <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+              移除所选
+            </button>
+            <button type="button" class="button ghost">
+              <svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              清除选择
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="proto-stage-caption" id="stageCaption">
+      <span class="caption-note"><strong>现状：</strong>浅色主题使用反相深色底（<code>--bulk-bg</code>），强调最高，但与页面浅色表面割裂。</span>
+      <span class="caption-fallback">实现：沿用现有 <code>--bulk-bg</code> / <code>--bulk-ink</code> 令牌。</span>
+    </div>
+  </section>
+
+  <section class="proto-section" aria-labelledby="matrixTitle">
+    <div class="proto-section-head">
+      <div>
+        <h2 id="matrixTitle">四种方案 × 浅色 / 深色总览</h2>
+        <p>每张卡片上方为浅色、下方为深色。浮条叠在模拟表行上，背景中的选中行与文字会穿过半透明材质。</p>
+      </div>
+    </div>
+    <div class="proto-matrix" id="matrix"></div>
+  </section>
+
+  <section class="proto-section" aria-labelledby="researchTitle">
+    <div class="proto-section-head">
+      <div>
+        <h2 id="researchTitle">调研结论与取舍</h2>
+        <p>先查清 Liquid Glass 是什么，再看哪些部分能在 Web 里稳定落地。</p>
+      </div>
+    </div>
+    <div class="research-grid">
+      <article class="research-card">
+        <h3>Liquid Glass 与普通毛玻璃的差别</h3>
+        <p>Apple 在 2025 年发布的 Liquid Glass 是一层动态材质：半透明，会反射并折射周围内容，带随运动和内容变化的镜面高光，并自适应着色。它被定位为浮在内容之上的“功能层”（工具栏、侧边栏、标签栏等），不是内容本身。</p>
+        <p>Web 里常说的“液态玻璃”多数只是毛玻璃 + 高光描边。CSS <code>backdrop-filter</code> 只能做模糊和饱和度，<strong>不能折射</strong>；真正的边缘折射需要 SVG 位移滤镜或 WebGL，而 <code>url()</code> 在 Firefox/Safari 的表现并不一致。对一条长期承载密集文字的运维工具栏来说，把折射和动态高光作为主效果不划算。</p>
+        <p>Apple 的 HIG 也指出：文字密集的控件优先用能保证可读性的 <code>regular</code> 形态；系统还提供 Tinted、Reduce Transparency、Increase Contrast 等收敛选项。因此<strong>“高不透明度的主题化磨砂”</strong>更接近工程上可信赖的 Liquid Glass 常规形态。</p>
+      </article>
+      <article class="research-card">
+        <h3>四种方案如何选</h3>
+        <table class="research-table">
+          <thead>
+            <tr><th>方案</th><th>可读性 / 性能</th><th>适合度</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>现状</td><td>可读性最稳；无滤镜成本；浅色下黑色块过重</td><td>不建议保留</td></tr>
+            <tr><td>A 主题实色</td><td>对比度固定，零渲染成本，最稳</td><td>无障碍/低端设备回退；也适合想要安静风格</td></tr>
+            <tr><td>B 主题磨砂</td><td>高实底 + 模糊，一次渲染成本；背景滚动时有轻微变化</td><td><strong>推荐</strong>：有浮起层次，风险可控</td></tr>
+            <tr><td>C 液态玻璃</td><td>更亮的镜面边、指针高光；依赖同一 blur，观感更抢眼</td><td>仅作演示/点缀，不建议整条 Dock 上生产</td></tr>
+          </tbody>
+        </table>
+        <p class="research-sources">参考资料：<a href="https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/" target="_blank" rel="noreferrer">Apple Newsroom · Liquid Glass</a>、<a href="https://developer.apple.com/design/human-interface-guidelines/materials" target="_blank" rel="noreferrer">Apple HIG · Materials</a>、<a href="https://css-tricks.com/getting-clarity-on-apples-liquid-glass/" target="_blank" rel="noreferrer">CSS-Tricks · Getting Clarity on Apple's Liquid Glass</a>。</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const variants = {
+    current: {
+      name: "现状",
+      note: "<strong>现状：</strong>浅色主题使用反相深色底（<code>--bulk-bg</code>），强调最高，但与页面浅色表面割裂；深色主题则反过来变成亮色条。",
+      fallback: "实现：沿用现有 <code>--bulk-bg</code> / <code>--bulk-ink</code> 令牌。",
+      cardDesc: "浅色反相黑底、深色反相亮底；高低对比极强，但与主题表面脱节。",
+      badge: { text: "基线", kind: "muted" },
+      pros: "最醒目，文字对比最稳；无需任何滤镜。",
+      cons: "浅色下黑色块感重，像独立于页面的另一套皮肤；深色下又突然变亮。"
+    },
+    solid: {
+      name: "A 主题化实色",
+      note: "<strong>A 主题化实色：</strong>使用主题的 <code>--surface</code>、<code>--ink</code>、<code>--line</code> 与阴影；浮起感来自边框和投影，不再反相。",
+      fallback: "回退：无模糊、无透明；建议作为 B/C 在 <code>prefers-reduced-transparency</code>、无 <code>backdrop-filter</code> 或低端设备上的回退层。",
+      cardDesc: "纯主题表面 + 描边 + 阴影；最稳、最干净，也不抢内容注意力。",
+      badge: { text: "回退", kind: "muted" },
+      pros: "对比度固定、零渲染成本、任何浏览器一致；和现有面板/工具栏语言一致。",
+      cons: "少了玻璃的悬浮层次；如果边框和阴影不够，容易像普通面板底部多了一条工具栏。"
+    },
+    frosted: {
+      name: "B 主题化磨砂",
+      note: "<strong>B 主题化磨砂：</strong>主题色微调半透明实底（56% / 深色 54%）+ 18px 模糊 + 饱和度 + 细颗粒 + 顶部高光；表行滚动经过时能看出层次，但文字对比保持稳定。",
+      fallback: "护栏：<code>backdrop-filter: blur(18px) saturate(175%)</code>；无滤镜、减少透明或更高对比偏好时自动回退到 A 的实色令牌。",
+      cardDesc: "高不透明度主题磨砂 + 细高光；保留浮动 Dock 的层次，也避免黑块。",
+      badge: { text: "推荐", kind: "reco" },
+      pros: "既有玻璃的悬浮感，又不牺牲密集表格上的可读性；与主题令牌完全联动，实施只需 CSS。",
+      cons: "表行/选中行滚动时背景会有轻微变化，实底需要守住可读性下限；单个模糊层对低端设备仍有少量成本。"
+    },
+    liquid: {
+      name: "C 液态玻璃近似",
+      note: "<strong>C 液态玻璃近似：</strong>更低实底（浅色 48% / 深色 44%）并加强镜面描边、斜向高光与指针跟随高光。它是 CSS 近似，不是真折射；移动指针到浮条上可看高光变化。",
+      fallback: "限制：真实折射需要 SVG 位移滤镜/WebGL，跨浏览器不稳定；生产若采用，建议只保留静态材质并同样回退到 A。",
+      cardDesc: "更亮的高光边、渐变面纱与指针跟随高光；观感更像 Apple 的 Liquid Glass，但仍只是 CSS 近似。",
+      badge: { text: "探索", kind: "muted" },
+      pros: "最有材质记忆点，适合希望 Dock 成为视觉签名时；指针高光有轻微“液态”反馈。",
+      cons: "在密集运维界面里偏装饰，和现有扁平克制的风格不太一致；更难长期保证文字对比度；真折射无法可靠落地。"
+    }
+  };
+
+  const stageApp = document.getElementById("stageApp");
+  const stageDock = document.getElementById("stageDock");
+  const stageVariantName = document.getElementById("stageVariantName");
+  const stageThemeName = document.getElementById("stageThemeName");
+  const caption = document.getElementById("stageCaption");
+  const variantButtons = Array.from(document.querySelectorAll("[data-variant]"));
+  const themeButtons = Array.from(document.querySelectorAll("[data-theme-pick]"));
+  const simSolidToggle = document.getElementById("simSolidToggle");
+  const envBar = document.getElementById("envBar");
+  const envPills = document.getElementById("envPills");
+  const envCopy = document.getElementById("envCopy");
+  const motionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const transparencyMQ = window.matchMedia("(prefers-reduced-transparency: reduce)");
+  const contrastMQ = window.matchMedia("(prefers-contrast: more)");
+  let battery = null;
+  let batteryUnavailable = false;
+
+  function renderEnv() {
+    const active = [];
+    if (motionMQ.matches) active.push("减少动态");
+    if (transparencyMQ.matches) active.push("减少透明");
+    if (contrastMQ.matches) active.push("增强对比");
+    if (battery && !battery.charging && battery.level <= 0.2) active.push("低电量");
+
+    const simOn = document.body.classList.contains("proto-sim-solid");
+    function prefPill(label, on) {
+      return { label: label + "：" + (on ? "已开启" : "未触发"), on: on };
+    }
+    const pills = [
+      prefPill("减少动态", motionMQ.matches),
+      prefPill("减少透明", transparencyMQ.matches),
+      prefPill("增强对比", contrastMQ.matches)
+    ];
+    let batteryLabel = "电池/节能参考：不可检测";
+    let batteryOn = false;
+    if (battery) {
+      const pct = Math.round(battery.level * 100);
+      batteryLabel = "电池/节能参考：" + pct + "% · " + (battery.charging ? "充电中" : "未充电");
+      batteryOn = !battery.charging && battery.level <= 0.2;
+    } else if (!batteryUnavailable) {
+      batteryLabel = "电池/节能参考：读取中";
+    }
+    pills.push({ label: batteryLabel, on: batteryOn });
+
+    let note =
+      active.length > 0
+        ? "检测到系统限制了视觉效果（可能来自关闭动画/透明效果、节能模式或浏览器偏好）。预览默认强制展示完整材质与动效，便于比较设计本身；点右上「模拟系统限制」可查看真实回退。"
+        : "当前未检测到系统减弱偏好。浏览器无法直接读取系统节能模式；若实际效果仍被关闭，请检查系统动画/透明效果或节能设置。点右上「模拟系统限制」可查看回退。";
+    if (batteryUnavailable) {
+      note += " 当前浏览器不支持电池/节能参考检测。";
+    } else if (battery && !battery.charging) {
+      note += " 电池状态仅作参考，不等同于系统节能模式。";
+    }
+    if (simOn) {
+      note += " 正在模拟系统限制：B/C 使用实色回退，过渡关闭。";
+    }
+
+    envPills.innerHTML = pills
+      .map(function (pill) {
+        return (
+          '<span class="proto-env-pill" data-on="' +
+          (pill.on ? "true" : "false") +
+          '">' +
+          pill.label +
+          "</span>"
+        );
+      })
+      .join("");
+    envCopy.textContent = note;
+    envBar.classList.toggle("is-restricted", active.length > 0 || simOn);
+  }
+
+  const icons = {
+    export:
+      '<svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+    trash:
+      '<svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>',
+    clear:
+      '<svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+  };
+
+  function miniDock(variant) {
+    return (
+      '<div class="dock-demo bulk-bar matrix-dock" data-dock-variant="' +
+      variant +
+      '" role="toolbar" aria-label="浮条预览">' +
+      '<span class="bulk-count">已选 6 个</span>' +
+      '<span class="bulk-divider" aria-hidden="true"></span>' +
+      '<button type="button" class="button ghost">' +
+      icons.export +
+      "导出所选</button>" +
+      '<button type="button" class="button ghost danger-text">' +
+      icons.trash +
+      "移除所选</button>" +
+      '<button type="button" class="button ghost">' +
+      icons.clear +
+      "清除选择</button>" +
+      "</div>"
+    );
+  }
+
+  function miniScene(variant, theme) {
+    const rows =
+      '<div class="matrix-rows" aria-hidden="true">' +
+      '<div class="matrix-row"><strong>example.com</strong><span class="matrix-block"></span><span class="matrix-chip">正常</span><span>2 分钟前</span></div>' +
+      '<div class="matrix-row is-selected"><strong>example.net</strong><span class="matrix-block short"></span><span class="matrix-chip warn">待处理</span><span>5 分钟前</span></div>' +
+      '<div class="matrix-row"><strong>example.org</strong><span class="matrix-block"></span><span class="matrix-chip">正常</span><span>8 分钟前</span></div>' +
+      '<div class="matrix-row"><strong>example.dev</strong><span class="matrix-block short"></span><span class="matrix-chip">正常</span><span>12 分钟前</span></div>' +
+      "</div>";
+    return (
+      '<div class="matrix-scene" data-theme="' +
+      theme +
+      '">' +
+      '<span class="matrix-scene-label">' +
+      (theme === "light" ? "浅色" : "深色") +
+      "</span>" +
+      rows +
+      '<div class="matrix-dock-wrap">' +
+      miniDock(variant) +
+      "</div></div>"
+    );
+  }
+
+  function buildMatrix() {
+    const matrix = document.getElementById("matrix");
+    matrix.innerHTML = Object.keys(variants)
+      .map(function (key) {
+        const v = variants[key];
+        const badgeClass = v.badge.kind === "reco" ? "matrix-badge" : "matrix-badge muted";
+        return (
+          '<article class="matrix-card' +
+          (key === "frosted" ? " is-recommended" : "") +
+          '" data-card-variant="' +
+          key +
+          '">' +
+          '<div class="matrix-card-head"><div><h3>' +
+          v.name +
+          "</h3><p>" +
+          v.cardDesc +
+          '</p></div><span class="' +
+          badgeClass +
+          '">' +
+          v.badge.text +
+          "</span></div>" +
+          '<div class="matrix-preview">' +
+          miniScene(key, "light") +
+          miniScene(key, "dark") +
+          "</div>" +
+          '<div class="matrix-card-foot"><span class="pro">优点：' +
+          v.pros +
+          '</span><span class="con">代价：' +
+          v.cons +
+          '</span><button type="button" class="button ghost matrix-try" data-try-variant="' +
+          key +
+          '">在主舞台查看</button></div>' +
+          "</article>"
+        );
+      })
+      .join("");
+  }
+
+  function bindSheen(dock) {
+    dock.addEventListener("pointermove", function (event) {
+      if (dock.dataset.dockVariant !== "liquid") return;
+      const rect = dock.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+      const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+      dock.style.setProperty("--sheen-x", x.toFixed(1) + "%");
+      dock.style.setProperty("--sheen-y", y.toFixed(1) + "%");
+    });
+    dock.addEventListener("pointerleave", function () {
+      dock.style.removeProperty("--sheen-x");
+      dock.style.removeProperty("--sheen-y");
+    });
+  }
+
+  let currentVariant = "current";
+  let currentTheme = "light";
+
+  function applyVariant(key) {
+    if (!variants[key]) return;
+    currentVariant = key;
+    const v = variants[key];
+    stageDock.dataset.dockVariant = key;
+    stageVariantName.textContent = v.name;
+    caption.innerHTML =
+      '<span class="caption-note">' +
+      v.note +
+      '</span><span class="caption-fallback">' +
+      v.fallback +
+      "</span>";
+    variantButtons.forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.variant === key));
+    });
+    document.querySelectorAll(".matrix-card").forEach(function (card) {
+      card.classList.toggle("is-selected", card.dataset.cardVariant === key);
+    });
+  }
+
+  function applyTheme(theme) {
+    currentTheme = theme;
+    stageApp.dataset.theme = theme;
+    stageThemeName.textContent = theme === "light" ? "浅色主题" : "深色主题";
+    themeButtons.forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.themePick === theme));
+    });
+  }
+
+  buildMatrix();
+
+  variantButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      applyVariant(button.dataset.variant);
+    });
+  });
+
+  themeButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      applyTheme(button.dataset.themePick);
+    });
+  });
+
+  simSolidToggle.addEventListener("click", function () {
+    const active = document.body.classList.toggle("proto-sim-solid");
+    simSolidToggle.setAttribute("aria-pressed", String(active));
+    renderEnv();
+  });
+
+  function bindMQ(query) {
+    if (typeof query.addEventListener === "function") {
+      query.addEventListener("change", renderEnv);
+    } else if (typeof query.addListener === "function") {
+      query.addListener(renderEnv);
+    }
+  }
+
+  bindMQ(motionMQ);
+  bindMQ(transparencyMQ);
+  bindMQ(contrastMQ);
+
+  if (navigator.getBattery) {
+    navigator
+      .getBattery()
+      .then(function (info) {
+        battery = info;
+        info.addEventListener("levelchange", renderEnv);
+        info.addEventListener("chargingchange", renderEnv);
+        renderEnv();
+      })
+      .catch(function () {
+        batteryUnavailable = true;
+        renderEnv();
+      });
+  } else {
+    batteryUnavailable = true;
+  }
+  renderEnv();
+
+  document.querySelectorAll(".dock-demo").forEach(bindSheen);
+
+  document.addEventListener("click", function (event) {
+    const trigger = event.target.closest("[data-try-variant]");
+    if (!trigger) return;
+    applyVariant(trigger.dataset.tryVariant);
+    document.querySelector(".proto-stage-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  applyVariant("current");
+  applyTheme("light");
+})();
+</script>
+</body>
+</html>
