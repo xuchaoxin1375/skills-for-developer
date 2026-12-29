@@ -13,7 +13,7 @@ description: Web 动画的技术选型、实现与排障：CSS Transition/Animat
 
 ## 工作流程
 
-动手前先确认动画真的在播放：系统/浏览器 reduce 与应用全局 0.01ms 覆盖都会造成瞬切；先查 `matchMedia('(prefers-reduced-motion: reduce)')` 和触发后的 `document.getAnimations()`。是环境抑制就先告诉用户，不在瞬切画面上调曲线。慢放与逐帧方法见 `references/inspecting-motion.md`。
+动手前先确认动画真的在播放：系统/浏览器 reduce 与应用全局 0.01ms 覆盖都会造成瞬切；先查 `matchMedia('(prefers-reduced-motion: reduce)')` 和触发后的 `document.getAnimations()`。是环境抑制就先告诉用户，不在瞬切画面上调曲线。慢放与逐帧方法见 `references/inspecting-motion.md`。涉及模糊/玻璃/透明材质还要查 `prefers-reduced-transparency` 与 `prefers-contrast`，并在原型中展示检测状态与“模拟系统限制”回退；节能模式可能压低效果但 Web 无法可靠检测，避免让用户误判方案或实现，细则见 `references/inspecting-motion.md`。
 
 1. **三问先行**：什么触发（状态/时间/滚动）？什么定进度（时钟/scroll/view）？谁绘制（合成器/WAAPI/rAF/Canvas）？先给选型结论。
 2. **查表选型**：见 `references/selection.md`。区分滚动**驱动**（跟进度，可反向）vs 滚动**触发**（越过播一次，用 IntersectionObserver）。

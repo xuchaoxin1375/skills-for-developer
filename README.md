@@ -32,7 +32,7 @@ git remote -v
 | 模块接口难用、薄包装太多、修改扩散 | 上游 `codebase-design` | 本地调用方不因此扩成全仓治理 |
 | 从零规划 Web 应用，纠结技术选型/前后端分离/项目骨架 | [swe-gov](skills/swe-gov/SKILL.md) | 不同时启动全套治理；需求访谈、模块设计、仓库配置、测试与交付按需协作；轻量工具转 lightweight-app-builder |
 | 新建或改版用户界面，纠结布局、状态、交互链路、视觉与可访问性 | [frontend-design](skills/frontend-design/SKILL.md) | 先接需求链与用户任务，定信息架构（对象、分类、标签、查找路径）与页面清单，写设计规格与关键交互链路；新建／整体改版先做全局壳、导航和跨页流程；给旧系统加功能先区分用户任务与旧载体约束；存量 UI 缺陷转 frontend-qa；响应式、动效、后台控制台按需协作；不要等接口定完再画页面 |
-| 要做可运行原型，不确定用静态 HTML 还是项目前端框架 | [frontend-design](skills/frontend-design/SKILL.md) 的[原型实现方式选择](skills/frontend-design/references/prototype-implementation.md) | 一次性设计验证用独立静态 HTML；会演进或项目已有前端栈时复用现有栈与组件；别用原生写完复杂原型再用框架重写；称呼用网页前端稿/原型稿，用户说 HTML 稿含义不明时先确认 |
+| 要做可运行原型，不确定用静态 HTML 还是项目前端框架 | [frontend-design](skills/frontend-design/SKILL.md) 的[原型实现方式选择](skills/frontend-design/references/prototype-implementation.md) | 一次性设计验证用独立静态 HTML；会演进或项目已有前端栈时复用现有栈与组件；别用原生写完复杂原型再用框架重写；称呼用网页前端稿/原型稿，用户说 HTML 稿含义不明时先确认；透明/模糊/动画原型要检测系统效果偏好并用文案说明回退，避免误判方案或实现 |
 | 页面要加代码查看/编辑、diff 或在线运行，纠结选 Monaco 还是 CodeMirror | [web-code-editor-selection](skills/web-code-editor-selection/SKILL.md) | 先分读/写/跑三层再选组件，只读展示不上编辑器；有移动端就排除 Monaco；体积与集成红线在本 skill，只读排版与配色仍归 frontend-design 的 code-display；不要为"以后可能要 IDE"预留能力 |
 | 设计后端数据模型、API、鉴权、异步任务或缓存 | [swe-gov](skills/swe-gov/SKILL.md) 的 [backend-design](skills/swe-gov/references/backend-design.md) | 先定边界/数据模型/契约；测试、CI 与运维按需协作；不要从数据库表直接生成接口 |
 | 明确要求测试驱动实现 | 上游 `tdd` | 不因引用而安装整套上游流程 |
@@ -51,7 +51,7 @@ git remote -v
 - [用户任务与功能取舍](skills/swe-gov/references/user-task-design.md)：从不同任务场景和代表任务反推功能，走通操作链，设计误删/中断/部分成功的恢复，确认耗时/批量任务的控制语义（暂停/继续、停止、取消、强制停止、继续剩余、重试、重新开始），区分分内分外与优先级。
 - [业务流程需求具体化](skills/swe-gov/references/business-requirements-discovery.md)：只有 SOP/口述/现有表格时，还原流程、角色、数据、规则与 AC；含首次使用与旧约束甄别。
 - [后端设计轨](skills/swe-gov/references/backend-design.md)：边界/数据模型、API 契约、鉴权/租户、异步任务、缓存/性能、迁移与测试。
-- [原型实现方式选择](skills/frontend-design/references/prototype-implementation.md)：按生命周期、项目既有栈、交互复杂度选择静态 HTML 原型或项目现有前端栈；原型稿称呼与“HTML 稿”含义确认。
+- [原型实现方式选择](skills/frontend-design/references/prototype-implementation.md)：按生命周期、项目既有栈、交互复杂度选择静态 HTML 原型或项目现有前端栈；原型稿称呼与“HTML 稿”含义确认；系统视觉效果/动效偏好检测、预览强制展示与回退模拟说明。
 - [用户中心设计与可用性验证](skills/frontend-design/references/user-centered-design.md)：需求链、全局原型优先、目标用户约束、AI 稿任务化评估、3–5 人可用性测试。
 - [问题优先的功能与交互设计](skills/frontend-design/references/problem-first-design.md)：用户问题→可执行动作矩阵、备用动作、二次失败、缺口判定与验收；不只画顺利路径。
 - [设计规格](skills/frontend-design/references/design-spec.md)：页面清单、主体区、关键交互链路、组件映射、状态矩阵与验收模板。
