@@ -204,13 +204,11 @@ code { font-family: var(--font-mono); }
       0 12px 30px -10px rgba(16, 24, 40, 0.24),
       0 1px 2px rgba(16, 24, 40, 0.06);
 
-    --dock-frost-tint: color-mix(in srgb, var(--surface) 86%, var(--accent-soft));
-    --dock-frost-bg: color-mix(in srgb, var(--dock-frost-tint) 56%, transparent);
-    --dock-frost-border: color-mix(in srgb, var(--line-strong) 74%, transparent);
+    --dock-frost-bg: color-mix(in srgb, var(--surface) 35%, transparent);
+    --dock-frost-border: color-mix(in srgb, var(--ink) 14%, transparent);
     --dock-frost-shadow:
-      0 14px 34px -12px rgba(16, 24, 40, 0.30),
-      inset 0 1px 0 rgba(255, 255, 255, 0.78),
-      inset 0 -1px 0 rgba(15, 110, 140, 0.08);
+      0 8px 32px rgba(0, 0, 0, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.30);
 
     --dock-liquid-bg: color-mix(in srgb, var(--surface) 48%, transparent);
     --dock-liquid-border: rgba(255, 255, 255, 0.64);
@@ -230,13 +228,11 @@ code { font-family: var(--font-mono); }
       0 14px 34px rgba(0, 0, 0, 0.46),
       inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
-    --dock-frost-tint: color-mix(in srgb, var(--surface-2) 86%, var(--accent-soft));
-    --dock-frost-bg: color-mix(in srgb, var(--dock-frost-tint) 54%, transparent);
-    --dock-frost-border: rgba(255, 255, 255, 0.16);
+    --dock-frost-bg: color-mix(in srgb, var(--surface-2) 35%, transparent);
+    --dock-frost-border: rgba(255, 255, 255, 0.18);
     --dock-frost-shadow:
-      0 16px 40px rgba(0, 0, 0, 0.50),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16),
-      inset 0 -1px 0 rgba(92, 200, 230, 0.06);
+      0 8px 32px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.30);
 
     --dock-liquid-bg: color-mix(in srgb, var(--surface-2) 44%, transparent);
     --dock-liquid-border: rgba(255, 255, 255, 0.22);
@@ -950,19 +946,8 @@ code { font-family: var(--font-mono); }
     --dock-btn-border: color-mix(in srgb, var(--ink) 24%, transparent);
     --dock-btn-border-hover: color-mix(in srgb, var(--ink) 44%, transparent);
     --dock-shadow: var(--dock-frost-shadow);
-    --dock-backdrop: blur(18px) saturate(175%);
+    --dock-backdrop: blur(16px) saturate(150%);
     background-color: var(--dock-bg);
-    background-image:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 46%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.16'/%3E%3C/svg%3E");
-    background-repeat: no-repeat, repeat;
-    background-size: auto, 120px 120px;
-  }
-
-  [data-theme="dark"] .dock-demo[data-dock-variant="frosted"] {
-    background-image:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 46%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.10'/%3E%3C/svg%3E");
   }
 
   .dock-demo[data-dock-variant="liquid"] {
@@ -1413,7 +1398,7 @@ code { font-family: var(--font-mono); }
         <span class="proto-seg-label">方案</span>
         <button type="button" data-variant="current" aria-pressed="true">现状</button>
         <button type="button" data-variant="solid" aria-pressed="false">A 主题化实色</button>
-        <button type="button" data-variant="frosted" aria-pressed="false">B 主题化磨砂</button>
+        <button type="button" data-variant="frosted" aria-pressed="false">B 经典毛玻璃</button>
         <button type="button" data-variant="liquid" aria-pressed="false">C 液态玻璃近似</button>
       </div>
       <div class="proto-seg" role="group" aria-label="主题">
@@ -1431,11 +1416,11 @@ code { font-family: var(--font-mono); }
     <div class="proto-intro-copy">
       <p class="proto-kicker">MATERIAL STUDY · PROTOTYPE ONLY</p>
       <h1>同一个 Dock，四种材质处理</h1>
-      <p>浅色主题下现状是反相深色浮条。下面用真实表格密度和主题令牌对比：系统主题实色、主题化磨砂玻璃，以及 CSS 近似的液态玻璃。切换方案与主题，也可在舞台内滚动表格，观察表行从浮条后方经过时的可读性与层次。</p>
+      <p>浅色主题下现状是反相深色浮条。下面用真实表格密度和主题令牌对比：系统主题实色、中性经典毛玻璃，以及 CSS 近似的液态玻璃。切换方案与主题，也可在舞台内滚动表格，观察表行从浮条后方经过时的可读性与层次。</p>
     </div>
     <aside class="proto-reco" aria-label="推荐">
-      <strong>建议：B 主题化磨砂，A 作为回退</strong>
-      <span>磨砂放在悬浮功能层上最合适；保持高实底与 18px 模糊，并保留实色回退。<br>液态玻璃可用作点缀，但不建议整条 Dock 使用。</span>
+      <strong>建议：B 经典毛玻璃，A 作为回退</strong>
+      <span>经典毛玻璃放在悬浮功能层上最合适：中性半透明表面 + 16px 模糊 + 中性细边/高光/柔影，不掺主题色，并保留实色回退。<br>液态玻璃可用作点缀，但不建议整条 Dock 使用。</span>
     </aside>
   </section>
 
@@ -1738,7 +1723,7 @@ code { font-family: var(--font-mono); }
         <h3>Liquid Glass 与普通毛玻璃的差别</h3>
         <p>Apple 在 2025 年发布的 Liquid Glass 是一层动态材质：半透明，会反射并折射周围内容，带随运动和内容变化的镜面高光，并自适应着色。它被定位为浮在内容之上的“功能层”（工具栏、侧边栏、标签栏等），不是内容本身。</p>
         <p>Web 里常说的“液态玻璃”多数只是毛玻璃 + 高光描边。CSS <code>backdrop-filter</code> 只能做模糊和饱和度，<strong>不能折射</strong>；真正的边缘折射需要 SVG 位移滤镜或 WebGL，而 <code>url()</code> 在 Firefox/Safari 的表现并不一致。对一条长期承载密集文字的运维工具栏来说，把折射和动态高光作为主效果不划算。</p>
-        <p>Apple 的 HIG 也指出：文字密集的控件优先用能保证可读性的 <code>regular</code> 形态；系统还提供 Tinted、Reduce Transparency、Increase Contrast 等收敛选项。因此<strong>“高不透明度的主题化磨砂”</strong>更接近工程上可信赖的 Liquid Glass 常规形态。</p>
+        <p>Apple 的 HIG 也指出：文字密集的控件优先用能保证可读性的 <code>regular</code> 形态；系统还提供 Tinted、Reduce Transparency、Increase Contrast 等收敛选项。因此<strong>“中性半透明 + 背景模糊的经典毛玻璃”</strong>更接近工程上可信赖的常规模糊形态。</p>
       </article>
       <article class="research-card">
         <h3>四种方案如何选</h3>
@@ -1749,7 +1734,7 @@ code { font-family: var(--font-mono); }
           <tbody>
             <tr><td>现状</td><td>可读性最稳；无滤镜成本；浅色下黑色块过重</td><td>不建议保留</td></tr>
             <tr><td>A 主题实色</td><td>对比度固定，零渲染成本，最稳</td><td>无障碍/低端设备回退；也适合想要安静风格</td></tr>
-            <tr><td>B 主题磨砂</td><td>高实底 + 模糊，一次渲染成本；背景滚动时有轻微变化</td><td><strong>推荐</strong>：有浮起层次，风险可控</td></tr>
+            <tr><td>B 经典毛玻璃</td><td>中性半透明表面 + 模糊，一次渲染成本；背景滚动时有轻微变化</td><td><strong>推荐</strong>：干净、有浮起层次，风险可控</td></tr>
             <tr><td>C 液态玻璃</td><td>更亮的镜面边、指针高光；依赖同一 blur，观感更抢眼</td><td>仅作演示/点缀，不建议整条 Dock 上生产</td></tr>
           </tbody>
         </table>
@@ -1781,10 +1766,10 @@ code { font-family: var(--font-mono); }
       cons: "少了玻璃的悬浮层次；如果边框和阴影不够，容易像普通面板底部多了一条工具栏。"
     },
     frosted: {
-      name: "B 主题化磨砂",
-      note: "<strong>B 主题化磨砂：</strong>主题色微调半透明实底（56% / 深色 54%）+ 18px 模糊 + 饱和度 + 细颗粒 + 顶部高光；表行滚动经过时能看出层次，但文字对比保持稳定。",
-      fallback: "护栏：<code>backdrop-filter: blur(18px) saturate(175%)</code>；无滤镜、减少透明或更高对比偏好时自动回退到 A 的实色令牌。",
-      cardDesc: "高不透明度主题磨砂 + 细高光；保留浮动 Dock 的层次，也避免黑块。",
+      name: "B 经典毛玻璃",
+      note: "<strong>B 经典毛玻璃：</strong>直接复用参考稿四层结构——中性主题表面通光半透明（35%）+ 16px 模糊/饱和度 + 1px 中性细边 + 单层柔影与顶部内高光，不给玻璃掺主题色或颗粒；表行滚动经过时明显透出柔和模糊，文字保持清晰。",
+      fallback: "护栏：<code>backdrop-filter: blur(16px) saturate(150%)</code>；无滤镜、减少透明或更高对比偏好时自动回退到 A 的实色令牌。",
+      cardDesc: "中性半透明经典毛玻璃 + 净边高光；不染色，保留浮动 Dock 的层次。",
       badge: { text: "推荐", kind: "reco" },
       pros: "既有玻璃的悬浮感，又不牺牲密集表格上的可读性；与主题令牌完全联动，实施只需 CSS。",
       cons: "表行/选中行滚动时背景会有轻微变化，实底需要守住可读性下限；单个模糊层对低端设备仍有少量成本。"
