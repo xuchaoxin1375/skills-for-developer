@@ -4,7 +4,7 @@
 
 ## 字段与布局
 
-可见label+control+hint/error，以唯一ID、aria-describedby、aria-invalid关联；placeholder只给示例，必填有说明。根据内容采用inputMode/type/autoComplete，允许粘贴/缩放，规范化不静默破坏有意义输入。
+可见label+control+hint/error，以唯一ID、aria-describedby、aria-invalid关联；placeholder只给示例，必填有说明。表格工具栏中的搜索框属于工具条控件，按[表格](tables.md)的工具栏规则用 `sr-only` label、`aria-label` 与 placeholder 承担名称，不另起可见字段标签行。根据内容采用inputMode/type/autoComplete，允许粘贴/缩放，规范化不静默破坏有意义输入。
 
 默认单列，表单720/设置896/向导768可作起点，按字段和容器调整。按决策分组，确有步骤才做向导，不能因超过七字段强制分步。长表单大纲/操作条按需加，焦点和锚点不被遮挡。
 
