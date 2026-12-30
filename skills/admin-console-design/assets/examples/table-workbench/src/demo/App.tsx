@@ -110,17 +110,18 @@ const DEMO_PREFS_OPTIONS: TablePrefsOptions<DemoColumnConfig, DemoOptionalColumn
 const EMPTY_CONDITION_STATE = DEMO_EMPTY_CONDITION_STATE as FilterConditionState<DemoConditionField>;
 const EMPTY_COLUMN_FILTERS: ColumnFilters = { provider: [], status: [], region: [] };
 const EMPTY_ITEMS: readonly DemoItem[] = [];
+const DEFAULT_SORT: DemoSort = { key: "updatedAt", order: "desc" };
 
 const TIER_INFO: readonly { key: DemoTier; label: string; description: string }[] = [
   {
     key: "basic",
     label: "基础表",
-    description: "基础表：语义表格、精确列宽、分页与状态；不含查找、选择、列偏好与导出。",
+    description: "基础表：语义表格、共享表头排序、基础列宽、分页与状态；不含搜索、选择、列显示偏好与导出。",
   },
   {
     key: "lookup",
     label: "查找表",
-    description: "查找表：增加排序、搜索和列头值筛选；不含批量选择、显示选项、条件层和导出。",
+    description: "查找表：增加搜索和列头值筛选；不含批量选择、显示选项、条件层和导出。",
   },
   {
     key: "operations",
@@ -227,7 +228,7 @@ export function App() {
   const [groupFilterOpen, setGroupFilterOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
   const [statusHelpOpen, setStatusHelpOpen] = useState(false);
-  const [sort, setSort] = useState<DemoSort>({ key: "updatedAt", order: "desc" });
+  const [sort, setSort] = useState<DemoSort>(DEFAULT_SORT);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -252,7 +253,7 @@ export function App() {
 
   const capabilities = useMemo<DemoCapabilities>(
     () => ({
-      sorting: tier !== "basic",
+      sorting: true,
       search: tier !== "basic",
       columnFilters: tier !== "basic",
       selection: tier === "operations" || tier === "workbench",
@@ -447,7 +448,7 @@ export function App() {
     setConditionDraft(createFilterConditionDraft(EMPTY_CONDITION_STATE, DEMO_CONDITION_SPEC));
     setColumnFilters(emptyColumnFilters());
     setSelectedIds(new Set());
-    setSort({ key: "updatedAt", order: "desc" });
+    setSort(DEFAULT_SORT);
     setPage(1);
   }
 
@@ -923,6 +924,18 @@ export function App() {
           </div>
         ) : null}
         <div className="demo-toolbar-actions">
+          {sort.key !== DEFAULT_SORT.key || sort.order !== DEFAULT_SORT.order ? (
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => {
+                setSort(DEFAULT_SORT);
+                setPage(1);
+              }}
+            >
+              <Icon name="rotate" size={14} /> 重置排序
+            </button>
+          ) : null}
           {inlineCondition ? (
             <button
               ref={conditionTriggerRef}
