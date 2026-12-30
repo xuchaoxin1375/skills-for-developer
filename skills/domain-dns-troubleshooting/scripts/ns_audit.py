@@ -6,8 +6,9 @@
 
 读取 Cloudflare zone 目录缓存库、期望 NS 表、部署主表或域名清单，并发查询
 1.1.1.1 与 8.8.8.8 的 NS 记录，按 ok、openprovider_default_ns、ns_mismatch、
-nxdomain、no_answer、servfail、timeout、error 分类；可选查询 RDAP 补充
-last changed 等时间，便于识别批量内部转移。
+dns_cache_lag、nxdomain、no_answer、servfail、timeout、error 分类；可选查询
+RDAP 补充 last changed 等时间，便于识别批量内部转移；--rdap 时若递归 DNS 仍为
+旧 NS 而 RDAP nameservers 已匹配期望 NS，则改标为 dns_cache_lag（传播中）。
 """
 
 from __future__ import annotations
@@ -371,6 +372,21 @@ def classify(
     return "ok"
 
 
+def refine_with_rdap(
+    category: str,
+    expected_ns: Sequence[str],
+    rdap_nameservers: Sequence[str],
+) -> str:
+    """RDAP 已匹配期望 NS 时，把递归 DNS 未更新的旧 NS 结果归为传播延迟。"""
+    if category not in ("openprovider_default_ns", "ns_mismatch"):
+        return category
+    if not expected_ns or not rdap_nameservers:
+        return category
+    if set(rdap_nameservers) == set(expected_ns):
+        return "dns_cache_lag"
+    return category
+
+
 def rdap_url(domain: str) -> str:
     """优先直连 .com/.net 注册局 RDAP，其余 TLD 走 rdap.org 引导。"""
     if domain.endswith(".com"):
@@ -682,6 +698,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                     row["rdap_registered"] = info.get("registered", "")
                     row["rdap_nameservers"] = info.get("nameservers", "")
                     row["rdap_error"] = error
+                    rdap_ns = split_ns_text(row["rdap_nameservers"])
+                    row["category"] = refine_with_rdap(
+                        row["category"],
+                        split_ns_text(row["expected_ns"]),
+                        rdap_ns,
+                    )
 
     counts = Counter(row["category"] for row in rows)
     summary = "，".join(f"{key}={counts[key]}" for key in sorted(counts))
