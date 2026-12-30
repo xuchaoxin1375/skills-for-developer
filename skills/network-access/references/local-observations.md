@@ -477,3 +477,12 @@ pip/uv/npm/pnpm/Yarn 与 Playwright 相关官方页面经本地代理读取并�
 - `git fetch --prune origin`（GitHub 原站）经上述配置代理成功；`git push origin main` 同时向 GitHub `:443` 与 gitee 原站推送成功，并用 `git ls-remote` 复核两处 `main` 指向同一提交。
 - 同一轮 gitee 的 push 与 `ls-remote` 直连成功；GitHub 推送走原站，未走公共加速前缀。
 - 未验证：其他时段、Linux/macOS、无 Git 代理配置时的直连表现、出口 IP 与代理节点；本条只作当次记录，不代表代理长期可用或其他仓库同样适用。
+
+## 2026-12-30 域名 NS 变更后的本机与代理 DNS 缓存（Windows）
+
+执行环境：国内 Windows；本机系统 DNS 使用本地网关 DNS；代理为 Clash Verge(mihomo v1.19.35)，使用 HTTP/SOCKS 混合端口与回环控制口；国内 DoH 对比 `doh.pub` 与 `dns.alidns.com`。
+
+- 域名在注册局修改 NS 后，`1.1.1.1`、`8.8.8.8`、RDAP 与 `.com` 权威均已返回新 NS，但本机 Windows 缓存仍保留旧 NS（TTL 约 40 分钟）；`doh.pub` 已更新时 `dns.alidns.com` 仍返回旧 NS（TTL 3600），导致代理偶发解析到旧 NS、HTTPS 握手失败或 502。
+- mihomo 控制口可执行 `POST /cache/dns/flush` 与 `POST /cache/fakeip/flush`（返回 204）清缓存；若上游 DoH 仍有旧缓存，刷新后仍可能重新拿到旧结果，需要等待上游 TTL 过期或换解析器/出口。
+- 验证解析变更时以注册局权威/RDAP、`1.1.1.1`/`8.8.8.8` 与海外出口实际访问为准，不只看本机、单个 DoH 或单个代理结果。
+- 未验证：其他代理客户端、其他 DoH、跨日稳定性。
