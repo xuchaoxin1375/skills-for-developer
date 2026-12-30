@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Web/桌面小工具界面设计：设计规格与设计稿、原型实现方式、交互链路、信息架构（IA）、对象模型、分类与标签、导航与查找路径、布局栅格、渐进式披露、轻量表单优先页内弹窗/抽屉（覆盖式/推开式/中间抽屉）、组合框（可搜索/可输入）、表格/类表格列表与既有组件复用、响应式、克制动效、可用性铁律，以及 React/Vue + Tailwind v4 设计系统落地。新建/改版/美化网页、组件、表单、表格/列表、仪表盘、落地页，或原型选静态 HTML 还是项目栈、做网页稿/原型稿，或增量新增/修改表格、类表格列表、导入预览、选择器、复用现有组件，或做信息架构、导航分类、标签与查找设计，或界面丑、布局乱、适配手机、加载动画、文字/图标难辨、对比度与页面可读性要求时使用；覆盖生成与交付验收两种模式；源码/配置片段展示也适用；后台控制台与表格/控制台列表同时加载 admin-console-design 并执行其参考实现门禁；动效转 web-animation-guide，存量缺陷与 CI 门禁转 frontend-qa，响应式/窄屏转 adaptive-responsive-guide。
+description: Web/桌面界面设计：设计规格/设计稿、原型方式、交互链路、信息架构（IA）、对象模型、分类与标签、导航与查找、布局栅格、渐进式披露、轻量表单优先页内弹窗/抽屉（覆盖式/推开式/中间抽屉）、组合框（可搜索/可输入）、表格/类表格列表与既有组件复用、毛玻璃材质（浮条/二级菜单/锚定浮层与回退）、响应式、克制动效、可用性铁律，React/Vue + Tailwind v4 设计系统落地。新建/改版网页、组件、表单、表格/列表、仪表盘、落地页，或原型选静态 HTML 还是项目栈、做网页稿/原型稿，或增量新增/修改表格、类表格列表、导入预览、选择器、复用现有组件，或做信息架构、导航分类、标签与查找设计，或界面丑、布局乱、适配手机、加载动画、文字/图标难辨、对比度与页面可读性要求时使用；覆盖生成与交付验收两种模式；源码/配置片段展示也适用；后台控制台/表格列表同时加载 admin-console-design 并执行参考实现门禁；动效转 web-animation-guide，存量缺陷与 CI 门禁转 frontend-qa，响应式/窄屏转 adaptive-responsive-guide。
 ---
 
 ## 前端界面设计
@@ -71,7 +71,7 @@ description: Web/桌面小工具界面设计：设计规格与设计稿、原型
 
 ### 步骤3——视觉先写进令牌
 
-读 `references/visual-tokens.md` 与 `references/tokens.md`。所有视觉决策先写进令牌（项目缺 `DESIGN.md` 时从 `assets/DESIGN.md` 复制）：三层令牌、组件只用语义层；字号档≤7档且最小 12px，只用命名令牌、不写任意字号；圆角≤4档；阴影≤3级且带色相；只用一套图标库。`oklch()`可用但要给老WebView留sRGB回退；合规看WCAG对比率，APCA只作设计参考。涉及毛玻璃／高斯模糊／纯半透明／Aero／Acrylic／Mica／Liquid Glass 的选型、术语区分、分层回退与对照验证，读 [玻璃、模糊与半透明材质参考](references/glass-materials.md)。
+读 `references/visual-tokens.md` 与 `references/tokens.md`。所有视觉决策先写进令牌（项目缺 `DESIGN.md` 时从 `assets/DESIGN.md` 复制）：三层令牌、组件只用语义层；字号档≤7档且最小 12px，只用命名令牌、不写任意字号；圆角≤4档；阴影≤3级且带色相；只用一套图标库。`oklch()`可用但要给老WebView留sRGB回退；合规看WCAG对比率，APCA只作设计参考。涉及毛玻璃／高斯模糊／纯半透明／Aero／Acrylic／Mica／Liquid Glass 的选型、术语区分、分层回退与对照验证，读 [玻璃、模糊与半透明材质参考](references/glass-materials.md)；同一经典毛玻璃从浮条扩展到非模态二级菜单/锚定浮层及嵌套/模态边界按该参考“二级菜单与锚定浮层（衍生功能菜单）”。
 
 Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.md) 落地：原始层 `@theme`、语义层 `:root`/`.dark`、桥接层 `@theme inline`；组件只用语义工具类，重复控件用命名变体，不写 off-brand 类或常规 arbitrary values。
 文字/图标与背景配对、透明叠层、状态及阅读质量统一读 [对比度与可读性](references/contrast-readability.md)，设计与验收共用；例：按钮hover后仍测字色对hover填充。

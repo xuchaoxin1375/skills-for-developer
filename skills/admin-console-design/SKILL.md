@@ -5,7 +5,7 @@ description: >
   也用于既有页面或弹窗内新增或修改表格、子表、导入预览、批量选择、列宽/操作列/空态与错误态，即使只加一列或一个局部列表。
   提供 Cloudflare 风格参考工程的模板、源码与交互决策：默认沿用整体主题与页面结构，
   按需补列宽与撤销、导入校验与验收案例；要求先读取项目现有设计/表格组件说明，直接以最接近的高质量现有实现为参考模板复用共享原语，不得另写近似表格或一次性样式。
-  用于 admin/console/dashboard 整体任务及其中的侧栏折叠悬停、表格设计实现与复用、行操作列与快捷操作气泡（悬停/聚焦/操作按钮）、表格编辑批量、搜索筛选排序形态、表格视图切换/卡片显示密度与详情面板、工具栏按宽度分档收纳、设置保存等设计；
+  用于 admin/console/dashboard 整体任务及其中的侧栏折叠悬停、表格设计实现与复用、行操作列与快捷操作气泡（悬停/聚焦/操作按钮）、表格编辑批量、当前标签页选择持久化、手机端批量浮条紧凑摘要与按需动作菜单、二级菜单/锚定浮层毛玻璃、搜索筛选排序形态、表格视图切换/卡片显示密度与详情面板、工具栏按宽度分档收纳、设置保存等设计；
   通用表单校验或单独 CSS 问题不因关键词自动套整套控制台；非后台场景的页面与组件设计走 frontend-design。
 ---
 
@@ -48,10 +48,10 @@ description: >
 | 外壳、顶栏、折叠/悬停/抽屉 | [外壳与侧栏](references/shell-sidebar.md) | fable `src/components/shell/`；完整状态模型看 sonnet `src/dashboard/Sidebar.tsx` |
 | 视觉、深浅主题、层级 | [令牌](references/tokens.md) | 所选工程的 `src/index.css` 与主题模块 |
 | 列表、列宽、编辑、选择、批量、导入 | 先看[表格工作台基线与组件契约](references/table-baseline.md)与[表格](references/tables.md)的复用门槛和基线，再按任务读[表格能力分层](references/table-capability-layers.md)；旧模板替代参考见 [Cloudflare 实况基线](references/cf-live-baseline.md) | 完整工作台[综合案例](assets/examples/table-workbench/README.md)；列顺序聚焦[示例](assets/examples/column-order/README.md)；旧模板 fable DNS 页、sonnet `ui/columns.tsx`、gpt `DnsConsole.tsx` 保留作替代参考 |
-| 选择作用域、跨页当前筛选结果与动作上限 | [表格选择作用域标准](references/table-selection-scope.md)；[表格](references/tables.md) 的表结构与选择；[浮层与反馈](references/feature-patterns.md) 的工具栏选择范围菜单与禁用动作原因气泡 | 共享选择纯函数、可选作用域菜单、锚定原因气泡；复用工具栏分档与批量操作浮条 |
-| 复选框批量勾选的浮条（术语、材质、停靠/内嵌形态） | [批量操作浮条](references/bulk-action-dock.md)；材质选型见[玻璃、模糊与半透明材质参考](../frontend-design/references/glass-materials.md)与[对比原型](../frontend-design/assets/examples/glass-material-dock-compare/index.html) | 停靠型/内嵌型/常驻批量条/批量工具菜单/Toast 的区分，主题化磨砂与回退，结构与验收 |
+| 选择作用域、跨页当前筛选结果、当前标签页选择持久化与动作上限 | [表格选择作用域标准](references/table-selection-scope.md)；[表格](references/tables.md) 的表结构与选择；[浮层与反馈](references/feature-patterns.md) 的工具栏选择范围菜单与禁用动作原因气泡 | 共享选择纯函数、可选作用域菜单、锚定原因气泡；当前标签页仅以版本化键存稳定 ID、恢复批量校验裁剪、失败保留重试、不持久化仅看已选/筛选/视图；复用工具栏分档与批量操作浮条 |
+| 复选框批量勾选的浮条（术语、材质、停靠/内嵌形态、窄屏紧凑摘要与按需动作菜单） | [批量操作浮条](references/bulk-action-dock.md)；材质选型见[玻璃、模糊与半透明材质参考](../frontend-design/references/glass-materials.md)与[对比原型](../frontend-design/assets/examples/glass-material-dock-compare/index.html) | 停靠型/内嵌型/常驻批量条/批量工具菜单/Toast 的区分；窄屏默认摘要 + 44px“操作”按钮、上方锚定 `role="menu"`、禁用原因内联、弹窗交接/回焦/跨断点关闭、桌面布局不变；主题化磨砂（含二级锚定菜单）与统一回退，结构与验收 |
 | 表格搜索、筛选、排序的入口形态与实现评估 | 先读[筛选标准套餐](references/filter-presets.md)选档，再按[表格操作风格](references/table-operation-styles.md)核对选型；需要动态“字段/操作符/值”条件行或明确 Cloudflare 风格时读[Cloudflare 筛选器标准](references/cloudflare-filter.md)（完整版）；仅按列枚举值或普通标准默认用[列头值筛选弹窗标准](references/filter-option-popover.md)（Excel 轻量版）；双入口的分层 AND、组件映射与验收见 filter-presets | Cloudflare 实况、NewAPI 开源前端、WPS 实测与 Excel 行为；含用户上手、实现难度、参考代码现状与 Agent 推荐；完整表格工作台筛选接线见[综合案例](assets/examples/table-workbench/README.md)；Cloudflare 完整版参考 `fable5.1-high` 的 `FiltersPanel`/`filterModel` 与 [可复用源码素材](assets/sources/README.md)；列头值筛选聚焦实现见[组件示例](assets/examples/filter-option-popover/README.md)；普通标准默认 Excel，双侧需求才用 CF+Excel 双入口并统一分层状态 |
-| 工具栏锚定气泡（筛选、显示选项、列显隐/顺序/列宽） | [浮层与反馈](references/feature-patterns.md) 的“锚定气泡面板”；[Cloudflare 筛选器标准](references/cloudflare-filter.md)；[表格](references/tables.md) 的 Display options | 复用共享锚定三段式外壳（固定标题/可含页签条 + 唯一正文滚动 + 固定底栏），触发按钮锚定与箭头/上下翻转/水平夹取、推开式抽屉边界避让、点击外部/Esc 关闭（筛选取消、即时偏好保留；Esc 回焦、点外不抢焦点）；页签分组（显示列/列顺序/列宽）与底栏动作分组参考 |
+| 工具栏锚定气泡（筛选、显示选项、列显隐/顺序/列宽）与二级菜单毛玻璃 | [浮层与反馈](references/feature-patterns.md) 的“锚定气泡面板”；[Cloudflare 筛选器标准](references/cloudflare-filter.md)；[表格](references/tables.md) 的 Display options；[玻璃材质参考](../frontend-design/references/glass-materials.md) 的“二级菜单与锚定浮层” | 复用共享锚定三段式外壳（固定标题/可含页签条 + 唯一正文滚动 + 固定底栏），触发按钮锚定与箭头/上下翻转/水平夹取、推开式抽屉边界避让、点击外部/Esc 关闭（筛选取消、即时偏好保留；Esc 回焦、点外不抢焦点）；页签分组（显示列/列顺序/列宽）与底栏动作分组参考；非模态菜单/浮层与浮条共用经典毛玻璃、箭头同材质、统一实色回退，模态/抽屉/嵌套菜单保持实色 |
 | 行操作列与快捷操作气泡（悬停/聚焦/操作按钮） | [浮层与反馈](references/feature-patterns.md#行快捷操作气泡)；[表格](references/tables.md) 的固定功能列与行操作 | 操作列保留共享固定宽度、可见表头“操作”与单个“⋯”入口；主标识悬停/聚焦在侧边临时弹出纵向气泡（提示行 + 固定顺序图标文字动作，仅提示与列表间一条分隔线），右侧→左侧→上下回退并夹取视口、portal 不被表格裁剪；与右键菜单/卡片/详情动作同源互斥，键盘/触屏/回焦与验收见 feature-patterns，通用规则见 frontend-design 交互 |
 | 表格实现层选型（自研／headless／完整网格） | [表格组件复用与选型](references/table-component-selection.md) | 重复需求先抽共享层；完整网格只在高级能力明显超过迁移成本时评估 |
 | 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md)；可增长设置页的分类树、搜索/筛选、单节内容与即时保存标准按 [settings-panel-design](../settings-panel-design/SKILL.md) | 所选工程的表单、校验与数据层 |
