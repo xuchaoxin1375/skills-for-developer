@@ -469,3 +469,11 @@ pip/uv/npm/pnpm/Yarn 与 Playwright 相关官方页面经本地代理读取并�
 - 内置种子与 PowerShell `TestLinks` 候选按本条观测同步。`gh-proxy.com` 与 2026-11-22 的 403 观测不同；同日稍后 PowerShell 复测中 `gh-proxy.org` 的 git 传输又成功，说明前缀状态随时段变化；本条只作当次记录，不是长期可用清单。
 - 修复 `check_github_mirrors.py` 的 Windows 超时挂起：此前超时只结束父进程，`git remote-https` 孙进程仍占用管道，导致整个探测等待不返回；现在超时结束进程树并回收输出。本次 `cors.isteed.cc` 的 git 超时已按预期返回不可判定。
 - 未验证：大文件持续速度、clone/fetch 长连接、跨日和其他网络环境；raw/archive/release 仅覆盖各自的公开小样本入口。
+
+## 2026-12-30 GitHub Git 同步经配置代理、gitee 直连（Windows）
+
+执行环境：国内 Windows；PowerShell 7；当前进程未设置 HTTP(S)_PROXY；本机 Git 全局配置含按主机生效的 `http.https://github.com.proxy http://127.0.0.1:<port>`。本轮只执行实际 Git 同步，未做出口回显或单独核验代理协议。
+
+- `git fetch --prune origin`（GitHub 原站）经上述配置代理成功；`git push origin main` 同时向 GitHub `:443` 与 gitee 原站推送成功，并用 `git ls-remote` 复核两处 `main` 指向同一提交。
+- 同一轮 gitee 的 push 与 `ls-remote` 直连成功；GitHub 推送走原站，未走公共加速前缀。
+- 未验证：其他时段、Linux/macOS、无 Git 代理配置时的直连表现、出口 IP 与代理节点；本条只作当次记录，不代表代理长期可用或其他仓库同样适用。

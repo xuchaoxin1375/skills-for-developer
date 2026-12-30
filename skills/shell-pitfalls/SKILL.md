@@ -49,6 +49,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 - 轮询 JSON API 或后台任务时先确认响应层级：单资源常包在 `data`／`item` 等字段，关键状态为空立即失败并打印实际结构；按明确终态字段退出，固定超时只作兜底。能从产品面板或事件流观察进度时不手写轮询。
 - **重命令先控并发再跑。**全量测试、构建、批量处理常按核数起满 worker；执行前先看帮助或配置确认默认并行度来源，本机资源有限或同机有其他负载时用其上限选项封顶，先小范围验证再跑全体量；出现争抢超时或残留进程先降档再重试，不靠重试换取通过。
 - 直接调用优先 `& $exe @argumentList`，不用 `Invoke-Expression` 拼接执行。路径、空参数、JSON 与多层引号不确定时离线核对 argv，不用外部收费请求试错。
+- **带顶层调用的脚本不是函数库**：直接运行或点源会执行脚本尾部/顶层的真实动作（部署、写环境变量或 profile）。只测试或复用内部函数时，用 `[System.Management.Automation.Language.Parser]::ParseFile()` 取 `FunctionDefinitionAst`，逐个加载函数定义或走显式沙箱/干跑入口；不要为测试方便改默认参数，也不要把点源当成隔离加载。
 - `.cmd` 包装会把命令行交给 cmd.exe 二次解析：npm 式 `@node "cli.js" %*` 收到未加引号的 `&`、`|`、`<` 时会被截断或当成重定向。cmd 里给参数加引号可避免；PowerShell 的变量参数不会自动带上引号，仍会被截断，改用 `.ps1` 包装、`--%` 或直接调用 Node。细节见[文件与程序调用](references/files-and-invocation.md#cmd-包装与命令行二次解析)。
 - 多段命令、含中文或嵌套引号的复杂命令写成 `.ps1` 再用 `-File` 调用，不在 `-Command` 里拼引号链；行内只保留单条可读命令。
 - **后台/常驻服务隐藏窗口并脱离调用会话**：从 agent 或自动化 shell 启动用户要使用的服务时，不得弹出可见的 `cmd`/`pwsh`/`node` 控制台窗口；Windows 优先使用项目自带的后台启动器、系统进程管理器或无窗口托管方式。`Start-Process -WindowStyle Hidden` 只隐藏窗口，不保证脱离工具 shell 的 Job Object，命令结束仍可能被系统回收；WMI/CIM `Win32_Process.Create` 虽可脱离 Job Object，但直接启动 `cmd.exe` 等控制台程序仍可能弹出可见控制台窗口——要把启动器本身设为隐藏窗口（如 WScript `WshShell.Run(..., 0, ...)`）并让服务进程以 detached + `windowsHide`/无窗口方式运行，随后核对进程树与窗口句柄/可见窗口，不能只凭换了父进程就认定无窗口。启动命令退出后必须在独立调用中复核进程仍存活、端口/健康/运行模式正常。临时测试进程不要占用或替换用户现有服务；非 Windows 使用系统服务管理器或独立会话等脱离方式并同样复核。
