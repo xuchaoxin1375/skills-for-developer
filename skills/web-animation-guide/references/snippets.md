@@ -98,6 +98,9 @@ function rippleTheme(update, x, y) {
    涟漪揭示依赖 new 在上以 clip-path 覆盖，old 无动画直接退场；new 的 z-index 高于 old。 */
 ```
 
+- 时长用项目独立 reveal 令牌或已记录的预算例外：全屏圆形揭示通常慢于控件反馈过渡，不直接沿用常规控件过渡令牌；调整节奏只改令牌并记录收益。
+- 运行中切为 reduce：保存 `root.animate()` 返回的 Animation；偏好变真时先 `cancel()` 再 `vt.skipTransition()`（只跳过视图过渡可能让伪元素 WAAPI 动画残留在 `document.getAnimations()`），并在 `vt.finished` 或失败后移除媒体监听与临时类。
+
 ## WAAPI（变速/拖动/cancel 安全）
 
 ```js

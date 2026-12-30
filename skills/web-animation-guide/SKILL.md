@@ -64,7 +64,7 @@ description: Web 动画的技术选型、实现与排障：CSS Transition/Animat
 - `transitionend` 每属性一次；值未变、零时长或取消时可能不触发。退出清理覆盖完成、取消、无动画与卸载，不用 `.01ms` 保事件。
 - `will-change` 临前加事后删；禁全局常驻、`translateZ(0)` 迷信、`setInterval 16ms`；读写交错=强制同步布局，先批量读再批量写（或 rAF 合批）。
 - React：FLIP 测量用 `useLayoutEffect`（`useEffect` 会闪一帧瞬移）；VT 回调内 `flushSync` 提交；卸载 `cancel()`，StrictMode 双挂载要求初始化可重复；列表用稳定 `key`。
-- 主题深浅切换做涟漪扩散时：View Transitions 圆形 `clip-path` 从触发点扩散（new 在上、old 无动画），无 API 或 reduced-motion 瞬时切换并保留终态；写法见 `references/snippets.md` 主题切换涟漪。
+- 主题切换涟漪：View Transitions 圆形 `clip-path` 从触发点扩散（new 在上、old 无动画），无 API 或 reduced-motion 瞬时切换并保留终态；全屏揭示用项目独立 reveal 令牌或已记录的预算例外（通常长于控件过渡，不沿用常规控件过渡令牌）；运行中切为 reduce 时保存并 `cancel()` 自行创建的伪元素 WAAPI 动画后再 `skipTransition()`，完成后清理监听与临时类；写法见 `references/snippets.md` 主题切换涟漪。
 - 弹簧物理：`F = -k(x-target) - c·v`，`v += F*dt; x += v*dt`，dt 秒且钳 ≤0.032~0.05；过冲克制（按钮/危险操作无回弹）。
 - 全局控制用 `document.getAnimations()` 批量 `pause()/updatePlaybackRate()`，做全站暂停与慢放，不必逐个持有引用。
 - SVG 原点加 `transform-box:fill-box`；SMIL 暂停须 `pauseAnimations()`，CSS 停不住它。
@@ -98,7 +98,7 @@ description: Web 动画的技术选型、实现与排障：CSS Transition/Animat
 - 是否按 `references/performance-a11y.md` 检查中间帧与正常速度连续性，而非只验首尾和帧率？
 - 严格 SVG（多部件联动、接触或跟随约束）是否冻结典型相位、用包围盒换算回 SVG 坐标核对了关键锚点，而非只看全屏截图（被裁在屏外的缺件肉眼易漏）？
 - 定向运动（行进/旋转/流动）是否过了一遍方向链：主体朝向→旋转件转向→传动与尾迹走向→背景退行及视差方向，有一处相反即返工？
-- reduce 初始与运行中切换时是否保留静态信息，清理是否覆盖 JS 动画与监听？
+- reduce 初始与运行中切换时是否保留静态信息，清理是否覆盖 JS 动画、伪元素 WAAPI、监听与临时类（用 `document.getAnimations()` 核对）？全屏揭示是否使用独立 reveal 令牌或已记录例外并按正常速度验收节奏？
 - 是否先确认动画真实播放（reduce/全局覆盖），再用 10% 慢放与正常速度各验一遍，而不是在瞬切或单帧上判断？
 - 时长是否读取项目令牌，示例默认值是否没有变成第二套设计预算？
 
