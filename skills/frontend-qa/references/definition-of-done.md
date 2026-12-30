@@ -6,6 +6,7 @@
 
 - [ ] No unintended h-overflow at supported widths, affected breakpoint boundaries and regression widths; record the selected matrix. [L]
 - [ ] Scroll reachability: every bounded scroll region (fixed-height workspaces, multi-pane editors) can scroll its last control into the region rect at supported heights including short viewports; no text/interactive content is clipped outside an `overflow:hidden` ancestor without a scroll path. Horizontal-overflow and first-screen checks do not cover this. [L-02,L-09]
+- [ ] Rendered visibility & resources: after real scrolling each major section into view and animations settle, content is actually painted (no stuck `opacity: 0`, hidden, fully clipped or zero-area content); key images decoded (`naturalWidth > 0`), no 4xx/5xx or uncaught errors; scroll-reveal, `prefers-reduced-motion`, filter/tab insert states re-checked. [S-12,V-16]
 - [ ] New/changed routes or app shell: page-container padding/max-width matches sibling pages at 1280/390; full-bleed rules hit only intended routes; horizontal-overflow checks alone are not enough. [G-11]
 - [ ] Reflow 320-equiv single column, no 2D scroll. [L-07]
 - [ ] axe checks pass on applicable routes/states; record scope and resolve relevant incomplete/manual items. [A]
