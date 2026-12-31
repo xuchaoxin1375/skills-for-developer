@@ -51,10 +51,10 @@
 
 ### 布局与响应式
 
-- 页面滚动为主，表格只在自身 `.table-scroll` 容器内横向滚动；容器可聚焦并带可访问名称，页面不产生横向溢出。
+- 页面滚动为主，表格只在自身 `.table-scroll` 容器内横向滚动；容器可聚焦并带可访问名称，页面不产生横向溢出。页面级分页的多列宽表需要表头吸顶、纵横滚动条常驻且横向槽不被吸底表尾遮挡时，可选**表格独立滚动视口**（`.table-scroll` 同时承担纵横滚动，滚动条各占独立槽位，表尾位于滚动区外），规则与实现见[表格独立滚动视口与常驻滚动条](table-scroll-viewport.md)；其余表格保持页面纵向滚动 + 表内横向滚动。
 - 宽表响应式先选机制：自动响应式卡片、共享 table/card 切换，或断点默认 + 手动持久化覆盖（未选择时窄屏默认卡片、桌面默认表格；用户点击后写入本地存储，显式选择在刷新与跨断点后始终优先于断点；非法值或存储不可用回退断点默认）。提供手动切换时在所有宽度提供可达的“表格视图 / 卡片视图”控件（可按工具栏容器宽度分档放在行内，或收进单行工具栏的“更多操作”底部弹窗；`fieldset`/单选组或 `aria-pressed` 按钮组，带图标与完整文字、当前态可辨、键盘可达，弹窗内选择后关闭并回焦“更多”按钮）；卡片样式不锁死在窄屏媒体查询内，窄屏单列、宽屏用响应式多列网格（如 `repeat(auto-fill, minmax(min(100%, 20rem), 1fr))`）；卡片摘要与展开字段保留可见键名/标签（`dt/dd`、显式键值行或范围前缀徽标），不省略 key 只显示裸值。视图切换与卡片显示密度（简洁/详细）分开存储：默认简洁，非法/受阻存储回退简洁；简洁卡片不内联展开，用详情面板承接更多字段（宽屏 `>800px` 推开式抽屉、窄屏 `≤800px` 模态底部弹窗，查看详情先退出面板再打开完整详情）；详细模式固定字段顺序展示全部业务字段与原始状态，忽略显示选项列显隐/列顺序，无展开入口但保留查看详情/复制。切换前把查询、选择、草稿、筛选/排序/分页与列偏好提升到共同宿主层；只挂载目标视图一套 DOM；切卡片后保留排序、列显隐/显示选项、卡片显示模式、全选或选择当前页全部、列筛选入口、分页与行操作的等价入口，并在所有宽度统一收进“更多操作”弹窗（不保留卡片顶部控制条或状态说明行；表格视图不渲染卡片专属分区/动作）。切换不写 URL、不额外请求、不重置页码或丢跨页选择；依赖卸载表头的锚定气泡随之关闭但保留已生效条件；桌面吸顶表头、代理横向滚动条与行右键菜单仅在表格视图启用。新增视图切换等常驻控件时同步做工具栏收纳：默认控制在一行内（`flex-wrap: nowrap`），按工具栏容器实际宽度分档（阈值实测，非法宽度回退紧凑，视口窄屏强制紧凑），主操作常驻、次要动作按档位决定行内或进“更多操作”浮层（桌面 >断点锚定气泡、窄屏 ≤断点原生 `<dialog>` 全宽底部弹窗，摘要/关闭、高度自适应且超限正文内滚；动作带图标/说明/计数徽标，点击先关闭浮层并回焦“更多”再打开对应面板/抽屉，见 [浮层与反馈](feature-patterns.md)），内联动作与弹窗项同源互斥、无内容时不渲染“更多”；≤800px 搜索可收为图标按钮 + 底部搜索弹窗，>800px 保留内联搜索；不因新增控件把工具栏堆成多行。
-- 表卡需要限高内滚（单页受控列表或页内工作区）时，由滚动容器承担纵向滚动并设 `max-height`，`thead th` 在容器内 `position: sticky; top: 0` 且不透明背景；保持单一原生表头，不克隆表头或逐帧 JS 偏移；整页长列表仍以页面滚动和吸底分页表尾为主。
-- 表尾吸底时保持视口底部：表尾是表格卡片的最后一个直接子元素，表卡用 `overflow: clip` 避免创建滚动容器；表尾 `position: sticky; bottom: 0`、不透明背景与底部安全区，滚到列表末尾后随内容归位。批量条停靠在吸底表尾上方并把高度写入 `--sticky-footer-height`；表尾内可容纳代理横向滚动条行。窄屏表尾可换行，须实测不遮挡最后一行与分页控件。
+- 表卡需要限高内滚（单页受控列表、页内工作区或表格独立滚动视口）时，由滚动容器承担纵向滚动并设 `max-height`，`thead th` 在容器内 `position: sticky; top: 0` 且不透明背景；保持单一原生表头，不克隆表头或逐帧 JS 偏移。表格独立滚动视口按[独立滚动视口规范](table-scroll-viewport.md) 计算 `--table-scroll-max-height`（视口高度扣除固定顶栏、表尾/卡内批量条/边框、卡片下方页脚小尾巴、实际吸顶工具栏与底部留白，最小高度兜底，内容不足按自然高度），不把弹窗子表或无分页子任务列表强制改为独立视口；其余整页长列表仍以页面滚动和吸底分页表尾为主。
+- 表尾吸底时保持视口底部：表尾是表格卡片的最后一个直接子元素，表卡用 `overflow: clip` 避免创建滚动容器；表尾 `position: sticky; bottom: 0`、不透明背景与底部安全区，滚到列表末尾后随内容归位。批量条停靠在吸底表尾上方并把高度写入 `--sticky-footer-height`；表尾顶部槽位可容纳代理横向滚动条行，采用独立滚动视口时由 `TableOverlayScrollbars` 把横向槽自动挂到同一槽位（表尾高度包含该槽位，批量条按其完整高度停靠，Toast 同步让位）；纵向滚动条底边按粘性表尾/批量条动态收口。窄屏表尾可换行，须实测不遮挡最后一行、横向槽与分页控件。
 - 桌面锚定气泡与窄屏模态底部抽屉是两种明确形态：桌面默认宽 560px（条件面板）、320px（列头筛选，可调 280–720px）、360px（显示选项）；窄屏列筛选为全宽底部抽屉，无宽度把手和窄屏宽度持久化。
 - 窄视口在真实视口直接进入移动布局，不依赖预览控制条切换；底部抽屉兼容 `100dvh` 与安全区，320px 无横向溢出。
 
@@ -99,9 +99,10 @@
 | `useToolbarTier` + `toolbar-tier` | 按工具栏容器 `clientWidth`（ResizeObserver）解析 compact/medium/wide 三档；阈值由宿主传入或按实测配置，非法/非有限宽度回退 compact；晚挂载节点在后续提交中同步 | 工具栏元素 ref、可选阈值 → 档位 | 视口媒体查询、动作清单与目标面板 |
 | `planToolbarOverflow` + `toolbar-overflow` | 工具栏收纳决策纯函数：无附加分区且仅剩一个动作 → 回放行内（`inlineItem`）并隐藏“更多”；无动作无分区 → 不渲染“更多”；多个动作或带附加分区 → 保留更多弹窗 | 动作项数组、`hasSections` → `inlineItem` / `moreItems` / `showMore` | 渲染行内按钮（由 `ToolbarInlineAction` 承担）、具体动作实现 |
 | `DisplayPanel` | 显示列 / 列顺序 / 列宽三页签非模态面板；页签键盘、恢复范围、焦点与播报；操作说明默认收起，标题右侧信息图标按钮切换展开并随页签切换内容；列宽页签列出当前宽度与范围，并提供每列“最适合”与顶部“全部自适应”：隐藏列标注“（隐藏）”且该列按钮禁用，全部自适应只改可见列，卡片视图/加载中禁用所有自适应入口并显示可见原因、禁用态不测量不改宽；底栏三动作均带图标（当前页签恢复、恢复全部默认、完成），全默认时恢复动作禁用 | 偏好控制器、列配置、可选列、可选 `fit` 控制器与 `fitUnavailableReason`、触发按钮 ref、onClose | 业务数据、表格本体渲染 |
-| `TableFooter` | 吸底分页表尾容器：组合顶部可选 `scrollbar` 槽位（`TableScrollbar`）、范围统计、每页条数选择、额外操作与 `pagination`；基础状态为 `position: relative`，仅当 `sticky` 且卡片进入可吸底区域后追加 `table-footer-sticky` 才切换为 `position: sticky; bottom: 0`；不透明背景、底部安全区与窄屏换行；透传 `footerRef` 供 `useStickyFooterHeight` 测量 | `summary`、`pageSize`、`pagination`、`scrollbar`、`footerRef`、`children`、`sticky` | 分页数据请求、每页条数持久化、业务批量条内容、表格主体 |
+| `TableFooter` | 吸底分页表尾容器：组合顶部可选 `scrollbar` 槽位（`TableScrollbar` 或由 `TableOverlayScrollbars` 自动挂入的横向槽）、范围统计、每页条数选择、额外操作与 `pagination`；基础状态为 `position: relative`，仅当 `sticky` 且卡片进入可吸底区域后追加 `table-footer-sticky` 才切换为 `position: sticky; bottom: 0`；不透明背景、底部安全区与窄屏换行；透传 `footerRef` 供 `useStickyFooterHeight` 测量 | `summary`、`pageSize`、`pagination`、`scrollbar`、`footerRef`、`children`、`sticky` | 分页数据请求、每页条数持久化、业务批量条内容、表格主体 |
 | `TablePagination` + `pagination` | 首页/末页常驻、中间省略号、当前页、跳页输入与夹取；通常放进 `TableFooter` 的 `pagination` 槽位 | page、totalPages、onPageChange、label、disabled | 服务端分页请求、每页条数设置、表尾容器布局 |
-| `TableScrollbar` | 吸底代理横向滚动条：溢出显隐、与滚动容器双向同步；通过 `TableFooter` 的 `scrollbar` 槽位渲染在表尾顶部 | 表格滚动容器 ref、可访问名称 | 键盘焦点停靠、表格纵向滚动 |
+| `TableScrollbar` | 轻量吸底代理横向滚动条（非独立滚动视口模式）：溢出显隐、与滚动容器双向同步；通过 `TableFooter` 的 `scrollbar` 槽位渲染在表尾顶部 | 表格滚动容器 ref、可访问名称 | 键盘焦点停靠、表格纵向滚动、独立视口的纵向/横向双槽 |
+| `TableOverlayScrollbars` | 表格独立滚动视口：测量并渲染 16px 纵向/横向槽、步进箭头、按比例滑块与无溢出满轨淡显；指针拖动/点击/箭头直接写 `scrollLeft`/`scrollTop`，rAF 同步位移；按表头与粘性列写入 inset，横向槽 portal 到同卡片 `TableFooter` 槽位（无表尾回退 frame 行），纵向槽底边按粘性表尾/批量条动态收口，按视口预算写 `--table-scroll-max-height` | 滚动容器 ref、可访问名称（表格标签）、`TableFooter` 槽位、容器/工具栏/表尾尺寸变化 → 槽位与 CSS 变量 | 业务分页、选择、列宽算法、页面级纵向滚动条 |
 | `useStickyFooterHeight` | 配合 `TableFooter` 的 `footerRef` 测量 sticky 表尾高度写入 `--sticky-footer-height`，供批量条停靠 | 表尾元素 ref → 高度与 setter | 表尾渲染、批量条内容 |
 | `RowContextMenu` + `positionContextMenu` | 行/条目右键上下文菜单：portal、视口翻转夹取、键盘循环、禁用原因、关闭与回焦 | 坐标、目标标签、菜单项/分隔线、focusMode、onClose | 动作实现、权限判断、仅右键可见能力 |
 | `SplitButton` / `Chip` / `Dialog` | 导出拆分按钮、可移除筛选摘要 chip、通用模态弹窗外壳 | 动作项、标签/回调、open/title/footer 等 | 具体业务导出、筛选状态、表单数据 |
@@ -150,7 +151,7 @@ flowchart TB
   Display --> Fit
   Fit --> Prefs
   Display --> Shell["AnchoredPopover<br/>useAnchoredPopover + PopoverResizeHandle"]
-  Pagination["TablePagination<br/>pagination 纯函数"] --> Footer["TableFooter 吸底表尾<br/>范围统计 / 每页条数 / 分页器<br/>可选 TableScrollbar 槽位"]
+  Pagination["TablePagination<br/>pagination 纯函数"] --> Footer["TableFooter 吸底表尾<br/>范围统计 / 每页条数 / 分页器<br/>顶部滚动条槽位（代理条或视口横向槽）"]
   Sticky["useStickyFooterHeight<br/>测量表尾高度"] --> Footer
   Host --> Footer
   Footer --> Bulk["批量条<br/>bottom = 表尾高度 + 12px"]
@@ -214,7 +215,7 @@ interface ColumnWidthSpec<K extends string = string> {
 | 列顺序 | 表头整格横向移动 ≥5px 进入拖动，显示落点并提交列序 | 忽略把手、帮助、筛选、链接、表单控件；拖动结束抑制一次 click；Esc/blur/pointercancel 取消；靠近滚动容器边缘自动横滚；触屏不启用 | before/after 视觉与 `aria-live` 播报；显示选项上移/下移为键盘/触屏等价入口 |
 - **展示选项**：三页签：显示列、列顺序、列宽；默认显示列；即时生效；操作说明默认收起，标题右侧信息按钮切换展开/收起并随页签切换；列宽页签含当前宽度/范围、每列“最适合”与“全部自适应”（定义与禁用态见[表格](tables.md)）；底栏当前页签恢复（含恢复默认显示列）、恢复全部默认与完成均带图标 | 非模态点外/Esc 关闭，点外不抢焦点，Esc/完成回焦；页签专属恢复与全局恢复分开；全默认时恢复动作禁用；隐藏列保留相对位置；隐藏列“最适合”禁用、卡片/加载显示原因且不改宽度 | roving tabIndex + 左右/Home/End；信息按钮 `aria-expanded`/`aria-controls`；`aria-live` 播报（含最适合单列/全部结果）；恢复后焦点合理落点；`title` 写明恢复范围 |
 | 分页 | 首页/末页始终存在，中间缺口用省略号，当前页 `aria-current=page` | 跳页只接受整数；非法/空恢复当前页不导航；越界夹取首尾；单页不显示跳页表单；`disabled` 统一禁翻页与跳转 | 输入有可访问名称与总页数提示；不把当前页当全量结果 |
-| 吸底分页表尾与批量条 | 基础表起只要分页就复用共享 `TableFooter`（表卡内最后一个直接子元素）：`position: sticky; bottom: 0`、不透明背景、阴影与底部安全区，内含范围统计、每页条数与 `TablePagination`，可选 `TableScrollbar` 放在表尾顶部 `scrollbar` 槽位；表卡片用 `overflow: clip`；卡片整块位于可视区下方时表尾保持流内 static，进入可吸底区域（最近纵向滚动容器或页面视口底部预留表尾与表头高度）后再启用 sticky，避免 `sticky bottom` 被夹到卡片顶部；内部滚动容器作为 `IntersectionObserver` root，弹窗开关后重算；批量条位于表卡片内表尾之前，`bottom: calc(var(--sticky-footer-height) + 12px)` | 无分页不渲染假表尾；弹窗/向导默认不强制吸底，长表弹窗需要分页常驻时复用同一 `TableFooter` 在内部滚动容器内吸底（末尾归位、可视区外保持流内、不遮挡表头/底栏），只需流内表尾可传 `sticky={false}`；滚动到底部/短表/窄屏均不遮最后一行或表尾；页面无横向溢出 | `useStickyFooterHeight` 从真实 sticky 表尾测量（含 class 切换后重算）；翻页与每页条数可键盘操作；批量条有可访问名称与操作说明 |
+| 吸底分页表尾与批量条 | 基础表起只要分页就复用共享 `TableFooter`（表卡内最后一个直接子元素）：`position: sticky; bottom: 0`、不透明背景、阴影与底部安全区，内含范围统计、每页条数与 `TablePagination`，表尾顶部 `scrollbar` 槽位可放轻量代理条 `TableScrollbar` 或由 `TableOverlayScrollbars` 挂入的独立视口横向槽；表卡片用 `overflow: clip`；卡片整块位于可视区下方时表尾保持流内 static，进入可吸底区域（最近纵向滚动容器或页面视口底部预留表尾与表头高度）后再启用 sticky，避免 `sticky bottom` 被夹到卡片顶部；内部滚动容器作为 `IntersectionObserver` root，弹窗开关后重算；批量条位于表卡片内表尾之前，`bottom: calc(var(--sticky-footer-height) + 12px)` | 无分页不渲染假表尾；弹窗/向导默认不强制吸底，长表弹窗需要分页常驻时复用同一 `TableFooter` 在内部滚动容器内吸底（末尾归位、可视区外保持流内、不遮挡表头/底栏），只需流内表尾可传 `sticky={false}`；滚动到底部/短表/窄屏均不遮最后一行或表尾；页面无横向溢出；采用独立滚动视口时另按[其验收清单](table-scroll-viewport.md#验收清单)验槽位唯一/避让与纵向收口 | `useStickyFooterHeight` 从真实 sticky 表尾测量（含 class 切换后重算，高度含槽位内横向槽）；翻页与每页条数可键盘操作；批量条有可访问名称与操作说明 |
 | 吸底横向滚动条 | 仅 `scrollWidth - clientWidth > 1` 时显示，放在表尾顶部 | 双向同步 `scrollLeft`，差值 <1px 不写回避免回环；无溢出/切换卡片时隐藏且不占高；不改变原滚动容器的键盘与触控横滚 | 代理轨 `tabIndex=-1` 不新增 Tab 停靠，表格滚动容器保留焦点与可访问名；表尾高度变化自动计入批量条偏移 |
 | 行右键菜单 | 右键行或 `ContextMenu`/`Shift+F10` 打开，作用于当前行 | 输入框、链接、表单控件与选中文本保留原生菜单；无可见入口的动作不进菜单；动作权限/禁用原因与可见操作同源；外部点击/滚动/resize/Esc 关闭并回焦（指针模式不抢焦点） | `role=menu/menuitem/separator`；方向键/Home/End/Enter/Space；视口内翻转夹取；不改行高/列宽/滚动/勾选 |
 | 选择与批量 | 本页选择、当前筛选结果、已选集合分别明确；原生 checkbox 与 indeterminate；表头/卡片本页动作只切换当前页，文案与可访问名含“本页”与数量；确认前冻结目标；选择停靠条（批量条）在清除选择旁提供“反选当前页（N）”；跨页选择经工具栏常驻“选择范围”菜单显式操作（见下） | 只读/无权限行禁用并说明；查询变化按策略清空或保留并显示已选总数/筛选内外/隐藏数；当前页无可选项或操作进行中禁用反选并说明原因；部分成功/失败/跳过可区分与重试；跨页快照失败或筛选变化保留原选择、丢弃过期响应并可重试 | 表头全选只作用于当前页可选行；反选只切换当前页可选项并保留其他页/筛选外已选；摘要显示 `已选 X（筛选内 Y · 筛选外 Z）`；不把当前页 ID 或“不在当前页”冒充全库/不在结果；集合语义见[表格选择作用域标准](table-selection-scope.md) |
@@ -255,7 +256,7 @@ interface ColumnWidthSpec<K extends string = string> {
 ### 响应式与降级
 
 - 关键断点、抽屉高度、列宽默认/边界、行高与触控尺寸均可通过宿主配置或令牌覆盖；示例默认值仅作参考。
-- 页面无 JavaScript 或布局 API 不可用时：`AnchoredPopover` 回退固定布局，`TableScrollbar`/`useStickyFooterHeight` 安静降级，筛选与表格主数据仍可操作。
+- 页面无 JavaScript 或布局 API 不可用时：`AnchoredPopover` 回退固定布局，`TableScrollbar`/`TableOverlayScrollbars`/`useStickyFooterHeight` 安静降级（保持原生滚动与分页可用），筛选与表格主数据仍可操作。
 - 深色主题、缩放 200%/400%、窄视口 320px 与 `prefers-reduced-motion` 纳入交付前检查；无浏览器实测时明确标记未验证，不写成通过。
 
 ## 综合参考案例设计
@@ -350,7 +351,7 @@ table-workbench/
 | 卡片详情面板 | `src/overlays/CardDetailPanel.tsx`、`src/demo/card-fields.ts`、`src/demo/DemoCards.tsx` | 通用面板只负责宽屏推开/窄屏底部弹窗、退出交接、让位类与回焦；业务字段顺序、摘要字段与完整详情回调留在宿主；示例用中性条目字段演示简洁/详细差异。 |
 | 列顺序拖动、显示选项 | `src/table/useColumnOrderDrag.ts`、`DisplayPanel.tsx` | 去掉业务图标默认值、固定文案与业务偏好类型；图标与文案用 props/默认中文文案注入；列宽页签的 `fit`/`fitUnavailableReason` 由宿主传入。 |
 | 列宽自适应 | `src/table/column-fit.ts`、`use-column-auto-fit.ts` | 离屏自动布局测量当前表头与已渲染数据行自然宽度，按列规格夹取 min/max 后调用 `setWidth`；不读取存储、不决定隐藏/卡片/加载禁用原因；`ColumnResizer` 的 `onAutoFit` 与 `DisplayPanel` 共用同一控制器。 |
-| 分页、吸底表尾、代理滚动条、表尾高度与右键菜单 | `src/table/TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`RowContextMenu.tsx`、`src/lib/use-sticky-footer-height.ts`、`src/lib/context-menu.ts` | 统一吸底表尾容器、分页、可选滚动条槽位、表尾高度与右键菜单；菜单项、坐标、标签由宿主传入；不绑定业务行操作。 |
+| 分页、吸底表尾、代理滚动条、表尾高度与右键菜单 | `src/table/TableFooter.tsx`、`TablePagination.tsx`、`TableScrollbar.tsx`、`RowContextMenu.tsx`、`src/lib/use-sticky-footer-height.ts`、`src/lib/context-menu.ts` | 统一吸底表尾容器、分页、可选滚动条槽位、表尾高度与右键菜单；菜单项、坐标、标签由宿主传入；不绑定业务行操作。表格独立滚动视口与双槽常驻滚动条另按 [表格独立滚动视口与常驻滚动条](table-scroll-viewport.md) 扩展共享层。 |
 | 锚定气泡与抽屉 | `src/overlays/AnchoredPopover.tsx`、`useAnchoredPopover.ts`、`PopoverResizeHandle.tsx`、`FilterBottomSheet.tsx`、`Dialog.tsx` | 把 `--topbar-h`、推开式抽屉选择器等宿主约定改为可配置参数/CSS 变量；保留三段式、定位、焦点与关闭契约。 |
 | 条件筛选面板与 chips | `src/filters/FilterConditionsPanel.tsx`、`FilterConditionChips.tsx`、`src/lib/filter-condition-*.ts` | 增加自包含的通用条件模型与草稿辅助函数，不依赖具体业务共享包；字段/操作符/选项/文案由 spec 注入。 |
 | 列头值筛气泡与底部抽屉 | `src/filters/ColumnFilterPopover.tsx`、`FilterGroupTabsPanel.tsx`、`FilterOptionList.tsx` 等 | 保留即时生效与全部交互；`entityNoun`、标题、导出回调、宽度配置由宿主注入；示例默认即时模式，草稿模式按标准作为可选扩展不默认启用。 |
