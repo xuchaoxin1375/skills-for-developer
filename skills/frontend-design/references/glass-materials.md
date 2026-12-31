@@ -87,6 +87,7 @@
 - **一次只改一个变量**：锁定其余参数，只调模糊半径、填充不透明度、饱和度、颗粒、描边/高光或折射位移/带宽之一，比较默认态、修改态与回退态的差异，确认效果来自该变量。
 - **系统限制与回退都要验**：切换到减少透明、增强对比、减少动态与无 `backdrop-filter` 环境，检查实色回退、描边对比、高光跟随与过渡关闭；原型可提供“模拟系统限制”开关预览，并按 [原型实现方式选择](prototype-implementation.md) 的“系统视觉效果与动效偏好（原型必查）”在界面说明。
 - **可读性看真实承载面**：文字、图标与控件在页面底、白底、选中浅底，以及密集或高对比内容从背后经过时的真实截图都要清晰；不用单一合成色阈值判定磨砂是否可见或文字是否可读。
+- **展示页与实验台结构**：需要从零制作 Web 模糊效果展示页或材质对照实验台（内容叙事、控制变量、参数面板、代码片段与回退边界）时，按 [Web 模糊效果展示页设计与实现](blur-material-showcase.md) 组织。
 
 ## 常见误区
 
@@ -109,7 +110,9 @@
 
 ## 可运行参考原型
 
-[批量操作浮条材质对比原型](../assets/examples/glass-material-dock-compare/index.html)（[说明](../assets/examples/glass-material-dock-compare/README.md)）是独立静态 HTML，可直接打开：对比反相基线、主题化实色、中性经典毛玻璃与 CSS 近似液态玻璃四种浮条材质，支持浅/深色主题、滚动表格背景、系统视觉效果偏好检测与"模拟系统限制"回退开关。该原型同时演示 [原型实现方式选择](prototype-implementation.md) 的系统偏好说明写法，不是生产组件。
+[面板功能菜单材质对比原型](../assets/examples/glass-material-menu-compare/index.html)（[说明](../assets/examples/glass-material-menu-compare/README.md)）是独立静态 HTML，可直接打开：在一个可切换背景色（纸白、纯白、雾蓝、暖杏、钴蓝、墨黑与自定义色）的控制台面板中，打开同一份“更多操作”非模态二级菜单，对比现状白卡、A 主题化实色、B 中性经典毛玻璃与 C CSS 近似液态玻璃四种菜单材质；菜单表面与箭头共用同一组令牌，支持浅/深色主题、系统视觉效果偏好检测与“模拟系统限制”实色回退开关，并演示锚定、方向键/Home/End/Esc/点外关闭与回焦。该原型同时演示 [原型实现方式选择](prototype-implementation.md) 的系统偏好说明写法，不是生产组件。
+
+[Web 模糊效果对照原型](../assets/examples/blur-material-showcase/index.html)（[说明](../assets/examples/blur-material-showcase/README.md)）是独立静态 HTML，可直接打开：在同一张代码绘制的工作台与同一处菜单锚点上对照毛玻璃、Glassmorphism、Windows Acrylic、Mica、Liquid Glass 与高斯模糊六种材质（按常用程度排，高斯模糊作为原语收尾），含纸感自定义下拉（悬停展开）、背景变量、两叠手风琴调参、可配置填充色与「反色文字」开关、T0 回退、CSS 预览与吸顶工具条缩放贴合；完整设计要点见 [Web 模糊效果展示页设计与实现](blur-material-showcase.md)。
 
 ## 参考
 

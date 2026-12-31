@@ -1,0 +1,4061 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Web 模糊效果对照展示原型：同一张代码绘制的工作台、同一处更多操作菜单锚点，对照六种模糊与玻璃材质，含背景变量、两叠手风琴调参、T0 回退与 CSS 预览。">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f2eee6'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%231b2fd0'/%3E%3Ccircle cx='19' cy='13' r='3.2' fill='%23d8ff6a'/%3E%3C/svg%3E">
+<title>Web 模糊效果对照原型 · BLUR LAB</title>
+<style>
+/* ==========================================================================
+   1. 令牌与基础
+   三层令牌：原始色板 → 语义别名 → 组件使用；原型无外部字体与图片请求。
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body, h1, h2, h3, h4, p, dl, dd, figure, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+:root {
+  color-scheme: light;
+  --paper: #f2eee6;
+  --paper-2: #eae4d8;
+  --card: #fbf8f1;
+  --ink: #14130f;
+  --ink-soft: #544e41;
+  --ink-mute: #6b6455;
+  --line: rgb(20 19 15 / 0.14);
+  --line-strong: rgb(20 19 15 / 0.3);
+  --cobalt: #1b2fd0;
+  --flame: #ff4d1a;
+  --lime: #d8ff6a;
+  --focus: #1b2fd0;
+  --font-ui: "Instrument Sans", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans CJK SC",
+    "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-serif: Georgia, "Times New Roman", "Songti SC", serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --wrap: 1240px;
+  --pad: clamp(18px, 4vw, 40px);
+  /* 顶栏外高（含 1px 底边）：顶栏与吸顶子工具条共用，缩放时两者同步 */
+  --topbar-h: 65px;
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+.page { overflow-x: clip; }
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--pad); }
+.eyebrow {
+  color: var(--flame);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+}
+.c-cobalt { color: var(--cobalt); }
+
+/* ==========================================================================
+   2. 顶栏（全页唯一常驻毛玻璃）与吸顶工具条
+   工具条贴合要点：共用 --topbar-h；保留 8px 顶部留白；::before 向上 2px 同色底兜住
+   110% 等非整数缩放下两个粘性层的取整细缝；双列时遮挡底向右覆盖列间空隙。
+   ========================================================================== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgb(242 238 230 / 0.74);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid rgb(20 19 15 / 0.1);
+}
+.topbar__in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: calc(var(--topbar-h) - 1px);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  color: var(--ink);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.brand__mark {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 9px;
+  background: conic-gradient(from 210deg at 62% 38%, #ff4d1a, #ffb05a 20%, #f2eee6 38%, #1b2fd0 62%, #0e1790 82%, #ff4d1a);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), 0 5px 12px -5px rgb(20 19 15 / 0.55);
+}
+.brand__mark::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+}
+.brand__name { font-size: 16px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+.brand__en { font-size: 10.5px; font-weight: 600; letter-spacing: 0.18em; color: var(--ink-mute); white-space: nowrap; }
+.proto-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f4efe4;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.status__dot { width: 8px; height: 8px; border-radius: 50%; background: #f4efe4; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.1); }
+.status[data-tone="t2"] .status__dot { background: var(--lime); }
+.status[data-tone="t0"] .status__dot { background: #ff9a6b; }
+
+.lab { padding-block: clamp(36px, 6vw, 68px) clamp(50px, 6vw, 80px); }
+.sec__head { max-width: 800px; padding-bottom: clamp(22px, 3vw, 32px); }
+.sec__head h1 {
+  margin-top: 8px;
+  font-size: clamp(30px, 4vw, 50px);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lede { margin-top: 14px; max-width: 70ch; color: var(--ink-soft); font-size: 15px; line-height: 1.75; }
+
+.lab__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  gap: clamp(20px, 2.2vw, 30px);
+  align-items: start;
+}
+.lab__main { min-width: 0; container-type: inline-size; container-name: labmain; }
+@media (min-width: 1081px) {
+  @container labmain (max-width: 730px) {
+    .sp__pick { padding: 0 7px; }
+    .sp__pickText { display: none; }
+  }
+}
+.lab__side {
+  position: sticky;
+  top: 86px;
+  min-width: 0;
+  border-radius: 24px;
+}
+
+/* 单行吸顶工具条：控件行保留 8px 顶部内边距，遮挡底与页眉下沿贴合 */
+.lab__top {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 40;
+  margin: -8px 0 4px;
+  padding: 8px 0 10px;
+  background: var(--paper);
+}
+.lab__top::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--paper);
+  pointer-events: none;
+}
+@media (min-width: 1081px) {
+  .lab__top { margin-right: calc((clamp(20px, 2.2vw, 30px) - 2px) * -1); }
+}
+.lab__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.tool { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.tool__label { color: var(--ink-soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tool__current { color: var(--ink); font-size: 13px; font-weight: 700; }
+/* 自定义下拉（背景 / 列数）：纸感胶囊 + 纸白浮层菜单；悬停约 140ms 展开、移出约 240ms 收起 */
+.sel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.sel__value { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow: hidden; }
+.sel__sizer, .sel__current { grid-area: 1 / 1; white-space: nowrap; }
+.sel__sizer { display: inline-grid; visibility: hidden; pointer-events: none; }
+.sel__sizer > span { grid-area: 1 / 1; }
+.sel__current { overflow: hidden; text-overflow: ellipsis; }
+.sel__chev { flex: none; color: var(--ink-mute); transition: transform 0.22s var(--ease), color 0.2s var(--ease); }
+.sel.is-open .sel__chev { transform: rotate(180deg); color: var(--cobalt); }
+.sel--pill {
+  height: 42px;
+  min-width: 86px;
+  padding: 0 11px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.72), 0 1px 2px rgb(20 19 15 / 0.04);
+  font-size: 13px;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.sel--pill:hover {
+  border-color: var(--line-strong);
+  background: #fffdf8;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 5px 12px -6px rgb(20 19 15 / 0.28), 0 1px 2px rgb(20 19 15 / 0.06);
+}
+.sel--pill:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-color: var(--cobalt); }
+.sel--pill.is-open {
+  border-color: var(--cobalt);
+  background: #fffdf8;
+  box-shadow: 0 0 0 3px rgb(27 47 208 / 0.14), 0 6px 14px -7px rgb(27 47 208 / 0.4);
+}
+.selMenu {
+  position: fixed;
+  z-index: 94;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 24px));
+  max-height: min(340px, calc(100dvh - 24px));
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgb(20 19 15 / 0.12);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.78), 0 18px 40px -18px rgb(20 19 15 / 0.42), 0 5px 14px -6px rgb(20 19 15 / 0.18);
+  color: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top left;
+  transition: opacity 0.13s var(--ease), transform 0.13s var(--ease), visibility 0s linear 0.13s;
+  pointer-events: none;
+}
+.selMenu[data-placement="top"] { transform: translateY(4px) scale(0.98); transform-origin: bottom left; }
+.selMenu.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 0.16s var(--ease), transform 0.16s var(--ease), visibility 0s;
+}
+.selMenu__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s var(--ease), color 0.12s var(--ease);
+}
+.selMenu__opt + .selMenu__opt { margin-top: 2px; }
+.selMenu__opt:hover, .selMenu__opt.is-active { background: var(--paper-2); color: var(--ink); }
+.selMenu__opt.is-selected, .selMenu__opt.is-selected:hover, .selMenu__opt.is-selected.is-active { background: var(--ink); color: var(--paper); }
+.selMenu__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.selMenu__check { flex: none; color: var(--lime); visibility: hidden; }
+.selMenu__opt.is-selected .selMenu__check { visibility: visible; }
+.picks { min-height: 30px; margin: 4px 0 14px; }
+.picks__hint { max-width: 64ch; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+.picks__hint b { color: var(--ink); font-weight: 700; }
+
+.lab__scenes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px 20px;
+}
+.lab__scenes.cols-1 { justify-items: center; }
+.lab__scenes.cols-1 .sp { width: 100%; max-width: 560px; }
+.lab__scenes.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lab__scenes.cols-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)); }
+.cols-2 .sp__en, .cols-2 .sp__hint, .cols-3 .sp__en, .cols-3 .sp__hint { display: none; }
+/* 三列卡片较窄：保留 radio 控件本身（aria-label 仍给出完整名称与状态），收起可见文字避免标题行高低不齐 */
+.lab__scenes.cols-3 .sp__pick { padding: 0 7px; min-width: 22px; justify-content: center; }
+.lab__scenes.cols-3 .sp__pickText { display: none; }
+.lab__foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.lab__foot svg { flex: none; margin-top: 3px; color: var(--cobalt); }
+.lab__foot code { font-family: var(--font-mono); font-size: 11.5px; }
+
+/* ==========================================================================
+   3. 样本卡与共享工作台背景
+   ========================================================================== */
+.sp { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sp__head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; min-width: 0; padding: 0 2px; }
+.sp__slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--lime);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+.sp.is-selected .sp__slot { background: var(--cobalt); color: #fff; }
+.sp__name { color: var(--ink); font-size: 15px; font-weight: 750; line-height: 1.3; white-space: nowrap; }
+.sp__en { color: var(--ink-mute); font-family: var(--font-serif); font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.sp__grade {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.sp__pick:hover { border-color: var(--line-strong); }
+.sp__pick.is-on { border-color: rgb(27 47 208 / 0.28); background: rgb(27 47 208 / 0.1); color: var(--cobalt); }
+.sp__radio { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--cobalt); cursor: pointer; }
+.sp__radio:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: 50%; }
+.sp__hint { color: var(--ink-mute); font-size: 11.5px; white-space: nowrap; }
+
+.sp__stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 460px;
+  max-height: 600px;
+  overflow: hidden;
+  border: 1px solid rgb(20 19 15 / 0.14);
+  border-radius: 22px;
+  background: #e8edf6;
+  box-shadow: 0 26px 56px -44px rgb(20 19 15 / 0.55);
+  container-type: inline-size;
+  container-name: scene;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sp.is-selected .sp__stage { border-color: transparent; outline: 2px solid var(--cobalt); outline-offset: 3px; }
+.cols-3 .sp__stage { min-height: 420px; }
+
+/* 锚定容器不要设 z-index：Chromium 会形成独立背景根，子级 backdrop-filter 取不到后面内容 */
+.sp__anchor {
+  position: absolute;
+  top: clamp(52px, 12cqi, 70px);
+  right: clamp(16px, 5cqi, 36px);
+  left: clamp(20px, 6cqi, 36px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.sp__trigger {
+  position: relative;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #141610;
+  color: #f7f3e9;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: auto;
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.sp__trigger::before { content: ""; position: absolute; inset: -5px -4px; }
+.sp__trigger:hover { background: #22251c; }
+.sp__trigger:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.sp__trigger svg { flex: none; color: var(--lime); transition: transform 0.2s var(--ease); }
+.sp__trigger[aria-expanded="false"] svg { transform: rotate(180deg); }
+.sp__panel {
+  position: relative;
+  display: block;
+  width: min(268px, calc(100cqi - 48px));
+  margin-top: 8px;
+  border-radius: var(--p-r, 26px);
+  color: var(--sp-ink);
+  /* 菜单示例恢复指针命中：点击仍冒泡到舞台选样，同时让 DevTools 能逐层检查文字与菜单项 */
+  pointer-events: auto;
+}
+.sp__defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+.sp__surface { position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
+.sp__light { position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; }
+.sp__grain {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--noise);
+  background-size: 150px 150px;
+  opacity: calc(var(--p-grain, 0) * 0.011);
+  mix-blend-mode: overlay;
+}
+.sp__inner { position: relative; z-index: 4; display: block; padding: 8px; color: var(--sp-ink); text-shadow: var(--sp-shadow); }
+.sp.has-stroke .sp__inner { -webkit-text-stroke: var(--sp-stroke-w) var(--sp-stroke); paint-order: stroke fill; }
+.sp__menu { display: flex; flex-direction: column; min-width: 0; }
+.sp__menuHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 9px 7px; }
+.sp__menuTitle { color: var(--sp-ink); font-size: 12.5px; font-weight: 750; letter-spacing: 0.02em; white-space: nowrap; }
+.sp__menuTag { color: var(--sp-muted); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.sp__group { display: flex; flex-direction: column; gap: 2px; }
+.sp__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  color: var(--sp-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.sp__item svg { flex: none; width: 15px; height: 15px; color: var(--sp-icon); opacity: 1; }
+.sp__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sp__meta { flex: none; margin-left: auto; color: var(--sp-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 1; }
+.sp__item.is-disabled { color: var(--sp-disabled); }
+.sp__item.is-disabled svg, .sp__item.is-disabled .sp__meta { color: var(--sp-disabled); }
+.sp__item.is-danger { color: var(--sp-danger); }
+.sp__item.is-danger svg { color: var(--sp-danger); }
+.sp__sep { display: block; height: 1px; margin: 5px 8px; background: var(--sp-sep); }
+
+/* 代码绘制背景：工作台 / 合成色场 / 边缘测试卡，全部可被上层玻璃取样 */
+.bd {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #0c0f16;
+}
+.bd__synth {
+  position: absolute;
+  inset: -10%;
+  transform: scale(1.02);
+  background:
+    repeating-linear-gradient(116deg, transparent 0 40px, rgb(255 255 255 / 0.8) 40px 46px, transparent 46px 92px),
+    repeating-linear-gradient(24deg, transparent 0 26px, rgb(255 255 255 / 0.2) 26px 28px),
+    radial-gradient(58% 80% at 14% 22%, #ff5a1f 0%, transparent 65%),
+    radial-gradient(50% 70% at 88% 14%, #c7f04a 0%, transparent 62%),
+    radial-gradient(66% 90% at 72% 94%, #1e3fd0 0%, transparent 68%),
+    #17130f;
+}
+.bd__blobs {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(30% 40% at 22% 30%, rgb(255 90 31 / 0.85) 0%, transparent 70%),
+    radial-gradient(34% 44% at 80% 24%, rgb(120 255 214 / 0.5) 0%, transparent 70%),
+    radial-gradient(30% 36% at 62% 86%, rgb(199 240 74 / 0.6) 0%, transparent 70%);
+  filter: blur(38px);
+  mix-blend-mode: screen;
+}
+.bd__app, .bd__synth, .bd__card, .bd__blobs {
+  filter: hue-rotate(var(--bd-hue, 0deg)) saturate(var(--bd-sat, 100%)) brightness(var(--bd-bright, 100%));
+}
+.bd__blobs { filter: blur(38px) hue-rotate(var(--bd-hue, 0deg)) saturate(var(--bd-sat, 100%)) brightness(var(--bd-bright, 100%)); }
+.bd[data-tone="light"]:not([data-bd="workbench"])::after,
+.bd[data-tone="mixed"]:not([data-bd="workbench"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.bd[data-tone="light"]:not([data-bd="workbench"])::after { background: linear-gradient(180deg, rgb(247 242 232 / 0.44), rgb(247 242 232 / 0.2)); }
+.bd[data-tone="mixed"]:not([data-bd="workbench"])::after {
+  background: linear-gradient(115deg, rgb(247 242 232 / 0.44) 0%, rgb(247 242 232 / 0.08) 44%, rgb(10 12 18 / 0.4) 100%);
+}
+
+/* 边缘测试卡：硬边、细线与大字号，用来暴露模糊、折射与边缘错位 */
+.bd__card {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, rgb(255 255 255 / 0.14) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, rgb(255 255 255 / 0.14) 23px 24px),
+    linear-gradient(140deg, #1636c8 0%, #2d6bff 36%, #ff7a3a 72%, #ffd36a 100%);
+}
+.bd__card::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  bottom: 12%;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #14130f 0 9px, #f2eee6 9px 18px);
+}
+.bd__card::after {
+  content: "";
+  position: absolute;
+  right: 8%;
+  top: 13%;
+  width: 31%;
+  height: 31%;
+  border-radius: 16%;
+  background: #d8ff6a;
+  box-shadow: 0 0 0 6px #14130f, 26px 30px 0 0 rgb(255 255 255 / 0.85);
+  transform: rotate(-8deg);
+}
+.bd__type {
+  position: absolute;
+  left: 8%;
+  top: 13%;
+  z-index: 1;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: clamp(18px, 6cqi, 32px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.2);
+}
+
+/* 示例工作台：同一份 DOM 被六块样本共用；混搭时奇数行切深色主题 */
+.bd__app {
+  --wb-bg:
+    radial-gradient(55% 70% at 8% 4%, rgb(255 255 255 / 0.92) 0%, transparent 60%),
+    radial-gradient(48% 62% at 96% 0%, rgb(191 211 255 / 0.55) 0%, transparent 62%),
+    linear-gradient(155deg, #eef3fb 0%, #e6edf8 56%, #eef1f6 100%);
+  --wb-ink: #171b26;
+  --wb-ink-soft: rgb(23 27 38 / 0.68);
+  --wb-ink-mute: rgb(23 27 38 / 0.52);
+  --wb-line: rgb(23 27 38 / 0.11);
+  --wb-line-soft: rgb(23 27 38 / 0.07);
+  --wb-bar-bg: rgb(255 255 255 / 0.8);
+  --wb-bar-ink: #171b26;
+  --wb-bar-soft: rgb(23 27 38 / 0.64);
+  --wb-bar-line: rgb(23 27 38 / 0.1);
+  --wb-bar-pill: rgb(23 27 38 / 0.055);
+  --wb-live-dot: #2f8f5b;
+  --wb-panel: rgb(251 252 255 / 0.92);
+  --wb-panel-shadow: 0 18px 40px -30px rgb(23 35 74 / 0.45);
+  --wb-row: rgb(255 255 255 / 0.72);
+  --wb-row-line: rgb(23 27 38 / 0.08);
+  --wb-row-active: #e7eefe;
+  --wb-row-active-line: rgb(27 47 208 / 0.26);
+  --wb-chip: rgb(255 255 255 / 0.76);
+  --wb-chip-ink: rgb(23 27 38 / 0.72);
+  --wb-chip-active-bg: #141824;
+  --wb-chip-active-ink: #f7f4ec;
+  --wb-count-bg: rgb(23 27 38 / 0.06);
+  --wb-accent: #1b2fd0;
+  --wb-run-bg: rgb(27 47 208 / 0.1);
+  --wb-run-ink: #1b2fd0;
+  --wb-ok-bg: rgb(31 138 84 / 0.12);
+  --wb-ok-ink: #176b41;
+  --wb-warn-bg: rgb(185 119 0 / 0.14);
+  --wb-warn-ink: #8a5800;
+  --wb-fail-bg: rgb(179 38 30 / 0.12);
+  --wb-fail-ink: #a12b23;
+  --wb-foot-bg: transparent;
+  --wb-foot-ink: rgb(23 27 38 / 0.56);
+  --wb-foot-line: rgb(23 27 38 / 0.09);
+  --wb-foot-pad: 7px 4px 0;
+  --wb-foot-radius: 0px;
+  --wb-foot-border: var(--wb-foot-line);
+  --wb-pager-on-bg: #171b26;
+  --wb-pager-on-ink: #fbf8f1;
+  position: absolute;
+  inset: 0;
+  color: var(--wb-ink);
+  background: var(--wb-bg);
+  background-size: 140% 140%;
+  background-position: 20% 20%;
+}
+.bd[data-tone="dark"] .bd__app {
+  --wb-bg:
+    radial-gradient(55% 70% at 8% 4%, rgb(255 122 58 / 0.16) 0%, transparent 60%),
+    radial-gradient(48% 62% at 96% 0%, rgb(63 104 255 / 0.26) 0%, transparent 62%),
+    linear-gradient(155deg, #121622 0%, #0d1119 58%, #15161f 100%);
+  --wb-ink: #f2eee6;
+  --wb-ink-soft: rgb(242 238 230 / 0.68);
+  --wb-ink-mute: rgb(242 238 230 / 0.5);
+  --wb-line: rgb(242 238 230 / 0.11);
+  --wb-line-soft: rgb(242 238 230 / 0.07);
+  --wb-bar-bg: rgb(16 20 30 / 0.88);
+  --wb-bar-ink: #f2eee6;
+  --wb-bar-soft: rgb(242 238 230 / 0.64);
+  --wb-bar-line: rgb(242 238 230 / 0.1);
+  --wb-bar-pill: rgb(255 255 255 / 0.07);
+  --wb-live-dot: #d8ff6a;
+  --wb-panel: rgb(22 27 39 / 0.9);
+  --wb-panel-shadow: 0 20px 44px -30px rgb(0 0 0 / 0.8);
+  --wb-row: rgb(255 255 255 / 0.035);
+  --wb-row-line: rgb(242 238 230 / 0.08);
+  --wb-row-active: rgb(216 255 106 / 0.085);
+  --wb-row-active-line: rgb(216 255 106 / 0.32);
+  --wb-chip: rgb(255 255 255 / 0.055);
+  --wb-chip-ink: rgb(242 238 230 / 0.7);
+  --wb-chip-active-bg: #d8ff6a;
+  --wb-chip-active-ink: #10141d;
+  --wb-count-bg: rgb(255 255 255 / 0.09);
+  --wb-accent: #d8ff6a;
+  --wb-run-bg: rgb(139 151 255 / 0.16);
+  --wb-run-ink: #b7c1ff;
+  --wb-ok-bg: rgb(126 226 168 / 0.14);
+  --wb-ok-ink: #8ee5b4;
+  --wb-warn-bg: rgb(255 204 102 / 0.16);
+  --wb-warn-ink: #ffd27d;
+  --wb-fail-bg: rgb(255 122 106 / 0.16);
+  --wb-fail-ink: #ffa395;
+  --wb-foot-ink: rgb(242 238 230 / 0.5);
+  --wb-foot-line: rgb(242 238 230 / 0.1);
+  --wb-pager-on-bg: #d8ff6a;
+  --wb-pager-on-ink: #10141d;
+}
+.bd[data-tone="mixed"] .bd__app {
+  --wb-bar-bg: #12151f;
+  --wb-bar-ink: #f4efe4;
+  --wb-bar-soft: rgb(244 239 228 / 0.64);
+  --wb-bar-line: rgb(244 239 228 / 0.12);
+  --wb-bar-pill: rgb(255 255 255 / 0.08);
+  --wb-live-dot: #d8ff6a;
+  --wb-foot-bg: #12151f;
+  --wb-foot-ink: rgb(244 239 228 / 0.62);
+  --wb-foot-line: rgb(244 239 228 / 0.12);
+  --wb-foot-pad: 6px 10px;
+  --wb-foot-radius: 10px;
+  --wb-foot-border: transparent;
+  --wb-pager-on-bg: #d8ff6a;
+  --wb-pager-on-ink: #12151f;
+}
+/* 混搭时菜单压住的区域同时包含深色与浅色记录：奇数行切深色主题 */
+.bd[data-tone="mixed"] .wb__row:nth-child(odd) {
+  --wb-ink: #f4efe4;
+  --wb-ink-soft: rgb(244 239 228 / 0.7);
+  --wb-ink-mute: rgb(244 239 228 / 0.48);
+  --wb-run-bg: rgb(139 151 255 / 0.2);
+  --wb-run-ink: #bcc6ff;
+  --wb-ok-bg: rgb(126 226 168 / 0.16);
+  --wb-ok-ink: #93e6b8;
+  --wb-warn-bg: rgb(255 204 102 / 0.18);
+  --wb-warn-ink: #ffd78a;
+  --wb-fail-bg: rgb(255 122 106 / 0.18);
+  --wb-fail-ink: #ffa99c;
+  border-color: rgb(244 239 228 / 0.12);
+  background: #121826;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.bd[data-tone="mixed"] .wb__row:nth-child(odd).is-selected { border-color: rgb(216 255 106 / 0.34); background: #1a2234; }
+.bd[data-tone="dark"] .wb__mark,
+.bd[data-tone="mixed"] .wb__mark { background: #d8ff6a; color: #12151f; }
+.wb { display: flex; flex-direction: column; height: 100%; font-size: 11px; line-height: 1.4; letter-spacing: 0.005em; }
+.wb__bar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  height: 44px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--wb-bar-line);
+  background: var(--wb-bar-bg);
+  color: var(--wb-bar-ink);
+}
+.wb__brand { display: inline-flex; align-items: center; flex: none; gap: 8px; font-size: 13px; font-weight: 750; white-space: nowrap; }
+.wb__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #141824;
+  color: #f7f3ea;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.wb__crumb { overflow: hidden; color: var(--wb-bar-soft); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.wb__topMeta { display: inline-flex; align-items: center; flex: none; gap: 8px; margin-left: auto; font-size: 10.5px; }
+.wb__live { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: var(--wb-bar-pill); color: var(--wb-bar-soft); white-space: nowrap; }
+.wb__live i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--wb-live-dot); }
+.wb__ghost { color: var(--wb-bar-soft); white-space: nowrap; }
+.wb__panel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: 12px 18px 16px;
+  padding: 14px 18px 12px;
+  overflow: hidden;
+  border: 1px solid var(--wb-line);
+  border-radius: 18px;
+  background: var(--wb-panel);
+  box-shadow: var(--wb-panel-shadow);
+}
+.wb__head { flex: none; min-width: 0; padding-right: 120px; }
+.wb__kicker { display: block; color: var(--wb-accent); font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.4; }
+.wb__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 3px; color: var(--wb-ink); font-size: 20px; font-weight: 750; letter-spacing: -0.01em; line-height: 1.2; }
+.wb__count { display: inline-flex; align-items: center; min-height: 19px; padding: 0 7px; border-radius: 999px; background: var(--wb-count-bg); color: var(--wb-ink-soft); font-size: 10.5px; font-weight: 650; letter-spacing: 0; }
+.wb__desc { display: block; margin-top: 4px; color: var(--wb-ink-soft); font-size: 11.5px; line-height: 1.55; }
+.wb__chips { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wb__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--wb-chip);
+  color: var(--wb-chip-ink);
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--wb-line-soft);
+  white-space: nowrap;
+}
+.wb__chip b { font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0.8; }
+.wb__chip.is-on { background: var(--wb-chip-active-bg); color: var(--wb-chip-active-ink); box-shadow: none; }
+.wb__rows { display: flex; flex: 1; flex-direction: column; gap: 5px; min-height: 0; overflow: hidden; }
+.wb__row {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  min-height: 42px;
+  padding: 5px 10px;
+  border: 1px solid var(--wb-row-line);
+  border-radius: 12px;
+  background: var(--wb-row);
+}
+.wb__row.is-selected { border-color: var(--wb-row-active-line); background: var(--wb-row-active); }
+.wb__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.wb__avatar--a { background: linear-gradient(140deg, #5b7dff, #2740d8); }
+.wb__avatar--b { background: linear-gradient(140deg, #ffb15c, #e46a1f); }
+.wb__avatar--c { background: linear-gradient(140deg, #b7e46a, #6f9c2d); color: #1a2306; }
+.wb__avatar--d { background: linear-gradient(140deg, #b48cff, #6a3fe0); }
+.wb__avatar--e { background: linear-gradient(140deg, #5fe0d0, #1f8f9e); color: #052027; }
+.wb__main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.wb__rowTitle { display: flex; align-items: baseline; gap: 7px; min-width: 0; color: var(--wb-ink); font-size: 12px; font-weight: 650; line-height: 1.35; }
+.wb__rowTitle > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb__rowId { flex: none; color: var(--wb-ink-mute); font-family: var(--font-mono); font-size: 8.5px; font-weight: 500; letter-spacing: 0.02em; }
+.wb__rowSub { overflow: hidden; color: var(--wb-ink-soft); font-size: 10px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.wb__meta { display: inline-flex; align-items: center; flex: none; gap: 8px; }
+.wb__status { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px; font-size: 9.5px; font-weight: 650; white-space: nowrap; }
+.wb__status--run { background: var(--wb-run-bg); color: var(--wb-run-ink); }
+.wb__status--ok { background: var(--wb-ok-bg); color: var(--wb-ok-ink); }
+.wb__status--warn { background: var(--wb-warn-bg); color: var(--wb-warn-ink); }
+.wb__status--fail { background: var(--wb-fail-bg); color: var(--wb-fail-ink); }
+.wb__time { color: var(--wb-ink-mute); font-family: var(--font-mono); font-size: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wb__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 10px;
+  padding: var(--wb-foot-pad);
+  border-top: 1px solid var(--wb-foot-border);
+  border-radius: var(--wb-foot-radius);
+  background: var(--wb-foot-bg);
+  color: var(--wb-foot-ink);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+.wb__foot > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb__pager { display: inline-flex; align-items: center; flex: none; gap: 3px; font-size: 9px; white-space: nowrap; }
+.wb__pager span { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 6px; }
+.wb__pager .is-on { background: var(--wb-pager-on-bg); color: var(--wb-pager-on-ink); font-weight: 700; }
+.bd.is-drifting .bd__synth { animation: bd-spin 34s ease-in-out infinite alternate; }
+.bd.is-drifting .bd__blobs { animation: bd-drift 22s ease-in-out infinite alternate; }
+.bd.is-drifting .bd__card { animation: bd-pan 28s ease-in-out infinite alternate; }
+/* 工作台只流动渐变底色，不对承载文字的 .bd__app 做 transform 缩放 */
+.bd.is-drifting .bd__app { animation: bd-app-flow 28s ease-in-out infinite alternate; }
+@keyframes bd-app-flow { from { background-position: 20% 20%; } to { background-position: 80% 80%; } }
+@keyframes bd-spin { from { transform: scale(1.02) rotate(-2deg); } to { transform: scale(1.08) rotate(3deg); } }
+@keyframes bd-drift { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(2%, 2%, 0) scale(1.06); } }
+@keyframes bd-pan { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 24px 24px, 24px 24px, 0 0; } }
+
+/* ==========================================================================
+   4. 六种材质配方（全部由 --p-* 变量驱动）与 T0 回退
+   ========================================================================== */
+.t-frosted, .t-acrylic, .t-mica, .t-liquid, .sp.is-ink-light {
+  --sp-ink: #ffffff;
+  --sp-ink-soft: rgb(255 255 255 / 0.88);
+  --sp-muted: #cbd5e1;
+  --sp-accent: var(--lime);
+  --sp-danger: #ffb19f;
+  --sp-icon: #e2e8f0;
+  --sp-disabled: #94a3b8;
+  --sp-sep: #64748b;
+  --sp-shadow: 0 1px 14px rgb(6 8 12 / 0.45);
+}
+.t-blur, .t-glass, .sp.is-ink-dark {
+  --sp-ink: #0d1219;
+  --sp-ink-soft: rgb(13 18 25 / 0.84);
+  --sp-muted: #4b5563;
+  --sp-accent: #12239f;
+  --sp-danger: #a12b23;
+  --sp-icon: #1f2937;
+  --sp-disabled: #6b7280;
+  --sp-sep: #8b909a;
+  --sp-shadow: 0 1px 10px rgb(255 255 255 / 0.35);
+}
+/* 01 高斯模糊：不透明浅色底，只模糊内容自身 */
+.t-blur .sp__surface { background: #eef2f7; }
+.t-blur .sp__light { background: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, transparent 30%); box-shadow: inset 0 0 0 1px rgb(20 19 15 / 0.12); }
+.t-blur .sp__inner { filter: blur(var(--p-blur)); }
+.t-blur .sp__grain { display: none; }
+.t-blur .sp__panel { box-shadow: 0 22px 44px -24px rgb(20 19 15 / 0.35), 0 3px 10px rgb(20 19 15 / 0.08); }
+/* 02 毛玻璃：模糊背后 + 可配置填充色 + 细亮边 */
+.t-frosted .sp__surface {
+  background-color: var(--p-plate, transparent);
+  background-image: linear-gradient(rgb(var(--p-tint-rgb, 11 14 19) / var(--p-fill)), rgb(var(--p-tint-rgb, 11 14 19) / var(--p-fill)));
+  -webkit-backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat));
+  backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat));
+}
+.t-frosted .sp__light {
+  background: linear-gradient(180deg, rgb(255 255 255 / calc(var(--p-edge) * 0.0032)) 0%, transparent 26%, transparent 78%, rgb(0 0 0 / 0.22) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / calc(var(--p-edge) * 0.0052 + 0.08)), inset 0 1px 0 rgb(255 255 255 / calc(var(--p-edge) * 0.007));
+}
+.t-frosted .sp__panel { box-shadow: 0 22px 44px -24px rgb(0 0 0 / 0.7); }
+/* 03 Glassmorphism：填充色渐变 + 模糊 + 亮边（默认纯白，可在填充色里换任意颜色） */
+.t-glass .sp__surface {
+  background-color: var(--p-plate, transparent);
+  background-image: linear-gradient(150deg, rgb(var(--p-tint-rgb, 255 255 255) / var(--p-fill)) 0%, rgb(var(--p-tint-rgb, 255 255 255) / calc(var(--p-fill) * 0.62)) 52%, rgb(var(--p-tint-rgb, 255 255 255) / calc(var(--p-fill) * 0.42)) 100%);
+  -webkit-backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat));
+  backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat));
+}
+.t-glass .sp__light {
+  background: radial-gradient(70% 50% at 12% 0%, rgb(255 255 255 / 0.55) 0%, transparent 70%), linear-gradient(180deg, transparent 62%, rgb(255 255 255 / calc(var(--p-edge) * 0.0028)) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / calc(var(--p-edge) * 0.0044 + 0.18));
+}
+.t-glass .sp__grain { display: none; }
+.t-glass .sp__panel { box-shadow: 0 26px 52px -24px rgb(5 10 20 / 0.55), 0 3px 10px rgb(5 10 20 / 0.18); }
+/* 04 Acrylic：更强模糊 + 可配置填充色 + 颗粒 */
+.t-acrylic .sp__surface {
+  background-color: var(--p-plate, transparent);
+  background-image: linear-gradient(180deg, rgb(var(--p-tint-rgb, 30 36 46) / calc(var(--p-fill) * 0.92)) 0%, rgb(var(--p-tint-rgb, 30 36 46) / var(--p-fill)) 100%);
+  -webkit-backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat)) brightness(1.05);
+  backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat)) brightness(1.05);
+}
+.t-acrylic .sp__light {
+  background: linear-gradient(180deg, rgb(255 255 255 / calc(var(--p-edge) * 0.0016)) 0%, transparent 18%, transparent 82%, rgb(0 0 0 / 0.2) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / calc(var(--p-edge) * 0.0034 + 0.06)), inset 0 1px 0 rgb(255 255 255 / calc(var(--p-edge) * 0.0048 + 0.04));
+}
+.t-acrylic .sp__grain { opacity: calc(var(--p-grain) * 0.013); }
+.t-acrylic .sp__panel { box-shadow: 0 22px 44px -26px rgb(0 0 0 / 0.75); }
+/* 05 Mica：不透明，主色由当前背景调色板混入深色底 */
+.t-mica .sp__surface { background: linear-gradient(155deg, var(--plate-a) 0%, var(--plate-b) 100%); }
+.t-mica .sp__light {
+  background: radial-gradient(90% 60% at 15% 0%, rgb(255 255 255 / 0.12) 0%, transparent 70%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / calc(var(--p-edge) * 0.003 + 0.08)), inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+.t-mica .sp__panel { box-shadow: 0 20px 40px -26px rgb(0 0 0 / 0.8); }
+/* 06 Liquid Glass：T1 毛玻璃层 + T2 SVG 位移折射 + 指针高光 */
+.t-liquid .sp__surface {
+  background-color: var(--p-plate, transparent);
+  background-image: linear-gradient(rgb(var(--p-tint-rgb, 10 13 18) / var(--p-fill)), rgb(var(--p-tint-rgb, 10 13 18) / var(--p-fill)));
+  -webkit-backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat));
+  backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat));
+}
+.t-liquid .sp__panel.is-refracting .sp__surface {
+  backdrop-filter: blur(var(--p-blur)) saturate(var(--p-sat)) var(--p-lens);
+}
+.t-liquid .sp__light {
+  background:
+    radial-gradient(46% 74% at var(--mx, 78%) var(--my, 8%), rgb(255 255 255 / calc(var(--p-edge) * 0.0072)) 0%, rgb(255 255 255 / calc(var(--p-edge) * 0.0024)) 32%, transparent 68%),
+    radial-gradient(40% 60% at 14% 96%, rgb(255 255 255 / calc(var(--p-edge) * 0.0028)) 0%, transparent 66%),
+    radial-gradient(120% 90% at 50% 50%, transparent 56%, rgb(0 0 0 / 0.26) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--p-edge) * 0.0064)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--p-edge) * 0.0026)), inset 0 0 0 1px rgb(255 255 255 / calc(var(--p-edge) * 0.0036));
+}
+.t-liquid .sp__grain { display: none; }
+.t-liquid .sp__panel { box-shadow: 0 30px 56px -28px rgb(0 0 0 / 0.78), 0 4px 14px -6px rgb(0 0 0 / 0.4); }
+
+/* T0 回退：所有取样、颗粒与折射同时关闭；高斯模糊保持浅底原语 */
+.sp.is-fallback {
+  --sp-ink: #ffffff;
+  --sp-ink-soft: rgb(255 255 255 / 0.88);
+  --sp-muted: #cbd5e1;
+  --sp-accent: var(--lime);
+  --sp-danger: #ffb3a0;
+  --sp-icon: #e2e8f0;
+  --sp-disabled: #94a3b8;
+  --sp-sep: #64748b;
+  --sp-shadow: 0 1px 12px rgb(0 0 0 / 0.4);
+}
+.sp.is-fallback .sp__surface { background: #171b22; -webkit-backdrop-filter: none; backdrop-filter: none; filter: none; }
+.sp.is-fallback.t-mica .sp__surface { background: linear-gradient(155deg, var(--plate-a) 0%, var(--plate-b) 100%); }
+.sp.is-fallback .sp__light { background: linear-gradient(180deg, rgb(255 255 255 / 0.07) 0%, transparent 24%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); opacity: 0.85; }
+.sp.is-fallback .sp__grain { opacity: calc(var(--p-grain) * 0.007); }
+.sp.is-fallback.t-blur {
+  --sp-ink: #0d1219;
+  --sp-ink-soft: rgb(13 18 25 / 0.84);
+  --sp-muted: #4b5563;
+  --sp-accent: #12239f;
+  --sp-danger: #a12b23;
+  --sp-icon: #1f2937;
+  --sp-disabled: #6b7280;
+  --sp-sep: #8b909a;
+  --sp-shadow: 0 1px 10px rgb(255 255 255 / 0.35);
+}
+.sp.is-fallback.t-blur .sp__surface { background: #eef2f7; }
+.sp.is-fallback.t-blur .sp__light { background: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, transparent 30%); box-shadow: inset 0 0 0 1px rgb(20 19 15 / 0.12); opacity: 1; }
+
+/* 容器窄于 340px（三列卡片）时收紧菜单与工作台，仍保持六份样本结构一致 */
+@container scene (max-width: 340px) {
+  .sp__anchor { top: 51px; right: 16px; left: 46px; }
+  .sp__trigger { height: 28px; padding: 0 9px; font-size: 11px; }
+  .sp__panel { width: min(100%, calc(100cqi - 40px)); margin-top: 5px; }
+  .sp__inner { padding: 6px; }
+  .sp__menuHead { padding: 2px 7px 5px; }
+  .sp__menuTag { display: none; }
+  .sp__item { gap: 7px; min-height: 30px; padding: 0 7px; font-size: 11.5px; }
+  .sp__item svg { width: 13px; height: 13px; }
+  .sp__sep { margin: 4px 6px; }
+  .wb__bar { gap: 6px; height: 34px; padding: 0 10px; }
+  .wb__brand { gap: 5px; font-size: 11px; }
+  .wb__mark { width: 19px; height: 19px; border-radius: 6px; font-size: 10px; }
+  .wb__crumb, .wb__ghost { display: none; }
+  .wb__panel { gap: 6px; margin: 7px 8px 8px; padding: 9px 9px 8px; border-radius: 12px; }
+  .wb__head { padding-right: 90px; }
+  .wb__kicker { font-size: 7px; letter-spacing: 0.08em; }
+  .wb__title { gap: 5px; font-size: 15px; }
+  .wb__count { min-height: 16px; padding: 0 5px; font-size: 9px; }
+  .wb__desc { display: none; }
+  .wb__chips { gap: 3px; }
+  .wb__chip { min-height: 19px; padding: 0 5px; font-size: 8.5px; }
+  .wb__chip:nth-child(n + 3) { display: none; }
+  .wb__rows { gap: 4px; }
+  .wb__row { gap: 5px; min-height: 36px; padding: 4px 6px; border-radius: 8px; }
+  .wb__avatar { width: 20px; height: 20px; border-radius: 6px; font-size: 8px; }
+  .wb__rowTitle { gap: 4px; font-size: 10px; }
+  .wb__rowId { display: none; }
+  .wb__rowSub { font-size: 8.5px; }
+  .wb__status { min-height: 16px; padding: 0 5px; font-size: 7.5px; }
+  .wb__time { display: none; }
+  .wb__foot { font-size: 7.5px; }
+  .wb__pager { display: none; }
+}
+
+/* ==========================================================================
+   5. 右侧调参台：两叠互斥手风琴
+   当前层内部滚动、另一层标题始终留在卡片与窗口内；关闭层 aria-hidden + inert。
+   ========================================================================== */
+.card {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 24px 60px -48px rgb(20 19 15 / 0.55);
+}
+.ctl {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 104px);
+  overflow: hidden;
+  padding: clamp(16px, 1.8vw, 22px);
+}
+.ctl__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 6px; }
+.ctl__name h2 { font-size: 25px; font-weight: 750; line-height: 1.15; letter-spacing: -0.01em; }
+.ctl__en { color: var(--ink-mute); font-size: 13px; font-weight: 500; }
+.ctl__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.ctl__grade {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ctl__grade[data-grade="t0"] { background: #3d2a1c; color: #ffc9a8; }
+.ctl__kind { color: var(--ink-soft); font-size: 12.5px; }
+
+.ctl__acc { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin-top: 12px; border-top: 1px solid var(--line); }
+.acc { display: flex; flex-direction: column; min-height: 0; border-bottom: 1px solid var(--line); }
+.acc:not(.is-open) { flex: none; }
+.acc.is-open { flex: 1 1 auto; }
+.acc__h { flex: none; margin: 0; }
+.acc__btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  transition: color 0.22s var(--ease), background-color 0.22s var(--ease);
+}
+.acc__btn:hover { color: var(--cobalt); background: rgb(20 19 15 / 0.03); }
+.acc__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.acc__chev { flex: none; color: var(--ink-mute); transition: transform 0.26s var(--ease), color 0.22s var(--ease); }
+.acc.is-open .acc__chev { transform: rotate(180deg); color: var(--cobalt); }
+.acc__title { white-space: nowrap; }
+.acc__sum { margin-left: auto; overflow: hidden; color: var(--ink-mute); font-size: 11.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.acc__collapse {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: 0fr;
+  min-height: 0;
+  opacity: 0;
+  transition: grid-template-rows 0.26s var(--ease), opacity 0.18s var(--ease);
+}
+.acc.is-open .acc__collapse {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.32s var(--ease), opacity 0.24s var(--ease) 0.04s;
+}
+.acc__clip { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.acc__panel {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 6px 16px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(20 19 15 / 0.24) transparent;
+  transform: translateY(-5px);
+  transition: transform 0.26s var(--ease);
+}
+.acc.is-open .acc__panel { transform: none; }
+.acc__panel::-webkit-scrollbar { width: 6px; }
+.acc__panel::-webkit-scrollbar-track { background: transparent; }
+.acc__panel::-webkit-scrollbar-thumb { border-radius: 999px; background: rgb(20 19 15 / 0.24); }
+
+.ctl__rows { display: grid; gap: 9px; }
+.ctl__row { display: grid; gap: 2px; }
+.ctl__tint { display: grid; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ctl__tintValue { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11.5px; text-transform: uppercase; }
+.ctl__tintDot { flex: none; width: 13px; height: 13px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(20 19 15 / 0.18); }
+.ctl__tintControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctl__color { -webkit-appearance: none; appearance: none; width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
+.ctl__color::-webkit-color-swatch-wrapper { padding: 0; }
+.ctl__color::-webkit-color-swatch { border: 0; border-radius: 7px; }
+.ctl__color::-moz-color-swatch { border: 0; border-radius: 7px; }
+.ctl__color:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ctl__swatches { display: flex; gap: 6px; }
+.ctl__swatch { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--sw); box-shadow: inset 0 0 0 2px var(--card); transition: border-color 0.2s var(--ease); }
+.ctl__swatch:hover { border-color: var(--ink); }
+.ctl__swatch.is-on { border-color: var(--cobalt); outline: 2px solid rgb(27 47 208 / 0.25); outline-offset: 1px; }
+.ctl__swatch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.infoBtn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; margin: -4px 0 -4px -2px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-mute); cursor: pointer; transition: color 0.2s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease); }
+.infoBtn:hover, .infoBtn[aria-expanded="true"] { color: var(--ink); background: rgb(20 19 15 / 0.06); border-color: var(--line); }
+.infoBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.infoPop { position: fixed; z-index: 90; max-height: min(60dvh, 420px); padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 20px 44px -20px rgb(20 19 15 / 0.45); color: var(--ink); font-size: 12px; line-height: 1.65; }
+.infoPop:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.infoPop__title { margin: 0 0 4px; color: var(--ink); font-size: 12.5px; font-weight: 700; }
+.infoPop__p { margin: 0 0 6px; color: var(--ink-soft); }
+.infoPop__p:last-child, .infoPop .ctl__contrastNote:last-child { margin-bottom: 0; }
+.infoPop .ctl__contrast, .infoPop .ctl__contrastRoles, .infoPop .ctl__contrastNote { margin-top: 6px; }
+.ctl__labelRow { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.ctl__labelRow .ctl__switchLabel { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.ctl__invert { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ctl__invertCopy { min-width: 0; }
+.ctl__invertCopy .ctl__switchLabel { margin: 0; }
+.ctl__invertCopy .ctl__switchDesc { margin-top: 2px; }
+.ctl__contrast, .ctl__contrastRoles { margin-top: 6px; color: var(--ink-mute); font-size: 11px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.ctl__contrastRoles { margin-top: 2px; }
+.ctl__contrastNote { color: var(--ink-mute); font-size: 11px; line-height: 1.55; }
+/* 文字颜色：普通 / 警告 / 弱化三组手动覆盖；默认跟随自动对比或材质原始令牌 */
+.ctl__text { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ctl__text .ctl__labelRow .ctl__label { margin: 0; }
+.ctl__textGroup { display: grid; gap: 6px; }
+.ctl__textGroup .ctl__swatches { gap: 5px; }
+.ctl__textMeta { align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.ctl__textLabel { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ctl__textActions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.ctl__state { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink-mute); font-size: 10.5px; font-weight: 600; line-height: 1; }
+.ctl__state.is-manual { border-color: rgb(27 47 208 / 0.32); background: rgb(27 47 208 / 0.08); color: var(--ink); }
+.ctl__autoBtn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink-soft); font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease); }
+.ctl__autoBtn:hover:not(:disabled) { border-color: var(--ink); color: var(--ink); }
+.ctl__autoBtn:disabled { background: rgb(20 19 15 / 0.04); color: var(--ink-mute); cursor: default; }
+.ctl__autoBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* 文字描边：开关、宽度、自动配对（黑白对比 / 色相互补）与手动描边色 */
+.ctl__stroke { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ctl__strokeHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ctl__strokeCopy { min-width: 0; }
+.ctl__strokeCopy .ctl__labelRow { gap: 6px; }
+.ctl__strokeCopy .ctl__labelRow .ctl__label { margin: 0; }
+.ctl__strokeSummary { margin: 4px 0 0; color: var(--ink-mute); font-size: 11.5px; line-height: 1.55; }
+.ctl__strokeBody { display: grid; gap: 10px; }
+.ctl__strokeWidth { gap: 2px; }
+.ctl__strokeModeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ctl__strokeModeLabel { color: var(--ink-soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ctl__strokeModeSeg .seg { gap: 1px; padding: 2px; }
+.ctl__strokeModeSeg .seg__btn { min-height: 28px; padding: 0 9px; font-size: 11.5px; }
+.ctl__strokeColorRow { display: grid; gap: 6px; }
+.ctl__strokeColorRow .ctl__meta2 { align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.ctl__strokeRatio { margin: 0; color: var(--ink-mute); font-size: 11px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.ctl__warn { margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: #fbefd6; color: #6a4700; font-size: 12px; line-height: 1.6; }
+.ctl__warn[hidden], .ctl__note[hidden] { display: none; }
+/* 「⋯ 更多颜色」按钮与非模态锚定色板气泡：悬停或点击展开，portal 固定定位不被手风琴裁切 */
+.ctl__moreBtn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink-soft); cursor: pointer; transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease); }
+.ctl__moreBtn:hover, .ctl__moreBtn[aria-expanded="true"] { border-color: var(--ink); background: rgb(20 19 15 / 0.05); color: var(--ink); }
+.ctl__moreBtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.morePop { position: fixed; z-index: 92; max-height: min(70dvh, 430px); padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 20px 44px -20px rgb(20 19 15 / 0.45); color: var(--ink); font-size: 12px; line-height: 1.5; }
+.morePop__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.morePop__title { margin: 0; color: var(--ink); font-size: 12.5px; font-weight: 700; }
+.morePop__current { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
+.morePop__group + .morePop__group { margin-top: 8px; }
+.morePop__label { margin: 0 0 4px; color: var(--ink-mute); font-size: 10.5px; font-weight: 600; }
+.morePop__grid { display: grid; grid-template-columns: repeat(8, 26px); gap: 6px; }
+.morePop__swatch { box-shadow: inset 0 0 0 2px var(--card); }
+.morePop__hint { margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--ink-mute); font-size: 11px; line-height: 1.55; }
+.ctl__meta2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ctl__label { color: var(--ink); font-size: 13px; font-weight: 600; }
+.ctl__val { color: var(--ink-soft); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.range { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.ctl__hint { min-height: 3.2em; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--ink-soft); font-size: 12px; line-height: 1.65; }
+.ctl__absent { margin-top: 8px; color: var(--ink-mute); font-size: 12px; line-height: 1.65; }
+.ctl__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.btn:hover { border-color: var(--ink); background: rgb(20 19 15 / 0.05); }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn--primary { border-color: var(--ink); background: var(--ink); color: #f7f3e9; }
+.btn--primary:hover { border-color: var(--cobalt); background: var(--cobalt); color: #fff; }
+.ctl__switchRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ctl__switchCopy { min-width: 0; }
+.ctl__switchLabel { color: var(--ink); font-size: 13px; font-weight: 700; }
+.ctl__switchDesc { margin-top: 4px; color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.ctl__note { margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: rgb(20 19 15 / 0.055); color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(20 19 15 / 0.16);
+  transition: background-color 0.2s var(--ease);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(20 19 15 / 0.28);
+  transition: transform 0.2s var(--ease);
+}
+.switch[aria-checked="true"] { background: var(--ink); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.switch:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.bdctl__toneHead { display: grid; gap: 4px; }
+.bdctl__toneDesc { color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: rgb(20 19 15 / 0.035); }
+.seg__btn {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.seg__btn:hover { color: var(--ink); }
+.seg__btn.is-on { background: var(--ink); color: var(--paper); box-shadow: 0 1px 2px rgb(20 19 15 / 0.25); }
+.bdctl__tone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.bdctl__tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; background: rgb(20 19 15 / 0.06); color: var(--ink-soft); font-size: 11px; font-weight: 700; }
+.bdctl__tag[data-tone="dark"] { background: #171b26; color: #f2eee6; }
+.bdctl__tag[data-tone="mixed"] { background: #f2eee6; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong), inset 6px 0 0 #171b26, inset 10px 0 0 #f2eee6; padding-left: 16px; }
+.bdctl__sliders { display: grid; gap: 8px; margin-top: 14px; }
+.bdctl__slider { display: grid; gap: 1px; }
+.bdctl__vars { color: var(--ink-mute); font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5; }
+
+/* ==========================================================================
+   6. 谱系说明条与页脚
+   ========================================================================== */
+.guide { padding-block: clamp(30px, 4vw, 48px) clamp(48px, 6vw, 76px); border-top: 1px solid var(--line); }
+.guide__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+.guide__head h2 { font-size: clamp(21px, 2.4vw, 28px); font-weight: 750; letter-spacing: -0.01em; }
+.guide__head p { color: var(--ink-soft); font-size: 13px; }
+.guide__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.guide__item { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.guide__item h3 { font-size: 13.5px; font-weight: 750; }
+.guide__item p { margin-top: 5px; color: var(--ink-soft); font-size: 12.5px; line-height: 1.65; }
+.guide__item code { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink); }
+.foot { padding-block: 18px 28px; border-top: 1px solid var(--line); color: var(--ink-mute); font-size: 12px; }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
+
+/* ==========================================================================
+   7. CSS 预览原生 dialog、行号代码块与响应式 / 减少动效
+   ========================================================================== */
+body.has-dialog { overflow: hidden; }
+.cssdlg {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(92dvh, 760px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 40px 90px -40px rgb(20 19 15 / 0.6);
+}
+.cssdlg::backdrop { background: rgb(20 19 15 / 0.46); backdrop-filter: blur(4px); }
+.cssdlg[open] { display: flex; flex-direction: column; }
+.cssdlg__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 12px; }
+.cssdlg__title { margin-top: 4px; font-size: 23px; font-weight: 750; line-height: 1.2; letter-spacing: -0.01em; }
+.cssdlg__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+}
+.cssdlg__close:hover { border-color: var(--ink); background: rgb(20 19 15 / 0.05); color: var(--ink); }
+.cssdlg__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cssdlg__body { min-height: 0; padding: 4px 22px 14px; overflow-y: auto; }
+.cssdlg__note { margin-bottom: 10px; padding: 9px 11px; border-radius: 10px; background: #fbefd6; color: #6a4700; font-size: 12px; line-height: 1.6; }
+.code {
+  --code-fg: #efe9dc;
+  --code-ln: #8f887b;
+  --code-com: #9ea58f;
+  --code-sel: #d8ff6a;
+  --code-prop: #9ec1ff;
+  --code-punc: #b8b0a0;
+  --code-val: #f0d7a0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #12141a;
+  color: var(--code-fg);
+}
+.code pre {
+  max-height: 330px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(239 233 220 / 0.35) transparent;
+}
+.code code { display: block; width: max-content; min-width: 100%; padding: 14px 0 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; white-space: pre; }
+.code__line { display: flex; align-items: flex-start; min-width: 100%; }
+.code__ln {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  width: 42px;
+  padding: 0 9px 0 8px;
+  border-right: 1px solid rgb(255 255 255 / 0.08);
+  background: #12141a;
+  color: var(--code-ln);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+}
+.code__src { flex: 1 0 auto; padding: 0 16px 0 12px; white-space: pre; }
+.tok-com { color: var(--code-com); }
+.tok-sel { color: var(--code-sel); }
+.tok-prop { color: var(--code-prop); }
+.tok-punc { color: var(--code-punc); }
+.tok-val { color: var(--code-val); }
+.cssdlg__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 22px 18px; border-top: 1px solid var(--line); }
+.cssdlg__summary { color: var(--ink-soft); font-family: var(--font-mono); font-size: 11px; line-height: 1.6; }
+.cssdlg__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.cssdlg__done { min-height: 44px; }
+
+@media (max-width: 1080px) {
+  .lab__grid { grid-template-columns: minmax(0, 1fr); }
+  .lab__side { position: static; }
+  .ctl { max-height: calc(100dvh - 40px); }
+  .guide__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .tool--cols { display: none; }
+  .lab__scenes.cols-2, .lab__scenes.cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .guide__grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .brand__en, .proto-tag { display: none; }
+  .sp__stage { min-height: 430px; border-radius: 18px; }
+  .sp__en, .sp__hint { display: none; }
+  .cssdlg { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 20px; }
+  .cssdlg__head { padding: 16px 16px 10px; }
+  .cssdlg__body { padding: 4px 16px 12px; }
+  .cssdlg__foot { padding: 10px 16px 14px; }
+  .cssdlg__done { min-height: 44px; }
+}
+@media (pointer: coarse) {
+  .acc__btn { min-height: 44px; }
+  .range { height: 36px; }
+  .sp__trigger { min-height: 40px; }
+  .seg__btn { min-height: 40px; }
+  .sp__pick { min-height: 44px; padding: 0 12px; }
+  .infoBtn { width: 44px; height: 44px; margin: -9px 0 -9px -8px; }
+  .selMenu__opt { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acc__btn, .acc__chev, .acc__collapse, .acc__panel, .bd__app, .bd__synth, .bd__blobs, .bd__card,
+  .sel, .sel__chev, .selMenu, .selMenu__opt, .btn, .switch, .switch::after, .sp__trigger svg, .seg__btn, .code__copy, .sp__pick {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="ic-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v5l-4 2v-7L4 5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ic-pin" viewBox="0 0 24 24"><path d="m9 4 6 6-2 2 4 4-3 3-4-4-2 2-6-6 7-7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-rotate" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 5v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 19v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-cursor" viewBox="0 0 24 24"><path d="m5 3 14 7-6 2-2 6L5 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.4v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ic-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="topbar">
+    <div class="wrap topbar__in">
+      <a class="brand" href="#lab" aria-label="透光研究所 · 回到实验室">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__name">透光研究所</span>
+        <span class="brand__en" aria-hidden="true">LUMEN LAB</span>
+      </a>
+      <span class="proto-tag">参考原型 · 可直接打开</span>
+      <span class="status" id="statusPill" data-tone="t2" role="status" aria-live="polite">
+        <i class="status__dot" aria-hidden="true"></i><span id="statusText">T2 折射</span>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <section id="lab" class="lab" aria-labelledby="lab-title">
+      <div class="wrap">
+        <header class="sec__head">
+          <p class="eyebrow">01 · 模糊效果实验室 · BLUR LAB</p>
+          <h1 id="lab-title">同一张工作台，<span class="c-cobalt">六种模糊与玻璃。</span></h1>
+          <p class="lede">把高斯模糊、毛玻璃、Glassmorphism、Windows Acrylic、Mica 与 Apple Liquid Glass 放进同一份代码绘制的工作台与同一处「更多操作」菜单锚点：只替换材质层，差异才可归因。右侧以「调参台 / 背景变量」两叠手风琴调参；滚动时单行工具条贴住页眉下沿，同时保留 8px 内部控制留白。</p>
+        </header>
+
+        <div class="lab__grid">
+          <div class="lab__main">
+            <div class="lab__top">
+              <div class="lab__toolbar">
+                <div class="tool">
+                  <span class="tool__label" id="backdropSelectLabel">背景</span>
+                  <button type="button" id="backdropSelect" class="sel sel--pill" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="backdropSelect-list" aria-label="测试背景">
+                    <span class="sel__value" aria-hidden="true">
+                      <span class="sel__sizer"></span>
+                      <span class="sel__current">示例工作台</span>
+                    </span>
+                    <svg class="sel__chev" width="16" height="16" aria-hidden="true"><use href="#ic-chev"/></svg>
+                  </button>
+                </div>
+                <div class="tool tool--cols">
+                  <span class="tool__label" id="colsSelectLabel">列数</span>
+                  <button type="button" id="colsSelect" class="sel sel--pill" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="colsSelect-list" aria-label="每行列数">
+                    <span class="sel__value" aria-hidden="true">
+                      <span class="sel__sizer"></span>
+                      <span class="sel__current">2 列</span>
+                    </span>
+                    <svg class="sel__chev" width="16" height="16" aria-hidden="true"><use href="#ic-chev"/></svg>
+                  </button>
+                </div>
+                <div class="tool">
+                  <span class="tool__label">当前调参</span>
+                  <strong class="tool__current" id="activeName">毛玻璃</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="picks">
+              <p class="picks__hint">六块样本共用同一份背景 DOM、同一场景尺寸与同一菜单锚点坐标，差异只在材质层；点击场景或标题旁的单选按钮选中调参对象，右侧调参台当前作用于 <b id="activeHint">毛玻璃</b>。</p>
+            </div>
+
+            <div class="lab__scenes cols-2" id="scenes" role="radiogroup" aria-label="选择要调参的样本"></div>
+
+            <p class="lab__foot">
+              <svg width="15" height="15" aria-hidden="true"><use href="#ic-cursor"/></svg>
+              <span>本原型所有背景（示例工作台 / 合成色场 / 边缘测试卡）均由 DOM 与 CSS 绘制，无外部图片与字体请求；「更多操作」按钮是真实 <code>&lt;button&gt;</code>，只折叠本块菜单，不改变当前调参对象。</span>
+            </p>
+          </div>
+
+          <aside class="lab__side">
+            <section class="ctl card" aria-label="调参台">
+              <p class="eyebrow">CONSOLE · 实时调参</p>
+              <div class="ctl__name">
+                <h2 id="ctlName">毛玻璃</h2>
+                <span class="ctl__en" id="ctlEn">Frosted Glass</span>
+              </div>
+              <div class="ctl__meta">
+                <span class="ctl__grade" id="ctlGrade" data-grade="t1">T1 模糊</span>
+                <span class="ctl__kind" id="ctlKind">表面材质</span>
+              </div>
+
+              <div class="ctl__acc">
+                <section class="acc is-open" data-fold="material">
+                  <h3 class="acc__h">
+                    <button type="button" class="acc__btn" id="accBtnMaterial" aria-expanded="true" aria-controls="fold-material">
+                      <svg class="acc__chev" width="14" height="14" aria-hidden="true"><use href="#ic-chev"/></svg>
+                      <span class="acc__title">调参台</span>
+                      <span class="acc__sum" id="sumMaterial">毛玻璃 · 5 项</span>
+                    </button>
+                  </h3>
+                  <div class="acc__collapse" id="fold-material" role="region" aria-labelledby="accBtnMaterial" aria-hidden="false">
+                    <div class="acc__clip">
+                      <div class="acc__panel">
+                        <div class="ctl__rows" id="materialRows"></div>
+                        <div id="tintSlot"></div>
+                        <p class="ctl__hint" id="ctlHint"></p>
+                        <p class="ctl__absent" id="ctlAbsent"></p>
+                        <div class="ctl__foot">
+                          <button type="button" class="btn" id="resetMaterial">
+                            <svg width="14" height="14" aria-hidden="true"><use href="#ic-rotate"/></svg>重置该材质
+                          </button>
+                          <button type="button" class="btn" id="openCss">&lt;/&gt; 查看 CSS</button>
+                        </div>
+                        <div class="ctl__switchRow">
+                          <div class="ctl__switchCopy">
+                            <div class="ctl__labelRow">
+                              <div class="ctl__switchLabel" id="fallbackLabel">模拟系统关闭透明</div>
+                              <button type="button" class="infoBtn" id="fallbackInfoBtn" aria-label="模拟系统关闭透明说明" aria-haspopup="dialog" aria-expanded="false"><svg width="14" height="14" aria-hidden="true"><use href="#ic-info"/></svg></button>
+                            </div>
+                            <p class="sr-only" id="fallbackDesc">强制回退到 T0 不透明实底，六块样本与折射同时关闭；高斯模糊保持浅底原语。</p>
+                          </div>
+                          <button type="button" class="switch" id="simFallback" role="switch" aria-checked="false" aria-labelledby="fallbackLabel" aria-describedby="fallbackDesc"></button>
+                        </div>
+                        <p class="ctl__note" id="fallbackNote" hidden>当前回退来自系统偏好或浏览器能力，不是上面的模拟开关。</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="acc" data-fold="backdrop">
+                  <h3 class="acc__h">
+                    <button type="button" class="acc__btn" id="accBtnBackdrop" aria-expanded="false" aria-controls="fold-backdrop">
+                      <svg class="acc__chev" width="14" height="14" aria-hidden="true"><use href="#ic-chev"/></svg>
+                      <span class="acc__title">背景变量</span>
+                      <span class="acc__sum" id="sumBackdrop">示例工作台 · 浅色</span>
+                    </button>
+                  </h3>
+                  <div class="acc__collapse" id="fold-backdrop" role="region" aria-labelledby="accBtnBackdrop" aria-hidden="true" inert>
+                    <div class="acc__clip">
+                      <div class="acc__panel">
+                        <div class="bdctl__toneHead">
+                          <div class="bdctl__toneDesc">深浅风格同时作用于六块背景；「混搭」让工作台记录行深浅交替，检查同一透明材质在两种底色上的可读性。</div>
+                        </div>
+                        <div class="bdctl__tone">
+                          <div class="seg" role="group" aria-label="背景风格">
+                            <button type="button" class="seg__btn is-on" data-tone="light" aria-pressed="true">浅色</button>
+                            <button type="button" class="seg__btn" data-tone="dark" aria-pressed="false">深色</button>
+                            <button type="button" class="seg__btn" data-tone="mixed" aria-pressed="false">混搭</button>
+                          </div>
+                          <span class="bdctl__tag" id="bdToneTag" data-tone="light">浅色</span>
+                        </div>
+                        <div class="bdctl__sliders">
+                          <div class="bdctl__slider">
+                            <div class="ctl__meta2"><label class="ctl__label" for="bdHue">色相偏移</label><span class="ctl__val" id="bdHueVal">0°</span></div>
+                            <input class="range" type="range" id="bdHue" min="-180" max="180" step="1" value="0">
+                          </div>
+                          <div class="bdctl__slider">
+                            <div class="ctl__meta2"><label class="ctl__label" for="bdSat">色彩浓度</label><span class="ctl__val" id="bdSatVal">100%</span></div>
+                            <input class="range" type="range" id="bdSat" min="60" max="160" step="1" value="100">
+                          </div>
+                          <div class="bdctl__slider">
+                            <div class="ctl__meta2"><label class="ctl__label" for="bdBright">亮度</label><span class="ctl__val" id="bdBrightVal">100%</span></div>
+                            <input class="range" type="range" id="bdBright" min="70" max="130" step="1" value="100">
+                          </div>
+                        </div>
+                        <div class="ctl__switchRow">
+                          <div class="ctl__switchCopy">
+                            <div class="ctl__labelRow">
+                              <div class="ctl__switchLabel" id="driftLabel">背景流动</div>
+                              <button type="button" class="infoBtn" id="driftInfoBtn" aria-label="背景流动说明" aria-haspopup="dialog" aria-expanded="false"><svg width="14" height="14" aria-hidden="true"><use href="#ic-info"/></svg></button>
+                            </div>
+                            <p class="sr-only" id="driftDesc">只动画背景渐变或色场，不对工作台文字层做缩放；减少动态、触屏或窄屏下默认静止。</p>
+                          </div>
+                          <button type="button" class="switch" id="driftToggle" role="switch" aria-checked="false" aria-labelledby="driftLabel" aria-describedby="driftDesc"></button>
+                        </div>
+                        <div class="ctl__foot">
+                          <button type="button" class="btn" id="resetBackdrop">
+                            <svg width="14" height="14" aria-hidden="true"><use href="#ic-rotate"/></svg>重置背景
+                          </button>
+                          <span class="bdctl__vars" id="bdVarsText">--bd-hue: 0deg · --bd-sat: 100% · --bd-bright: 100%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <div class="wrap">
+        <div class="guide__head">
+          <h2 id="guide-title">本原型演示什么</h2>
+          <p>精简自本会话调教的 Web 模糊效果展示页；完整规则见 <code>references/blur-material-showcase.md</code>。</p>
+        </div>
+        <div class="guide__grid">
+          <article class="guide__item">
+            <h3>控制变量实验台</h3>
+            <p>六份样本共用同一 DOM 工作台、同一场景尺寸与同一菜单锚点；切列数、换背景或调色时，只改变待观察变量。选择调参对象用原生 radio 单选组，舞台用点击委托选样（无全场景透明遮罩，菜单与背景元素可逐层命中）；菜单是标注为不可操作的视觉示例，「更多操作」只折叠菜单、不改变选中对象。</p>
+          </article>
+          <article class="guide__item">
+            <h3>背景是代码</h3>
+            <p>工作台、合成色场与边缘测试卡全部 DOM/CSS 绘制；<code>--bd-hue</code> / <code>--bd-sat</code> / <code>--bd-bright</code> 同时写入六块；混搭时记录奇数行切深色。</p>
+          </article>
+          <article class="guide__item">
+            <h3>两叠手风琴</h3>
+            <p>互斥手风琴、160ms 悬停意图、<code>grid-template-rows</code> 过渡、当前层内部滚动且另一层标题不出视野；关闭层 <code>aria-hidden</code> + <code>inert</code>。</p>
+          </article>
+          <article class="guide__item">
+            <h3>缩放贴合不吞留白</h3>
+            <p>顶栏与工具条共用 <code>--topbar-h</code>，控件保留 8px 顶部内边距，向上 2px 同色重叠底兜住 110% 等非整数缩放细缝。</p>
+          </article>
+          <article class="guide__item">
+            <h3>T0 / T1 / T2 与回退</h3>
+            <p>材料只由 CSS 变量与材质类驱动；Mica 不取样背后，Liquid Glass 的位移图只在会绘制的 Chromium 启用；回退时六块统一关掉取样与折射。</p>
+          </article>
+          <article class="guide__item">
+            <h3>参数可带走</h3>
+            <p>毛玻璃 / Glassmorphism / Acrylic / Liquid Glass 的填充色支持预设与自定义，只改色相、由填充滑块控制不透明度；「反色文字」开关默认开启，按填充色、不透明度与当前背景深浅的最差合成表面适配文字与语义角色，必要时补中性可读性底板，并把颜色与底板写入 CSS 预览。另提供普通文字 / 警告色 / 弱化色三组文字颜色手动覆盖（取色器、五个预设、恢复自动）：手动色原样覆盖、不参与校正，关闭自动对比后仍生效，T0 回退时让位给实底令牌，并同步写入 CSS 预览。文字描边默认关闭，开启后可调宽度（0.1–6px，步进 0.1），自动配对支持「黑白对比」与「色相互补」，也可手动选色；描边画在字形外侧，T0 回退时让位给实底令牌。每个取色板行末的 `⋯` 更多颜色按钮可悬停或点击打开经典色板气泡（共用经典 24 色 + 角色侧重 8 色）；Mica 主色随背景调色板，高斯模糊保持不透明浅底。</p>
+          </article>
+          <article class="guide__item">
+            <h3>避免反模式与自动对比边界</h3>
+            <p>不要把文字固定在单一明度：浅色文字压在浅色填充上（或深色文字压在深色填充上）会失去对比。自动对比按合成表面估算并先给主文字留出余量（必要时补可读性底板），再逐角色保留色相微调明度：正文、次要文字、删除红、禁用文字 ≥4.5:1，图标 / 分隔线 ≥3:1；禁用项也不再靠极低对比度灰表达。最高对比不等于最合适——把最高对比套给所有角色会把红 / 绿等语义色压成黑 / 白；合成表面估算仍可能与真实照片或复杂 DOM 有局部偏差。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Web 模糊效果对照原型 · 静态单文件零依赖，可直接打开或用于评审</span>
+      <span>对应规范：frontend-design / glass-materials / code-display / sticky-position</span>
+    </div>
+  </footer>
+</div>
+
+<dialog id="cssDialog" class="cssdlg" aria-labelledby="cssTitle">
+  <div class="cssdlg__head">
+    <div>
+      <p class="eyebrow">CSS PREVIEW · 当前参数</p>
+      <h2 class="cssdlg__title" id="cssTitle">毛玻璃 · 当前参数生成的 CSS</h2>
+    </div>
+    <button type="button" class="cssdlg__close" id="closeCss" aria-label="关闭 CSS 预览">
+      <svg width="16" height="16" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="cssdlg__body">
+    <p class="cssdlg__note" id="cssNote" hidden></p>
+    <div class="code" id="cssCode" tabindex="0" role="region" aria-label="CSS 代码示例"></div>
+  </div>
+  <div class="cssdlg__foot">
+    <span class="cssdlg__summary" id="cssSummary"></span>
+    <div class="cssdlg__actions">
+      <button type="button" class="btn" id="copyCss">复制 CSS</button>
+      <button type="button" class="btn btn--primary cssdlg__done" id="doneCss">关闭</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+/* ==========================================================================
+   数据：六种材质、控件定义与背景调色板（与参考文档同一术语与默认值）
+   ========================================================================== */
+const CONTROLS = {
+  blur:    { label: "模糊半径", min: 0, max: 40, step: 1, unit: "px", hint: "高斯模糊核半径；越大，背后细节被抹得越平。" },
+  sat:     { label: "饱和度", min: 100, max: 220, step: 5, unit: "%", hint: "滤镜里的 saturate()，让透过来的颜色更浓或更淡。" },
+  fill:    { label: "填充", min: 6, max: 92, step: 1, unit: "%", hint: "面料自身的着色不透明度：越高越好读，越低越通透。" },
+  grain:   { label: "颗粒", min: 0, max: 40, step: 1, unit: "", hint: "叠在表面上的噪点强度，用来模拟磨砂或丙烯的雾面。" },
+  edge:    { label: "边缘高光", min: 0, max: 100, step: 5, unit: "", hint: "细亮边与镜面高光的强度，给玻璃一个看得见的边缘。" },
+  refract: { label: "折射强度", min: 0, max: 90, step: 1, unit: "px", hint: "位移滤镜最大偏移量；0 表示关闭折射，只留毛玻璃层。" },
+  bezel:   { label: "折射带宽度", min: 16, max: 96, step: 1, unit: "px", hint: "从边缘向内多宽的范围参与折射；越宽镜片感越强。" }
+};
+
+// 展示顺序按常用程度排：玻璃与系统材质在前，高斯模糊作为原语放到最后。
+const ORDER = ["frosted", "glass", "acrylic", "mica", "liquid", "blur"];
+
+const TINT_PRESETS = [
+  { hex: "#0b0e13", label: "墨黑" },
+  { hex: "#1e242e", label: "石墨" },
+  { hex: "#ffffff", label: "纯白" },
+  { hex: "#dce8ff", label: "雾蓝" },
+  { hex: "#ffe8d6", label: "暖杏" },
+  { hex: "#d9f7ef", label: "薄荷" }
+];
+
+const TEXT_COLOR_ROLES = ["ink", "danger", "disabled"];
+const TEXT_COLOR_META = {
+  ink: {
+    label: "普通文字",
+    scope: "菜单标题与正文",
+    presets: [
+      { hex: "#0d1219", label: "墨黑" },
+      { hex: "#374151", label: "深灰" },
+      { hex: "#ffffff", label: "纯白" },
+      { hex: "#fff8ef", label: "暖白" },
+      { hex: "#cbd5e1", label: "雾灰" }
+    ]
+  },
+  danger: {
+    label: "警告色",
+    scope: "删除记录等危险动作",
+    presets: [
+      { hex: "#a12b23", label: "砖红" },
+      { hex: "#e5484d", label: "警示红" },
+      { hex: "#ffb19f", label: "浅珊瑚" },
+      { hex: "#b45309", label: "琥珀" },
+      { hex: "#ffb45c", label: "浅橙" }
+    ]
+  },
+  disabled: {
+    label: "弱化色",
+    scope: "次要说明与禁用项",
+    presets: [
+      { hex: "#4b5563", label: "中性灰" },
+      { hex: "#6b7280", label: "石墨灰" },
+      { hex: "#94a3b8", label: "蓝灰" },
+      { hex: "#cbd5e1", label: "浅银" },
+      { hex: "#e2e8f0", label: "雾白" }
+    ]
+  }
+};
+const TEXT_COLOR_DESC = "普通文字作用于菜单标题与正文，警告色作用于删除记录等危险动作，弱化色同时作用于次要说明与禁用项；图标与分隔线仍由自动对比派生。手动选择的颜色原样直接覆盖，不参与对比度校正，可能低于 4.5:1；可对单组点「恢复自动」或重置该材质还原。T0 回退时手动色让位给实底令牌，不生效。";
+
+/* 文字描边：默认关闭；自动配对分黑白高对比与色相环互补，手动描边原样覆盖 */
+const DEFAULT_STROKE = { on: false, width: 1.5, mode: "contrast" };
+const STROKE_MODE_META = {
+  contrast: { label: "黑白对比", hint: "在纯白与墨黑中选与当前文字色 WCAG 对比度更高者。" },
+  complement: { label: "色相互补", hint: "保持色相 +180° 并选可读明度；文字接近中性色时退回黑白对比。" }
+};
+const STROKE_MODE_OPTIONS = [
+  { value: "contrast", label: STROKE_MODE_META.contrast.label },
+  { value: "complement", label: STROKE_MODE_META.complement.label }
+];
+const STROKE_PRESETS = [
+  { hex: "#ffffff", label: "纯白" },
+  { hex: "#0d1219", label: "墨黑" },
+  { hex: "#fff8ef", label: "暖白" },
+  { hex: "#1f2937", label: "炭灰" },
+  { hex: "#dce8ff", label: "冰蓝" }
+];
+const STROKE_DESC = "沿菜单文字（普通文字、警告色、弱化色与次要说明）字形外侧加一圈描边，图标与分隔线不受影响；使用 -webkit-text-stroke 与 paint-order: stroke fill，描边宽度是 CSS 值，可见外扩约为一半。自动配对按当前普通文字颜色计算：黑白对比在纯白 / 墨黑中选对比更高者；色相互补保持色相 +180° 并在保留色相的明度范围内取与文字色对比更高的值，文字接近中性色时退回黑白对比。手动描边原样覆盖、不校正，可能低于 4.5:1。T0 回退时描边让位给实底令牌；重置该材质会恢复默认关闭。";
+const STROKE_NOTE = "描边只是辅助层，不替代填充、反色文字与可读性底板；自动对比仍继续作用于文字本体。";
+
+/* 「⋯ 更多颜色」气泡：共用经典 24 色 + 各角色侧重 8 色 */
+const CLASSIC_COLOR_GROUPS = [
+  {
+    label: "中性",
+    colors: [
+      { hex: "#0d1219", label: "墨黑" }, { hex: "#1f2937", label: "炭灰" },
+      { hex: "#374151", label: "深灰" }, { hex: "#6b7280", label: "中灰" },
+      { hex: "#9ca3af", label: "浅灰" }, { hex: "#cbd5e1", label: "银灰" },
+      { hex: "#f1f5f9", label: "雾白" }, { hex: "#ffffff", label: "纯白" }
+    ]
+  },
+  {
+    label: "暖色",
+    colors: [
+      { hex: "#991b1b", label: "深红" }, { hex: "#e5484d", label: "警示红" },
+      { hex: "#ff7a6b", label: "亮珊瑚" }, { hex: "#c2410c", label: "深橙" },
+      { hex: "#f97316", label: "橙色" }, { hex: "#ffb45c", label: "浅橙" },
+      { hex: "#b45309", label: "琥珀" }, { hex: "#facc15", label: "明黄" }
+    ]
+  },
+  {
+    label: "冷色",
+    colors: [
+      { hex: "#166534", label: "深绿" }, { hex: "#22c55e", label: "绿色" },
+      { hex: "#5eead4", label: "薄荷" }, { hex: "#0d9488", label: "青色" },
+      { hex: "#38bdf8", label: "天蓝" }, { hex: "#2563eb", label: "蓝色" },
+      { hex: "#4f46e5", label: "靛蓝" }, { hex: "#9333ea", label: "紫色" }
+    ]
+  }
+];
+const ROLE_COLOR_GROUPS = {
+  fill: {
+    label: "玻璃浅色",
+    colors: [
+      { hex: "#dce8ff", label: "雾蓝" }, { hex: "#ffe8d6", label: "暖杏" },
+      { hex: "#d9f7ef", label: "薄荷绿" }, { hex: "#e6ddff", label: "淡紫" },
+      { hex: "#ffe0ec", label: "樱粉" }, { hex: "#f7f0e3", label: "米白" },
+      { hex: "#e8eef5", label: "冰灰" }, { hex: "#fff1c9", label: "浅金" }
+    ]
+  },
+  ink: {
+    label: "文字常用",
+    colors: [
+      { hex: "#fff8ef", label: "暖白" }, { hex: "#dce8ff", label: "雾蓝" },
+      { hex: "#ffe8d6", label: "暖杏" }, { hex: "#d9f7ef", label: "薄荷绿" },
+      { hex: "#12239f", label: "钴蓝" }, { hex: "#0f766e", label: "深青" },
+      { hex: "#14532d", label: "松绿" }, { hex: "#6b21a8", label: "梅紫" }
+    ]
+  },
+  danger: {
+    label: "警告 / 危险",
+    colors: [
+      { hex: "#a12b23", label: "砖红" }, { hex: "#7f1d1d", label: "暗红" },
+      { hex: "#e11d48", label: "玫瑰红" }, { hex: "#ff6b5e", label: "亮红" },
+      { hex: "#9a3412", label: "焦橙" }, { hex: "#fb923c", label: "亮橙" },
+      { hex: "#f59e0b", label: "金橙" }, { hex: "#fde047", label: "柠檬黄" }
+    ]
+  },
+  disabled: {
+    label: "弱化 / 次要",
+    colors: [
+      { hex: "#4b5563", label: "中性灰" }, { hex: "#64748b", label: "板岩灰" },
+      { hex: "#94a3b8", label: "蓝灰" }, { hex: "#a8a29e", label: "暖灰" },
+      { hex: "#e2e8f0", label: "浅雾白" }, { hex: "#d8d4e3", label: "淡紫灰" },
+      { hex: "#cfd8cf", label: "淡绿灰" }, { hex: "#e7d4d2", label: "浅玫瑰灰" }
+    ]
+  },
+  stroke: {
+    label: "描边常用",
+    colors: [
+      { hex: "#ffffff", label: "纯白" }, { hex: "#0d1219", label: "墨黑" },
+      { hex: "#fff8ef", label: "暖白" }, { hex: "#111827", label: "炭黑" },
+      { hex: "#dce8ff", label: "冰蓝" }, { hex: "#fff1c9", label: "浅金" },
+      { hex: "#0b1a4a", label: "深蓝黑" }, { hex: "#2a1608", label: "深棕黑" }
+    ]
+  }
+};
+const moreColorGroups = (role) => [...CLASSIC_COLOR_GROUPS, ROLE_COLOR_GROUPS[role]];
+
+const INVERT_DESC = "开启后按填充色、填充不透明度与当前背景深浅的合成表面计算 WCAG 对比度（Glassmorphism 取渐变最低不透明度），自动适配正文、次要文字、删除红、禁用文字与图标等角色：必要时在填充层下补一层中性可读性底板，先把主文字留出余量，再保留色相只在低于阈值时最小幅调整明度（正文 / 次要 / 删除红 / 禁用 ≥4.5:1，图标 / 分隔线 ≥3:1），无法达标才回落中性墨色；不改填充色相与填充滑块读数。手动选择的文字颜色会直接覆盖对应角色且不参与校正，见下方「文字颜色」。";
+const CONTRAST_NOTE = "自动对比优先保住可读性与语义色：不追求最高对比，避免把红 / 绿等角色压成黑 / 白；估算按当前背景深浅、亮度与填充参数取最差合成表面，真实照片或复杂 DOM 仍可能有局部偏差。关闭开关可对比材质原始预设，但可能出现低对比。";
+const FALLBACK_DESC = "强制回退到 T0 不透明实底，六块样本与折射同时关闭；高斯模糊保持浅底原语。";
+
+const MATERIALS = {
+  blur: {
+    index: "06", name: "高斯模糊", en: "Gaussian Blur", kind: "原语", grade: "原语",
+    controls: ["blur"], labels: { blur: "内容模糊半径" },
+    defaults: { blur: 6, sat: 150, fill: 80, grain: 0, edge: 0, refract: 0, bezel: 60, tint: "#eef2f7", invert: false, text: {}, stroke: { ...DEFAULT_STROKE } },
+    absent: "不透明底；没有背景取样、填充与折射。只模糊内容自身。"
+  },
+  frosted: {
+    index: "01", name: "毛玻璃", en: "Frosted Glass", kind: "表面材质", grade: "T1 模糊",
+    tintable: true,
+    controls: ["blur", "sat", "fill", "grain", "edge"],
+    defaults: { blur: 18, sat: 150, fill: 46, grain: 10, edge: 70, refract: 0, bezel: 60, tint: "#0b0e13", invert: true, text: {}, stroke: { ...DEFAULT_STROKE } },
+    absent: "不含折射；文字对比随背后内容变化。"
+  },
+  glass: {
+    index: "02", name: "Glassmorphism", en: "玻璃拟态", kind: "视觉风格", grade: "T1 模糊",
+    tintable: true,
+    controls: ["blur", "sat", "fill", "edge"],
+    defaults: { blur: 16, sat: 160, fill: 58, grain: 0, edge: 80, refract: 0, bezel: 60, tint: "#ffffff", invert: true, text: {}, stroke: { ...DEFAULT_STROKE } },
+    absent: "不含颗粒与折射；是半透明 + 模糊 + 亮边的风格组合。"
+  },
+  acrylic: {
+    index: "03", name: "Acrylic", en: "Windows Acrylic", kind: "系统材质 · 近似", grade: "T1 模糊",
+    tintable: true,
+    controls: ["blur", "sat", "fill", "grain", "edge"], labels: { fill: "着色深度", grain: "颗粒强度" },
+    defaults: { blur: 30, sat: 170, fill: 48, grain: 24, edge: 45, refract: 0, bezel: 60, tint: "#1e242e", invert: true, text: {}, stroke: { ...DEFAULT_STROKE } },
+    absent: "不含折射；模糊半径大，注意性能与电量。"
+  },
+  mica: {
+    index: "04", name: "Mica 云母", en: "Windows Mica", kind: "系统材质 · 近似", grade: "T0 实色",
+    controls: ["fill", "grain"], labels: { fill: "着色浓度", grain: "纹理颗粒" },
+    defaults: { blur: 0, sat: 100, fill: 62, grain: 8, edge: 0, refract: 0, bezel: 60, tint: "#4f6bff", invert: false, text: {}, stroke: { ...DEFAULT_STROKE } },
+    absent: "不实时取样背后内容：没有模糊，也没有折射；主色随背景调色板变化，不提供单独填充色。"
+  },
+  liquid: {
+    index: "05", name: "Liquid Glass", en: "液态玻璃", kind: "动态材质 · Web 近似", grade: "T2 折射",
+    tintable: true,
+    controls: ["blur", "sat", "fill", "refract", "bezel", "edge"], labels: { fill: "着色深度" },
+    defaults: { blur: 3, sat: 180, fill: 40, grain: 0, edge: 85, refract: 46, bezel: 60, tint: "#0a0d12", invert: true, text: {}, stroke: { ...DEFAULT_STROKE } },
+    absent: "不含颗粒层；位移折射只在 Chromium 内核绘制，其余引擎保留毛玻璃层。"
+  }
+};
+
+const BACKDROPS = {
+  workbench: { label: "示例工作台", palette: ["#4f6bff", "#ff7a3a"] },
+  synth: { label: "合成色场", palette: ["#2b46e0", "#ff6a2a"] },
+  testcard: { label: "边缘测试卡", palette: ["#1d3fc8", "#ff7a3a"] }
+};
+const TONES = { light: "浅色", dark: "深色", mixed: "混搭" };
+
+/* 能力与系统偏好检测：T2 折射只在会绘制 backdrop-filter: url() 的 Chromium 启用 */
+const MEDIA = {
+  reduce: window.matchMedia("(prefers-reduced-motion: reduce)"),
+  transparency: window.matchMedia("(prefers-reduced-transparency: reduce)"),
+  contrast: window.matchMedia("(prefers-contrast: more)")
+};
+const CAPS = (() => {
+  const ua = navigator.userAgent;
+  const backdrop = CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)");
+  const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox\//.test(ua);
+  const systemFallback = !backdrop || MEDIA.transparency.matches || MEDIA.contrast.matches;
+  return { backdrop, refraction: backdrop && chromium, systemFallback };
+})();
+
+/* ==========================================================================
+   状态与工具函数
+   ========================================================================== */
+const state = {
+  selected: "frosted",
+  backdrop: "workbench",
+  tone: "light",
+  bdVars: { hue: 0, sat: 100, bright: 100 },
+  drift: false,
+  fallbackSim: false,
+  params: Object.fromEntries(ORDER.map((id) => [id, { ...MATERIALS[id].defaults, text: {}, stroke: { ...MATERIALS[id].defaults.stroke } }])),
+  menus: Object.fromEntries(ORDER.map((id) => [id, true]))
+};
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+/* ⓘ 说明按钮 + 非模态锚定气泡：默认收起，可再次点击 / 点外 / Esc 关闭并回焦 */
+let infoPop = null;
+let infoTrigger = null;
+function closeInfoHint(refocus) {
+  if (!infoPop) return;
+  const trigger = infoTrigger;
+  infoPop.remove();
+  infoPop = null;
+  infoTrigger = null;
+  if (trigger) {
+    trigger.setAttribute("aria-expanded", "false");
+    if (refocus) trigger.focus();
+  }
+}
+function positionInfoHint() {
+  if (!infoPop || !infoTrigger) return;
+  const r = infoTrigger.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const width = Math.min(300, vw - 24);
+  infoPop.style.width = `${width}px`;
+  const h = infoPop.offsetHeight;
+  let left = r.left + r.width / 2 - width / 2;
+  left = Math.max(12, Math.min(left, vw - width - 12));
+  let top = r.bottom + 8;
+  if (top + h > vh - 12) top = Math.max(12, r.top - h - 8);
+  infoPop.style.left = `${left}px`;
+  infoPop.style.top = `${top}px`;
+  infoPop.style.visibility = "visible";
+}
+function openInfoHint(trigger, label, html) {
+  if (morePop) closeMoreColors(false);
+  if (infoTrigger === trigger) {
+    closeInfoHint(true);
+    return;
+  }
+  closeInfoHint(false);
+  infoPop = document.createElement("div");
+  infoPop.id = trigger.id ? `${trigger.id}Pop` : "infoPop";
+  infoPop.className = "infoPop";
+  infoPop.setAttribute("role", "dialog");
+  infoPop.setAttribute("aria-label", `${label}说明`);
+  infoPop.tabIndex = -1;
+  infoPop.style.visibility = "hidden";
+  infoPop.innerHTML = html;
+  document.body.appendChild(infoPop);
+  infoTrigger = trigger;
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.setAttribute("aria-controls", infoPop.id);
+  positionInfoHint();
+}
+document.addEventListener("pointerdown", (e) => {
+  if (!infoPop) return;
+  const t = e.target instanceof Element ? e.target : null;
+  if (t && (infoPop.contains(t) || (t.closest(".infoBtn") === infoTrigger))) return;
+  closeInfoHint(false);
+}, true);
+document.addEventListener("keydown", (e) => {
+  if (infoPop && e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    closeInfoHint(true);
+  }
+});
+window.addEventListener("resize", () => { if (infoPop) positionInfoHint(); });
+window.addEventListener("scroll", (e) => {
+  if (!infoPop || !infoTrigger) return;
+  if (e.target instanceof Node && infoPop.contains(e.target)) return;
+  const r = infoTrigger.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
+    closeInfoHint(false);
+    return;
+  }
+  positionInfoHint();
+}, true);
+
+/* 「⋯ 更多颜色」气泡：悬停 160ms 展开、移出 220ms 收起；点击固定展开（再点收起）；Esc / 点外关闭 */
+let morePop = null;
+let moreTrigger = null;
+let morePinned = false;
+let moreOpenTimer = 0;
+let moreCloseTimer = 0;
+let morePickHandler = null;
+let morePopSeq = 0;
+function clearMoreTimers() {
+  if (moreOpenTimer) { window.clearTimeout(moreOpenTimer); moreOpenTimer = 0; }
+  if (moreCloseTimer) { window.clearTimeout(moreCloseTimer); moreCloseTimer = 0; }
+}
+function closeMoreColors(refocus) {
+  if (!morePop) return;
+  clearMoreTimers();
+  const trigger = moreTrigger;
+  morePop.remove();
+  morePop = null;
+  moreTrigger = null;
+  morePinned = false;
+  morePickHandler = null;
+  if (trigger) {
+    trigger.setAttribute("aria-expanded", "false");
+    if (refocus) trigger.focus();
+  }
+}
+function focusMoreSwatch(dir) {
+  if (!morePop) return false;
+  const swatches = $$(".morePop__swatch", morePop);
+  if (!swatches.length) return false;
+  swatches[dir === "last" ? swatches.length - 1 : 0].focus();
+  return true;
+}
+function positionMorePop() {
+  if (!morePop || !moreTrigger) return;
+  const r = moreTrigger.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const width = Math.min(304, vw - 24);
+  morePop.style.width = `${width}px`;
+  const h = morePop.offsetHeight;
+  let left = r.right - width;
+  left = Math.max(12, Math.min(left, vw - width - 12));
+  let top = r.bottom + 6;
+  if (top + h > vh - 12) top = Math.max(12, r.top - h - 6);
+  morePop.style.left = `${left}px`;
+  morePop.style.top = `${top}px`;
+  morePop.style.visibility = "visible";
+}
+function scheduleMoreClose() {
+  if (morePinned) return;
+  if (moreCloseTimer) window.clearTimeout(moreCloseTimer);
+  moreCloseTimer = window.setTimeout(() => {
+    moreCloseTimer = 0;
+    closeMoreColors(false);
+  }, 220);
+}
+function openMoreColors(trigger, opts, pin, focusDir) {
+  if (morePop) closeMoreColors(false);
+  if (infoPop) closeInfoHint(false);
+  clearMoreTimers();
+  morePinned = Boolean(pin);
+  moreTrigger = trigger;
+  morePickHandler = opts.onPick;
+  const currentHex = opts.getCurrentHex();
+  const groups = moreColorGroups(opts.role);
+  const pop = document.createElement("div");
+  pop.id = trigger.id ? `${trigger.id}-pop` : `morepop-${++morePopSeq}`;
+  pop.className = "morePop";
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", `${opts.name}更多颜色`);
+  pop.style.visibility = "hidden";
+  pop.innerHTML = `<div class="morePop__head">
+      <p class="morePop__title">${esc(opts.name)} · 更多颜色</p>
+      <span class="morePop__current"><i class="ctl__tintDot" style="background:${currentHex}" aria-hidden="true"></i>${currentHex.toUpperCase()}</span>
+    </div>
+    ${groups.map((group) => `<div class="morePop__group" role="group" aria-label="${esc(group.label)}色板">
+      <p class="morePop__label">${esc(group.label)}</p>
+      <div class="morePop__grid">
+        ${group.colors.map((color) => {
+          const on = color.hex.toLowerCase() === currentHex.toLowerCase();
+          return `<button type="button" class="ctl__swatch morePop__swatch${on ? " is-on" : ""}" style="--sw:${color.hex}" data-more-hex="${color.hex}" aria-label="更多颜色：${esc(group.label)} · ${esc(color.label)}" aria-pressed="${on}" title="${esc(color.label)}"></button>`;
+        }).join("")}
+      </div>
+    </div>`).join("")}
+    <p class="morePop__hint">${esc(opts.hint)}</p>`;
+  document.body.appendChild(pop);
+  morePop = pop;
+  trigger.setAttribute("aria-controls", pop.id);
+  trigger.setAttribute("aria-expanded", "true");
+  $$(".morePop__swatch", pop).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pick = morePickHandler;
+      const hex = btn.dataset.moreHex;
+      closeMoreColors(true);
+      if (pick) pick(hex);
+    });
+  });
+  pop.addEventListener("pointerenter", () => {
+    if (moreCloseTimer) { window.clearTimeout(moreCloseTimer); moreCloseTimer = 0; }
+  });
+  pop.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse" || morePinned) return;
+    scheduleMoreClose();
+  });
+  pop.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMoreColors(true);
+      return;
+    }
+    const swatches = $$(".morePop__swatch", pop);
+    if (!swatches.length) return;
+    const idx = swatches.indexOf(document.activeElement);
+    if (e.key === "Tab" && morePinned) {
+      if (!e.shiftKey && idx === swatches.length - 1) { e.preventDefault(); if (moreTrigger) moreTrigger.focus(); }
+      else if (e.shiftKey && idx <= 0) { e.preventDefault(); if (moreTrigger) moreTrigger.focus(); }
+      return;
+    }
+    let next = -1;
+    if (e.key === "ArrowRight") next = idx + 1;
+    else if (e.key === "ArrowLeft") next = idx - 1;
+    else if (e.key === "ArrowDown") next = idx + 8;
+    else if (e.key === "ArrowUp") next = idx - 8;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = swatches.length - 1;
+    if (next >= 0 && next < swatches.length) {
+      e.preventDefault();
+      swatches[next].focus();
+    }
+  });
+  positionMorePop();
+  if (focusDir) focusMoreSwatch(focusDir);
+}
+function bindMoreButton(trigger, opts) {
+  trigger.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (moreCloseTimer) { window.clearTimeout(moreCloseTimer); moreCloseTimer = 0; }
+    if (morePop && moreTrigger === trigger) return;
+    if (moreOpenTimer) return;
+    moreOpenTimer = window.setTimeout(() => {
+      moreOpenTimer = 0;
+      openMoreColors(trigger, opts, false);
+    }, 160);
+  });
+  trigger.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (moreOpenTimer) { window.clearTimeout(moreOpenTimer); moreOpenTimer = 0; }
+    if (morePop && moreTrigger === trigger && !morePinned) scheduleMoreClose();
+  });
+  trigger.addEventListener("click", (e) => {
+    clearMoreTimers();
+    const keyboard = e.detail === 0;
+    if (morePop && moreTrigger === trigger) {
+      if (morePinned) { closeMoreColors(true); return; }
+      morePinned = true;
+      if (keyboard) focusMoreSwatch("first");
+      return;
+    }
+    openMoreColors(trigger, opts, true, keyboard ? "first" : null);
+  });
+  trigger.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (morePop && moreTrigger === trigger) {
+        if (morePinned) closeMoreColors(true);
+        else { morePinned = true; focusMoreSwatch("first"); }
+      } else {
+        openMoreColors(trigger, opts, true, "first");
+      }
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const dir = e.key === "ArrowDown" ? "first" : "last";
+      if (morePop && moreTrigger === trigger) {
+        morePinned = true;
+        focusMoreSwatch(dir);
+      } else {
+        openMoreColors(trigger, opts, true, dir);
+      }
+      return;
+    }
+    if (e.key === "Tab" && morePop && moreTrigger === trigger && morePinned) {
+      e.preventDefault();
+      focusMoreSwatch(e.shiftKey ? "last" : "first");
+    }
+  });
+}
+document.addEventListener("pointerdown", (e) => {
+  if (!morePop) return;
+  const t = e.target instanceof Node ? e.target : null;
+  if (t && (morePop.contains(t) || (moreTrigger && moreTrigger.contains(t)))) return;
+  closeMoreColors(false);
+}, true);
+document.addEventListener("keydown", (e) => {
+  if (!morePop || e.key !== "Escape") return;
+  const active = document.activeElement;
+  const inside = active && (active === moreTrigger || morePop.contains(active));
+  if (!inside) return;
+  e.stopPropagation();
+  closeMoreColors(true);
+});
+window.addEventListener("resize", () => { if (morePop) positionMorePop(); });
+window.addEventListener("scroll", (e) => {
+  if (!morePop || !moreTrigger) return;
+  if (e.target instanceof Node && morePop.contains(e.target)) return;
+  const r = moreTrigger.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
+    closeMoreColors(false);
+    return;
+  }
+  positionMorePop();
+}, true);
+
+const RGB_CACHE = new Map();
+function parseHex(hex) {
+  if (RGB_CACHE.has(hex)) return RGB_CACHE.get(hex);
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const n = Number.parseInt(full.slice(0, 6), 16);
+  const out = Number.isNaN(n) ? [20, 24, 31] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  RGB_CACHE.set(hex, out);
+  return out;
+}
+function mixRgb(a, b, t) {
+  const k = clamp(t, 0, 1);
+  const ca = parseHex(a), cb = parseHex(b);
+  return `rgb(${Math.round(ca[0] + (cb[0] - ca[0]) * k)} ${Math.round(ca[1] + (cb[1] - ca[1]) * k)} ${Math.round(ca[2] + (cb[2] - ca[2]) * k)})`;
+}
+function hexToRgbTriplet(hex) {
+  const [r, g, b] = parseHex(hex);
+  return `${r} ${g} ${b}`;
+}
+const DARK_INK = "#0d1219";
+const LIGHT_INK = "#ffffff";
+/* 未开启自动对比（以及手动取色器展示「自动」值）时各材质的原始文字令牌，与 CSS 基础值一致 */
+const BASE_TEXT_TOKENS = {
+  dark: { ink: DARK_INK, muted: "#4b5563", danger: "#a12b23", disabled: "#6b7280" },
+  light: { ink: LIGHT_INK, muted: "#cbd5e1", danger: "#ffb19f", disabled: "#94a3b8" }
+};
+function baseTextColors(id) {
+  return BASE_TEXT_TOKENS[id === "glass" ? "dark" : "light"];
+}
+/* 三组文字色的当前有效值：手动覆盖优先（原色直接生效、不参与自动校正），
+   否则在自动对比开启时取对比方案的角色色，其余情况取材质原始令牌 */
+function effectiveTextColors(id, manual, scheme) {
+  const base = baseTextColors(id);
+  const auto = scheme
+    ? { ink: scheme.ink.hex, danger: scheme.roles.danger.hex, disabled: scheme.roles.disabled.hex }
+    : { ink: base.ink, danger: base.danger, disabled: base.disabled };
+  const out = {};
+  TEXT_COLOR_ROLES.forEach((role) => {
+    const override = manual && manual[role];
+    out[role] = { hex: override || auto[role], auto: auto[role], manual: Boolean(override) };
+  });
+  return out;
+}
+function minContrastOnSurfaces(hex, surfaces) {
+  return Math.min(...surfaces.map((surface) => contrastRatio(hex, surface)));
+}
+function srgbToLinear(channel) {
+  const v = channel / 255;
+  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+/* WCAG 2.x 相对亮度（0–1）与对比度（1–21）：先线性化 sRGB 再按人眼敏感度加权 */
+function relativeLuminance(hex) {
+  const [r, g, b] = parseHex(hex);
+  return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
+}
+function contrastRatio(a, b) {
+  const la = relativeLuminance(a), lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+/* 深 / 浅两套语义基底色：对比不足时保留色相、只沿 HSL 明度轴微调到刚好达标；
+   禁用文字同样按可读文字处理，不再用极低对比灰表达禁用 */
+const DARK_ROLE_BASES = { icon: "#1f2937", muted: "#4b5563", danger: "#a12b23", disabled: "#4b5563", sep: "#8b909a" };
+const LIGHT_ROLE_BASES = { icon: "#e2e8f0", muted: "#cbd5e1", danger: "#ffb19f", disabled: "#cbd5e1", sep: "#64748b" };
+const TEXT_TARGET = 4.5;
+const NON_TEXT_TARGET = 3;
+const HEADROOM_TARGET = 8;
+const SURFACE_TINT_RANGE = { frosted: [1, 1], glass: [0.42, 1], acrylic: [0.92, 1], liquid: [1, 1] };
+const SURFACE_BACKDROP = { dark: [28, 33, 45], light: [251, 252, 255] };
+const SURFACE_PLATE = { dark: "#ffffff", light: "#0b0e13" };
+const ROLE_TARGETS = { icon: NON_TEXT_TARGET, muted: TEXT_TARGET, danger: TEXT_TARGET, disabled: TEXT_TARGET, sep: NON_TEXT_TARGET };
+
+function rgbToHsl(r, g, b) {
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  return [h * 60, s, l];
+}
+function hueToRgb(p, q, t) {
+  let tt = t;
+  if (tt < 0) tt += 1;
+  if (tt > 1) tt -= 1;
+  if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+  if (tt < 1 / 2) return q;
+  if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+  return p;
+}
+function hslToHex(h, s, l) {
+  const hh = (((h % 360) + 360) % 360) / 360;
+  let r, g, b;
+  if (s === 0) {
+    r = g = b = l;
+  } else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hueToRgb(p, q, hh + 1 / 3);
+    g = hueToRgb(p, q, hh);
+    b = hueToRgb(p, q, hh - 1 / 3);
+  }
+  const toHex = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+/* 文字描边的自动配对色：contrast 在纯白 / 墨黑中选对比更高者；
+   complement 保持色相 +180° 并在保留色相的明度范围（12%–88%）内取对比更高值，中性文字退回黑白 */
+function autoStrokeColor(textHex, mode) {
+  const pickBlackWhite = () => {
+    const white = contrastRatio(LIGHT_INK, textHex);
+    const dark = contrastRatio(DARK_INK, textHex);
+    return dark >= white
+      ? { hex: DARK_INK, ratio: dark, neutralFallback: false }
+      : { hex: LIGHT_INK, ratio: white, neutralFallback: false };
+  };
+  if (mode === "contrast") return pickBlackWhite();
+  const [h, s] = rgbToHsl(...parseHex(textHex));
+  if (s < 0.18) return { ...pickBlackWhite(), neutralFallback: true };
+  let bestHex = hslToHex(h + 180, s, 0.5);
+  let bestRatio = contrastRatio(bestHex, textHex);
+  for (let i = 12; i <= 88; i++) {
+    const candidate = hslToHex(h + 180, s, i / 100);
+    const ratio = contrastRatio(candidate, textHex);
+    if (ratio > bestRatio + 1e-9) {
+      bestRatio = ratio;
+      bestHex = candidate;
+    }
+  }
+  return { hex: bestHex, ratio: bestRatio, neutralFallback: false };
+}
+function resolveStrokeColor(stroke, textHex) {
+  if (stroke.color) {
+    return { hex: stroke.color, ratio: contrastRatio(stroke.color, textHex), neutralFallback: false, manual: true, mode: stroke.mode };
+  }
+  return { ...autoStrokeColor(textHex, stroke.mode), manual: false, mode: stroke.mode };
+}
+function adaptRoleColor(base, bg, target, direction) {
+  const rawRatio = contrastRatio(base, bg);
+  if (rawRatio >= target) {
+    return { hex: base, base, ratio: rawRatio, rawRatio, adjusted: false, fallback: false, achieved: true };
+  }
+  const [h, s, l0] = rgbToHsl(...parseHex(base));
+  const endL = direction === "darken" ? 0 : 1;
+  const endHex = direction === "darken" ? "#000000" : "#ffffff";
+  const endRatio = contrastRatio(endHex, bg);
+  if (endRatio < target) {
+    return { hex: base, base, ratio: rawRatio, rawRatio, adjusted: false, fallback: false, achieved: false };
+  }
+  let lo = 0, hi = 1, bestHex = endHex, bestRatio = endRatio;
+  for (let i = 0; i < 22; i++) {
+    const mid = (lo + hi) / 2;
+    const hex = hslToHex(h, s, l0 + (endL - l0) * mid);
+    const ratio = contrastRatio(hex, bg);
+    if (ratio >= target) {
+      bestHex = hex;
+      bestRatio = ratio;
+      hi = mid;
+    } else {
+      lo = mid;
+    }
+  }
+  return { hex: bestHex, base, ratio: bestRatio, rawRatio, adjusted: true, fallback: false, achieved: true };
+}
+function rgbToHex(rgb) {
+  const toHex = (v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0");
+  return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
+}
+function compositeOver(over, under, alpha) {
+  const k = clamp(alpha, 0, 1);
+  return [0, 1, 2].map((i) => over[i] * k + under[i] * (1 - k));
+}
+/* 反色文字 / 自动对比：把填充色按当前材质不透明度范围叠在估算背景上，取最差合成表面，
+   必要时补中性可读性底板把主文字留出余量（≥8:1），再按角色保留色相微调明度：
+   次要 / 危险红 / 禁用文字 ≥4.5:1，图标 / 分隔线 ≥3:1；无法达标才回落中性墨色 */
+function contrastSchemeForMaterial({ techId, tint, fill, tone: backdropTone, bright = 100 }) {
+  const brightFactor = clamp(bright, 60, 160) / 100;
+  const tintRgb = parseHex(tint);
+  const fillAlpha = clamp(fill / 100, 0, 1);
+  const range = SURFACE_TINT_RANGE[techId] || [1, 1];
+  const alphas = [...new Set(range.map((factor) => Math.min(1, fillAlpha * factor)))];
+  const tintCandidates = { dark: contrastRatio(tint, DARK_INK), light: contrastRatio(tint, LIGHT_INK) };
+  const tone = tintCandidates.dark >= tintCandidates.light ? "dark" : "light";
+  const inkHex = tone === "dark" ? DARK_INK : LIGHT_INK;
+  const inkRgb = parseHex(inkHex);
+  const plateHex = SURFACE_PLATE[tone];
+  const plateRgb = parseHex(plateHex);
+  const backdropKey = backdropTone === "mixed" ? (tone === "dark" ? "dark" : "light") : backdropTone;
+  const backdropRgb = SURFACE_BACKDROP[backdropKey].map((v) => Math.min(255, v * brightFactor));
+  const surfaceAt = (alpha, plateAlpha) => compositeOver(tintRgb, compositeOver(plateRgb, backdropRgb, plateAlpha), alpha);
+  const worstInkRatio = (plateAlpha) => Math.min(...alphas.map((alpha) => contrastRatio(inkHex, rgbToHex(surfaceAt(alpha, plateAlpha)))));
+  let plateK = 0;
+  if (worstInkRatio(0) < HEADROOM_TARGET) {
+    if (worstInkRatio(1) < HEADROOM_TARGET) {
+      plateK = 1;
+    } else {
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        if (worstInkRatio(mid) >= HEADROOM_TARGET) hi = mid;
+        else lo = mid;
+      }
+      plateK = hi;
+    }
+  }
+  const plateAlpha = plateK <= 0 ? 0 : Math.min(1, Math.ceil(plateK * 100) / 100);
+  const surfaces = alphas.map((alpha) => rgbToHex(surfaceAt(alpha, plateAlpha)));
+  const plate = { hex: plateHex, alpha: plateAlpha, css: plateAlpha > 0 ? `rgb(${plateRgb.join(" ")} / ${plateAlpha.toFixed(2)})` : "transparent" };
+  const direction = tone === "dark" ? "darken" : "lighten";
+  const bases = tone === "dark" ? DARK_ROLE_BASES : LIGHT_ROLE_BASES;
+  const worstBg = (base) => {
+    let bg = surfaces[0], ratio = contrastRatio(base, bg);
+    for (const surface of surfaces.slice(1)) {
+      const next = contrastRatio(base, surface);
+      if (next < ratio) { bg = surface; ratio = next; }
+    }
+    return { bg, ratio };
+  };
+  const minRatio = (hex) => Math.min(...surfaces.map((surface) => contrastRatio(hex, surface)));
+  const makeRole = (base, target) => {
+    const worst = worstBg(base);
+    const role = adaptRoleColor(base, worst.bg, target, direction);
+    if (!role.achieved) {
+      return { ...role, hex: inkHex, ratio: minRatio(inkHex), adjusted: false, fallback: true, achieved: true };
+    }
+    return { ...role, rawRatio: worst.ratio, ratio: minRatio(role.hex) };
+  };
+  const ink = makeRole(inkHex, TEXT_TARGET);
+  const inkBg = worstBg(inkHex).bg;
+  const candidates = { dark: contrastRatio(DARK_INK, inkBg), light: contrastRatio(LIGHT_INK, inkBg) };
+  const roles = {
+    icon: makeRole(bases.icon, ROLE_TARGETS.icon),
+    muted: makeRole(bases.muted, ROLE_TARGETS.muted),
+    danger: makeRole(bases.danger, ROLE_TARGETS.danger),
+    disabled: makeRole(bases.disabled, ROLE_TARGETS.disabled),
+    sep: makeRole(bases.sep, ROLE_TARGETS.sep)
+  };
+  const shadow = tone === "dark" ? "0 1px 10px rgb(255 255 255 / 0.35)" : "0 1px 14px rgb(6 8 12 / 0.45)";
+  return { tone, ink, shadow, candidates, roles, surfaces, surface: inkBg, plate, inkTarget: HEADROOM_TARGET, backdropTone };
+}
+const schemeFor = (techId, p) => contrastSchemeForMaterial({
+  techId, tint: p.tint, fill: p.fill, tone: state.tone, bright: state.bdVars.bright
+});
+const effectiveFallback = () => CAPS.systemFallback || state.fallbackSim;
+const driftAvailable = () => !MEDIA.reduce.matches && !window.matchMedia("(max-width: 1080px)").matches;
+
+function gradeFor(id) {
+  const m = MATERIALS[id];
+  if (id === "blur") return "原语";
+  if (effectiveFallback()) return "T0 实色";
+  if (id === "liquid" && !CAPS.refraction) return "T1 模糊";
+  return m.grade;
+}
+function currentTier() {
+  if (effectiveFallback()) return { tone: "t0", label: "T0 实底" };
+  if (CAPS.refraction) return { tone: "t2", label: "T2 折射" };
+  return { tone: "t1", label: "T1 模糊" };
+}
+
+/* ==========================================================================
+   背景与菜单模板（六块样本共用同一份背景 DOM 与同一菜单锚点）
+   ========================================================================== */
+const CHIPS = [
+  ["全部", "28", true], ["运行中", "4", false], ["已完成", "21", false], ["待处理", "3", false]
+];
+const RECORDS = [
+  ["a", "索", "索引重建 · 内容库夜间同步", "RUN-0428", "从 14 个分区增量导入，预计处理 1,280 条记录", "运行中", "run", "09:42", true],
+  ["b", "导", "导出季度对账明细", "RUN-0427", "CSV / 1,842 行 / 含币种与税率字段", "已完成", "ok", "09:16", false],
+  ["c", "同", "同步标签词表", "RUN-0426", "等待外部服务返回，已重试 1 次", "待处理", "warn", "08:58", false],
+  ["d", "迁", "旧版链接迁移", "RUN-0425", "3 个来源权限不足，保留未迁移清单", "部分失败", "fail", "08:31", false],
+  ["e", "清", "清理过期附件缓存", "RUN-0424", "释放 420 MB，无异常项", "已完成", "ok", "07:54", false]
+];
+
+function workbenchHtml() {
+  const chips = CHIPS.map(([label, count, on]) => `<span class="wb__chip${on ? " is-on" : ""}">${label} <b>${count}</b></span>`).join("");
+  const rows = RECORDS.map(([tone, mark, title, rid, sub, status, st, time, sel]) => `
+    <div class="wb__row${sel ? " is-selected" : ""}">
+      <span class="wb__avatar wb__avatar--${tone}">${mark}</span>
+      <span class="wb__main">
+        <span class="wb__rowTitle"><span>${title}</span><span class="wb__rowId">${rid}</span></span>
+        <span class="wb__rowSub">${sub}</span>
+      </span>
+      <span class="wb__meta"><span class="wb__status wb__status--${st}">${status}</span><span class="wb__time">${time}</span></span>
+    </div>`).join("");
+  return `<div class="bd__app"><div class="wb">
+    <div class="wb__bar">
+      <span class="wb__brand"><span class="wb__mark">L</span><span>示例工作台</span></span>
+      <span class="wb__crumb">项目 / 运行记录</span>
+      <span class="wb__topMeta"><span class="wb__live"><i aria-hidden="true"></i>演示数据</span><span class="wb__ghost">已连接 · 本地预览</span></span>
+    </div>
+    <div class="wb__panel">
+      <div class="wb__head">
+        <span class="wb__kicker">WORKSPACE / RUN LOG</span>
+        <span class="wb__title">运行记录 <span class="wb__count">28 条</span></span>
+        <span class="wb__desc">同一张工作台、同一份运行记录、同一处菜单锚点；只替换菜单的玻璃材质。</span>
+      </div>
+      <div class="wb__chips">${chips}</div>
+      <div class="wb__rows">${rows}</div>
+      <div class="wb__foot">
+        <span>显示 1–5 条，共 28 条 · 演示数据使用 example 保留域名</span>
+        <span class="wb__pager"><span>上一页</span><span class="is-on">1</span><span>2</span><span>3</span><span>下一页</span></span>
+      </div>
+    </div>
+  </div></div>`;
+}
+function backdropHtml(id) {
+  if (id === "workbench") return workbenchHtml();
+  if (id === "synth") return `<div class="bd__synth"></div><div class="bd__blobs"></div>`;
+  return `<div class="bd__card"></div><span class="bd__type">BLUR?<br>REFRACT!</span>`;
+}
+function menuHtml(techId) {
+  const defs = techId === "liquid"
+    ? `<svg class="sp__defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="lens-liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`
+    : "";
+  return `
+    ${defs}
+    <span class="sp__surface"></span><span class="sp__grain"></span><span class="sp__light"></span>
+    <span class="sp__inner"><span class="sp__menu">
+      <span class="sp__menuHead"><span class="sp__menuTitle">面板操作</span><span class="sp__menuTag">作用于当前视图</span></span>
+      <span class="sp__group">
+        <span class="sp__item"><svg aria-hidden="true"><use href="#ic-filter"/></svg><span class="sp__label">筛选记录</span></span>
+        <span class="sp__item"><svg aria-hidden="true"><use href="#ic-download"/></svg><span class="sp__label">导出当前视图</span><span class="sp__meta">CSV</span></span>
+        <span class="sp__item"><svg aria-hidden="true"><use href="#ic-list"/></svg><span class="sp__label">查看运行日志</span></span>
+      </span>
+      <span class="sp__sep"></span>
+      <span class="sp__group">
+        <span class="sp__item"><svg aria-hidden="true"><use href="#ic-pin"/></svg><span class="sp__label">固定到快捷栏</span></span>
+        <span class="sp__item is-disabled"><svg aria-hidden="true"><use href="#ic-rotate"/></svg><span class="sp__label">批量重跑</span><span class="sp__meta">先勾选记录</span></span>
+      </span>
+      <span class="sp__sep"></span>
+      <span class="sp__group">
+        <span class="sp__item is-danger"><svg aria-hidden="true"><use href="#ic-trash"/></svg><span class="sp__label">删除记录</span></span>
+      </span>
+    </span></span>`;
+}
+function specimenHtml(techId) {
+  const m = MATERIALS[techId];
+  const menuId = `menu-${techId}`;
+  const radioId = `pick-${techId}`;
+  const selected = techId === state.selected;
+  return `
+  <article class="sp t-${techId}${selected ? " is-selected" : ""}" data-tech="${techId}">
+    <div class="sp__head">
+      <span class="sp__slot">${m.index}</span>
+      <span class="sp__name">${m.name}</span>
+      <span class="sp__en">${m.en}</span>
+      <span class="sp__grade" data-grade>${m.grade}</span>
+      <span class="sp__hint">${selected ? "右侧调参台作用于这块样本" : "点击场景或此处设为调参对象"}</span>
+      <label class="sp__pick${selected ? " is-on" : ""}" for="${radioId}">
+        <input class="sp__radio" id="${radioId}" type="radio" name="specimen-target"${selected ? " checked" : ""} aria-label="${m.index} 号样本 ${m.name}（${gradeFor(techId)}）：${selected ? "正在调参" : "设为调参对象"}">
+        <span class="sp__pickText"><span class="sp__pickState">${selected ? "正在调参" : "设为调参对象"}</span></span>
+      </label>
+    </div>
+    <div class="sp__stage">
+      <div class="bd" data-bd="${state.backdrop}" data-tone="${state.tone}" aria-hidden="true">${backdropHtml(state.backdrop)}</div>
+      <div class="sp__anchor">
+        <button type="button" class="sp__trigger" aria-expanded="true" aria-controls="${menuId}">
+          更多操作<svg width="13" height="13" aria-hidden="true"><use href="#ic-chev"/></svg>
+        </button>
+        <div class="sp__panel" id="${menuId}" role="group" aria-label="菜单外观示例，条目仅用于展示材质，不可操作">${menuHtml(techId)}</div>
+      </div>
+    </div>
+  </article>`;
+}
+
+/* ==========================================================================
+   渲染与更新
+   ========================================================================== */
+const scenesEl = $("#scenes");
+function renderScenes() {
+  scenesEl.innerHTML = ORDER.map(specimenHtml).join("");
+  applyAllStyles();
+}
+function applyBackdropAttrs() {
+  $$(".bd").forEach((bd) => {
+    bd.dataset.bd = state.backdrop;
+    bd.dataset.tone = state.tone;
+    bd.classList.toggle("is-drifting", state.drift && driftAvailable());
+    bd.style.setProperty("--bd-hue", `${state.bdVars.hue}deg`);
+    bd.style.setProperty("--bd-sat", `${state.bdVars.sat}%`);
+    bd.style.setProperty("--bd-bright", `${state.bdVars.bright}%`);
+  });
+}
+function applyTechStyle(techId) {
+  const root = $(`.sp[data-tech="${techId}"]`);
+  if (!root) return;
+  const p = state.params[techId];
+  root.style.setProperty("--p-r", "26px");
+  root.style.setProperty("--p-blur", `${p.blur}px`);
+  root.style.setProperty("--p-sat", `${p.sat}%`);
+  root.style.setProperty("--p-fill", `${p.fill}%`);
+  root.style.setProperty("--p-tint", p.tint);
+  root.style.setProperty("--p-tint-rgb", hexToRgbTriplet(p.tint));
+  root.style.setProperty("--p-grain", p.grain);
+  root.style.setProperty("--p-edge", p.edge);
+  const scheme = MATERIALS[techId].tintable && p.invert && !effectiveFallback() ? schemeFor(techId, p) : null;
+  root.classList.toggle("is-ink-dark", scheme?.tone === "dark");
+  root.classList.toggle("is-ink-light", scheme?.tone === "light");
+  // 手动文字色直接覆盖、不参与校正；弱化色同时作用于次要文字与禁用项；T0 回退时让位给实底令牌
+  const manual = effectiveFallback() ? {} : (p.text || {});
+  const roleVars = {
+    "--sp-ink": manual.ink || scheme?.ink.hex,
+    "--sp-muted": manual.disabled || scheme?.roles.muted.hex,
+    "--sp-danger": manual.danger || scheme?.roles.danger.hex,
+    "--sp-icon": scheme?.roles.icon.hex,
+    "--sp-disabled": manual.disabled || scheme?.roles.disabled.hex,
+    "--sp-sep": scheme?.roles.sep.hex,
+    "--sp-shadow": scheme?.shadow,
+    "--p-plate": scheme && scheme.plate.alpha > 0 ? scheme.plate.css : null
+  };
+  Object.entries(roleVars).forEach(([key, value]) => {
+    if (value) root.style.setProperty(key, value);
+    else root.style.removeProperty(key);
+  });
+  // 文字描边：玻璃类四种材质在非 T0 回退时生效；自动配对按当前有效普通文字色计算
+  const textColors = MATERIALS[techId].tintable ? effectiveTextColors(techId, manual, scheme) : null;
+  const stroke = MATERIALS[techId].tintable && p.stroke && p.stroke.on && !effectiveFallback() && textColors
+    ? resolveStrokeColor(p.stroke, textColors.ink.hex)
+    : null;
+  root.classList.toggle("has-stroke", Boolean(stroke));
+  if (stroke) {
+    root.style.setProperty("--sp-stroke", stroke.hex);
+    root.style.setProperty("--sp-stroke-w", `${p.stroke.width}px`);
+  } else {
+    root.style.removeProperty("--sp-stroke");
+    root.style.removeProperty("--sp-stroke-w");
+  }
+  if (techId === "mica") {
+    const pal = BACKDROPS[state.backdrop].palette;
+    root.style.setProperty("--plate-a", mixRgb("#14181f", pal[0], p.fill / 100));
+    root.style.setProperty("--plate-b", mixRgb("#14181f", pal[1], (p.fill * 0.72) / 100));
+  }
+  if (techId === "liquid") {
+    const panel = $(".sp__panel", root);
+    const filter = $("#lens-liquid");
+    const defs = $(".sp__defs", root);
+    const enabled = CAPS.refraction && !effectiveFallback() && p.refract > 0 && state.menus.liquid;
+    if (enabled && panel && filter && defs) {
+      const r = panel.getBoundingClientRect();
+      const url = makeLensMap(Math.round(r.width), Math.round(r.height), 26, p.bezel);
+      if (url) {
+        $("feImage", filter).setAttribute("href", url);
+        $("feDisplacementMap", filter).setAttribute("scale", String(Math.max(0, p.refract)));
+        root.style.setProperty("--p-lens", "url(#lens-liquid)");
+        if (defs.parentElement !== panel) panel.prepend(defs);
+        panel.classList.add("is-refracting");
+        return;
+      }
+    }
+    panel && panel.classList.remove("is-refracting");
+    root.style.removeProperty("--p-lens");
+    if (defs) {
+      $("feImage", filter).setAttribute("href", "");
+      if (defs.parentElement !== panel) panel.prepend(defs);
+    }
+  }
+}
+function applyAllStyles() {
+  ORDER.forEach(applyTechStyle);
+  applyFallbackState();
+}
+function applyFallbackState() {
+  const fb = effectiveFallback();
+  $$(".sp").forEach((sp) => {
+    sp.classList.toggle("is-fallback", fb);
+    const id = sp.dataset.tech;
+    const grade = $(".sp__grade", sp);
+    grade.textContent = gradeFor(id);
+    grade.dataset.tier = gradeFor(id).includes("T2") ? "t2" : gradeFor(id).includes("T0") ? "t0" : gradeFor(id).includes("T1") ? "t1" : "raw";
+    const radio = $(".sp__radio", sp);
+    if (radio) {
+      const fallbackNote = fb && id !== "blur" && id !== "mica" ? "，已回退为不透明实底" : "";
+      radio.setAttribute("aria-label", radio.getAttribute("aria-label").replace(/（[^）]*）(，已回退为不透明实底)?/, `（${grade.textContent}）${fallbackNote}`));
+    }
+    applyTechStyle(id);
+  });
+  const tier = currentTier();
+  const pill = $("#statusPill");
+  pill.dataset.tone = tier.tone;
+  $("#statusText").textContent = tier.label;
+  const grade = $("#ctlGrade");
+  grade.textContent = gradeFor(state.selected);
+  grade.dataset.grade = gradeFor(state.selected).includes("T0") ? "t0" : "t1";
+  $("#fallbackNote").hidden = !CAPS.systemFallback;
+  const sim = $("#simFallback");
+  sim.setAttribute("aria-checked", String(state.fallbackSim));
+  sim.disabled = CAPS.systemFallback;
+  const drift = $("#driftToggle");
+  drift.setAttribute("aria-checked", String(state.drift && driftAvailable()));
+  drift.disabled = !driftAvailable();
+  syncTextColorUI();
+}
+
+/* 当前调参对象的三组文字色有效值（与 Controls 同口径：自动方案只看是否开启反色文字） */
+function currentEffectiveTextColors(id) {
+  const p = state.params[id];
+  const scheme = MATERIALS[id].tintable && p.invert ? schemeFor(id, p) : null;
+  return { colors: effectiveTextColors(id, p.text || {}, scheme), scheme };
+}
+function textHint(id) {
+  const cur = state.params[id];
+  const roles = TEXT_COLOR_ROLES.filter((role) => cur.text && cur.text[role]);
+  if (!roles.length) return "文字颜色跟随自动对比或材质原始配色；选色后原样覆盖、不参与校正。";
+  return `${roles.map((role) => `${TEXT_COLOR_META[role].label}已手动覆盖为 ${cur.text[role].toUpperCase()}`).join("，")}（原色不校正，可能低于 4.5:1）；点「恢复自动」还原。`;
+}
+function strokeHint(id) {
+  const cur = state.params[id];
+  const st = cur.stroke || DEFAULT_STROKE;
+  if (!st.on) return "文字描边已关闭；开启后沿字形外侧加描边，默认黑白对比，也可色相互补或手动选色。";
+  const { colors } = currentEffectiveTextColors(id);
+  const r = resolveStrokeColor(st, colors.ink.hex);
+  return `文字描边 ${st.width}px · ${r.manual ? `手动 ${r.hex.toUpperCase()}` : STROKE_MODE_META[st.mode].label}，与普通文字 ${r.ratio.toFixed(2)}:1；描边只是辅助层，不替代自动对比。`;
+}
+/* 同步三组文字色控件的状态、HEX、取色器、预设选中与恢复按钮 */
+function syncTextColorUI() {
+  const id = state.selected;
+  const container = $("#tintSlot .ctl__text");
+  if (!container) return;
+  const { colors } = currentEffectiveTextColors(id);
+  TEXT_COLOR_ROLES.forEach((role) => {
+    const item = colors[role];
+    const group = $(`.ctl__textGroup[data-role="${role}"]`, container);
+    if (!group) return;
+    const stateEl = $(".ctl__state", group);
+    if (stateEl) {
+      stateEl.textContent = item.manual ? "手动" : "自动";
+      stateEl.classList.toggle("is-manual", item.manual);
+    }
+    const hexEl = $("[data-hex]", group);
+    if (hexEl) hexEl.textContent = item.hex.toUpperCase();
+    const dot = $("[data-dot]", group);
+    if (dot) dot.style.background = item.hex;
+    const input = $("input[type=color]", group);
+    if (input && input.value.toLowerCase() !== item.hex.toLowerCase()) input.value = item.hex.toLowerCase();
+    const autoBtn = $(".ctl__autoBtn", group);
+    if (autoBtn) autoBtn.disabled = !item.manual;
+    $$(".ctl__swatch", group).forEach((btn) => {
+      const on = item.manual && btn.dataset.textHex.toLowerCase() === item.hex.toLowerCase();
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  });
+  syncStrokeUI();
+}
+
+/* 同步文字描边控件的状态、宽度、配对方式、描边色与对比度提示 */
+function syncStrokeUI() {
+  const id = state.selected;
+  const block = $("#tintSlot .ctl__stroke");
+  if (!block) return;
+  const p = state.params[id];
+  const { colors } = currentEffectiveTextColors(id);
+  const resolved = resolveStrokeColor(p.stroke, colors.ink.hex);
+  const manual = resolved.manual;
+  const stateEl = $(".ctl__state", block);
+  if (stateEl) {
+    stateEl.textContent = manual ? "手动" : "自动";
+    stateEl.classList.toggle("is-manual", manual);
+  }
+  const widthInput = $("#ctl-stroke-width", block);
+  if (widthInput && Number(widthInput.value) !== p.stroke.width) widthInput.value = String(p.stroke.width);
+  const widthVal = $("#ctlStrokeWidthVal", block);
+  if (widthVal) widthVal.textContent = `${p.stroke.width}px`;
+  $$(".ctl__strokeModeSeg .seg__btn", block).forEach((btn) => {
+    const on = btn.dataset.strokeMode === p.stroke.mode;
+    btn.classList.toggle("is-on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  const hexEl = $("[data-stroke-hex-value]", block);
+  if (hexEl) hexEl.textContent = resolved.hex.toUpperCase();
+  const dot = $("[data-stroke-dot]", block);
+  if (dot) dot.style.background = resolved.hex;
+  const input = $("[data-stroke-color-input]", block);
+  if (input && input.value.toLowerCase() !== resolved.hex.toLowerCase()) input.value = resolved.hex.toLowerCase();
+  const autoBtn = $("[data-stroke-auto]", block);
+  if (autoBtn) autoBtn.disabled = !manual;
+  $$("[data-stroke-hex]", block).forEach((btn) => {
+    const on = manual && btn.dataset.strokeHex.toLowerCase() === resolved.hex.toLowerCase();
+    btn.classList.toggle("is-on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  const roleRatios = TEXT_COLOR_ROLES.map((role) => ({
+    label: TEXT_COLOR_META[role].label,
+    ratio: contrastRatio(resolved.hex, colors[role].hex)
+  }));
+  const minRatio = Math.min(...roleRatios.map((item) => item.ratio));
+  const ratioEl = $("[data-stroke-ratio]", block);
+  if (ratioEl) {
+    ratioEl.textContent = `${manual ? "手动描边 · 原色不校正" : `${STROKE_MODE_META[p.stroke.mode].label} · 自动配对`} · 与普通文字 ${resolved.ratio.toFixed(2)}:1`;
+  }
+  const warnEl = $("[data-stroke-warn]", block);
+  if (warnEl) {
+    warnEl.hidden = !(p.stroke.on && minRatio < 3);
+    const span = $("span", warnEl);
+    if (span) span.textContent = `描边与某组文字对比只有 ${minRatio.toFixed(2)}:1，轮廓可能看不清；换一个描边色或恢复自动。`;
+  }
+  const fallbackEl = $("[data-stroke-fallback]", block);
+  if (fallbackEl) fallbackEl.hidden = !effectiveFallback();
+}
+
+/* 材质层参数面板 */
+function renderMaterialPanel() {
+  if (morePop) closeMoreColors(false);
+  const id = state.selected;
+  const m = MATERIALS[id];
+  const p = state.params[id];
+  $("#ctlName").textContent = m.name;
+  $("#ctlEn").textContent = m.en;
+  $("#ctlKind").textContent = m.kind;
+  $("#ctlGrade").textContent = gradeFor(id);
+  $("#sumMaterial").textContent = `${m.name} · ${m.controls.length} 项`;
+  $("#activeName").textContent = m.name;
+  $("#activeHint").textContent = m.name;
+  $("#materialRows").innerHTML = m.controls.map((key) => {
+    const def = CONTROLS[key];
+    const label = (m.labels && m.labels[key]) || def.label;
+    return `<div class="ctl__row">
+      <div class="ctl__meta2">
+        <label class="ctl__label" for="ctl-${key}">${label}</label>
+        <span class="ctl__val" id="val-${key}">${p[key]}${def.unit}</span>
+      </div>
+      <input class="range" type="range" id="ctl-${key}" data-key="${key}" min="${def.min}" max="${def.max}" step="${def.step}" value="${p[key]}" aria-label="${label}">
+    </div>`;
+  }).join("");
+  const first = m.controls[0];
+  $("#ctlHint").textContent = CONTROLS[first].hint;
+  $("#ctlAbsent").textContent = m.absent;
+
+  const tintSlot = $("#tintSlot");
+  if (m.tintable) {
+    const initialScheme = p.invert ? schemeFor(id, p) : null;
+    const initialColors = effectiveTextColors(id, p.text || {}, initialScheme);
+    const textColorsHtml = `<div class="ctl__text" role="group" aria-labelledby="ctlTextTitle" aria-describedby="ctlTextDesc">
+      <div class="ctl__labelRow">
+        <span class="ctl__label" id="ctlTextTitle">文字颜色</span>
+        <button type="button" class="infoBtn" id="ctlTextInfoBtn" aria-label="文字颜色说明" aria-haspopup="dialog" aria-expanded="false"><svg width="14" height="14" aria-hidden="true"><use href="#ic-info"/></svg></button>
+      </div>
+      <p class="sr-only" id="ctlTextDesc">${esc(TEXT_COLOR_DESC)}</p>
+      ${TEXT_COLOR_ROLES.map((role) => {
+        const meta = TEXT_COLOR_META[role];
+        const item = initialColors[role];
+        return `<div class="ctl__textGroup" data-role="${role}">
+          <div class="ctl__meta2 ctl__textMeta">
+            <span class="ctl__textLabel">
+              <label class="ctl__label" for="ctl-text-${role}">${meta.label}</label>
+              <span class="ctl__state${item.manual ? " is-manual" : ""}">${item.manual ? "手动" : "自动"}</span>
+            </span>
+            <span class="ctl__textActions">
+              <span class="ctl__val ctl__tintValue"><i class="ctl__tintDot" data-dot style="background:${item.hex}" aria-hidden="true"></i><span data-hex>${item.hex.toUpperCase()}</span></span>
+              <button type="button" class="ctl__autoBtn" data-auto-role="${role}" aria-label="恢复${meta.label}自动配色"${item.manual ? "" : " disabled"}>
+                <svg width="12" height="12" aria-hidden="true"><use href="#ic-rotate"/></svg><span>恢复自动</span>
+              </button>
+            </span>
+          </div>
+          <div class="ctl__tintControls">
+            <input id="ctl-text-${role}" class="ctl__color" type="color" value="${item.hex.toLowerCase()}" data-text-input="${role}" aria-label="${meta.label}（${meta.scope}）">
+            <div class="ctl__swatches" role="group" aria-label="${meta.label}预设">
+              ${meta.presets.map((preset) => {
+                const on = item.manual && item.hex.toLowerCase() === preset.hex.toLowerCase();
+                return `<button type="button" class="ctl__swatch${on ? " is-on" : ""}" style="--sw:${preset.hex}" data-text-hex="${preset.hex}" data-role="${role}" aria-label="${meta.label}：${preset.label}" aria-pressed="${on}" title="${preset.label}"></button>`;
+              }).join("")}
+            </div>
+            <button type="button" class="ctl__moreBtn" id="more-text-${role}" data-more-text="${role}" aria-label="${meta.label}更多颜色" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-text-${role}-pop" title="更多颜色"><svg width="15" height="15" aria-hidden="true"><use href="#ic-more"/></svg></button>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+    const initialStroke = resolveStrokeColor(p.stroke, initialColors.ink.hex);
+    const strokeRoleRatios = TEXT_COLOR_ROLES.map((role) => ({
+      label: TEXT_COLOR_META[role].label,
+      ratio: contrastRatio(initialStroke.hex, initialColors[role].hex)
+    }));
+    const strokeMinRatio = Math.min(...strokeRoleRatios.map((item) => item.ratio));
+    const initialStrokeRatioText = `${initialStroke.manual ? "手动描边 · 原色不校正" : `${STROKE_MODE_META[p.stroke.mode].label} · 自动配对`} · 与普通文字 ${initialStroke.ratio.toFixed(2)}:1`;
+    const strokeHtml = `<div class="ctl__stroke${p.stroke.on ? " is-on" : ""}" role="group" aria-labelledby="ctlStrokeTitle" aria-describedby="ctlStrokeDesc">
+      <div class="ctl__strokeHead">
+        <div class="ctl__strokeCopy">
+          <div class="ctl__labelRow">
+            <p class="ctl__label" id="ctlStrokeTitle">文字描边</p>
+            ${p.stroke.on ? `<span class="ctl__state${initialStroke.manual ? " is-manual" : ""}">${initialStroke.manual ? "手动" : "自动"}</span>` : ""}
+            <button type="button" class="infoBtn" id="ctlStrokeInfoBtn" aria-label="文字描边说明" aria-haspopup="dialog" aria-expanded="false"><svg width="14" height="14" aria-hidden="true"><use href="#ic-info"/></svg></button>
+          </div>
+          <p class="sr-only" id="ctlStrokeDesc">${esc(STROKE_DESC)}</p>
+          ${!p.stroke.on ? `<p class="ctl__strokeSummary">开启后沿字形外侧加描边，默认黑白对比，也可色相互补或手动选色。</p>` : ""}
+        </div>
+        <button type="button" class="switch" id="ctl-stroke-toggle" role="switch" aria-checked="${Boolean(p.stroke.on)}" aria-labelledby="ctlStrokeTitle" aria-describedby="ctlStrokeDesc"></button>
+      </div>
+      ${p.stroke.on ? `<div class="ctl__strokeBody">
+        <div class="ctl__row ctl__strokeWidth">
+          <div class="ctl__meta2">
+            <label class="ctl__label" for="ctl-stroke-width">描边宽度</label>
+            <output class="ctl__val" id="ctlStrokeWidthVal" for="ctl-stroke-width">${p.stroke.width}px</output>
+          </div>
+          <input id="ctl-stroke-width" class="range" type="range" min="0.1" max="6" step="0.1" value="${p.stroke.width}" aria-label="描边宽度">
+        </div>
+        <div class="ctl__strokeModeRow">
+          <span class="ctl__strokeModeLabel">自动配对</span>
+          <div class="ctl__strokeModeSeg"><div class="seg" role="group" aria-label="自动描边配对方式">
+            ${STROKE_MODE_OPTIONS.map((opt) => `<button type="button" class="seg__btn${p.stroke.mode === opt.value ? " is-on" : ""}" data-stroke-mode="${opt.value}" aria-pressed="${p.stroke.mode === opt.value}">${opt.label}</button>`).join("")}
+          </div></div>
+        </div>
+        <div class="ctl__strokeColorRow">
+          <div class="ctl__meta2">
+            <span class="ctl__label">描边颜色</span>
+            <span class="ctl__textActions">
+              <span class="ctl__val ctl__tintValue"><i class="ctl__tintDot" data-stroke-dot style="background:${initialStroke.hex}" aria-hidden="true"></i><span data-stroke-hex-value>${initialStroke.hex.toUpperCase()}</span></span>
+              <button type="button" class="ctl__autoBtn" data-stroke-auto aria-label="恢复描边自动配色"${initialStroke.manual ? "" : " disabled"}>
+                <svg width="12" height="12" aria-hidden="true"><use href="#ic-rotate"/></svg><span>恢复自动</span>
+              </button>
+            </span>
+          </div>
+          <div class="ctl__tintControls">
+            <input id="ctl-stroke-color" class="ctl__color" type="color" value="${initialStroke.hex.toLowerCase()}" data-stroke-color-input aria-label="描边颜色（手动覆盖）">
+            <div class="ctl__swatches" role="group" aria-label="描边颜色预设">
+              ${STROKE_PRESETS.map((preset) => {
+                const on = initialStroke.manual && initialStroke.hex.toLowerCase() === preset.hex.toLowerCase();
+                return `<button type="button" class="ctl__swatch${on ? " is-on" : ""}" style="--sw:${preset.hex}" data-stroke-hex="${preset.hex}" aria-label="描边颜色：${preset.label}" aria-pressed="${on}" title="${preset.label}"></button>`;
+              }).join("")}
+            </div>
+            <button type="button" class="ctl__moreBtn" id="more-stroke" aria-label="描边颜色更多颜色" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-stroke-pop" title="更多颜色"><svg width="15" height="15" aria-hidden="true"><use href="#ic-more"/></svg></button>
+          </div>
+          <p class="ctl__strokeRatio" data-stroke-ratio>${initialStrokeRatioText}</p>
+        </div>
+        <p class="ctl__warn" data-stroke-warn${strokeMinRatio < 3 ? "" : " hidden"}><span>描边与某组文字对比只有 ${strokeMinRatio.toFixed(2)}:1，轮廓可能看不清；换一个描边色或恢复自动。</span></p>
+        <p class="ctl__note" data-stroke-fallback${effectiveFallback() ? "" : " hidden"}>T0 回退中：描边暂不生效，让位给实底令牌。</p>
+      </div>` : ""}
+    </div>`;
+    tintSlot.innerHTML = `<div class="ctl__tint">
+      <div class="ctl__meta2">
+        <label class="ctl__label" for="ctl-tint">填充色</label>
+        <span class="ctl__val ctl__tintValue" id="tintValue"><i class="ctl__tintDot" style="background:${p.tint}" aria-hidden="true"></i>${p.tint.toUpperCase()}</span>
+      </div>
+      <div class="ctl__tintControls">
+        <input id="ctl-tint" class="ctl__color" type="color" value="${p.tint}" aria-label="${m.name}填充色">
+        <div class="ctl__swatches" role="group" aria-label="填充色预设">
+          ${TINT_PRESETS.map((preset) => {
+            const on = p.tint.toLowerCase() === preset.hex.toLowerCase();
+            return `<button type="button" class="ctl__swatch${on ? " is-on" : ""}" style="--sw:${preset.hex}" data-hex="${preset.hex}" aria-label="填充色：${preset.label}" aria-pressed="${on}" title="${preset.label}"></button>`;
+          }).join("")}
+        </div>
+        <button type="button" class="ctl__moreBtn" id="more-fill" aria-label="填充色更多颜色" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-fill-pop" title="更多颜色"><svg width="15" height="15" aria-hidden="true"><use href="#ic-more"/></svg></button>
+      </div>
+      <div class="ctl__invert">
+        <div class="ctl__invertCopy">
+          <div class="ctl__labelRow">
+            <div class="ctl__switchLabel" id="ctlInvertLabel">反色文字</div>
+            <button type="button" class="infoBtn" id="ctlInvertInfoBtn" aria-label="反色文字说明" aria-haspopup="dialog" aria-expanded="false"><svg width="14" height="14" aria-hidden="true"><use href="#ic-info"/></svg></button>
+          </div>
+          <p class="sr-only" id="ctlInvertDesc">${esc(INVERT_DESC)}</p>
+        </div>
+        <button type="button" class="switch" id="ctl-invert" role="switch" aria-checked="${Boolean(p.invert)}" aria-labelledby="ctlInvertLabel" aria-describedby="ctlInvertDesc"></button>
+      </div>
+      ${textColorsHtml}
+      ${strokeHtml}
+    </div>`;
+    const surfaceText = () => {
+      const cur = state.params[id];
+      const scheme = schemeFor(id, cur);
+      const plate = scheme.plate.alpha > 0
+        ? ` · 可读性底板 ${scheme.tone === "dark" ? "浅色" : "深色"} ${Math.round(scheme.plate.alpha * 100)}%`
+        : " · 无需底板";
+      return `合成表面估算：${scheme.surfaces.join(" / ")}（${scheme.tone === "dark" ? "浅色表面配深色文字" : "深色表面配浅色文字"}）${plate}`;
+    };
+    const contrastText = () => {
+      const cur = state.params[id];
+      const scheme = schemeFor(id, cur);
+      const pick = scheme.tone === "dark" ? "深色文字" : "浅色文字";
+      const adj = scheme.ink.adjusted ? "（已调明度）" : "";
+      return `常规墨色：深色文字 ${scheme.candidates.dark.toFixed(2)}:1 · 浅色文字 ${scheme.candidates.light.toFixed(2)}:1 → ${cur.invert ? `已采用${pick} ${scheme.ink.ratio.toFixed(2)}:1${adj}` : `已关闭，更优为${pick}`}`;
+    };
+    const rolesText = () => {
+      const cur = state.params[id];
+      if (!cur.invert) return "";
+      const scheme = schemeFor(id, cur);
+      const list = [["次要", scheme.roles.muted], ["删除红", scheme.roles.danger], ["图标", scheme.roles.icon], ["禁用", scheme.roles.disabled], ["分隔线", scheme.roles.sep]];
+      return `角色：${list.map(([label, role]) => {
+        const extra = role.fallback ? "（回落墨色）" : role.adjusted ? `（原 ${role.rawRatio.toFixed(2)}:1，已校正）` : "";
+        return `${label} ${role.ratio.toFixed(2)}:1${extra}`;
+      }).join(" · ")}`;
+    };
+    const invertInfoHtml = () => {
+      const roles = rolesText();
+      const cur = state.params[id];
+      const manualRoles = TEXT_COLOR_ROLES.filter((role) => cur.text && cur.text[role]);
+      const manualLine = manualRoles.length
+        ? `<p class="ctl__contrastRoles">手动覆盖（原色不校正）：${manualRoles.map((role) => `${TEXT_COLOR_META[role].label} ${cur.text[role].toUpperCase()}`).join(" · ")}</p>`
+        : "";
+      return `<p class="infoPop__title">反色文字 · 对比度说明</p>
+        <p class="infoPop__p">${esc(INVERT_DESC)}</p>
+        <p class="ctl__contrast">${esc(surfaceText())}</p>
+        <p class="ctl__contrast">${esc(contrastText())}</p>
+        ${roles ? `<p class="ctl__contrastRoles">${esc(roles)}</p>` : ""}
+        ${manualLine}
+        <p class="ctl__contrastNote">${esc(CONTRAST_NOTE)}</p>`;
+    };
+    $("#ctlInvertInfoBtn", tintSlot).addEventListener("click", (e) => {
+      openInfoHint(e.currentTarget, "反色文字", invertInfoHtml());
+    });
+    const textInfoHtml = () => {
+      const { colors, scheme } = currentEffectiveTextColors(id);
+      const values = scheme
+        ? `<p class="ctl__contrast">当前有效值：${TEXT_COLOR_ROLES.map((role) => {
+            const item = colors[role];
+            const worst = minContrastOnSurfaces(item.hex, scheme.surfaces);
+            return `${TEXT_COLOR_META[role].label} ${item.hex.toUpperCase()}（${item.manual ? "手动不校正" : "自动"} ${worst.toFixed(2)}:1）`;
+          }).join(" · ")}</p>`
+        : "";
+      return `<p class="infoPop__title">文字颜色 · 手动覆盖</p>
+        <p class="infoPop__p">${esc(TEXT_COLOR_DESC)}</p>
+        ${values}`;
+    };
+    $("#ctlTextInfoBtn", tintSlot).addEventListener("click", (e) => {
+      openInfoHint(e.currentTarget, "文字颜色", textInfoHtml());
+    });
+    const strokeInfoHtml = () => {
+      const cur = state.params[id];
+      const { colors } = currentEffectiveTextColors(id);
+      const resolved = resolveStrokeColor(cur.stroke, colors.ink.hex);
+      const manual = resolved.manual;
+      const roleRatios = TEXT_COLOR_ROLES.map((role) => ({
+        label: TEXT_COLOR_META[role].label,
+        ratio: contrastRatio(resolved.hex, colors[role].hex)
+      }));
+      const current = cur.stroke.on
+        ? `${cur.stroke.width}px · ${manual ? "手动" : `自动 · ${STROKE_MODE_META[cur.stroke.mode].label}`} · 描边 ${resolved.hex.toUpperCase()} · 与普通文字 ${resolved.ratio.toFixed(2)}:1`
+        : "关闭";
+      const rolesLine = cur.stroke.on
+        ? `<p class="ctl__contrastRoles">各文字角色：${roleRatios.map((item) => `${item.label} ${item.ratio.toFixed(2)}:1`).join(" · ")}${manual ? "（手动描边原色不校正）" : ""}</p>`
+        : "";
+      const modeNote = !manual && cur.stroke.mode === "complement"
+        ? `<p class="ctl__contrastNote">${resolved.neutralFallback ? "当前文字接近中性色，色相互补已退回黑白对比。" : "色相互补保持色相 +180°，在保留色相的明度范围（12%–88%）内取与文字色对比更高的值。"}</p>`
+        : "";
+      return `<p class="infoPop__title">文字描边 · 可读性外描边</p>
+        <p class="infoPop__p">${esc(STROKE_DESC)}</p>
+        <p class="ctl__contrast">当前：${esc(current)}</p>
+        ${rolesLine}
+        ${modeNote}
+        <p class="ctl__contrastNote">${esc(STROKE_NOTE)}</p>`;
+    };
+    $("#ctlStrokeInfoBtn", tintSlot).addEventListener("click", (e) => {
+      openInfoHint(e.currentTarget, "文字描边", strokeInfoHtml());
+    });
+    const setTextColor = (role, hex) => {
+      const cur = state.params[id];
+      cur.text = cur.text || {};
+      cur.text[role] = hex;
+      applyTechStyle(id);
+      syncTextColorUI();
+      $("#ctlHint").textContent = textHint(id);
+    };
+    $$("[data-text-input]", tintSlot).forEach((input) => {
+      input.addEventListener("input", (e) => setTextColor(e.currentTarget.dataset.textInput, e.currentTarget.value));
+    });
+    $$("[data-text-hex]", tintSlot).forEach((btn) => {
+      btn.addEventListener("click", () => setTextColor(btn.dataset.role, btn.dataset.textHex));
+    });
+    $$(".ctl__autoBtn[data-auto-role]", tintSlot).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cur = state.params[id];
+        if (cur.text) delete cur.text[btn.dataset.autoRole];
+        applyTechStyle(id);
+        syncTextColorUI();
+        $("#ctlHint").textContent = textHint(id);
+      });
+    });
+    $$(".ctl__moreBtn[data-more-text]", tintSlot).forEach((btn) => {
+      const role = btn.dataset.moreText;
+      bindMoreButton(btn, {
+        role,
+        name: TEXT_COLOR_META[role].label,
+        hint: "点击即手动覆盖，原色不校正，可能低于 4.5:1。",
+        getCurrentHex: () => currentEffectiveTextColors(id).colors[role].hex,
+        onPick: (hex) => setTextColor(role, hex)
+      });
+    });
+    const setStroke = (patch, dropColor = false) => {
+      const cur = state.params[id];
+      const next = { ...cur.stroke, ...patch };
+      if (dropColor) delete next.color;
+      cur.stroke = next;
+      applyTechStyle(id);
+      syncTextColorUI();
+      $("#ctlHint").textContent = strokeHint(id);
+    };
+    const toggleStroke = (on) => {
+      state.params[id].stroke = { ...state.params[id].stroke, on };
+      renderMaterialPanel();
+      const sw = $("#ctl-stroke-toggle", $("#tintSlot"));
+      if (sw) sw.focus({ preventScroll: true });
+      $("#ctlHint").textContent = strokeHint(id);
+    };
+    const strokeToggle = $("#ctl-stroke-toggle", tintSlot);
+    if (strokeToggle) strokeToggle.addEventListener("click", () => toggleStroke(!state.params[id].stroke.on));
+    const strokeWidthInput = $("#ctl-stroke-width", tintSlot);
+    if (strokeWidthInput) {
+      strokeWidthInput.addEventListener("input", (e) => {
+        const width = Number(e.target.value);
+        const widthVal = $("#ctlStrokeWidthVal", tintSlot);
+        if (widthVal) widthVal.textContent = `${width}px`;
+        setStroke({ width });
+      });
+    }
+    $$("[data-stroke-mode]", tintSlot).forEach((btn) => {
+      btn.addEventListener("click", () => setStroke({ mode: btn.dataset.strokeMode }, true));
+    });
+    const strokeColorInput = $("[data-stroke-color-input]", tintSlot);
+    if (strokeColorInput) {
+      strokeColorInput.addEventListener("input", (e) => setStroke({ color: e.target.value }));
+    }
+    $$("[data-stroke-hex]", tintSlot).forEach((btn) => {
+      btn.addEventListener("click", () => setStroke({ color: btn.dataset.strokeHex }));
+    });
+    const strokeAutoBtn = $("[data-stroke-auto]", tintSlot);
+    if (strokeAutoBtn) strokeAutoBtn.addEventListener("click", () => setStroke({}, true));
+    const strokeMoreBtn = $("#more-stroke", tintSlot);
+    if (strokeMoreBtn) {
+      bindMoreButton(strokeMoreBtn, {
+        role: "stroke",
+        name: "描边颜色",
+        hint: "点击即手动覆盖描边色，不再随文字色自动配对。",
+        getCurrentHex: () => resolveStrokeColor(state.params[id].stroke, currentEffectiveTextColors(id).colors.ink.hex).hex,
+        onPick: (hex) => setStroke({ color: hex })
+      });
+    }
+    const fillMoreBtn = $("#more-fill", tintSlot);
+    if (fillMoreBtn) {
+      bindMoreButton(fillMoreBtn, {
+        role: "fill",
+        name: "填充色",
+        hint: "更多颜色只改色相，不透明度仍由「填充」滑块控制。",
+        getCurrentHex: () => state.params[id].tint,
+        onPick: (hex) => {
+          state.params[id].tint = hex;
+          $("#ctlHint").textContent = tintHint();
+          syncTint();
+        }
+      });
+    }
+    const tintHint = () => {
+      const cur = state.params[id];
+      if (cur.invert) {
+        const scheme = schemeFor(id, cur);
+        const pick = scheme.tone === "dark" ? "深色" : "浅色";
+        const dangerAdj = scheme.roles.danger.adjusted ? `（已校正，原 ${scheme.roles.danger.rawRatio.toFixed(2)}:1）` : "";
+        const plate = scheme.plate.alpha > 0 ? `，并补可读性底板 ${Math.round(scheme.plate.alpha * 100)}%` : "";
+        return `反色文字已开启：按合成表面采用${pick}文字（${scheme.ink.ratio.toFixed(2)}:1）${plate}，删除红 ${scheme.roles.danger.ratio.toFixed(2)}:1${dangerAdj}；颜色会同步写入 CSS 预览。`;
+      }
+      return rawNeedsFix() ? "反色文字已关闭：当前背景与填充下部分文字可能低于 4.5:1，开启后会自动补可读性底板并适配角色色。" : "反色文字已关闭：恢复该材质原始预设。颜色会同步写入 CSS 预览。";
+    };
+    const rawNeedsFix = () => {
+      const cur = state.params[id];
+      const scheme = schemeFor(id, cur);
+      return scheme.plate.alpha > 0 || scheme.ink.adjusted || Object.values(scheme.roles).some((role) => role.adjusted || role.fallback);
+    };
+    const syncTint = () => {
+      const cur = state.params[id].tint;
+      const valueEl = $("#tintValue");
+      if (valueEl) valueEl.innerHTML = `<i class="ctl__tintDot" style="background:${cur}" aria-hidden="true"></i>${cur.toUpperCase()}`;
+      const colorEl = $("#ctl-tint");
+      if (colorEl && colorEl.value.toLowerCase() !== cur.toLowerCase()) colorEl.value = cur;
+      $$(".ctl__swatch[data-hex]", tintSlot).forEach((btn) => {
+        const on = btn.dataset.hex.toLowerCase() === cur.toLowerCase();
+        btn.classList.toggle("is-on", on);
+        btn.setAttribute("aria-pressed", String(on));
+      });
+      applyTechStyle(id);
+      syncTextColorUI();
+    };
+    $("#ctl-tint", tintSlot).addEventListener("input", (e) => {
+      state.params[id].tint = e.target.value;
+      $("#ctlHint").textContent = tintHint();
+      syncTint();
+    });
+    $$(".ctl__swatch[data-hex]", tintSlot).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.params[id].tint = btn.dataset.hex;
+        $("#ctlHint").textContent = tintHint();
+        syncTint();
+      });
+    });
+    $("#ctl-invert", tintSlot).addEventListener("click", (e) => {
+      const cur = state.params[id];
+      cur.invert = !cur.invert;
+      e.currentTarget.setAttribute("aria-checked", String(cur.invert));
+      applyTechStyle(id);
+      syncTextColorUI();
+      $("#ctlHint").textContent = tintHint();
+    });
+  } else {
+    tintSlot.innerHTML = "";
+  }
+
+  $$("#materialRows .range").forEach((input) => {
+    const key = input.dataset.key;
+    input.addEventListener("input", () => {
+      const val = Number(input.value);
+      state.params[id][key] = val;
+      const unit = CONTROLS[key].unit;
+      $(`#val-${key}`).textContent = `${val}${unit}`;
+      $("#ctlHint").textContent = CONTROLS[key].hint;
+      applyTechStyle(id);
+      syncTextColorUI();
+    });
+  });
+  applyFallbackState();
+}
+
+/* CSS 片段生成：与当前参数同步 */
+function buildCssBase(id, plateCss = null) {
+  const p = state.params[id];
+  const tintRgb = hexToRgbTriplet(p.tint);
+  const tileBg = (tintLine) => plateCss
+    ? [`  background-color: ${plateCss}; /* 可读性底板 */`, "  background-image: linear-gradient(", `    ${tintLine},`, `    ${tintLine}`, "  );"]
+    : [`  background: ${tintLine};`];
+  if (id === "blur") {
+    return [
+      "/* 高斯模糊：不透明浅色底，只模糊内容自身 */",
+      ".surface {",
+      "  background: #eef2f7;",
+      "}",
+      ".surface__content {",
+      `  filter: blur(${p.blur}px);`,
+      "}"
+    ];
+  }
+  if (id === "frosted") {
+    return [
+      "/* 毛玻璃：模糊背后 + 可配置填充色 + 细亮边 */",
+      ".surface {",
+      ...tileBg(`rgb(${tintRgb} / ${p.fill}%)`),
+      `  -webkit-backdrop-filter: blur(${p.blur}px) saturate(${p.sat}%);`,
+      `  backdrop-filter: blur(${p.blur}px) saturate(${p.sat}%);`,
+      "  border-radius: 26px;",
+      "}",
+      ".overlay {",
+      "  background: linear-gradient(180deg, rgb(255 255 255 / 28%), transparent 30%);",
+      "  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);",
+      "}",
+      ".grain {",
+      "  background-image: var(--noise);",
+      `  opacity: calc(${p.grain} * 0.011);`,
+      "  mix-blend-mode: overlay;",
+      "}"
+    ];
+  }
+  if (id === "glass") {
+    return [
+      "/* Glassmorphism：填充色渐变 + 背景模糊 + 亮边 + 柔和投影 */",
+      ".surface {",
+      "  background: linear-gradient(150deg,",
+      `    rgb(${tintRgb} / ${p.fill}%) 0%,`,
+      `    rgb(${tintRgb} / ${Math.round(p.fill * 0.62)}%) 52%,`,
+      `    rgb(${tintRgb} / ${Math.round(p.fill * 0.42)}%) 100%);`,
+      ...(plateCss ? [`  background-color: ${plateCss}; /* 可读性底板 */`] : []),
+      `  -webkit-backdrop-filter: blur(${p.blur}px) saturate(${p.sat}%);`,
+      `  backdrop-filter: blur(${p.blur}px) saturate(${p.sat}%);`,
+      "  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.57),",
+      "              0 26px 52px -24px rgb(5 10 20 / 0.55);",
+      "  border-radius: 26px;",
+      "}"
+    ];
+  }
+  if (id === "acrylic") {
+    return [
+      "/* Acrylic 近似：强模糊 + 可配置填充色 + 颗粒纹理 */",
+      ".surface {",
+      "  background: linear-gradient(180deg,",
+      `    rgb(${tintRgb} / ${Math.round(p.fill * 0.92)}%) 0%,`,
+      `    rgb(${tintRgb} / ${p.fill}%) 100%);`,
+      ...(plateCss ? [`  background-color: ${plateCss}; /* 可读性底板 */`] : []),
+      `  -webkit-backdrop-filter: blur(${p.blur}px) saturate(${p.sat}%) brightness(1.05);`,
+      `  backdrop-filter: blur(${p.blur}px) saturate(${p.sat}%) brightness(1.05);`,
+      "  border-radius: 26px;",
+      "}",
+      ".grain {",
+      "  background-image: var(--noise);",
+      `  opacity: calc(${p.grain} * 0.013);`,
+      "  mix-blend-mode: overlay;",
+      "}"
+    ];
+  }
+  if (id === "mica") {
+    const pal = BACKDROPS[state.backdrop].palette;
+    return [
+      "/* Mica 近似：不透明，主色取自当前背景调色板；不实时取样 */",
+      ".surface {",
+      `  --plate-a: ${mixRgb("#14181f", pal[0], p.fill / 100)};`,
+      `  --plate-b: ${mixRgb("#14181f", pal[1], (p.fill * 0.72) / 100)};`,
+      "  background: linear-gradient(155deg, var(--plate-a), var(--plate-b));",
+      "  /* 没有 backdrop-filter，也没有 blur */",
+      "}",
+      ".grain {",
+      "  background-image: var(--noise);",
+      `  opacity: calc(${p.grain} * 0.011);`,
+      "  mix-blend-mode: overlay;",
+      "}"
+    ];
+  }
+  return [
+    "/* Liquid Glass Web 近似：毛玻璃层 + SVG 位移折射 + 指针高光 */",
+    "/* 1. 基础层：所有现代浏览器都能画 */",
+    ".surface {",
+    ...tileBg(`rgb(${tintRgb} / ${p.fill}%)`),
+    "  -webkit-backdrop-filter:",
+    `    blur(${p.blur}px) saturate(${p.sat}%);`,
+    "  backdrop-filter:",
+    `    blur(${p.blur}px) saturate(${p.sat}%);`,
+    "  border-radius: 26px;",
+    "}",
+    "/* 2. 折射层：仅在会绘制的引擎启用（Chromium） */",
+    ".is-refracting .surface {",
+    "  backdrop-filter:",
+    `    blur(${p.blur}px) saturate(${p.sat}%) url(#lens);`,
+    "}",
+    `/* scale: ${p.refract}（最大位移 px）· bezel: ${p.bezel}px（折射带宽） */`,
+    "/* 3. 高光层：径向镜面高光 + 内外细边 */",
+    ".light {",
+    "  background: radial-gradient(46% 74% at 78% 8%,",
+    "    rgb(255 255 255 / 0.61%), transparent 68%);",
+    "  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.54),",
+    "              inset 0 0 0 1px rgb(255 255 255 / 0.31);",
+    "}"
+  ];
+}
+function buildStrokeLines(id) {
+  const p = state.params[id];
+  if (!MATERIALS[id].tintable || !p.stroke || !p.stroke.on) return [];
+  const manual = p.text || {};
+  const scheme = p.invert ? schemeFor(id, p) : null;
+  const inkHex = manual.ink || (scheme ? scheme.ink.hex : baseTextColors(id).ink);
+  const resolved = resolveStrokeColor(p.stroke, inkHex);
+  const width = String(Number(p.stroke.width.toFixed(1)));
+  const detail = resolved.manual
+    ? `手动描边色，原色不校正 · 与普通文字 ${resolved.ratio.toFixed(2)}:1`
+    : resolved.mode === "contrast"
+      ? `自动黑白对比 · 与普通文字 ${resolved.ratio.toFixed(2)}:1`
+      : resolved.neutralFallback
+        ? `自动色相互补 · 文字接近中性色，退回黑白对比 · 与普通文字 ${resolved.ratio.toFixed(2)}:1`
+        : `自动色相互补 · 与普通文字 ${resolved.ratio.toFixed(2)}:1`;
+  return [
+    "",
+    `/* 文字描边：${width}px · ${detail} */`,
+    ".surface {",
+    `  -webkit-text-stroke: ${width}px ${resolved.hex}; /* paint-order 让描边落在字形外侧 */`,
+    "  paint-order: stroke fill;",
+    "}"
+  ];
+}
+function buildCss(id) {
+  const p = state.params[id];
+  const m = MATERIALS[id];
+  const scheme = m.tintable && p.invert ? schemeFor(id, p) : null;
+  const plateCss = scheme && scheme.plate.alpha > 0 ? scheme.plate.css : null;
+  const lines = buildCssBase(id, plateCss);
+  if (!m.tintable) return lines;
+  const manual = p.text || {};
+  const manualRoles = TEXT_COLOR_ROLES.filter((role) => Boolean(manual[role]));
+  const strokeLines = buildStrokeLines(id);
+  if (!scheme && manualRoles.length === 0) return [...lines, ...strokeLines];
+  if (!scheme) {
+    const note = "手动覆盖 · 原色不校正";
+    const manualLines = manualRoles.flatMap((role) => {
+      const hex = manual[role];
+      if (role === "ink") return [`  color: ${hex}; /* ${note} */`];
+      if (role === "danger") return [`  --danger: ${hex}; /* ${note} */`];
+      return [`  --muted: ${hex}; /* ${note} */`, `  --disabled: ${hex}; /* ${note} */`];
+    });
+    return [
+      ...lines,
+      "",
+      "/* 手动文字色：自动对比已关闭，原色直接覆盖、不校正 */",
+      ".surface {",
+      ...manualLines,
+      "}",
+      ...strokeLines
+    ];
+  }
+  const pairing = scheme.tone === "dark" ? "浅色表面配深色文字" : "深色表面配浅色文字";
+  const ratio = scheme.ink.ratio.toFixed(2);
+  const plateNote = scheme.plate.alpha > 0 ? ` · 可读性底板 ${scheme.plate.css}` : "";
+  const roleLine = (role) => `${role.ratio.toFixed(2)}:1${role.adjusted ? `（原 ${role.rawRatio.toFixed(2)}:1，已校正）` : ""}`;
+  const manualNote = (role) => {
+    const worst = minContrastOnSurfaces(manual[role], scheme.surfaces).toFixed(2);
+    return `手动覆盖，原色不校正 · 合成表面最差 ${worst}:1`;
+  };
+  const color = manual.ink || scheme.ink.hex;
+  const colorComment = manual.ink ? ` /* ${manualNote("ink")} */` : "";
+  const muted = manual.disabled || scheme.roles.muted.hex;
+  const mutedComment = manual.disabled ? manualNote("disabled") : roleLine(scheme.roles.muted);
+  const danger = manual.danger || scheme.roles.danger.hex;
+  const dangerComment = manual.danger ? manualNote("danger") : roleLine(scheme.roles.danger);
+  const disabled = manual.disabled || scheme.roles.disabled.hex;
+  const disabledComment = manual.disabled ? manualNote("disabled") : roleLine(scheme.roles.disabled);
+  const manualHeader = manualRoles.length > 0 ? " · 含手动文字色（原色覆盖不校正）" : "";
+  return [
+    ...lines,
+    "",
+    `/* 反色文字：按合成表面 ${scheme.surfaces.join(" / ")} 估算 · ${pairing}${plateNote}${manualHeader} · WCAG 对比度 ${ratio}:1 */`,
+    ".surface {",
+    `  color: ${color};${colorComment}`,
+    `  text-shadow: ${scheme.shadow};`,
+    `  --muted: ${muted};     /* ${mutedComment} */`,
+    `  --danger: ${danger};   /* ${dangerComment} */`,
+    `  --disabled: ${disabled}; /* ${disabledComment} */`,
+    `  --sep: ${scheme.roles.sep.hex};         /* ${roleLine(scheme.roles.sep)} */`,
+    "}",
+    ...strokeLines
+  ];
+}
+
+/* 简化折射位移图：圆角矩形 SDF 法线 → R/G 通道位移贴图 */
+function makeLensMap(width, height, radius, bezel) {
+  if (width < 8 || height < 8) return "";
+  const k = Math.min(1, 420 / Math.max(width, height));
+  const cw = Math.max(2, Math.round(width * k));
+  const ch = Math.max(2, Math.round(height * k));
+  const r = Math.max(0, Math.min(radius, Math.min(cw, ch) / 2));
+  const band = Math.max(1, bezel * k);
+  const canvas = document.createElement("canvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+  const img = ctx.createImageData(cw, ch);
+  const sdf = (x, y) => {
+    const qx = Math.abs(x - cw / 2) - (cw / 2 - r);
+    const qy = Math.abs(y - ch / 2) - (ch / 2 - r);
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+  };
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const inset = -sdf(x + 0.5, y + 0.5);
+      let dx = 0, dy = 0;
+      if (inset > 0 && inset < band) {
+        const nx = sdf(x + 1, y) - sdf(x - 1, y);
+        const ny = sdf(x, y + 1) - sdf(x, y - 1);
+        const len = Math.hypot(nx, ny) || 1;
+        const t = 1 - inset / band;
+        const s = t * t;
+        dx = (-nx / len) * s;
+        dy = (-ny / len) * s;
+      }
+      const i = (y * cw + x) * 4;
+      img.data[i] = 128 + dx * 127;
+      img.data[i + 1] = 128 + dy * 127;
+      img.data[i + 2] = 128;
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
+/* 自定义下拉（select-only combobox + listbox 浮层）：
+   悬停约 140ms 展开预览，移出按钮与菜单约 240ms 后收起；悬停预览时点击按钮固定，再点收起；
+   点击选项选中并回焦触发按钮；键盘 Enter / 空格 / 方向键 / Home / End / Esc / Tab 可达；
+   触屏点按直接固定展开；同一时间只保留一个下拉菜单；Esc 只关最内层下拉。 */
+const SELECT_OPEN_EVENT = "lumen:select-open";
+const SELECT_OPEN_DELAY = 140;
+const SELECT_CLOSE_DELAY = 240;
+
+function createSelect({ trigger, label, options, initial, onChange }) {
+  const id = trigger.id;
+  const listId = `${id}-list`;
+  const sizer = $(".sel__sizer", trigger);
+  const currentEl = $(".sel__current", trigger);
+  const pop = document.createElement("ul");
+  pop.id = listId;
+  pop.className = "selMenu";
+  pop.setAttribute("role", "listbox");
+  pop.setAttribute("aria-label", `${label}选项`);
+  pop.tabIndex = -1;
+  pop.setAttribute("aria-hidden", "true");
+  pop.setAttribute("inert", "");
+  sizer.innerHTML = options.map((o) => `<span>${esc(o.label)}</span>`).join("");
+  pop.innerHTML = options.map((o, i) =>
+    `<li class="selMenu__opt" id="${id}-opt-${i}" role="option" aria-selected="false" data-value="${esc(o.value)}">` +
+      `<span class="selMenu__text">${esc(o.label)}</span>` +
+      `<svg class="selMenu__check" width="15" height="15" aria-hidden="true"><use href="#ic-check"/></svg>` +
+    `</li>`
+  ).join("");
+  document.body.appendChild(pop);
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-controls", listId);
+
+  let value = initial;
+  let open = false;
+  let pinned = false;
+  let activeIndex = Math.max(0, options.findIndex((o) => o.value === value));
+  let openTimer = 0;
+  let closeTimer = 0;
+  const optEls = $$(".selMenu__opt", pop);
+  const selectedIndex = () => Math.max(0, options.findIndex((o) => o.value === value));
+
+  function render() {
+    const index = selectedIndex();
+    const current = options[index];
+    currentEl.textContent = current ? current.label : "";
+    trigger.setAttribute("aria-label", `${label}：${current ? current.label : ""}`);
+    optEls.forEach((el, i) => {
+      el.setAttribute("aria-selected", String(i === index));
+      el.classList.toggle("is-selected", i === index);
+    });
+  }
+  function renderActive() {
+    optEls.forEach((el, i) => el.classList.toggle("is-active", i === activeIndex));
+    if (open) trigger.setAttribute("aria-activedescendant", `${id}-opt-${activeIndex}`);
+    else trigger.removeAttribute("aria-activedescendant");
+  }
+  function position() {
+    const r = trigger.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 12;
+    const gap = 6;
+    pop.style.minWidth = `${Math.round(r.width)}px`;
+    const w = pop.offsetWidth;
+    const h = pop.offsetHeight;
+    const left = Math.max(margin, Math.min(r.left, vw - w - margin));
+    let placement = "bottom";
+    let top = r.bottom + gap;
+    if (top + h > vh - margin && r.top - h - gap >= margin) {
+      top = r.top - h - gap;
+      placement = "top";
+    }
+    top = Math.max(margin, Math.min(top, vh - h - margin));
+    pop.dataset.placement = placement;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  }
+  function clearTimers() {
+    if (openTimer) { window.clearTimeout(openTimer); openTimer = 0; }
+    if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
+  }
+  function close(refocus) {
+    clearTimers();
+    open = false;
+    pinned = false;
+    pop.classList.remove("is-open");
+    pop.setAttribute("aria-hidden", "true");
+    pop.setAttribute("inert", "");
+    trigger.classList.remove("is-open");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.removeAttribute("aria-activedescendant");
+    if (refocus) trigger.focus();
+  }
+  function openMenu(pin, index) {
+    clearTimers();
+    if (infoPop) closeInfoHint(false);
+    if (morePop) closeMoreColors(false);
+    window.dispatchEvent(new CustomEvent(SELECT_OPEN_EVENT, { detail: id }));
+    activeIndex = clamp(index, 0, options.length - 1);
+    open = true;
+    pinned = pin;
+    position();
+    pop.classList.add("is-open");
+    pop.setAttribute("aria-hidden", "false");
+    pop.removeAttribute("inert");
+    trigger.classList.add("is-open");
+    trigger.setAttribute("aria-expanded", "true");
+    renderActive();
+  }
+  function pin() {
+    clearTimers();
+    pinned = true;
+  }
+  function choose(next) {
+    if (next !== value) {
+      value = next;
+      render();
+      onChange(next);
+    }
+    close(true);
+  }
+  function scheduleClose() {
+    if (pinned) return;
+    if (closeTimer) window.clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => { closeTimer = 0; close(false); }, SELECT_CLOSE_DELAY);
+  }
+  function cancelClose() {
+    if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = 0; }
+  }
+
+  trigger.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
+    cancelClose();
+    if (open || openTimer) return;
+    openTimer = window.setTimeout(() => {
+      openTimer = 0;
+      openMenu(false, selectedIndex());
+    }, SELECT_OPEN_DELAY);
+  });
+  trigger.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (openTimer) { window.clearTimeout(openTimer); openTimer = 0; }
+    scheduleClose();
+  });
+  pop.addEventListener("pointerenter", cancelClose);
+  pop.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse") return;
+    scheduleClose();
+  });
+  pop.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") e.preventDefault();
+  });
+  trigger.addEventListener("click", () => {
+    clearTimers();
+    if (open) {
+      if (pinned) close(true);
+      else pinned = true;
+      return;
+    }
+    openMenu(true, selectedIndex());
+  });
+  trigger.addEventListener("keydown", (e) => {
+    const key = e.key;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) { openMenu(true, selectedIndex()); return; }
+      pin();
+      activeIndex = clamp(activeIndex + (key === "ArrowDown" ? 1 : -1), 0, options.length - 1);
+      renderActive();
+      return;
+    }
+    if (key === "Home" || key === "End") {
+      if (!open) return;
+      e.preventDefault();
+      pin();
+      activeIndex = key === "Home" ? 0 : options.length - 1;
+      renderActive();
+      return;
+    }
+    if (key === "Enter" || key === " ") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!open) openMenu(true, selectedIndex());
+      else if (!pinned) pin();
+      else choose((options[activeIndex] || options[selectedIndex()]).value);
+      return;
+    }
+    if (key === "Escape") {
+      if (!open) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+      return;
+    }
+    if (key === "Tab" && open) close(false);
+  });
+  optEls.forEach((el, i) => {
+    el.addEventListener("pointerenter", () => {
+      activeIndex = i;
+      renderActive();
+    });
+    el.addEventListener("click", () => choose(options[i].value));
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!open) return;
+    const t = e.target instanceof Node ? e.target : null;
+    if (t && (trigger.contains(t) || pop.contains(t))) return;
+    close(false);
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (!open || e.key !== "Escape" || e.defaultPrevented) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const active = document.activeElement;
+    const inside = active === trigger || (active instanceof Node && pop.contains(active));
+    close(inside);
+  }, true);
+  window.addEventListener("resize", () => { if (open) position(); });
+  window.addEventListener("scroll", (e) => {
+    if (!open) return;
+    if (e.target instanceof Node && pop.contains(e.target)) return;
+    const r = trigger.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
+      close(false);
+      return;
+    }
+    position();
+  }, true);
+  window.addEventListener(SELECT_OPEN_EVENT, (e) => {
+    if (e.detail === id || !open) return;
+    close(false);
+  });
+
+  render();
+  renderActive();
+  return {
+    sync(next) {
+      if (next === value) return;
+      value = next;
+      activeIndex = selectedIndex();
+      render();
+      if (open) renderActive();
+    }
+  };
+}
+
+const selects = {
+  backdrop: createSelect({
+    trigger: $("#backdropSelect"),
+    label: "测试背景",
+    options: Object.entries(BACKDROPS).map(([value, b]) => ({ value, label: b.label })),
+    initial: state.backdrop,
+    onChange: (value) => {
+      state.backdrop = value;
+      $$(".bd").forEach((bd) => { bd.innerHTML = backdropHtml(state.backdrop); });
+      applyBackdropAttrs();
+      updateBackdropUI();
+      ORDER.forEach(applyTechStyle);
+      applyFallbackState();
+    }
+  }),
+  cols: createSelect({
+    trigger: $("#colsSelect"),
+    label: "每行列数",
+    options: [{ value: "1", label: "1 列" }, { value: "2", label: "2 列" }, { value: "3", label: "3 列" }],
+    initial: "2",
+    onChange: (value) => {
+      scenesEl.classList.remove("cols-1", "cols-2", "cols-3");
+      scenesEl.classList.add(`cols-${value}`);
+      requestAnimationFrame(() => applyTechStyle("liquid"));
+    }
+  })
+};
+
+/* 背景变量面板更新 */
+function updateBackdropUI() {
+  const b = BACKDROPS[state.backdrop];
+  selects.backdrop.sync(state.backdrop);
+  $("#sumBackdrop").textContent = `${b.label} · ${TONES[state.tone]}`;
+  const tag = $("#bdToneTag");
+  tag.dataset.tone = state.tone;
+  tag.textContent = TONES[state.tone];
+  $$(".seg__btn[data-tone]").forEach((btn) => {
+    const on = btn.dataset.tone === state.tone;
+    btn.classList.toggle("is-on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  $("#bdHueVal").textContent = `${state.bdVars.hue}°`;
+  $("#bdSatVal").textContent = `${state.bdVars.sat}%`;
+  $("#bdBrightVal").textContent = `${state.bdVars.bright}%`;
+  $("#bdHue").value = state.bdVars.hue;
+  $("#bdSat").value = state.bdVars.sat;
+  $("#bdBright").value = state.bdVars.bright;
+  $("#bdVarsText").textContent = `--bd-hue: ${state.bdVars.hue}deg · --bd-sat: ${state.bdVars.sat}% · --bd-bright: ${state.bdVars.bright}%`;
+  $("#driftToggle").setAttribute("aria-checked", String(state.drift && driftAvailable()));
+  $("#driftToggle").disabled = !driftAvailable();
+}
+
+/* ==========================================================================
+   交互事件
+   ========================================================================== */
+function selectTech(id) {
+  if (state.selected === id) return;
+  closeInfoHint(false);
+  state.selected = id;
+  $$(".sp").forEach((sp) => {
+    const on = sp.dataset.tech === id;
+    sp.classList.toggle("is-selected", on);
+    $(".sp__pick", sp).classList.toggle("is-on", on);
+    const radio = $(".sp__radio", sp);
+    radio.checked = on;
+    radio.setAttribute("aria-label", radio.getAttribute("aria-label").replace(/(正在调参|设为调参对象)$/, on ? "正在调参" : "设为调参对象"));
+    $(".sp__pickState", sp).textContent = on ? "正在调参" : "设为调参对象";
+    $(".sp__hint", sp).textContent = on ? "右侧调参台作用于这块样本" : "点击场景或此处设为调参对象";
+  });
+  renderMaterialPanel();
+}
+
+scenesEl.addEventListener("change", (e) => {
+  const radio = e.target.closest(".sp__radio");
+  if (radio) selectTech(radio.closest(".sp").dataset.tech);
+});
+
+scenesEl.addEventListener("click", (e) => {
+  const trigger = e.target.closest(".sp__trigger");
+  if (trigger) {
+    const sp = trigger.closest(".sp");
+    const id = sp.dataset.tech;
+    const panel = document.getElementById(trigger.getAttribute("aria-controls"));
+    const open = !state.menus[id];
+    state.menus[id] = open;
+    trigger.setAttribute("aria-expanded", String(open));
+    panel.hidden = !open;
+    if (id === "liquid") applyTechStyle("liquid");
+    return;
+  }
+  const stage = e.target.closest(".sp__stage");
+  if (stage) {
+    const sp = stage.closest(".sp");
+    if (sp) selectTech(sp.dataset.tech);
+  }
+});
+
+scenesEl.addEventListener("pointermove", (e) => {
+  const stage = e.target.closest(".sp__stage");
+  if (!stage || e.pointerType === "touch") return;
+  const sp = stage.closest(".sp");
+  if (sp.dataset.tech !== "liquid" || effectiveFallback()) return;
+  const panel = $(".sp__panel", sp);
+  const r = panel.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const x = clamp(((e.clientX - r.left) / r.width) * 100, 0, 100);
+  const y = clamp(((e.clientY - r.top) / r.height) * 100, 0, 100);
+  sp.style.setProperty("--mx", `${x.toFixed(1)}%`);
+  sp.style.setProperty("--my", `${y.toFixed(1)}%`);
+});
+
+/* 两叠手风琴：悬停意图延迟 160ms、移出保持、点击可收起；关闭层 inert */
+const FOLDS = {
+  material: { section: $('.acc[data-fold="material"]'), btn: $("#accBtnMaterial"), wrap: $("#fold-material") },
+  backdrop: { section: $('.acc[data-fold="backdrop"]'), btn: $("#accBtnBackdrop"), wrap: $("#fold-backdrop") }
+};
+let fold = "material";
+let hoverTimer = 0;
+function setFold(next) {
+  if (morePop) closeMoreColors(false);
+  fold = next;
+  Object.entries(FOLDS).forEach(([key, f]) => {
+    const open = next === key;
+    f.section.classList.toggle("is-open", open);
+    f.btn.setAttribute("aria-expanded", String(open));
+    f.wrap.setAttribute("aria-hidden", String(!open));
+    f.wrap.toggleAttribute("inert", !open);
+  });
+}
+Object.values(FOLDS).forEach((f, index) => {
+  const key = index === 0 ? "material" : "backdrop";
+  f.btn.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
+    window.clearTimeout(hoverTimer);
+    hoverTimer = window.setTimeout(() => { if (fold !== key) setFold(key); }, 160);
+  });
+  f.btn.addEventListener("pointerleave", () => window.clearTimeout(hoverTimer));
+  f.btn.addEventListener("click", () => {
+    window.clearTimeout(hoverTimer);
+    setFold(fold === key ? null : key);
+  });
+});
+setFold("material");
+
+/* 材质控件事件 */
+function updateActiveParam(key, fn) {
+  const id = state.selected;
+  fn(state.params[id], key);
+  const p = state.params[id];
+  const input = $(`#ctl-${key}`);
+  if (input) input.value = p[key];
+  const val = $(`#val-${key}`);
+  if (val) val.textContent = `${p[key]}${CONTROLS[key].unit}`;
+  applyTechStyle(id);
+}
+$("#fallbackInfoBtn").addEventListener("click", (e) => {
+  openInfoHint(
+    e.currentTarget,
+    "模拟系统关闭透明",
+    `<p class="infoPop__title">模拟系统关闭透明</p><p class="infoPop__p">${esc(FALLBACK_DESC)}</p>`
+  );
+});
+$("#driftInfoBtn").addEventListener("click", (e) => {
+  const desc = "只动画背景渐变或色场，不对工作台文字层做缩放；减少动态、触屏或窄屏下默认静止。";
+  openInfoHint(
+    e.currentTarget,
+    "背景流动",
+    `<p class="infoPop__title">背景流动</p><p class="infoPop__p">${esc(desc)}</p>`
+  );
+});
+$("#resetMaterial").addEventListener("click", () => {
+  closeInfoHint(false);
+  state.params[state.selected] = {
+    ...MATERIALS[state.selected].defaults,
+    text: {},
+    stroke: { ...MATERIALS[state.selected].defaults.stroke }
+  };
+  renderMaterialPanel();
+  applyTechStyle(state.selected);
+});
+$("#simFallback").addEventListener("click", () => {
+  state.fallbackSim = !state.fallbackSim;
+  applyFallbackState();
+});
+$("#driftToggle").addEventListener("click", () => {
+  if (!driftAvailable()) return;
+  state.drift = !state.drift;
+  applyBackdropAttrs();
+  updateBackdropUI();
+});
+$$(".seg__btn[data-tone]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.tone = btn.dataset.tone;
+    applyBackdropAttrs();
+    updateBackdropUI();
+    applyAllStyles();
+  });
+});
+[["bdHue", "hue", "°"], ["bdSat", "sat", "%"], ["bdBright", "bright", "%"]].forEach(([id, key, unit]) => {
+  $(`#${id}`).addEventListener("input", (e) => {
+    state.bdVars[key] = Number(e.target.value);
+    $(`#${id}Val`).textContent = `${state.bdVars[key]}${unit}`;
+    applyBackdropAttrs();
+    updateBackdropUI();
+    if (key === "bright") applyAllStyles();
+  });
+});
+$("#resetBackdrop").addEventListener("click", () => {
+  state.tone = "light";
+  state.bdVars = { hue: 0, sat: 100, bright: 100 };
+  state.drift = false;
+  applyBackdropAttrs();
+  updateBackdropUI();
+  applyAllStyles();
+});
+
+/* CSS 预览 dialog：按当前参数生成，行号装饰不可选中，复制原始源码 */
+const dialog = $("#cssDialog");
+let lastCssSource = "";
+function highlightCssLine(line) {
+  const trimmed = line.trim();
+  if (trimmed.startsWith("/*")) return `<span class="tok-com">${esc(line)}</span>`;
+  if (trimmed === "}") return `<span class="tok-punc">${esc(line)}</span>`;
+  const prop = line.match(/^(\s*)([-a-z]+)(\s*:\s*)(.*)$/);
+  if (prop) return `${esc(prop[1])}<span class="tok-prop">${esc(prop[2])}</span>${esc(prop[3])}<span class="tok-val">${esc(prop[4])}</span>`;
+  const brace = line.indexOf("{");
+  if (brace >= 0) return `${esc(line.slice(0, brace))}<span class="tok-punc">{</span>${esc(line.slice(brace + 1))}`;
+  return esc(line);
+}
+function renderCssCode(source) {
+  lastCssSource = source;
+  const lines = source.split("\n");
+  $("#cssCode").innerHTML = `<pre><code>${lines.map((line, i) =>
+    `<span class="code__line"><span class="code__ln" aria-hidden="true">${i + 1}</span><span class="code__src">${highlightCssLine(line)}</span></span>`
+  ).join("")}</code></pre>`;
+  $("#cssCode").setAttribute("aria-label", `CSS 代码示例，共 ${lines.length} 行`);
+  $("#cssSummary").textContent = `CSS · ${lines.length} 行 · 当前参数`;
+  return lines.length;
+}
+function openCssDialog() {
+  const id = state.selected;
+  const m = MATERIALS[id];
+  const source = buildCss(id).join("\n");
+  $("#cssTitle").textContent = `${m.name} · 当前参数生成的 CSS`;
+  renderCssCode(source);
+  const note = $("#cssNote");
+  if (effectiveFallback()) {
+    note.hidden = false;
+    note.textContent = "当前处于 T0 回退：以下片段是材质定义本身；实际页面会关闭 backdrop-filter、颗粒与折射，使用不透明实底。";
+  } else if (id === "liquid" && !CAPS.refraction) {
+    note.hidden = false;
+    note.textContent = "当前浏览器不会绘制 backdrop-filter: url()：以下折射层不会生效，页面保留 T1 毛玻璃层。";
+  } else {
+    note.hidden = true;
+    note.textContent = "";
+  }
+  $("#copyCss").textContent = "复制 CSS";
+  dialog.showModal();
+  document.body.classList.add("has-dialog");
+}
+function closeCssDialog() {
+  if (dialog.open) dialog.close();
+}
+$("#openCss").addEventListener("click", openCssDialog);
+$("#closeCss").addEventListener("click", closeCssDialog);
+$("#doneCss").addEventListener("click", closeCssDialog);
+dialog.addEventListener("click", (e) => {
+  if (e.target === dialog) closeCssDialog();
+});
+dialog.addEventListener("close", () => {
+  document.body.classList.remove("has-dialog");
+  $("#openCss").focus();
+});
+$("#copyCss").addEventListener("click", async () => {
+  const btn = $("#copyCss");
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(lastCssSource);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = lastCssSource;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      if (!ok) throw new Error("copy failed");
+    }
+    btn.textContent = "已复制";
+    setTimeout(() => { btn.textContent = "复制 CSS"; }, 1600);
+  } catch {
+    btn.textContent = "复制失败，请手动选择";
+  }
+});
+
+/* resize 时重建液态玻璃位移图；减少动态或跨断点时刷新可用性 */
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    if (!driftAvailable() && state.drift) {
+      state.drift = false;
+      applyBackdropAttrs();
+      updateBackdropUI();
+    }
+    updateBackdropUI();
+    applyTechStyle("liquid");
+  }, 120);
+});
+[["transparency", "change"], ["contrast", "change"], ["reduce", "change"]].forEach(([k, ev]) => {
+  if (MEDIA[k].addEventListener) MEDIA[k].addEventListener(ev, () => {
+    location.reload();
+  });
+});
+
+/* ==========================================================================
+   初始化
+   ========================================================================== */
+renderScenes();
+applyBackdropAttrs();
+updateBackdropUI();
+renderMaterialPanel();
+applyAllStyles();
+requestAnimationFrame(() => applyTechStyle("liquid"));
+</script>
+</body>
+</html>
