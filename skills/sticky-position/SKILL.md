@@ -6,7 +6,8 @@ description: >
   侧边目录跟随、章节内浮动操作条，或反馈 sticky 不生效、
   不粘、粘不住、被顶走时机不对、被遮挡/被盖住时，一律加载本 skill。即使用户只说"吸顶"、
   "置顶"、"吸附"、"表头固定"、"滚动到某个位置停住"、"像钉在那里一样"，没有点名 sticky
-  也应使用。也用于评审他人 sticky 代码、排查"我明明写了 position: sticky 却没反应"。
+  也应使用。也用于评审他人 sticky 代码、排查"我明明写了 position: sticky 却没反应"，
+  以及并排吸顶元素吸顶后不对齐、不同高、边缘漏光/露底、圆角缝隙透出滚动内容等视觉协调问题。
 ---
 
 # position: sticky 实现规范
@@ -99,6 +100,7 @@ sticky 永远只能待在这个黄色区域里。定量公式：**可粘行程 �
    否则锚点跳转和 Tab 焦点会被吸顶区遮住。两者可叠加但别重复预留过大空白。
 7. **优先纯 CSS**：不要用滚动监听模拟定位。确需感知"当前是否吸附"，用 Intersection Observer
    哨兵元素或 `@container scroll-state(stuck: top)`（见 `references/compat-a11y.md`）。
+8. **并排吸顶元素同顶、同高、边缘贴合**：横向并列且吸顶后要读成一排的 sticky 元素（如主列工具条 + 侧栏入口/摘要）必须共用同一个 `top` 变量（例如都吸在 `var(--topbar-h)`，不能一个 65px、一个 86px），并让外盒高度（含 padding/border）一致；主列遮挡底的 `margin-right` 要吃掉整个列间距，右缘与对侧 sticky 左缘贴齐，不留 2px“安全缝”，必要时多延伸 1–2px 压到对侧下方并保证对侧层级更高、不遮其控件；不要把圆角外壳当作遮挡底。写法与量测见 `references/patterns.md` 的“并排吸顶入口”。
 
 ## 五、sticky 还是 fixed
 
@@ -184,6 +186,7 @@ for (let p = target?.parentElement; p; p = p.parentElement) {
 6. 窄屏、短视口与真实触屏滚动已检查。
 7. 已验证目标浏览器，不支持 sticky 时能自然降级。
 8. 定位用 CSS 完成，未引入高频重排与不必要的动效。
+9. 并排吸顶元素已在真实粘住态量测：同顶（误差 ≤1px）、同高、相邻边缘间隙为 0 或刻意重叠且不露底层内容；圆角与接缝处滚动经过彩色内容时无漏光。
 
 ## 十、验证协议
 
@@ -195,10 +198,11 @@ for (let p = target?.parentElement; p; p = p.parentElement) {
 4. **遮挡检查**：点击页内锚点、Tab 遍历焦点，确认不被吸顶区遮住。
 5. **窄屏检查**：移动视口与触屏滚动下，占屏高度与层级正常。
 6. **降级检查**：在不支持 sticky 的环境（或 DevTools 关闭该特性）确认回退符合预期；横向滚动容器内的表头按 `references/table-header-in-scroll-container.md` 核对 `overflow: auto clip`、表头顶与工具栏底差 ≤1px 及横向列 X 对齐。
+7. **并排吸顶与延迟状态检查**：必须把页面滚到全部相关 sticky 元素**真正处于粘住态**（不是页面顶部、也不是刚接近阈值）再量测；逐个比对并排 sticky 的矩形：`top` 差、`bottom` 差、外盒高度差、相邻左右边缘间隙（目标 0；刻意重叠按设计值），容差 ≤1px 并写入回归断言。再滚动经过高对比彩色内容，检查接缝、圆角、外沿有无漏光，并在 100% / 110% / 125% / 150% 缩放与短视口下复测；仅断言 `position === 'sticky'` 或只看首屏/静态截图不算通过。
 
 ## 参考文件
 
-- `references/patterns.md` — 七种场景的完整 HTML 结构与成套 CSS（可直接复制）。
+- `references/patterns.md` — 七种场景的完整 HTML 结构与成套 CSS（可直接复制），以及并排吸顶入口的对齐、贴合与缩放加固写法。
 - `references/troubleshooting.md` — 六类失效根因机理、控制台六步诊断脚本、故障基线复现、Kavanagh 五步检查法。
 - `references/compat-a11y.md` — 浏览器支持数据、渐进增强模板、无障碍与性能、感知吸附状态的两种代码方案。
 - `references/table-header-in-scroll-container.md` — 横向滚动容器内表头吸顶：单轴滚动容器检测与属性门控、缓存几何回退、工具栏粘顶联动与验收清单。

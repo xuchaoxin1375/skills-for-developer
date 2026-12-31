@@ -1,7 +1,7 @@
 # 七种场景的完整写法
 
 每节给出结构要点 + 可直接复制的 CSS。所有示例都满足 SKILL.md 第四节的强制项
-（阈值、不透明背景、z-index、包含块余量、锚点让位）。
+（阈值、不透明背景、z-index、包含块余量、锚点让位）。并排吸顶入口的对齐、贴合与缩放加固见“通用补充”前的专节。
 
 嵌套滚动容器建议加 `overscroll-behavior: contain`，防止滚到头时带动外层页面一起滚
 （链式滚动会干扰粘滞观感与调试判断）。
@@ -233,6 +233,65 @@ iOS Safari 不支持该字段，用 `visualViewport.height` 写入 `--vvh` 兜�
 
 注意：断点切换 `position` 时，`top`/`bottom` 让位值也要跟着换
 （如窄屏无顶导用 `top: 12px`，宽屏有顶导改 `top: 80px`），否则切断点后出现遮挡或空隙。
+
+## 并排吸顶入口：主列工具条 + 侧栏入口
+
+主列工具条与右侧栏顶部的入口按钮/摘要卡都 `sticky` 时，两者吸顶后应读成同一排。常见错误是各自写自己的 `top`（如工具条 `top: 65px`、侧栏 `top: 86px`）、高度不等（58px 对 60px）、工具条右缘只延伸到 `gap - 2px`，结果吸顶后右栏低一截、两条之间出现透出底层内容的竖缝或圆角漏光。
+
+```css
+:root {
+  --topbar-h: 65px;       /* 顶栏外高：工具条与侧栏入口共用同一吸顶基准 */
+  --rail-w: 320px;
+  --col-gap: 24px;
+  --toolbar-h: 58px;      /* 同一排两个 sticky 外盒同高（含 padding/border） */
+}
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  column-gap: var(--col-gap);
+  align-items: start;
+}
+
+.main-toolbar {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 40;            /* 低于右侧栏 */
+  height: var(--toolbar-h);
+  display: flex;
+  align-items: center;
+  /* 遮挡底铺满列间距，右缘正好贴到右侧栏左缘；不要留 2px 缝 */
+  margin-right: calc(var(--col-gap) * -1);
+  padding-inline: 0;      /* 上下留白用 height/padding 统一算进外盒高度 */
+  background: var(--paper); /* 与页面同色不透明底 */
+}
+
+.side-rail {
+  position: sticky;
+  top: var(--topbar-h);   /* 与工具条同顶，不另写 86px 之类的独立值 */
+  z-index: 50;
+  min-width: 0;
+}
+
+.side-trigger {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--toolbar-h); /* 与工具条同高；58 + 58 而不是 58 + 60 */
+  border-radius: 18px;
+}
+```
+
+- **同顶**：两个 sticky 的 `top` 都引用同一个顶栏变量，静止时自然位置不同没关系，吸顶后必须落在同一条水平线上；不要让侧栏用“顶栏 + 20px 间距”的独立值，否则滚动后永远错位。
+- **同高**：吸顶排的两个外盒（含按钮 padding/border）取同一高度变量；一行内容的视觉重心才齐平。工具条有上下 8px 内边距时，入口按钮也按含内边距的外高对齐。
+- **右缘贴合**：主列遮挡底用 `margin-right: calc(var(--col-gap) * -1)` 吃掉列间距，使 `toolbar.right === side.left === trigger.left`。不要留 2px“安全量”；非整数缩放若仍有 1px 取整缝，可再向右多延伸 1–2px 压到侧栏下方，并让侧栏 `z-index` 更高、不遮挡其控件。圆角按钮的圆角缺口露出的是同色工具条底/页面底，而不是滚动的彩色内容。
+- **上下承接**：与上方顶栏之间用共享 `--topbar-h` 和向上 2px 同色重叠底（`::before`，层级低于顶栏）兜住页眉下沿的缩放取整误差；工具条底部不需要额外 padding 拼缝，直接以自己的外盒下沿结束。
+- **窄屏切换**：单列断点时取消工具条的负 `margin-right`，侧栏改为文档流或吸底胶囊，不保留双列的对齐约束。
+
+**真粘住态量测**：把页面滚到两个元素都离开自然位置、被 `top` 钉住的深处（接近阈值或页面顶部不算），再读取两者的 `getBoundingClientRect()`：
+
+- `|toolbar.top - trigger.top| ≤ 1`、`|toolbar.bottom - trigger.bottom| ≤ 1`、`|toolbar.height - trigger.height| ≤ 1`；
+- `|trigger.left - toolbar.right| ≤ 1`（或按设计的重叠量），`trigger.left === side.left`；
+- 再滚动经过彩色内容，观察上沿、右缘、圆角与接缝无内容透出；在 100% / 110% / 125% / 150% 缩放、1081 断点附近和短视口（720 高）下复测。
 
 ## 通用补充
 
