@@ -187,6 +187,42 @@ $pages = [ordered]@{ a = 'https://example.com' }  # 用业务含义命名，避�
   否则 harness 会误扫成重复 skill），再建链接。
 - **写入目录前确认是否为 Junction/符号链接**：桌面或用户目录下的配置目录可能是指向另一仓库或位置的 Junction；写入前用 `Get-Item -LiteralPath <路径> | Select-Object LinkType,Target` 或目录列表的 `LinkType`/`Target` 核对，避免把文件写进未预期的仓库或造成双仓库改动。需要保留用户入口路径时只做绝对化与 `..` 归一化，不用 `Resolve-Path`/`Path.resolve()` 改写展示和记录路径（它们会跟随链接指向真实目标）；删除链接仍只删链接本体。
 
+### 后台服务隐藏启动（非 VBS）
+
+VBS/WScript 已淘汰，不作为默认隐藏启动方案；仅在目标环境确有特殊原因且没有其他无窗口、脱离调用会话的手段时使用，并写明原因。Windows 上可用的非 VBS 组合（Windows 11、pwsh 7、Node 24.21.0 实测，Windows PowerShell 5.1 未实测）：
+
+- 包装器 `hidden-spawn.mjs` 用 `windowsHide: true` 和文件描述符重定向日志，并保持等待子进程；不要经过 `cmd.exe`、`wscript.exe`：
+
+```js
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+
+const [cwd, outLog, errLog, command, ...args] = process.argv.slice(2);
+const out = fs.openSync(outLog, "a");
+const err = fs.openSync(errLog, "a");
+const child = spawn(command, args, {
+  cwd,
+  stdio: ["ignore", out, err],
+  windowsHide: true,
+});
+child.once("error", (error) => {
+  fs.writeSync(err, `${error.stack || error}\n`);
+  process.exit(1);
+});
+child.once("exit", (code, signal) => process.exit(signal ? 1 : (code ?? 1)));
+```
+
+- 用 WMI/CIM 以 `ShowWindow = 0` 直接创建 Node 启动器；参数替换成占位路径与实际入口：
+
+```powershell
+$node = (Get-Command node).Source
+$startup = New-CimInstance -ClassName Win32_ProcessStartup -Namespace root/cimv2 -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+$cmd = '"' + $node + '" "<temp-dir>\hidden-spawn.mjs" "<repo-root>" "<repo-root>\data\server.out.log" "<repo-root>\data\server.err.log" "' + $node + '" "<entry-script>" <args...>'
+$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Namespace root/cimv2 -Arguments @{ CommandLine = $cmd; ProcessStartupInformation = $startup }
+```
+
+- 创建返回 `ReturnValue=0` 只说明启动器已创建；随后在独立调用中核对目标进程 `MainWindowHandle=0`、父进程链无 `cmd.exe`/`wscript.exe`、日志有启动输出、端口/健康/运行模式正常。包装器若在 `spawn` 事件就立即 `process.exit(0)`，实测子进程未产出日志；应保持等待子进程 `exit` 后退出。
+
 ### 验证记录
 
 2026-10-11，在 Windows PowerShell 5.1 与 pwsh 7.5.3 的隔离子进程中复现：
