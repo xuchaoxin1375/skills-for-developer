@@ -73,7 +73,7 @@ description: Web/桌面界面设计：设计规格/设计稿、原型方式、�
 
 ### 步骤3——视觉先写进令牌
 
-读 `references/visual-tokens.md` 与 `references/tokens.md`。所有视觉决策先写进令牌（项目缺 `DESIGN.md` 时从 `assets/DESIGN.md` 复制）：三层令牌、组件只用语义层；字号档≤7档且最小 12px，只用命名令牌、不写任意字号；圆角≤4档；阴影≤3级且带色相；只用一套图标库。`oklch()`可用但要给老WebView留sRGB回退；合规看WCAG对比率，APCA只作设计参考。涉及毛玻璃／高斯模糊／纯半透明／Aero／Acrylic／Mica／Liquid Glass 的选型、术语区分、分层回退与对照验证，读 [玻璃、模糊与半透明材质参考](references/glass-materials.md)；同一经典毛玻璃从浮条扩展到非模态二级菜单/锚定浮层及嵌套/模态边界按该参考“二级菜单与锚定浮层（衍生功能菜单）”。
+读 `references/visual-tokens.md` 与 `references/tokens.md`。所有视觉决策先写进令牌（项目缺 `DESIGN.md` 时从 `assets/DESIGN.md` 复制）：三层令牌、组件只用语义层；字号档≤7档且最小 12px，只用命名令牌、不写任意字号；圆角≤4档；阴影≤3级且带色相；只用一套图标库。`oklch()`可用但要给老WebView留sRGB回退；合规看WCAG对比率，APCA只作设计参考。涉及毛玻璃／高斯模糊／纯半透明／Aero／Acrylic／Mica／Liquid Glass 的选型、术语区分、分层回退与对照验证，读 [玻璃、模糊与半透明材质参考](references/glass-materials.md)；同一经典毛玻璃从浮条扩展到非模态二级菜单/锚定浮层及嵌套/模态边界按该参考“二级菜单与锚定浮层（衍生功能菜单）”。制作 Web 模糊／材质对照展示页、控制变量实验台或参数调参 + CSS 回放时，读 [Web 模糊效果展示页设计与实现](references/blur-material-showcase.md)。
 
 Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.md) 落地：原始层 `@theme`、语义层 `:root`/`.dark`、桥接层 `@theme inline`；组件只用语义工具类，重复控件用命名变体，不写 off-brand 类或常规 arbitrary values。
 文字/图标与背景配对、透明叠层、状态及阅读质量统一读 [对比度与可读性](references/contrast-readability.md)，设计与验收共用；例：按钮hover后仍测字色对hover填充。
@@ -81,6 +81,7 @@ Tailwind v4 项目按 [Tailwind 设计系统](references/tailwind-design-system.
 ### 步骤4——交互、动效、文案
 
 读 `references/interaction.md`、`references/motion.md`、`references/icons-motion.md`、`references/ux-copy-modals.md`。选择控件需要搜索、自由输入或异步候选时，读 [组合框](references/combobox.md)；异步视图必须有加载/空/错/成功态且可恢复；刷新保留旧数据。交互按 [交互链路完整性](references/interaction.md#交互链路完整性) 检查：每条代表任务从入口到退出/恢复闭合，空/错/慢/无权限都有下一步，跨页状态可还原。耗时或批量任务先按 [异步视图状态机](references/interaction.md#异步视图状态机) 确认暂停/继续、取消、停止、强制停止与继续剩余/重试/重新开始的取舍与语义，即使不做也要向用户说明并确认。失败路径按 [问题优先的功能与交互设计](references/problem-first-design.md) 核对“用户看得见问题、点得到动作、动作失败还有归宿”；只显示错误或只给“联系管理员”不算闭合。
+大热区、透明遮罩与演示型内容按 [可检查性与 DevTools 友好](references/interaction.md) 保留内层元素命中，不用全区域遮罩盖住内容；该要求不改变功能语义，不为了 DevTools 检测窗口或放开必要的功能拦截。
 诊断/探测类结论必须标明测量条件（走的是哪条路、相对什么基线），不把 A 路结论用于 B 路决策。
 显示与操作分离：只读状态不做成可点样。
 配置类收进设置入口，操作留独立入口。
