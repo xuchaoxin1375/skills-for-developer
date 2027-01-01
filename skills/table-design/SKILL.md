@@ -1,23 +1,23 @@
 ---
 name: table-design
 description: >
-  使用共享表格套件（@table-kit/*）或按 admin-console-design 四档规范设计、实现、评审 React 表格与类表格列表时加载。
+  使用共享表格套件（table-kit-*）或按 admin-console-design 四档规范设计、实现、评审 React 表格与类表格列表时加载。
   覆盖四档预设选择、精确列宽与填充列、选择作用域与批量模式、批量浮条自适应收纳、筛选回显与单一状态源、
   吸底表尾与停靠、浮层焦点回退、卡片视图、语义令牌与回退；与表格无关的表单、导航或纯后端接口不加载。
 ---
 
 ## 适用范围与优先级
 
-- 本 skill 是共享表格套件（`@table-kit/core`、`@table-kit/ui`、`@table-kit/presets`）的精简操作规则，用于设计、实现与评审 React 表格和类表格列表。
+- 本 skill 是共享表格套件（`table-kit-core`、`table-kit-ui`、`table-kit-presets`）的精简操作规则，用于设计、实现与评审 React 表格和类表格列表。
 - 完整规范、四档边界与验收矩阵以 `admin-console-design` 的表格参考为准；项目 `AGENTS.md`、`DESIGN.md` 与既有验收记录优先于本 skill。
 - 发生冲突时先按项目规则与完整规范处理，并把需要长期保留的差异写回项目文档或对应 skill，不在组件里静默偏离。
-- 尚未接入 `@table-kit/*` 的项目沿用同一套规则，复用项目内最接近的已验收表格原语与单元格模板。
+- 尚未接入 `table-kit-*` 的项目沿用同一套规则，复用项目内最接近的已验收表格原语与单元格模板。
 
 ## 开工顺序
 
 1. 读项目 `AGENTS.md`、`DESIGN.md`、表格规范与最接近的参考实现，确认现有表格原语与样式入口。
 2. 按任务选择四档之一，只启用真实需要的能力；显式关闭基础项时在设计说明写明理由。
-3. 优先复用 `@table-kit/ui` 原语或对应 recipe；数据、统一资源定位符(URL)状态、权限、导出与业务字段留在宿主。
+3. 优先复用 `table-kit-ui` 原语或对应 recipe；数据、统一资源定位符(URL)状态、权限、导出与业务字段留在宿主。
 4. 运行项目检查与验收，逐项记录通过、失败与未执行。
 
 | 档位 | 适用任务 | 默认能力 |
@@ -36,7 +36,7 @@ description: >
 **Good**
 
 ```tsx
-import { resolveTablePreset } from "@table-kit/presets";
+import { resolveTablePreset } from "table-kit-presets";
 
 const { capabilities } = resolveTablePreset("basic");
 // 只挂载排序、列宽、分页、表尾与状态
@@ -56,8 +56,8 @@ const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 **Good**
 
 ```tsx
-import { FillerBodyCell, FillerHeaderCell, ResizableColgroup } from "@table-kit/ui/table";
-import { tableMinWidth } from "@table-kit/core";
+import { FillerBodyCell, FillerHeaderCell, ResizableColgroup } from "table-kit-ui/table";
+import { tableMinWidth } from "table-kit-core";
 
 <table className="data-table" style={{ minWidth: tableMinWidth(columns, widths, 120) }}>
   <ResizableColgroup columns={columns} widths={widths} leadingWidth={44} trailingWidth={76} />
@@ -127,7 +127,7 @@ const columns = [
 **Good**
 
 ```tsx
-import { summarizeSelection } from "@table-kit/core";
+import { summarizeSelection } from "table-kit-core";
 
 const summary = summarizeSelection(selectedIds, filteredIds);
 <button type="button">仅对当前筛选结果操作（{summary.inFilter}）</button>
@@ -168,7 +168,7 @@ const summary = summarizeSelection(selectedIds, filteredIds);
 **Good**
 
 ```tsx
-import { BulkActionBar } from "@table-kit/ui/table";
+import { BulkActionBar } from "table-kit-ui/table";
 
 <BulkActionBar
   ariaLabel="条目批量操作"
@@ -238,7 +238,7 @@ const [footerRef, footerHeight] = useStickyFooterHeight();
 **Good**
 
 ```tsx
-import { AnchoredPopover, Dialog } from "@table-kit/ui";
+import { AnchoredPopover, Dialog } from "table-kit-ui";
 
 <AnchoredPopover anchorRef={triggerRef} role="menu" portal label="选择范围" onDismiss={handleDismiss}>
   {menuItems}
@@ -260,8 +260,8 @@ import { AnchoredPopover, Dialog } from "@table-kit/ui";
 **Good**
 
 ```tsx
-import { resolveListViewMode } from "@table-kit/core";
-import { ViewModeToggle } from "@table-kit/ui";
+import { resolveListViewMode } from "table-kit-core";
+import { ViewModeToggle } from "table-kit-ui";
 
 const mode = resolveListViewMode(stored, isNarrow);
 <ViewModeToggle value={mode} onChange={handleViewModeChange} />
