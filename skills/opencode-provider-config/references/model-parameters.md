@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | 目标网关 | `/v1/models`、`/api/pricing` | 当前渠道真实窗口、输出上限、价格与分组 | 最终以此为准；上游更大不代表该渠道可用 |
 | OpenRouter 单模型 | `GET https://openrouter.ai/api/v1/models/{author}/{slug}/endpoints` | 上游窗口、各 provider 的 `context_length` / `max_completion_tokens`、模态、参数与价格 | 需要先拿到 slug；免费或私有模型可能没有条目 |
-| Vercel AI Gateway 单模型 | `GET https://ai-gateway.vercel.sh/v1/models/{provider}/{model}` | `context_window`、`max_tokens`、模态、`reasoning_options` 与价格 | 目录覆盖有限，字段可能滞后 |
+| Vercel AI Gateway | `GET https://ai-gateway.vercel.sh/v1/models/{provider}/{model}`；批量可先取 `GET https://ai-gateway.vercel.sh/v1/models` 后本地过滤 | `context_window`、`max_tokens`、模态、`reasoning_options`（含 effort 档位与 toggle）与价格 | 目录覆盖有限，字段可能滞后 |
 | 官方模型卡/文档 | 厂商模型页、Hugging Face card | effort 档位、模态、上游规格与默认值 | 不能替代当前渠道限制 |
 | LiteLLM 单模型页 | `https://models.litellm.ai/models/{slug}` | 多 provider 窗口、价格与功能标记 | 全量 JSON 约 5.4MB；字段可能混用输入/输出上限 |
 | Artificial Analysis | `GET https://artificialanalysis.ai/api/v2/language/models`，`x-api-key` | 能力、性价比与价格对比 | 免费层 100 次/天；模型详情等需 Pro |
@@ -36,6 +36,8 @@
 
 OpenCode 自己的推理目录也可用 `Bearer public` 免真实 key 查询，例如 `https://opencode.ai/inference/openai/v1/models` 含 free 模型的 limit 与 capabilities；这类网关目录优先于第三方聚合。`scripts/model_info.py` 的 `auto` 顺序为 OpenRouter → LiteLLM → models.dev，适合按关键词筛选；已知 slug 时优先用上面的单模型接口。
 
+一次补多个模型时，可先查本机 `opencode api get /api/model` 中其他 provider 的同 ID 条目，配合 Vercel 全量目录做批量线索，减少逐模型查询；不同 provider 的 variants 与限额可能不同，冲突项和档位分歧仍回到目标网关与官方模型卡。
+
 ## 证据映射到哪里
 
 下列均在 `providers.<providerID>.models.<modelID>` 内；请求相关字段另见后文。
@@ -43,7 +45,7 @@ OpenCode 自己的推理目录也可用 `Bearer public` 免真实 key 查询，�
 | 已核实的信息 | V2 配置位置 | 易错点 |
 | --- | --- | --- |
 | 网关侧请求 ID | `modelID` | 仅与配置 map 的键不同时才写；引用仍用 map 的键。 |
-| 输入、输出模态 | `capabilities.input`、`capabilities.output` | 两者为数组。只列该路由接受的类型，不能把支持图片输入写成图片输出；音频、视频、PDF 等须确认 V2 及所选 package 的支持，不凭模型宣传添加。 |
+| 输入、输出模态 | `capabilities.input`、`capabilities.output` | 两者为数组。只列该路由接受的类型，不能把支持图片输入写成图片输出；当前 V2 目录的输入模态为 `text`、`image`、`audio`、`video`、`pdf`，网关写作 `file` 的输入对应 `pdf`；其他未知值先对照 `/api/model` 或 V2 文档，不直接照抄或凭模型宣传添加。 |
 | 工具调用 | `capabilities.tools` | 布尔值；会文本对话不等于可做 agent。明确不支持时写 `false`，不能靠省略让自定义模型的默认假设替代事实。 |
 | 推理及其控制 | `capabilities.reasoning` | 对象，含 `supported` 及适用的 `effort`、`toggle`、`budget`；不是 V1 的顶层布尔 `reasoning`。 |
 | 总上下文、独立输入上限、输出上限 | `limit.context`、`limit.input`、`limit.output` | token 数而非字符数；只写有依据的项。`max_input_tokens` 不能未经核对就当总窗口，不能把输入/输出上限相加来猜窗口。 |
