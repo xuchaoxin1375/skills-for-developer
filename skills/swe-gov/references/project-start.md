@@ -60,7 +60,7 @@
 
 界面方法按 [frontend-design](../../frontend-design/SKILL.md)；目标用户约束、代表任务与可用性验证按 [用户中心设计与可用性验证](../../frontend-design/references/user-centered-design.md)；后台控制台按 [admin-console-design](../../admin-console-design/SKILL.md)；响应式与窄屏收纳按 [adaptive-responsive-guide](../../adaptive-responsive-guide/SKILL.md)；视觉方向按 [distinctive-design-director](../../distinctive-design-director/SKILL.md)；存量 UI 缺陷与视觉验收按 [frontend-qa](../../frontend-qa/SKILL.md)。有多语言/多地区用户时，在信息架构阶段确认 locale、回退链、文案长度、日期/货币/时区和 RTL，见 [国际化与本地化](../../frontend-design/references/i18n.md)。单 agent 的顺序、纵向切片与可省略条件见[架构与契约](architecture-and-contracts.md#单人单-agent-的顺序)。
 
-设计规格与交互链路模板见 [设计规格](../../frontend-design/references/design-spec.md)；React/Vue + Tailwind v4 的令牌、变体与可维护性落地见 [Tailwind 设计系统](../../frontend-design/references/tailwind-design-system.md)。
+设计规格与交互链路模板见 [设计规格](../../frontend-design/references/design-spec.md)；React/Vue + Tailwind v4 的令牌、变体与可维护性落地见 [Tailwind 设计系统](../../frontend-design/references/tailwind-design-system.md)；UI 组件库、headless 原语与自研层的选择见 [UI 组件库选型](../../frontend-design/references/component-library-selection.md)。
 
 后端设计按[后端设计轨](backend-design.md)推进：边界与不变量 → 领域/数据模型 → API 资源与契约 → 鉴权/租户 → 异步任务与副作用 → 错误/幂等 → 缓存/性能 → 可观测性与迁移 → 测试。与前端设计轨共用同一份契约冻结层，不各自发明字段和状态。
 
@@ -97,6 +97,7 @@
 - 用户委托为新建或早期项目拟定基础开发共识、开发指导或治理规则时，按[项目开发共识与健康指导基线](project-baseline.md)的候选项，结合档位、形态、用户、数据与平台选择适用项，再补项目特定约束；不把整份候选目录复制进项目。
 - 开写前把选定内容写入一处单一入口，通常为 `AGENTS.md`；有协作者时在 `CONTRIBUTING.md` 保留说明并互相引用。至少覆盖验证入口与快速或完整模式、重命令资源上限、证据与运行产物边界、密钥与数据底线、改动半径，其余按项目需要裁剪。
 - 不采用或待确认的条目记录理由与重评触发，例如后续增加持久化、多端、上线、协作或换栈；项目阶段或边界变化时回看并更新。
+- 多模块或长期项目按[仓库内开发指导与一致性约定](project-guidance.md)在根入口列出开工必读、高频一致性红线与按区域的参考实现；组件、图标、按钮、表格和交互偏好(含悬停展开规则)登记唯一标准、参考实现与检查方式，详细规则放 `DESIGN.md`、组件说明或表格/前端契约，不在根入口堆全文。
 - 入口只留真实命令、稳定约定与操作边界；领域细则引用对应文档或 skill 名，不在多份文件重复同一规则。模板见 [project-docs 的 AGENTS.md 模板](../../project-docs/references/templates.md#agentsmd)。
 
 ### 跨阶段检查点
@@ -184,6 +185,7 @@ agent 能看到 skill，不等于会在正确时机加载。按四个维度检�
 - [ ] 一条命令能构建、启动、测试；长期项目同时有快速/完整模式与耗时输出
 - [ ] 测试、构建与 E2E 重命令有本机与 CI 的并发上限、可覆盖入口与取消或超时残留回收
 - [ ] 开发共识与指导已按档位和形态选择并写入单一入口，未采用项有理由或重评触发
+- [ ] 多模块或长期项目的根入口已列出开工必读、高频一致性红线与参考实现，组件/交互约定有路径和检查
 - [ ] 失败路径、安全基线与恢复边界有设计输入
 - [ ] 依赖来源、密钥与权限边界清楚
 - [ ] 代理上下文、变更半径与复核方式已约定
@@ -201,6 +203,7 @@ agent 能看到 skill，不等于会在正确时机加载。按四个维度检�
 - 小项目套大厂治理。
 - 默认按 CPU 核数跑满测试与构建 worker，或把全量测试当日常反馈；验证前不设资源预算。
 - 把 skill 的完整规则清单复制进 `AGENTS.md`，或让项目开发共识散落在多份文档。
+- 只靠 skill 或聊天记忆维持图标、按钮、表格与交互一致性，项目入口没有参考实现与检查。
 - 测试改绿、跳过或删除失败用例；用 mock 通过冒充集成可用。
 - 无边界重构、顺手改名，把功能改动淹没在噪声里。
 - 密钥入库、依赖不锁版本、来源不明。

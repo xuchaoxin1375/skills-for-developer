@@ -30,7 +30,7 @@ description: >
 - 启动浏览器、服务或重复截图验收前，读[测试资源预算与回收](../web-app-testing/references/environment-and-maintenance.md#测试资源预算与回收)，按可用容量限制worker/实例并发，登记并验明异常收尾；不得叠加未回收的失败轮。
 - 需要采集 UI 证据时，截图方式和执行按 [托管截图工作流](../browser-automation/references/screenshot-workflow.md)；需要定位系统浏览器时读 [浏览器发现](../browser-automation/references/browser-discovery.md)。本 skill 判断页面缺陷与证据是否足够，不另维护浏览器候选、超时或回收实现。
 - UI 改动验收时读 `references/definition-of-done.md`（UI 完成清单唯一模板），按实际变更选取适用项并在交付记录勾选；按适用范围纳入项目 `AGENTS.md`/`DESIGN.md`；优先引用，需项目快照时标注来源与版本，不把 UI 清单当整个产品的完成标准。
-- 项目存在 `DESIGN.md`、前端开发契约或组件选择表时，先读并按它的组件／例外规则检查；新板块绕过共享表格、选择器或按钮外观时按缺陷记录，不按“局部实现”放行。项目契约是默认基线，不是禁止演进；性能或场景确需新设计系统／第三方组件时，按项目约定的评审与确认流程处理。
+- 项目存在根 `AGENTS.md` 开工必读与一致性红线、`DESIGN.md`、前端开发契约、组件选择表或参考实现登记时，先读并按它的组件、交互偏好与例外规则检查；新板块绕过共享表格、选择器、按钮、图标体系，混用图标库或把悬停展开做成唯一入口时按缺陷记录，不按“局部实现”放行。项目没有现成共享原语可覆盖基础交互控件（弹窗焦点圈定、气泡定位与关闭、组合框/选择器、代码高亮等）却另起手写且没有论证时，按 [UI 组件库选型](../frontend-design/references/component-library-selection.md) 记录为造轮子缺陷；已有专项入口（如代码块展示、日期时间、编辑器、表格）按专项规范判断。项目契约是默认基线，不是禁止演进；性能或场景确需新设计系统或第三方组件时，按项目约定的评审与确认流程处理，并检查项目指导与参考实现是否同步更新。项目缺少可发现的一致性指导时，将入口/参考实现/检查缺口记入报告，不静默按临时实现放行。
 - 领域模型、归属、状态机或术语迁移后的 UI 一致性复查：先读 [模型与术语迁移一致性](../ai-verified-delivery/references/model-and-term-migration.md)，再按受影响表面和状态矩阵检查；不要用单组件测试或单页截图代替全表面结论。
 - 对比度/可读性读取 [共用规范](../frontend-design/references/contrast-readability.md)，按实际背景测量并补测自动未判项；例：图片上白字不能因axe无报错而放行。
 
@@ -50,7 +50,7 @@ description: >
 
 1. 输出组件代码时强制满足：`min-width:0`（可收缩子项）、媒体 `max-width:100%+height:auto`（禁 `width:auto`）、容器 `max-width` 非固定宽、表单可见 `<label>`、图片有尺寸/`alt`、异步视图 `Loading/Empty/Error` 三态起步。
 2. 颜色间距字号只许引用设计令牌；动效预算见 `frontend-design/references/motion.md`，技术与减弱/回退验收见 `web-animation-guide/references/performance-a11y.md`，不另设属性禁令；目标≥`24×24`（移动端 `44×44`）。弹窗/列表/耗时操作检查双向反馈与忙态，允许减弱/兼容路径瞬时切换；无忙态连点可重提须修复。关键状态截图由 Agent 实际查看，附自动化动作结果和截图证据，不以截图替代 Playwright 断言。
-3. 在 `DESIGN.md`/`AGENTS.md` 中声明 MUST/SHOULD/NEVER 并绑定检查器（axe/stylelint/Playwright），情绪板式描述（“现代简洁有呼吸感”）一律改写为数值枚举。
+3. 在 `DESIGN.md`/`AGENTS.md` 中声明 MUST/SHOULD/NEVER 并绑定检查器（axe/stylelint/Playwright）；图标库与封装组件、按钮/表格参考实现、悬停预览延迟/点击固定/关闭回焦等交互偏好写入项目入口或 `DESIGN.md` 参考实现表，并说明检查方式；情绪板式描述（“现代简洁有呼吸感”）一律改写为数值枚举。
 
 ## 速查阈值（与 catalog 一致）
 

@@ -55,6 +55,8 @@ flowchart LR
 
 **框架选择**：React 与 Vue 3 都能支撑长期 UI；按团队熟悉度、生态与招聘、现有代码与迁移成本选，不在同一产品混用两套。Vue 3 的官方栈（Vue Router、Pinia、Nuxt）减少决策；React 生态更大，但路由、数据请求和状态需要团队自定规范。UI 会持续增长时，按 [设计规格](../../frontend-design/references/design-spec.md) 先定页面模式、关键交互链路与组件契约，再按 [Tailwind 设计系统](../../frontend-design/references/tailwind-design-system.md) 落令牌与变体；不要用一次性页面拼装代替设计。
 
+**组件库选择**：上表默认值适用于没有既有设计体系的轻量工具；项目已有组件体系、需要不同设计语言，或只缺单个能力（代码块、日期时间、图表、编辑器）时，按 [UI 组件库选型](../../frontend-design/references/component-library-selection.md) 换档并优先走专项入口，不默认手写基础交互控件。
+
 **刻意不引入**：GraphQL、微前端、服务端渲染框架（本地工具用不上 SEO）、复杂的状态管理库。每多一个抽象，非技术用户未来找人维护的成本就高一分。
 
 **页面图标**：每个 Web UI 默认带一个简单 favicon。优先复用项目或品牌已有图形，也可以直接取常见图标库（Lucide/Tabler 等）的单个图标；没有合适素材时用项目名首字母或一个几何标记即可，别留框架默认图标。优先 SVG 并给 PNG/ICO 回退；需要 PWA 时 `manifest.webmanifest` 里的图标复用同一图形，桌面壳再复用作窗口与安装包图标。

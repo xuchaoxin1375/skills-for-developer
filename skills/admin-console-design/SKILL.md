@@ -58,6 +58,7 @@ description: >
 | 工具栏锚定气泡（筛选、显示选项、列显隐/顺序/列宽）与二级菜单毛玻璃 | [浮层与反馈](references/feature-patterns.md) 的“锚定气泡面板”；[Cloudflare 筛选器标准](references/cloudflare-filter.md)；[表格](references/tables.md) 的 Display options；[玻璃材质参考](../frontend-design/references/glass-materials.md) 的“二级菜单与锚定浮层” | 复用共享锚定三段式外壳（固定标题/可含页签条 + 唯一正文滚动 + 固定底栏），触发按钮锚定与箭头/上下翻转/水平夹取、推开式抽屉边界避让、点击外部/Esc 关闭（筛选取消、即时偏好保留；Esc 回焦、点外不抢焦点）；页签分组（显示列/列顺序/列宽）与底栏动作分组参考；非模态菜单/浮层与浮条复用共享毛玻璃预设（可统一为同一毛玻璃定义/不透明度、箭头同预设、只有预设声明模糊；agent 仅初步检查可读性并提示风险，最终档位以用户验收为准，不反复用保守值覆盖；用户验收后要求再透明一些/更实一些时在唯一共享预设整体调整全部表面同一值，不局部改单类或重新分档）、预设类统一实色回退，模态/抽屉/嵌套菜单保持实色 |
 | 行操作列与快捷操作气泡（悬停/聚焦/操作按钮） | [浮层与反馈](references/feature-patterns.md#行快捷操作气泡)；[表格](references/tables.md) 的固定功能列与行操作 | 操作列保留共享固定宽度、可见表头“操作”与单个“⋯”入口；主标识悬停/聚焦在侧边临时弹出纵向气泡（提示行 + 固定顺序图标文字动作，仅提示与列表间一条分隔线），右侧→左侧→上下回退并夹取视口、portal 不被表格裁剪；与右键菜单/卡片/详情动作同源互斥，键盘/触屏/回焦与验收见 feature-patterns，通用规则见 frontend-design 交互 |
 | 表格实现层选型（自研／headless／完整网格） | [表格组件复用与选型](references/table-component-selection.md) | 重复需求先抽共享层；完整网格只在高级能力明显超过迁移成本时评估 |
+| 非表格通用控件与整体组件库选型（弹窗、气泡、选择器等） | [UI 组件库选型](../frontend-design/references/component-library-selection.md) | 复用共享原语或成熟组件库/headless 原语，不手写基础交互控件；表格实现层仍按上一行专项参考 |
 | 表单、设置、向导与真实接口 | [表单](references/forms.md) + [定制与接线](references/cf-customization-guide.md)；可增长设置页的分类树、搜索/筛选、单节内容与即时保存标准按 [settings-panel-design](../settings-panel-design/SKILL.md) | 所选工程的表单、校验与数据层 |
 | 验证或缺陷评审 | [响应式与验证](references/responsive-a11y.md) + [反例](references/anti-patterns.md) | gpt `tests/acceptance.spec.ts` 作为可改造案例 |
 
