@@ -109,6 +109,8 @@ I/O 等待型批量任务（如批量调 Cloudflare API 管域名）必须并发
 
 **测试数据**：用固定的小样本（例如 5 个文件、不同编码与命名），放在 `tests/fixtures/`，包含中文名、空格、超长路径、无扩展名文件——这些才是真实世界会出事的地方。含前后端/存储的 Web 形态按 [web-app-testing](../../web-app-testing/SKILL.md) 扩展 API、权限、用户链路与数据隔离；本节是轻量基线，不替代其分层要求。
 
+**本地入口有资源上限**：测试、构建与 E2E 的默认命令按本机与 CI 分别限制 worker 或并发，支持快速/完整或按变更选测；先看默认并行度再跑，取消、超时与失败回收子进程、浏览器与临时目录；定档用多轮墙钟、失败与残留验证。详见 [测试资源预算与回收](../../web-app-testing/references/environment-and-maintenance.md#测试资源预算与回收) 与 [脚本并发上限](../../scripting-best-practices/SKILL.md)。
+
 ## 持续集成
 
 轻量项目的推荐 CI 起点是三个任务：
@@ -146,6 +148,8 @@ CI 拉取依赖按 runner 的实际地区与出口诊断，遵循 `network-acces
 3. 怎么用（最少三个真实例子，含一个最常见的失败场景及其处理）。
 
 其余内容后置：`docs/USAGE.md` 放完整用法，`docs/DECISIONS.md` 放技术决策与理由，`docs/ARCHITECTURE.md` 放分层结构图。**文档里不写死版本号**，写"用 `xx --version` 查看当前版本"。
+
+需要代理持续开发时，补一份简短 `AGENTS.md`：真实构建、测试与检查入口、快速与完整档位、重命令资源上限、目录职责与禁止事项；按[项目开发共识与健康指导基线](../../swe-gov/references/project-baseline.md)选择轻量项目适用项，不复制全表。
 
 ## 国际化与无障碍
 

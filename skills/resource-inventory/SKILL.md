@@ -57,6 +57,7 @@ python <skill>/scripts/inventory.py --probe-network  # 源站可达性探测（�
 - 报告会脱敏 URL 凭据与 npm 认证字段，但仍可能含本机路径与主机名；对外分享前按需裁剪。
 - `available:false` 表示兄弟 skill 没链接到同一 harness 或脚本缺失，不等于本机没有该资源；按组名去真源仓库跑对应工具。
 - `installed` 只证明文件或包在不在，不证明可运行；真正要用时按归属 skill 做一次最小实跑。
+- 项目组报告 scripts 与测试框架，只说明存在与选型线索；重命令的默认并行度与上限需另查项目脚本、运行器配置和开发共识，不能据框架名推断资源安全。
 - 结论冲突时以实测为准；历史 `verified` 日期不能当作当前可用性。
 - 工具行为与记录不符时，先比对报告里的版本与平台，再判断是记录错误还是版本/环境差异；版本差异不应直接把原记录判错。
 
@@ -70,7 +71,7 @@ python <skill>/scripts/inventory.py --probe-network  # 源站可达性探测（�
 | 浏览器 | [browser-automation](../browser-automation/SKILL.md) 的 `scripts/browser_discovery.py` |
 | 代理 | [network-access](../network-access/SKILL.md) 的 `scripts/probe_local_proxies.py`、环境变量与 `~/.config/proxy-resources.json` |
 | 网络与镜像 | [network-access](../network-access/SKILL.md) 的 `scripts/check_network_env.py`（pip/uv、npm/pnpm/yarn、conda、git、制品与项目配置） |
-| 项目工具 | [web-app-testing](../web-app-testing/SKILL.md)（测试运行器与已装证据）、[swe-gov](../swe-gov/SKILL.md)（工程约定） |
+| 项目工具 | [web-app-testing](../web-app-testing/SKILL.md)（测试运行器与已装证据）、[swe-gov](../swe-gov/SKILL.md)（工程约定、资源预算与开发共识） |
 
 调整检测口径改归属脚本与 skill；不在这里复制规则或选项。
 
