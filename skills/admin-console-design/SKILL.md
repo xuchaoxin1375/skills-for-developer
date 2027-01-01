@@ -11,6 +11,8 @@ description: >
 
 # 后台控制台设计
 
+> 使用共享表格套件（`@table-kit/*`）时同时加载 [table-design](../table-design/SKILL.md) 获取精简操作规则；完整规范、四档边界与验收仍以本 skill 为准。
+
 把已调整的参考稿作为可复用模板：新建与风格迁移默认保留所选模板的设计和交互，通过内容、配置与业务接线适配。**表格单元是明确例外**：默认采用[表格工作台基线与组件契约](references/table-baseline.md)描述的完整工作台基线，按基础/查找/操作/工作台四档取用所需能力，不逐项复刻任一旧模板的表格。可选整体主题，也可仅选侧栏、可编辑列表或表单等完整单元；选中的部分仍按模板复用，不逐处重新设计。三工程是 **Cloudflare-inspired 独立设计样例**，不是 Cloudflare 官方组件或规范，也不是通过生产验收的成品。
 
 默认偏好：**fable 外壳、导航区域与页面框架**；**表格单元默认采用完整工作台基线**：同一套共享原语按[表格能力分层](references/table-capability-layers.md)裁剪，完整可参考实现见[表格工作台综合案例](assets/examples/table-workbench/README.md)，视觉、几何、列宽、筛选、批量、导出与验收以[表格工作台基线与组件契约](references/table-baseline.md)及[表格](references/tables.md)为准；原 fable/sonnet/gpt 与 [Cloudflare 实况基线](references/cf-live-baseline.md)保留为替代参考与参数来源。这是唯一有意收敛的单元，其余区域仍保留所选模板的设计和交互。若项目明确采用 fable 整页（含表格），则按 fable 表格原值实现，并在交付中说明没有采用默认表格基线。保持一套视觉语言，明确补充模块与适配理由；不要逐个按钮随意拼出第四种风格。用户指定的模板和任务范围优先；指定模板区域内按模板复用，范围外沿用既有设计系统。
