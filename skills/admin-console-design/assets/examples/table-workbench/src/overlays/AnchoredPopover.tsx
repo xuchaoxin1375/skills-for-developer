@@ -1,4 +1,13 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type FocusEventHandler,
+  type KeyboardEventHandler,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   clampPopoverWidth,
   clearPopoverWidth,
@@ -25,6 +34,11 @@ export function AnchoredPopover({
   labelledBy,
   onDismiss,
   blockDismiss,
+  role = "dialog",
+  portal = false,
+  onKeyDown,
+  onBlur,
+  onFocus,
   children,
 }: {
   id?: string;
@@ -38,6 +52,13 @@ export function AnchoredPopover({
   onDismiss?: (reason: PopoverDismissReason) => void;
   /** 内层菜单/说明浮层打开时阻止外部 pointerdown 直接关闭整个面板。 */
   blockDismiss?: () => boolean;
+  /** 菜单浮层使用 role="menu"；默认仍为非模态 dialog 面板。 */
+  role?: "dialog" | "menu" | "tooltip";
+  /** 渲染到 body，避免被表格卡片或批量条容器的 overflow 裁剪。 */
+  portal?: boolean;
+  onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
+  onBlur?: FocusEventHandler<HTMLDivElement>;
+  onFocus?: FocusEventHandler<HTMLDivElement>;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -108,14 +129,17 @@ export function AnchoredPopover({
     };
   }, [anchorRef, fallbackAnchorRef]);
 
-  return (
+  const panel = (
     <div
       id={id}
       ref={panelRef}
       className={className ? `popover-panel ${className}` : "popover-panel"}
-      role="dialog"
+      role={role}
       aria-label={labelledBy ? undefined : label}
       aria-labelledby={labelledBy}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      onFocus={onFocus}
     >
       <span className="popover-arrow" aria-hidden="true" />
       {children}
@@ -130,4 +154,5 @@ export function AnchoredPopover({
       ) : null}
     </div>
   );
+  return portal && typeof document !== "undefined" ? createPortal(panel, document.body) : panel;
 }

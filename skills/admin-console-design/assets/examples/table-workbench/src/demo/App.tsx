@@ -3,10 +3,16 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
 } from "react";
+import {
+  type BulkGuideListState,
+  bulkGuideDisabledReason,
+  bulkGuideSubText,
+} from "../lib/bulk-mode.js";
 import type { CardDisplayMode } from "../lib/card-display-mode.js";
 import type { FilterConditionState } from "../lib/filter-condition-model.js";
 import { matchesFilterConditions } from "../lib/filter-condition-model.js";
@@ -19,11 +25,17 @@ import { downloadFilterCountsCsv, type FilterCountsExportPayload } from "../lib/
 import type { ColumnFilterOption } from "../lib/filter-option-utils.js";
 import { normalizeOrderedFilterValues, summarizeFilterValues } from "../lib/filter-values.js";
 import { clampPage } from "../lib/pagination.js";
-import { invertSelectionIds } from "../lib/selection.js";
+import {
+  invertSelectionIds,
+  replaceSelectionIds,
+  summarizeSelection,
+  toggleSelectionIds,
+} from "../lib/selection.js";
 import {
   type TablePrefsOptions,
   useTablePreferences,
 } from "../lib/table-preferences.js";
+import { useBulkMode } from "../lib/use-bulk-mode.js";
 import { useCardDisplayMode } from "../lib/use-card-display-mode.js";
 import { useStickyFooterHeight } from "../lib/use-sticky-footer-height.js";
 import { planToolbarOverflow } from "../lib/toolbar-overflow.js";
@@ -50,7 +62,16 @@ import {
 } from "../overlays/ToolbarMoreSheet.js";
 import { DisplayPanel } from "../table/DisplayPanel.js";
 import { CardDisplayModeToggle } from "../table/CardDisplayModeToggle.js";
+import {
+  BulkActionBar,
+  type BulkActionMenuItem,
+  BulkActionTrigger,
+} from "../table/BulkActionBar.js";
 import { RowContextMenu, type RowContextMenuEntry } from "../table/RowContextMenu.js";
+import {
+  SelectionScopeMenu,
+  SelectionScopeTrigger,
+} from "../table/SelectionScopeMenu.js";
 import { TableFooter } from "../table/TableFooter.js";
 import { TablePagination } from "../table/TablePagination.js";
 import { TableScrollbar } from "../table/TableScrollbar.js";
@@ -242,6 +263,16 @@ export function App() {
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const conditionTriggerRef = useRef<HTMLButtonElement>(null);
   const displayTriggerRef = useRef<HTMLButtonElement>(null);
+  const bulkInlineTriggerRef = useRef<HTMLButtonElement>(null);
+  const scopeTriggerRef = useRef<HTMLButtonElement>(null);
+  const bulkBarId = useId();
+  const scopeMenuId = useId();
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const bulkMode = useBulkMode({
+    selectedCount: selectedIds.size,
+    inlineTriggerRef: bulkInlineTriggerRef,
+    moreTriggerRef,
+  });
   const searchInputRef = useRef<HTMLInputElement>(null);
   const filterButtonRefs = useRef<Partial<Record<DemoFilterKey, HTMLButtonElement | null>>>({});
   const activeColumnAnchorRef = useRef<HTMLElement | null>(null);
@@ -278,6 +309,7 @@ export function App() {
   const inlineDisplay = showInlineToolbarActions && capabilities.displayPrefs;
   const inlineViewSwitch = showInlineViewSwitch && capabilities.cardView;
   const inlineExport = showInlineToolbarActions && capabilities.export;
+  const inlineBulkAction = showInlineToolbarActions && capabilities.selection;
   const showGroupFilterEntry = (isNarrow || cardView) && capabilities.groupColumnFilter;
   const conditionAnchorRef = inlineCondition ? conditionTriggerRef : moreTriggerRef;
   const displayAnchorRef = inlineDisplay ? displayTriggerRef : moreTriggerRef;
@@ -381,11 +413,31 @@ export function App() {
     () => DEMO_ITEMS.filter((item) => selectedIds.has(item.id)),
     [selectedIds],
   );
+  const filteredIds = useMemo(() => filteredItems.map((item) => item.id), [filteredItems]);
+  const pageIds = useMemo(() => pageItems.map((item) => item.id), [pageItems]);
+  const selectionSummary = useMemo(
+    () => summarizeSelection(selectedIds, filteredIds),
+    [selectedIds, filteredIds],
+  );
+  const selectedOnPage = pageIds.filter((id) => selectedIds.has(id)).length;
   const allPageSelected =
     pageItems.length > 0 && pageItems.every((item) => selectedIds.has(item.id));
   const hiddenSelectedCount = selectedItems.filter(
     (item) => !filteredItems.some((filtered) => filtered.id === item.id),
   ).length;
+  const guideListState: BulkGuideListState =
+    dataState === "loading"
+      ? "loading"
+      : dataState === "error"
+        ? "error"
+        : dataState === "empty" || filteredItems.length === 0
+          ? "empty"
+          : "ready";
+  const guideSubText = bulkGuideSubText({
+    state: guideListState,
+    objectNoun: "条目",
+    cardView,
+  });
   const moreItem = moreItemId
     ? (DEMO_ITEMS.find((item) => item.id === moreItemId) ?? null)
     : null;
@@ -411,7 +463,28 @@ export function App() {
     setColumnFilterOpen(null);
     setGroupFilterOpen(false);
     setDisplayOpen(false);
+    setScopeOpen(false);
     setContextMenu(null);
+  }
+
+  function openSelectionScope(trigger: HTMLButtonElement | null) {
+    if (trigger) scopeTriggerRef.current = trigger;
+    resetOverlays();
+    setMoreOpen(false);
+    setScopeOpen(true);
+  }
+
+  function toggleSelectionScope() {
+    if (scopeOpen) {
+      setScopeOpen(false);
+      return;
+    }
+    openSelectionScope(scopeTriggerRef.current);
+  }
+
+  function openSelectionScopeFromNarrow(anchor: HTMLButtonElement) {
+    scopeTriggerRef.current = anchor;
+    openSelectionScope(anchor);
   }
 
   function handleViewModeChange(next: ListViewMode) {
@@ -421,6 +494,7 @@ export function App() {
     setColumnFilterOpen(null);
     setGroupFilterOpen(false);
     setDisplayOpen(false);
+    setScopeOpen(false);
     setContextMenu(null);
   }
 
@@ -448,6 +522,7 @@ export function App() {
     setConditionDraft(createFilterConditionDraft(EMPTY_CONDITION_STATE, DEMO_CONDITION_SPEC));
     setColumnFilters(emptyColumnFilters());
     setSelectedIds(new Set());
+    bulkMode.reset();
     setSort(DEFAULT_SORT);
     setPage(1);
   }
@@ -622,12 +697,24 @@ export function App() {
 
   function invertPageSelection() {
     if (pageItems.length === 0) return;
-    setSelectedIds((current) =>
-      invertSelectionIds(
-        current,
-        pageItems.map((item) => item.id),
-      ),
-    );
+    setSelectedIds((current) => invertSelectionIds(current, pageIds));
+  }
+
+  function toggleFilteredSelection() {
+    setSelectedIds((current) => toggleSelectionIds(current, filteredIds));
+  }
+
+  function invertFilteredSelection() {
+    setSelectedIds((current) => invertSelectionIds(current, filteredIds));
+  }
+
+  function selectOnlyFiltered() {
+    setSelectedIds(replaceSelectionIds(filteredIds));
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+    bulkMode.resetAfterEmpty();
   }
 
   function toggleRowSelected(item: DemoItem) {
@@ -754,6 +841,100 @@ export function App() {
 
   const activeTier = TIER_INFO.find((item) => item.key === tier) ?? TIER_INFO[TIER_INFO.length - 1]!;
   const pageStyle = { "--sticky-footer-height": `${stickyFooterHeight}px` } as CSSProperties;
+  const guideReason = bulkGuideDisabledReason("条目");
+  const bulkActions: BulkActionMenuItem[] = [
+    {
+      id: "invert-page",
+      label: `反选当前页（${pageItems.length}）`,
+      icon: "swap",
+      disabled: pageItems.length === 0,
+      disabledReason: pageItems.length === 0 ? "当前页没有可选择的条目" : null,
+      onSelect: invertPageSelection,
+    },
+    {
+      id: "export-selected",
+      label: "导出所选 CSV",
+      icon: "fileDown",
+      disabled: selectedItems.length === 0,
+      disabledReason: selectedItems.length === 0 ? guideReason : null,
+      onSelect: handleExportSelectedCsv,
+    },
+    {
+      id: "clear-selection",
+      label: "清除选择",
+      icon: "x",
+      onSelect: clearSelection,
+    },
+  ];
+  const bulkGuideActions: BulkActionMenuItem[] = [
+    {
+      id: "invert-page",
+      label: `反选当前页（${pageItems.length}）`,
+      icon: "swap",
+      disabled: true,
+      disabledReason: guideReason,
+      onSelect: () => undefined,
+    },
+    {
+      id: "export-selected",
+      label: "导出所选 CSV（0）",
+      icon: "fileDown",
+      disabled: true,
+      disabledReason: guideReason,
+      onSelect: () => undefined,
+    },
+  ];
+  const bulkDesktopActions = (
+    <>
+      <button
+        className="btn btn-secondary btn-sm"
+        type="button"
+        disabled={pageItems.length === 0}
+        title={
+          pageItems.length === 0
+            ? "当前页没有可选择的条目"
+            : `切换当前页 ${pageItems.length} 个条目的勾选状态，其他页与筛选外已选保持不变`
+        }
+        onClick={invertPageSelection}
+      >
+        <Icon name="swap" size={14} /> 反选当前页（{pageItems.length}）
+      </button>
+      <button
+        className="btn btn-secondary btn-sm"
+        type="button"
+        disabled={selectedItems.length === 0}
+        title={selectedItems.length === 0 ? guideReason : "导出全部已勾选条目"}
+        onClick={handleExportSelectedCsv}
+      >
+        <Icon name="fileDown" size={14} /> 导出所选 CSV
+      </button>
+      <button className="btn btn-secondary btn-sm" type="button" onClick={clearSelection}>
+        清除选择
+      </button>
+    </>
+  );
+  const bulkGuideDesktopActions = (
+    <>
+      <button
+        className="btn btn-secondary btn-sm"
+        type="button"
+        disabled
+        title={guideReason}
+        onClick={() => undefined}
+      >
+        <Icon name="swap" size={14} /> 反选当前页（{pageItems.length}）
+      </button>
+      <button
+        className="btn btn-secondary btn-sm"
+        type="button"
+        disabled
+        title={guideReason}
+        onClick={() => undefined}
+      >
+        <Icon name="fileDown" size={14} /> 导出所选 CSV（0）
+      </button>
+    </>
+  );
   const groups: FilterGroupTab[] = DEMO_FILTER_KEYS.map((field) => ({
     key: field,
     label: DEMO_FILTER_LABELS[field],
@@ -802,6 +983,15 @@ export function App() {
       icon: "columns",
       description: "列显隐、列顺序与列宽",
       onSelect: openDisplayPanel,
+    });
+  }
+  if (capabilities.selection && !inlineBulkAction) {
+    moreItems.push({
+      id: "bulk-action",
+      label: "批量操作",
+      icon: "sliders",
+      description: "进入批量操作并查看可用的批量动作",
+      onSelect: () => bulkMode.open("more"),
     });
   }
   if (!inlineExport && capabilities.export) {
@@ -974,6 +1164,15 @@ export function App() {
               <Icon name="columns" size={14} /> 显示选项
             </button>
           ) : null}
+          {inlineBulkAction ? (
+            <BulkActionTrigger
+              buttonRef={bulkInlineTriggerRef}
+              controlsId={bulkBarId}
+              expanded={bulkMode.batchActive}
+              className="btn btn-secondary"
+              onClick={() => bulkMode.open("inline")}
+            />
+          ) : null}
           {inlineViewSwitch ? (
             <ViewModeToggle value={effectiveViewMode} onChange={handleViewModeChange} />
           ) : null}
@@ -1122,6 +1321,9 @@ export function App() {
           className={`table-card demo-table-card${
             capabilities.proxyScrollbar ? " has-proxy-scrollbar" : ""
           }`}
+          data-bulk-mode={
+            capabilities.selection ? (bulkMode.batchActive ? "true" : "false") : undefined
+          }
         >
           {cardView ? (
             <DemoCards
@@ -1178,42 +1380,34 @@ export function App() {
               tableRef={tableRef}
             />
           )}
-          {capabilities.selection && selectedItems.length > 0 ? (
-            <section className="bulk-bar" aria-label="条目批量操作">
-              <span className="bulk-count">
-                已选 {selectedItems.length} 个条目
-                {hiddenSelectedCount > 0 ? `，其中 ${hiddenSelectedCount} 个不在当前筛选结果` : ""}
-              </span>
-              <div className="bulk-actions">
-                <button
-                  className="btn btn-secondary btn-sm"
-                  type="button"
-                  disabled={pageItems.length === 0}
-                  title={
-                    pageItems.length === 0
-                      ? "当前页没有可选择的条目"
-                      : `切换当前页 ${pageItems.length} 个条目的勾选状态，其他页与筛选外已选保持不变`
-                  }
-                  onClick={invertPageSelection}
-                >
-                  <Icon name="swap" size={14} /> 反选当前页（{pageItems.length}）
-                </button>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  type="button"
-                  onClick={handleExportSelectedCsv}
-                >
-                  <Icon name="fileDown" size={14} /> 导出所选 CSV
-                </button>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  type="button"
-                  onClick={() => setSelectedIds(new Set())}
-                >
-                  清除选择
-                </button>
-              </div>
-            </section>
+          {capabilities.selection && bulkMode.batchActive ? (
+            <BulkActionBar
+              id={bulkBarId}
+              dockRef={bulkMode.dockRef}
+              ariaLabel="条目批量操作"
+              countText={`已选 ${selectedIds.size} 个条目`}
+              subParts={
+                hiddenSelectedCount > 0
+                  ? [`其中 ${hiddenSelectedCount} 个不在当前筛选结果`]
+                  : []
+              }
+              actions={bulkActions}
+              desktopActions={bulkDesktopActions}
+              guideMode={bulkMode.guideMode}
+              guideSubText={guideSubText}
+              guideActions={bulkGuideActions}
+              guideDesktopActions={bulkGuideDesktopActions}
+              onCollapse={bulkMode.collapse}
+              selectionScope={
+                <SelectionScopeTrigger
+                  buttonRef={scopeTriggerRef}
+                  open={scopeOpen}
+                  controlsId={scopeMenuId}
+                  onClick={toggleSelectionScope}
+                />
+              }
+              onOpenSelectionScope={openSelectionScopeFromNarrow}
+            />
           ) : null}
           <TableFooter
             footerRef={setStickyFooterElement}
@@ -1423,6 +1617,34 @@ export function App() {
           {toast}
         </div>
       ) : null}
+
+      <SelectionScopeMenu
+        id={scopeMenuId}
+        open={scopeOpen}
+        anchorRef={scopeTriggerRef}
+        onOpenChange={setScopeOpen}
+        selectedCount={selectedIds.size}
+        filteredCount={filteredItems.length}
+        selectedInFilter={selectionSummary.inFilter}
+        selectedOutside={selectionSummary.outside}
+        allFilteredSelected={selectionSummary.allFilteredSelected}
+        pageCount={pageItems.length}
+        selectedOnPage={selectedOnPage}
+        busy={dataState === "loading" || dataState === "error"}
+        busyReason={
+          dataState === "loading"
+            ? "正在读取条目，请稍候"
+            : dataState === "error"
+              ? "条目加载失败，请重试"
+              : undefined
+        }
+        pageEmptyReason="当前页没有可选择的条目"
+        filteredEmptyReason="当前筛选没有可选择的条目"
+        onToggleFiltered={toggleFilteredSelection}
+        onInvertPage={invertPageSelection}
+        onInvertFiltered={invertFilteredSelection}
+        onSelectOnlyFiltered={selectOnlyFiltered}
+      />
     </main>
   );
 }
