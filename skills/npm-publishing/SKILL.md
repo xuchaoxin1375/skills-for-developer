@@ -2,6 +2,7 @@
 name: npm-publishing
 description: >
   npm 包公开发布与持续发布：免费发布渠道与 scope 选择、package.json 元数据与包级 README/LICENSE、
+  公开 README 面向外部读者（去除原宿主项目、迁移史与内部消费细节，可选应用案例板块）、
   pnpm workspace 多包打包与依赖顺序、2FA/OTP 与 staged publishing、GitHub Actions Trusted Publishing (OIDC)
   与 provenance、自动化审核等待与发布后验证、本地 vendored tarball 刷新。用于首次发布 npm 包、npm publish
   卡住/要求 OTP、Trusted Publisher 配置、provenance 验证、workspace:* 依赖或本地 tarball 不生效等场景；
@@ -30,6 +31,7 @@ description: >
 ### 包内容与元数据
 
 - 每个包独立拥有 `README.md` 与 `LICENSE`；根目录 README/LICENSE 不会自动进入子包 tarball。确认 tarball 中包含 README、LICENSE、`dist` 与 `package.json`。
+- 公开包的根 README 与每个包级 README 面向从未接触过原项目的读者：只写包自身用途、安装、导出、用法、样式/主题、限制与许可；不写原宿主项目、内部仓库名、迁移/抽取过程、内部消费方与 vendored 细节或内部流程文档。展示采用情况时可单独设置可选的“应用案例 / 采用方 / 合作方”板块，只写真实公开案例，不与迁移史混写。
 - 发布前补齐 `description`、`license`、`repository`（monorepo 带 `directory`）、`homepage`、`bugs`、`keywords`、`publishConfig.access = "public"`；`repository.url` 要与后续 Trusted Publishing/provenance 的公开仓库一致。
 - 使用 `pnpm pack:packages` 或 `pnpm publish` 生成/发布 tarball，确保 `workspace:*` 被改写为真实版本；不要直接对含 `workspace:*` 的源码目录执行普通 `npm publish`。
 - 解包检查 tarball manifest：包名、版本、依赖版本、README/LICENSE、导出映射与 CSS 入口；多包发布按依赖顺序（core → ui → presets）进行。
@@ -79,6 +81,7 @@ description: >
 ## 自检
 
 - [ ] 发布前已确认包名、scope/组织名、许可证、包级 README/LICENSE 与元数据。
+- [ ] 根 README 与包级 README 已按外部读者复读，不含原宿主项目、迁移/抽取史、内部消费细节或内部流程文档（可选采用案例板块独立成节）。
 - [ ] tarball 依赖已从 `workspace:*` 改写为真实版本，发布顺序与依赖一致。
 - [ ] 首次发布/2FA 方案明确，没有把登录成功当作发布成功。
 - [ ] Trusted Publisher 字段与工作流一致，发布后有 provenance 与 `Valid` 状态。

@@ -14,6 +14,7 @@ npm view <package> version --registry=https://registry.npmjs.org
 
 - `npm view` 返回 404 只表示包名未占用；组织/scope 是否可用要在 npm 网站或创建组织页面确认。
 - 全局 registry 若为镜像，后续命令统一显式带 `--registry=https://registry.npmjs.org`。
+- 公开文档预检：复读根 README 与每个包级 README，确认只描述当前包自身；用原宿主项目名、内部仓库名及“迁移/抽取/vendor”等词搜索，命中项逐条判断是否属于外部读者不需要的背景或内部消费细节。采用案例/合作方信息如保留，应独立成节且真实可公开。
 
 ### 2. 打包与检查 tarball
 
