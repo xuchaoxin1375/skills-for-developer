@@ -210,6 +210,42 @@ const [footerRef, footerHeight] = useStickyFooterHeight();
 }
 ```
 
+### `table-scrollbar-modes` 滚动条按滚动所有者选型，槽位互斥
+
+默认保持页面纵向滚动与表内原生横向滚动；需要吸底横向代理条时用 `TableScrollbar`；只有页面级分页宽表需要表头吸顶、横向与右侧纵向滚动条常驻时才启用独立滚动视口 `TableOverlayScrollbars`（`workbench` 档）。两种滚动条不与原生横向条并存，每张表横向条最多一条。
+
+**Good**
+
+```tsx
+import { TableFooter, TableOverlayScrollbars } from "table-kit-ui";
+
+<div className="table-card table-viewport-card">
+  <div className="table-scroll-frame">
+    <section ref={scrollRef} className="table-scroll" tabIndex={0} aria-label="条目列表，可横向滚动">
+      {/* 表格内容 */}
+    </section>
+    <TableOverlayScrollbars
+      targetRef={scrollRef}
+      horizontalLabel="横向滚动条目列表"
+      verticalLabel="纵向滚动条目列表"
+    />
+  </div>
+  <TableFooter footerRef={footerRef} summary={summary} pagination={pagination} />
+</div>
+```
+
+**Avoid**
+
+```tsx
+// 独立滚动视口与代理横向条同时挂载，或原生横向条未隐藏
+<TableFooter scrollbar={<TableScrollbar targetRef={scrollRef} label="横向滚动条目列表" />} ... />
+<TableOverlayScrollbars targetRef={scrollRef} horizontalLabel="横向滚动条目列表" verticalLabel="纵向滚动条目列表" />
+```
+
+- 独立滚动视口用 `.table-card.table-viewport-card` > `.table-scroll-frame` > `.table-scroll` 结构：隐藏 `.table-scroll` 原生滚动条但保留 `tabIndex={0}`、可访问名称、方向键与触控滚动；横向槽自动挂入同卡片 `TableFooter` 顶部 `.table-footer-scrollbar` 槽位（无表尾回退 frame 第二行），纵向槽占右侧 16px 独立列。
+- 槽位避让吸顶表头、粘性左右列、吸底表尾与批量条；无溢出轴保留槽位，滑块满轨淡显、箭头禁用且不可拖。槽位与箭头 `tabIndex={-1}` 不新增 Tab 停靠；滚动条槽或箭头不得替代 `.table-scroll` 的键盘入口。
+- 轻量横向代理条 `TableScrollbar` 只处理横向溢出显隐与 `scrollLeft` 同步，宿主需自行隐藏原生横向滚动条；不要用它实现纵向滚动。卡片视图不挂载表格滚动条槽位，页面本身不产生横向溢出。
+
 ### `filter-single-source` 同一筛选维度只有一个状态源
 
 条件面板、chips、查询参数与计数共享同一状态；生效筛选必须有可移除 chips、结果计数与清除入口。
@@ -327,5 +363,7 @@ function BulkActionBar() {
 - [ ] 复选框显隐不改变列宽、行高与滚动位置，零选中引导浮条说明禁用原因。
 - [ ] 桌面批量条宽度足够时行内展示，放不下时收进“更多”，窄屏保持紧凑摘要。
 - [ ] 吸底表尾、批量条、横向滚动条与 Toast 不互相遮挡。
+- [ ] 滚动条按场景二选一且每表最多一条横向条：独立滚动视口用 `TableOverlayScrollbars`（含右侧纵向槽、槽位唯一、原生条隐藏），轻量横向代理用 `TableScrollbar`；两者不并存。
+- [ ] 独立滚动视口槽位避让表头、粘性列、表尾与批量条；无溢出轴保留槽位且满轨淡显、箭头禁用；卡片视图不挂载滚动条槽位，键盘滚动仍可通过 `.table-scroll` 完成。
 - [ ] 筛选、浮层、卡片视图、令牌回退与宿主边界符合上述规则。
 - [ ] 已按项目验证入口运行检查并记录未执行项；视觉或交互改动已完成真实页面走查。
