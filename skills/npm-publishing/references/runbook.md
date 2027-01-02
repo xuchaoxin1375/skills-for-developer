@@ -103,8 +103,16 @@ jobs:
 
 ### 5. 发布后验证
 
+工作流成功只表示发布步骤返回；npm 的异步处理和自动审核会让多包分批可见。先对每个包用有上限的退避轮询确认版本元数据可读且 `dist-tags` 指向新版本：
+
 ```bash
 npm view <package>@<version> version dist-tags --registry=https://registry.npmjs.org
+```
+
+- 在版本元数据可读前，不要请求 tarball 地址、运行 `npm pack` 或开始干净安装；过早 404 可能被 registry 边缘缓存，导致版本就绪后安装仍短暂返回 E404。若已触发，等待缓存过期后重试，不重复发布。
+- 所有目标包都就绪后再核对 provenance：
+
+```bash
 npm view <package>@<version> dist.attestations --json --registry=https://registry.npmjs.org
 ```
 

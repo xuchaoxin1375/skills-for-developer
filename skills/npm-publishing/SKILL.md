@@ -55,8 +55,9 @@ description: >
 - 配置保存后状态通常是 `Pending validation`，必须在有效期内用该工作流成功发布一次才变为 `Valid`。同一个版本不能重复发布；若截止期临近，发布一个只改版本号的 patch 版本来验证配置与工作流。
 - 工作流要求：GitHub 托管 runner、`permissions: id-token: write` 与 `contents: read`、公开仓库和公开包、`package.json` 的 `repository.url` 匹配公开仓库、workflow 文件名与 npm 设置完全一致；npm CLI >= 11.5.1、Node >= 22.14。使用 `npm publish ./dist-packages/<package>.tgz --access public --provenance`，按依赖顺序发布，不要依赖 `workflow_call`/手动 `workflow_dispatch` 验证发布身份。
 - 推荐用 `v*` 标签触发发布；打标签前先提交并推送代码，标签提交与发布版本一致。
-- Trusted Publishing 发布后 npm 仍会做自动审核，版本可能短暂 404 或页面显示 `Validating`；等审核完成后再验证，不要把临时 404 当成发布失败。
-- 发布后检查：`npm view <package>@<version> dist.attestations --json --registry=https://registry.npmjs.org` 有 SLSA provenance；npm 页面 README/LICENSE/仓库链接正常；三个包的 Trusted Publisher 状态为 `Valid`。
+- Trusted Publishing 发布后 npm 仍会异步处理和自动审核，多包可能分批可见；版本可能短暂 404 或页面显示 `Validating`。用有上限的退避轮询逐包确认版本元数据与 `dist-tags` 就绪，不把临时 404 当成发布失败或重复发布。
+- 版本元数据可读前不要探测 tarball 地址或开始干净安装：registry 边缘缓存可能把过早的 404 缓存下来，使后续正常安装也短暂 E404。若已触发，等待缓存过期后重试，不重复上传或用提升版本号掩盖。
+- 发布后检查：`npm view <package>@<version> dist.attestations --json --registry=https://registry.npmjs.org` 有 SLSA provenance；npm 页面 README/LICENSE/仓库链接正常；发布涉及的每个包 Trusted Publisher 状态为 `Valid`。
 
 ## 本地 vendored tarball 与缓存
 
@@ -74,7 +75,7 @@ description: >
 | EOTP/需要 OTP | 账号写入 2FA 策略 | 用认证器 OTP，或 staged publish 后在 npmjs.com 批量 2FA 批准 |
 | `workspace:*` 被发布 | 是否从源码目录直接 `npm publish` | 用 `pnpm pack`/`pnpm publish`，解包核对依赖已改写 |
 | Trusted Publisher 一直 Pending | 是否尚未通过 OIDC 发布、workflow 文件名或仓库不匹配 | 修正配置后推送标签发布新版本；核对 `repository.url` 与 `id-token: write` |
-| 新版本短暂 404 | 自动审核 `Validating` | 等待数分钟后重查版本页/registry，不重复发布 |
+| 新版本短暂 404 / 干净安装 tarball 404 | 自动审核与异步处理；或过早探测 tarball 触发了边缘 404 缓存 | 逐包等待版本元数据就绪再安装，不提前探测 tarball；已缓存则等待数分钟后重试，不重复发布 |
 | 本地 tarball 更新不生效 | pnpm 缓存了同版本旧 tarball | 升版本或清理 `.pnpm` 目录后强制重装 |
 | 消费者样式/令牌异常 | 包内是否缺 CSS 规则或深色令牌；是否用 `:root` 覆盖宿主 | 补齐包内样式与低优先级令牌，干净项目重新构建验证 |
 
@@ -85,6 +86,7 @@ description: >
 - [ ] tarball 依赖已从 `workspace:*` 改写为真实版本，发布顺序与依赖一致。
 - [ ] 首次发布/2FA 方案明确，没有把登录成功当作发布成功。
 - [ ] Trusted Publisher 字段与工作流一致，发布后有 provenance 与 `Valid` 状态。
+- [ ] 多包发布已逐包等待 registry 版本元数据与 `dist-tags` 就绪，未在就绪前探测 tarball 触发 404 负缓存。
 - [ ] 已在干净项目从 registry 安装并验证导出、类型、样式和真实渲染。
 - [ ] 本地消费方若使用 vendored tarball，已清缓存或升级版本并核对安装内容。
 
